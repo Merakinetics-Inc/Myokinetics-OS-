@@ -92,12 +92,23 @@
   if (OS.Avatar) OS.Avatar.on((st) => { const o = document.getElementById('orb'); if (o) { o.dataset.st = st; o.title = 'Myo · ' + OS.Avatar.label(st); } });
 
   // capabilities light up when the viewer answers; the app works without them
+  // voice: Claude's dictation and tts when the viewer has them, otherwise the browser's own (js/voice.js)
+  const browserVoice = (k) => { if (OS.voice) OS.voice.install(k); };
   if (window.claude && window.claude.use) {
     window.claude.use('sample').then((s) => { OS.caps.sample = s; if (OS.current === 'coach') OS.render(); }).catch(() => {});
     window.claude.use('downloads').then((d) => { OS.caps.downloads = d; }).catch(() => {});
-    window.claude.use('tts').then((t) => { if (!t) return; OS.caps.tts = t; if (OS.Avatar) t.onState(({ state }) => { if (state === 'speaking') OS.Avatar.set('speaking'); else if (OS.Avatar.state === 'speaking') OS.Avatar.set('idle'); }); if (OS.current === 'coach') OS.render(); }).catch(() => {});
-    window.claude.use('dictation').then((d) => { if (!d) return; OS.caps.dictation = d; if (OS.Avatar) OS.Avatar.wireDictation(d); if (OS.current === 'coach') OS.render(); }).catch(() => {});
-  }
+    window.claude.use('tts').then((t) => {
+      if (!t) { browserVoice('tts'); return; }
+      OS.caps.tts = t;
+      t.onState(({ state }) => {
+        if (OS.voice) { OS.voice.speaking = state === 'speaking'; if (state !== 'speaking') OS.voice.quietUntil = Date.now() + 1200; }
+        if (OS.Avatar) { if (state === 'speaking') OS.Avatar.set('speaking'); else if (OS.Avatar.state === 'speaking') OS.Avatar.set('idle'); }
+      });
+      if (OS.current === 'coach') OS.render();
+    }).catch(() => browserVoice('tts'));
+    window.claude.use('dictation').then((d) => { if (!d) { browserVoice('dictation'); return; } OS.caps.dictation = d; if (OS.Avatar) OS.Avatar.wireDictation(d); if (OS.current === 'coach') OS.render(); }).catch(() => browserVoice('dictation'));
+  } else { browserVoice('tts'); browserVoice('dictation'); }
+  if (OS.sos) OS.sos.boot();
   OS.Persist.connect().then((remote) => {
     if (remote && remote.v === 4) { OS.state = OS.privacy ? OS.privacy.merge(remote, OS.state) : remote; OS.render(); }
     header();

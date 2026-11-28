@@ -122,26 +122,50 @@
   A.stopSpeaking = () => { const tts = OS.caps && OS.caps.tts; if (tts) try { tts.stop(); } catch {} };
   A.toggleVoice = () => { A.voice = !A.voice; try { localStorage.setItem('myo-voice', A.voice ? '1' : '0'); } catch {} if (!A.voice) A.stopSpeaking(); };
 
-  let dict = null, dBase = '', listening = false;
+  // hands-free: Myo sends when you pause, answers (aloud if Voice is on), then listens again
+  try { A.handsFree = localStorage.getItem('myo-handsfree') === '1'; } catch { A.handsFree = false; }
+  let dict = null, dBase = '', listening = false, pauseT = 0, sending = false;
+  const PAUSE_MS = 1800;
+  const bump = () => { clearTimeout(pauseT); if (A.handsFree && listening) pauseT = setTimeout(() => { if (listening && dBase.trim()) stopAndSend(); }, PAUSE_MS); };
   A.wireDictation = (d) => {
     dict = d;
-    d.onPartial(({ text }) => { const ta = document.getElementById('chat-in'); if (ta) ta.value = (dBase + ' ' + text).trim(); });
-    d.onFinal(({ text }) => { dBase = (dBase + ' ' + text).trim(); const ta = document.getElementById('chat-in'); if (ta) ta.value = dBase; });
+    d.onPartial(({ text }) => { const ta = document.getElementById('chat-in'); if (ta) ta.value = (dBase + ' ' + text).trim(); bump(); });
+    d.onFinal(({ text }) => {
+      if (OS.sos && OS.sos.heard(text, 'coach')) return;   // a call for help opens Voice SOS instead
+      dBase = (dBase + ' ' + text).trim(); const ta = document.getElementById('chat-in'); if (ta) ta.value = dBase; bump();
+    });
     d.onState(({ state }) => {
       listening = state === 'listening';
+      if (!listening) clearTimeout(pauseT);
       if (listening) A.set('listening'); else if (A.state === 'listening') A.set('idle');
       document.querySelectorAll('[data-act="myo-mic"]').forEach((b) => { b.classList.toggle('on', listening); b.setAttribute('aria-pressed', listening); b.lastChild.textContent = listening ? ' Stop and send' : ' Talk to Myo'; });
     });
   };
+  function startListen() {
+    if (!dict || listening) return;
+    A.stopSpeaking(); const ta = document.getElementById('chat-in'); dBase = ta ? ta.value.trim() : '';
+    dict.start().catch((e) => {
+      if (e && e.code === 'not_granted') { OS.caps.dictation = null; A.handsFree = false; if (OS.voice) OS.voice.micDenied = true; OS.toast('Microphone access was declined. You can still type.'); OS.render(); }
+    });
+  }
+  function stopAndSend() {
+    if (!dict || sending) return; sending = true; clearTimeout(pauseT);
+    dict.stop().then(() => { const ta = document.getElementById('chat-in'); const v = ta ? ta.value.trim() : dBase; if (ta) ta.value = ''; dBase = ''; if (v && OS.coachSend) OS.coachSend(v); }).catch(() => {}).then(() => { sending = false; });
+  }
+  // after an answer: listen again, if hands-free is on and you're still on Coach (browser voice can restart on its own;
+  // Claude's dictation needs a click, so there it waits for the button)
+  A.resumeHandsFree = () => {
+    if (!A.handsFree || !dict || listening || document.hidden || OS.current !== 'coach') return;
+    if (!dict.browser) return;
+    setTimeout(() => { if (A.handsFree && !listening && OS.current === 'coach') startListen(); }, 1300);
+  };
   // must start straight from the click: nothing awaited before d.start()
-  OS.act('myo-mic', () => {
-    if (!dict) return;
-    if (!listening) {
-      A.stopSpeaking(); const ta = document.getElementById('chat-in'); dBase = ta ? ta.value.trim() : '';
-      dict.start().catch((e) => { if (e && e.code === 'not_granted') { OS.caps.dictation = null; OS.toast('Microphone access was declined. You can still type.'); OS.render(); } });
-    } else {
-      dict.stop().then(() => { const ta = document.getElementById('chat-in'); const v = ta ? ta.value.trim() : dBase; if (ta) ta.value = ''; dBase = ''; if (v && OS.coachSend) OS.coachSend(v); }).catch(() => {});
-    }
+  OS.act('myo-mic', () => { if (!dict) return; if (!listening) startListen(); else stopAndSend(); });
+  OS.act('myo-hands', (el) => {
+    A.handsFree = !A.handsFree; try { localStorage.setItem('myo-handsfree', A.handsFree ? '1' : '0'); } catch { /* */ }
+    el.setAttribute('aria-pressed', A.handsFree); el.classList.toggle('on', A.handsFree);
+    OS.toast(A.handsFree ? 'Hands-free on: talk, pause, and Myo answers.' : 'Hands-free off');
+    if (A.handsFree && !listening) startListen();
   });
   OS.act('myo-voice', (el) => { A.toggleVoice(); el.setAttribute('aria-pressed', A.voice); el.classList.toggle('on', A.voice); el.lastChild.textContent = A.voice ? ' Voice on' : ' Voice off'; });
 })();

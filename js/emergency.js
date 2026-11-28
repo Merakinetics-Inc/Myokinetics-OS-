@@ -110,6 +110,217 @@
     if (t >= 300000 && !S.warned) { S.warned = true; [0, 300, 600].forEach((d) => setTimeout(() => click(true), d)); OS.render(); }
   }
 
+  /* ── Voice SOS: say "Myo, help" while Myo is open on screen ──
+     Brings up a full-screen call card, reads it out, and after 10 seconds sounds an alarm for people nearby.
+     It never dials: the call is always one tap. Listening uses the browser's speech recognition, and stops when
+     Myo is hidden, closed or the phone is locked. The switch is kept on this device only. */
+  const SOSK = 'myo-sos', SOS_DEF = { on: false, strict: false, awake: false };
+  let SOS_MEM = null;
+  const sosPref = () => { if (SOS_MEM) return SOS_MEM; try { SOS_MEM = Object.assign({}, SOS_DEF, JSON.parse(localStorage.getItem(SOSK) || '{}')); } catch { SOS_MEM = Object.assign({}, SOS_DEF); } return SOS_MEM; };
+  const sosSet = (patch) => { SOS_MEM = Object.assign({}, sosPref(), patch); try { localStorage.setItem(SOSK, JSON.stringify(SOS_MEM)); } catch { /* private window: lasts for this visit */ } return SOS_MEM; };
+  const SRC = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+  const LS = { rec: null, state: 'off', msg: '', fails: 0, timer: 0, lock: null, tapped: false };
+  const SOS_LABEL = { off: 'Off', listening: 'Listening', paused: 'Paused', blocked: 'Microphone blocked', none: 'Not available here' };
+  const otherMic = () => !!(OS.voice && OS.voice.mic && OS.voice.mic !== 'sos');
+  function audio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch { AC = null; } return AC; }
+
+  function sosListen() {
+    clearTimeout(LS.timer);
+    if (!sosPref().on || LS.rec) return;
+    const R = SRC();
+    if (!R) { LS.state = 'none'; LS.msg = 'This browser can’t listen for speech. Voice SOS works in Chrome, Edge and Safari.'; sosPaint(); return; }
+    if (document.hidden || otherMic()) { LS.state = 'paused'; LS.msg = ''; sosPaint(); return; }
+    let err = '';
+    const r = LS.rec = new R(); r.lang = navigator.language || 'en-US'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 3;
+    r.onstart = () => { LS.state = 'listening'; LS.msg = ''; sosPaint(); };
+    r.onresult = (e) => {
+      LS.fails = 0;
+      if (OS.voice && OS.voice.quiet()) return;   // never answer Myo's own voice
+      for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; if (!res.isFinal) continue; for (let a = 0; a < res.length; a++) if (sosHeard(res[a].transcript, 'voice')) return; }
+    };
+    r.onerror = (e) => { err = e.error || 'error'; };
+    r.onend = () => {
+      if (LS.rec !== r) return; LS.rec = null;
+      if (!sosPref().on) { LS.state = 'off'; sosPaint(); return; }
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        if (LS.tapped) { LS.state = 'blocked'; LS.msg = 'Microphone access is blocked for Myo. Allow the microphone for this site in your browser’s settings, then tap Resume.'; }
+        else { LS.state = 'paused'; LS.msg = 'This browser needs a tap before it listens. Tap Resume.'; }
+        sosPaint(); return;
+      }
+      if (err && err !== 'no-speech' && err !== 'aborted') LS.fails++;
+      if (LS.fails >= 4) { LS.state = 'paused'; LS.msg = err === 'network' ? 'Listening needs an internet connection in this browser. Tap Resume when you’re back online.' : 'Listening stopped. Tap Resume.'; sosPaint(); return; }
+      if (document.hidden || otherMic()) { LS.state = 'paused'; LS.msg = ''; sosPaint(); return; }
+      LS.timer = setTimeout(sosListen, LS.fails ? 1500 * LS.fails : 250);
+    };
+    try { r.start(); } catch { LS.rec = null; LS.state = 'paused'; LS.msg = 'Couldn’t start listening. Tap Resume.'; sosPaint(); }
+  }
+  function sosHalt(state) { clearTimeout(LS.timer); const r = LS.rec; LS.rec = null; if (r) { try { r.abort(); } catch { /* already stopped */ } } LS.state = state; sosPaint(); }
+  async function sosWake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !document.hidden) { if (!LS.lock) { LS.lock = await navigator.wakeLock.request('screen'); LS.lock.addEventListener('release', () => { LS.lock = null; }); } }
+      else if (!on && LS.lock) { const l = LS.lock; LS.lock = null; await l.release(); }
+    } catch { LS.lock = null; }
+  }
+  function sosPaint() {
+    const p = sosPref(), st = p.on ? LS.state : 'off', b = document.querySelector('.sos-btn');
+    if (b) {
+      if (p.on) b.dataset.listen = st; else delete b.dataset.listen;
+      b.title = p.on ? `Emergency · Voice SOS: ${SOS_LABEL[st].toLowerCase()}` : 'Emergency';
+      b.setAttribute('aria-label', p.on && st === 'listening' ? 'Emergency: call and first aid. Voice SOS is listening for “Myo, help”.' : 'Emergency: call and first aid');
+    }
+    const tone = st === 'listening' ? 'good' : st === 'paused' ? 'warn' : st === 'blocked' ? 'bad' : 'muted';
+    document.querySelectorAll('.sos-st').forEach((el) => { el.textContent = SOS_LABEL[st]; el.className = `pill pill-${tone} sos-st`; });
+    document.querySelectorAll('.sos-msg').forEach((el) => { el.textContent = LS.msg; el.hidden = !LS.msg; });
+    document.querySelectorAll('.sos-resume').forEach((el) => { el.hidden = !(p.on && (st === 'paused' || st === 'blocked')); });
+  }
+
+  /* the call card */
+  const AL = { on: false };
+  const spoken = (n) => String(n).split('').join(' ');
+  function sosOpen(how, phrase) {
+    if (AL.on) return;
+    const s = OS.state, n = num(s), C = (E(s).contacts || []).slice(0, 3), test = how === 'test';
+    Object.assign(AL, { on: true, how, test, phrase: String(phrase || '').trim().slice(0, 80), t0: Date.now(), left: test ? 5 : 10, alarm: null, alarmed: false, called: '', texted: false, loc: null, locMsg: '', iv: 0, prev: document.activeElement });
+    audio();
+    const ov = document.createElement('div');
+    ov.id = 'sos-ov'; ov.className = 'sos-ov'; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'sos-h'); ov.setAttribute('aria-describedby', 'sos-d');
+    ov.innerHTML = `<div class="sos-in">
+        <p class="sos-tag">${icon('sos', 16)} Voice SOS${test ? ' · practice run' : ''}</p>
+        <h2 id="sos-h">Do you need help?</h2>
+        <p id="sos-d" class="sos-sub">${AL.phrase ? `Myo heard “${esc(AL.phrase)}”. ` : ''}Tap to call. Myo never calls for you.</p>
+        <a class="em-call sos-call" href="tel:${esc(n)}" data-sos="call">${icon('phone', 26)} Call ${esc(n)}</a>
+        <p class="sos-count" id="sos-count"></p>
+        ${C.length ? `<div class="sos-row">${C.map((c) => `<a class="btn" href="tel:${esc(c.phone)}" data-sos="call" data-who="${esc(c.name)}">${icon('phone', 15)} Call ${esc(c.name)}</a>`).join('')}</div>` : ''}
+        <div class="sos-loc" id="sos-loc"></div>
+        <div class="sos-row"><button type="button" class="btn ghost sos-ok" id="sos-ok">I’m OK</button><button type="button" class="btn ghost sos-alarm" id="sos-alarm" aria-pressed="false">Sound the alarm now</button></div>
+        <p class="fine">${test ? 'Practice run: nothing is saved and the alarm sounds briefly. ' : ''}Voice SOS is not a monitored alert service and doesn’t contact anyone for you.</p></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', (e) => {
+      const t = e.target.closest('a,button'); if (!t) return;
+      if (t.id === 'sos-ok') { sosClose(); return; }
+      if (t.id === 'sos-alarm') { if (AL.alarm) alarmStop(); else alarmStart(); return; }
+      if (t.id === 'sos-where') { sosLocate(true); return; }
+      if (t.dataset.sos === 'call') { AL.called = t.dataset.who || n; AL.left = 0; alarmStop(); if (OS.voice) OS.voice.hush(); sosCount(); }   // the tel: link still opens the phone
+      if (t.dataset.sos === 'text') AL.texted = true;
+    });
+    ov.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); sosClose(); return; }
+      if (e.key !== 'Tab') return;
+      const f = [...ov.querySelectorAll('a[href],button:not([disabled])')], i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    });
+    sosCount(); sosWhere();
+    const c = ov.querySelector('.sos-call'); if (c) c.focus();
+    AL.iv = setInterval(sosTick, 1000);
+    try { if (navigator.vibrate) navigator.vibrate([400, 200, 400]); } catch { /* no vibration */ }
+    if (OS.voice) OS.voice.say(`Do you need help? Tap the red button to call ${spoken(n)}. Say I'm OK to cancel.`);
+    sosLocate(false);
+  }
+  function sosCount() {
+    const c = document.getElementById('sos-count'); if (!c || !AL.on) return;
+    c.textContent = AL.called ? 'Calling. Stay on the line and follow the dispatcher.' : AL.alarm ? 'Alarm sounding so people nearby can hear.' : AL.left > 0 ? `An alarm sounds in ${AL.left} s unless you say “I’m OK”.` : AL.alarmed ? (AL.test ? 'Practice run finished. Close it when you’re ready.' : 'Alarm stopped. Tap the call button if you need help.') : '';
+    c.classList.toggle('on', !!AL.alarm);
+    const ok = document.getElementById('sos-ok'); if (ok) ok.textContent = AL.called || AL.alarmed ? 'Close' : 'I’m OK';
+    const al = document.getElementById('sos-alarm'); if (al) { al.textContent = AL.alarm ? 'Stop the alarm' : 'Sound the alarm now'; al.setAttribute('aria-pressed', String(!!AL.alarm)); }
+  }
+  function sosWhere() {
+    const el = document.getElementById('sos-loc'); if (!el || !AL.on) return;
+    const C = (E(OS.state).contacts || []).slice(0, 3), L = AL.loc;
+    const body = encodeURIComponent(L ? `I need help. My location: https://maps.google.com/?q=${L.lat.toFixed(5)},${L.lon.toFixed(5)}` : 'I need help. Please call me.');
+    el.innerHTML = `${L ? `<p class="sos-where"><b class="num">${L.lat.toFixed(5)}, ${L.lon.toFixed(5)}</b> <span class="muted small">within about ${Math.round(L.acc)} m. Read this out if you can’t give an address.</span></p>`
+      : AL.locMsg ? `<p class="small muted">${esc(AL.locMsg)}</p>` : '<button type="button" class="btn ghost sm" id="sos-where">Show my location</button>'}
+      ${C.length ? `<div class="sos-row">${C.map((c) => `<a class="btn ghost sm" href="sms:${esc(c.phone)}?&body=${body}" data-sos="text">Text ${esc(c.name)}${L ? ' my location' : ''}</a>`).join('')}</div>` : '<p class="small muted">Add emergency contacts in Medical ID to call or text them from here.</p>'}`;
+  }
+  function sosLocate(ask) {
+    if (!navigator.geolocation) { AL.locMsg = 'This browser can’t share your location.'; sosWhere(); return; }
+    const go = () => {
+      AL.locMsg = 'Finding your location…'; sosWhere();
+      navigator.geolocation.getCurrentPosition((p) => { if (!AL.on) return; AL.loc = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; AL.locMsg = ''; EM.loc = Object.assign({ at: Date.now() }, AL.loc); sosWhere(); },
+        () => { if (!AL.on) return; AL.locMsg = 'Couldn’t get your location. Describe nearby roads or landmarks.'; sosWhere(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    };
+    if (ask) { go(); return; }
+    // only look it up unasked when permission was already given; otherwise the button asks
+    try { navigator.permissions.query({ name: 'geolocation' }).then((r) => { if (r.state === 'granted') go(); }).catch(() => {}); } catch { /* button stays */ }
+  }
+  function sosTick() { if (!AL.on || AL.called || AL.alarm || AL.left <= 0) return; AL.left--; sosCount(); if (!AL.left) alarmStart(); }
+  function tone(ac, f, t, d, vol) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.setValueAtTime(vol, t + d - 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); }
+  function alarmStart() {
+    if (!AL.on || AL.alarm || AL.called) return;
+    AL.left = 0; AL.alarmed = true; let n = 0; const max = AL.test ? 3 : 300;   // about five minutes, then it stops by itself
+    const burst = () => {
+      n++; if (n > max) { alarmStop(); return; }
+      if (!AL.test && OS.voice && (n === 1 || n % 20 === 0)) { OS.voice.say('Someone here needs help. Please call the emergency number.'); return; }
+      if (OS.voice && OS.voice.speaking) return;
+      const ac = audio(); if (ac) { const t = ac.currentTime + 0.02; tone(ac, 988, t, 0.42, 0.4); tone(ac, 740, t + 0.48, 0.42, 0.4); }
+      try { if (navigator.vibrate) navigator.vibrate(500); } catch { /* */ }
+    };
+    AL.alarm = setInterval(burst, 1000); burst(); sosCount();
+  }
+  function alarmStop() { if (AL.alarm) { clearInterval(AL.alarm); AL.alarm = null; } try { if (navigator.vibrate) navigator.vibrate(0); } catch { /* */ } sosCount(); }
+  function sosClose() {
+    if (!AL.on) return;
+    const result = AL.called ? 'called' : AL.alarmed ? 'alarm' : 'ok';
+    clearInterval(AL.iv); alarmStop(); if (OS.voice) OS.voice.hush();
+    const ov = document.getElementById('sos-ov'); if (ov) ov.remove();
+    AL.on = false;
+    if (!AL.test) {
+      const r = { at: new Date(AL.t0).toISOString(), kind: 'sos', how: AL.how, heard: AL.phrase.slice(0, 60), result, called: AL.called || '', texted: !!AL.texted, dur: Math.round((Date.now() - AL.t0) / 1000) };
+      save((X) => { X.log = (X.log || []).concat([r]).slice(-500); });
+      OS.logEvent('symptom', 'Voice SOS', [r.heard ? `Heard “${r.heard}”` : 'Opened', result === 'ok' ? 'cancelled with I’m OK' : '', r.called ? `call tapped (${r.called})` : '', AL.alarmed ? 'alarm sounded' : '', r.texted ? 'text opened' : '', `${r.dur} s`].filter(Boolean).join(' · '), { go: 'emergency', src: 'device' });
+    }
+    const f = AL.prev; if (f && f.focus && document.contains(f)) try { f.focus(); } catch { /* */ }
+  }
+  // what was heard, from the Voice SOS listener or from talking to Myo on Coach
+  function sosHeard(text, how) {
+    const V = OS.voice; if (!V || !text) return false;
+    if (AL.on) {
+      if (V.isOk(text)) { sosClose(); return true; }
+      if (!AL.alarm && !AL.called && (V.isYes(text) || V.matchHelp(text, { num: num(OS.state) }))) { alarmStart(); return true; }
+      return false;
+    }
+    const p = sosPref();
+    // with Voice SOS off, Coach still catches the clear calls ("Myo, help", "call an ambulance"), not a bare "help me"
+    if (!V.matchHelp(text, p.on ? { strict: p.strict, num: num(OS.state) } : { weak: false, num: num(OS.state) })) return false;
+    sosOpen(how, text); return true;
+  }
+  function sosBoot() {
+    const p = sosPref(); sosPaint(); if (!p.on) return;
+    const arm = () => audio();   // sound needs one tap or key press after the page opens
+    document.addEventListener('pointerdown', arm, { once: true, capture: true }); document.addEventListener('keydown', arm, { once: true, capture: true });
+    sosListen(); if (p.awake) sosWake(true);
+  }
+  OS.on('mic', (o) => {
+    if (!sosPref().on) return;
+    clearTimeout(LS.timer);
+    if (o && o !== 'sos') { if (LS.rec || LS.state === 'listening') sosHalt('paused'); } else if (!o) LS.timer = setTimeout(sosListen, 700);
+  });
+  document.addEventListener('visibilitychange', () => {
+    const p = sosPref(); if (!p.on) return;
+    if (document.hidden) sosHalt('paused'); else { LS.fails = 0; sosListen(); if (p.awake) sosWake(true); }
+  });
+  function sosCard(s) {
+    const p = sosPref(), can = !!SRC();
+    return `<section class="card sos-card" id="sos-card"><div class="card-h"><h2>Voice SOS</h2><span class="pill pill-muted sos-st">Off</span></div>
+        <p class="small">Say <b>“Myo, help”</b> while Myo is open, and it brings up a big call button, reads it out, and after 10 seconds sounds an alarm so people nearby can hear. Say “I’m OK” or tap to cancel. The call is always your tap: Myo never dials for you.</p>
+        ${can ? '' : '<p class="banner warn">This browser can’t listen for speech. Voice SOS works in Chrome, Edge and Safari.</p>'}
+        <div class="sos-opts">
+          <label><input type="checkbox" data-change="sos-on" ${p.on ? 'checked' : ''} ${can ? '' : 'disabled'}> Listen for “Myo, help” while Myo is open on this device</label>
+          <label><input type="checkbox" data-change="sos-strict" ${p.strict ? 'checked' : ''}> Only “Myo, help” (ignore “help me”, “call an ambulance” and the like)</label>
+          <label><input type="checkbox" data-change="sos-awake" ${p.awake ? 'checked' : ''}> Keep the screen on while listening (uses more battery)</label></div>
+        <p class="small sos-msg" role="status" hidden></p>
+        <div class="st-go"><button class="btn sm sos-resume" data-act="sos-resume" hidden>Resume listening</button><button class="btn ghost sm" data-act="sos-test">Practice run</button></div>
+        <h3 class="em-h">What Myo listens for</h3>
+        <ul class="small bc-ref"><li>“Myo, help” or “Myo, emergency”, any time</li><li>Said on their own: “Help”, “Help me”, “I need help”, “Call an ambulance”, “Call ${esc(num(s))}”, “I’ve fallen”, “I can’t breathe”</li><li>When the call card is up: “I’m OK” or “No” cancels; “Yes” or “Help” sounds the alarm straight away</li></ul>
+        <h3 class="em-h">What it can’t do</h3>
+        <ul class="small bc-ref"><li>It listens only while Myo is open and on screen. It can’t hear you when the phone is locked, Myo is closed, or another app is in front.</li>
+          <li>It doesn’t detect falls, and nobody monitors it. For round-the-clock cover, use a monitored medical alert service, or a watch with fall detection and emergency calling.</li>
+          <li>Your browser turns speech into text with its maker’s speech service (Google in Chrome, Microsoft in Edge, Apple in Safari), so in Chrome and Edge it needs an internet connection. Myo keeps only a short Log book note of what it heard and what happened, never a recording.</li></ul>
+        <p class="fine">Voice SOS is not a monitored alert service. Merakinetics is not affiliated with Life Alert or any other medical alert company.</p></section>`;
+  }
+  const sosLine = () => (sosPref().on
+    ? `<p class="sos-line small"><span class="pill pill-muted sos-st">Off</span> Voice SOS: say “Myo, help” and the call button comes up. <a href="#emergency" data-act="em-tab" data-t="prep">Settings</a></p>`
+    : `<p class="sos-line small muted">Hands busy or can’t reach the screen? <a href="#emergency" data-act="em-tab" data-t="prep">Set up Voice SOS</a> so saying “Myo, help” brings up the call button.</p>`);
+
   /* ── views ── */
   const callBtn = (s) => `<a class="em-call" href="tel:${esc(num(s))}">${icon('phone', 22)} Call ${esc(num(s))}</a>`;
   function protoView(s, p) {
@@ -174,7 +385,7 @@
   function prepTab(s) {
     const kit = E(s).kit || {}, KIT = ['Adhesive bandages, assorted', 'Sterile gauze pads and roller bandages', 'Adhesive tape', 'Elastic bandage', 'Triangular bandage', 'Disposable gloves', 'Scissors and tweezers', 'Antiseptic wipes', 'Instant cold packs', 'Foil blanket', 'CPR face shield', 'Tourniquet (with training)', 'Burn gel or cling film', 'Thermometer', 'Torch with spare batteries', 'List of emergency numbers'];
     const done = KIT.filter((k) => kit[k]).length;
-    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>First-aid kit</h2><span class="muted small">${done} of ${KIT.length}</span></div>
+    return `${sosCard(s)}<div class="grid g-2"><section class="card"><div class="card-h"><h2>First-aid kit</h2><span class="muted small">${done} of ${KIT.length}</span></div>
           <ul class="em-kit">${KIT.map((k) => `<li><label><input type="checkbox" data-change="em-kit" data-k="${esc(k)}" ${kit[k] ? 'checked' : ''}> ${esc(k)}</label></li>`).join('')}</ul>
           <p class="fine">Check dates every six months. Keep your own and family members' prescribed emergency medicines (auto-injectors, inhalers, glucagon) where everyone knows.</p></section>
         <section class="card"><div class="card-h"><h2>Be ready</h2></div><ul class="small bc-ref">
@@ -191,11 +402,11 @@
       numRef = num(s);
       const body = { now: nowTab, cpr: cprTab, seizure: szTab, id: idTab, prep: prepTab }[EM.tab](s);
       return `<div class="em">${OS.ui.head('First aid · works offline', 'Emergency', 'Call first. Then follow the steps for what is happening, use the CPR coach or seizure timer, and show your medical ID to responders.')}
-        ${callBtn(s)}
+        ${callBtn(s)}${sosLine()}
         <div class="seg kt-tabs" role="tablist" aria-label="Emergency">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${EM.tab === k}" data-act="em-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}
         <p class="fine">General first aid based on public guidance from resuscitation councils, the Red Cross and national health services. It doesn't replace training. The emergency dispatcher's instructions always come first.</p></div>`;
     },
-    mount() { if (EM.cpr) paintCpr(); return () => { if (location.hash.slice(1) !== 'emergency') { cprStop(); if (EM.sz) { /* keep timing a seizure even if they look elsewhere */ } } }; }
+    mount() { if (EM.cpr) paintCpr(); sosPaint(); return () => { if (location.hash.slice(1) !== 'emergency') { cprStop(); if (EM.sz) { /* keep timing a seizure even if they look elsewhere */ } } }; }
   });
   const save = (fn) => OS.update((s) => { s.emergency = s.emergency || {}; fn(s.emergency); }, { keepSample: true });
   OS.act('em-tab', (el) => { EM.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'now'; OS.render(); window.scrollTo && document.getElementById('main') && (document.getElementById('main').scrollTop = 0); });
@@ -234,5 +445,16 @@
       <div class="c"><h1>MEDICAL ID</h1><table>${row('Name', I.name)}${row('Born', I.dob)}${row('Blood', I.blood)}${row('Allergies', I.allergies)}${row('Conditions', I.conditions)}${row('Medicines', I.meds)}${row('Implants', I.implants)}${row('Notes', I.notes)}${C.slice(0, 3).map((c) => row(`Call ${esc(c.rel || 'contact')}`, `${c.name} ${c.phone}`)).join('')}</table></div>`);
     w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch { /* user can print from the window */ } }, 300);
   });
+  OS.change('sos-on', (el) => {
+    const on = el.checked; sosSet({ on }); LS.fails = 0; LS.msg = '';
+    const ln = document.querySelector('.sos-line'); if (ln) ln.outerHTML = sosLine();
+    if (on) { LS.tapped = true; audio(); sosListen(); if (sosPref().awake) sosWake(true); OS.toast('Voice SOS is on while Myo is open on this device.'); }
+    else { sosHalt('off'); sosWake(false); }
+  });
+  OS.change('sos-strict', (el) => { sosSet({ strict: el.checked }); });
+  OS.change('sos-awake', (el) => { sosSet({ awake: el.checked }); sosWake(el.checked && sosPref().on); });
+  OS.act('sos-resume', () => { LS.fails = 0; LS.msg = ''; LS.tapped = true; audio(); sosListen(); });
+  OS.act('sos-test', () => sosOpen('test', ''));
+  OS.sos = { boot: sosBoot, heard: sosHeard, open: sosOpen, close: sosClose, pref: sosPref, listener: LS, card: AL };
   OS.emergency = { P, proto, guessNumber, num, state: EM, start: (k) => { EM.proto = k; EM.tab = 'now'; OS.go('emergency'); } };
 })();

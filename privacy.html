@@ -57,6 +57,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
       <tr><td>Email address</td><td>Our sign-in provider (Supabase)</td><td>One-time sign-in codes and your account</td></tr>
       <tr><td>Oura and WHOOP connections</td><td>Encrypted access tokens on our server; daily summaries cached for up to 90 days</td><td>Syncing your wearable data, only after you connect</td></tr>
       <tr><td>Ingest API keys and partner data</td><td>Keys are stored only as hashes. Items wait in your private inbox until the app applies them.</td><td>Devices and services you connect</td></tr>
+      <tr><td>Your voice, when you talk to Myo or turn on Voice SOS</td><td>Turned into text by your browser’s own speech service (see Voice below). Myo receives only the text and never keeps a recording.</td><td>Coach messages, voice notes and Voice SOS</td></tr>
       <tr><td>Questions to Myo AI</td><td>Sent with a summary of your data to the AI model provider to produce an answer (see below)</td><td>Coaching answers</td></tr>
       <tr><td>Error messages (this session only)</td><td>Your browser. Shared only if you copy diagnostics and send them to us.</td><td>Fixing problems</td></tr>
     </tbody>
@@ -65,10 +66,15 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
   <h2>Myo AI</h2>
   <p>When you ask Myo a question, the app sends your question, the recent conversation and a summary of your data (scores, lab values, vitals, plans) to an AI model so it can answer. Inside Claude, Anthropic's Claude service handles it under your Claude account. On Myo's own web address, Myo's server function sends it to Anthropic's API under Merakinetics' commercial agreement with Anthropic, and only when you are signed in. Your photos and scans are never sent. If you ask for a scan insight, only body measurements derived on your device are sent.</p>
 
+  <h2 id="voice">Voice</h2>
+  <p>Talking to Myo and Voice SOS use speech recognition built into your browser. The browser maker runs it: in Chrome, audio goes to Google’s speech service; in Edge, to Microsoft’s; in Safari, to Apple’s, or it is processed on your device where Apple supports it. Inside Claude, Claude’s dictation is used instead. These companies’ own privacy policies cover that audio; Merakinetics never receives it. Myo gets back the words, uses them as if you had typed them, and keeps no recording. Myo’s spoken replies use your device’s voices or, inside Claude, Claude’s voice.</p>
+  <p>Voice SOS listens only while you have it switched on and Myo is open on screen. The switch is stored on that device only. Each time it opens the call card, Myo saves a short note (what it heard, whether you cancelled, tapped call or sounded the alarm, and how long it was open) to your Log book and emergency log, which are kept like the rest of your data. Voice SOS never calls or messages anyone by itself: calls and texts open your phone’s own apps for you to place or send.</p>
+
   <h2>Service providers</h2>
   <ul>
     <li><b>Supabase</b> (database, sign-in and server functions, hosted in the United States) stores account data under our instructions.</li>
     <li><b>Anthropic</b> processes Myo AI requests.</li>
+    <li><b>Your browser’s speech service</b> (Google, Microsoft or Apple, depending on the browser) turns your speech into text when you use voice. It works for you under that company’s terms, not ours.</li>
     <li><b>Oura and WHOOP</b> send us the data you authorise when you connect them; their own privacy policies apply to their services.</li>
     <li><b>GitHub Pages</b> serves the app files. <b>Google Fonts, jsDelivr and cdnjs</b> serve fonts and open-source libraries, so they receive your IP address when your browser downloads them, as with any website.</li>
   </ul>

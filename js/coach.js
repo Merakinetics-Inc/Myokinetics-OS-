@@ -104,8 +104,18 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
     busy = false; ctrl = null;
     OS.update((s) => { s.chat.push({ role: 'assistant', content: answer, at: Date.now(), err: !!err }); s.chat = s.chat.slice(-30); });
     const inp = document.getElementById('chat-in'); if (inp) inp.focus();
-    if (OS.Avatar) { if (OS.Avatar.voice && OS.caps.tts && !err) OS.Avatar.speak(answer); else OS.Avatar.set('idle'); }
+    if (OS.Avatar) {
+      const said = OS.Avatar.voice && OS.caps.tts && !err ? OS.Avatar.speak(answer) : (OS.Avatar.set('idle'), Promise.resolve());
+      said.then(() => { if (OS.Avatar.resumeHandsFree) OS.Avatar.resumeHandsFree(); });
+    }
   }
+  const voiceNote = () => {
+    const c = OS.caps || {};
+    if (!c.dictation && !c.tts) return 'Voice needs a browser with speech support, such as Chrome, Edge or Safari. You can always type.';
+    return [!c.dictation ? (OS.voice && OS.voice.micDenied ? 'Microphone access is off for Myo, so you can type instead. To talk again, allow the microphone for this page and reload.' : 'Speaking to Myo needs Chrome, Edge or Safari.') : '',
+      c.dictation && c.dictation.browser ? 'Your browser turns your speech into text (Google in Chrome, Microsoft in Edge, Apple in Safari). Myo keeps the words, never a recording.' : '',
+      c.dictation ? 'In an emergency, say “Myo, help”.' : ''].filter(Boolean).join(' ');
+  };
   const hosted = () => !!(OS.myoAi && OS.myoAi.configured());
   const offlineNote = () => hosted() ? 'Offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Offline coach. Open Myo in Claude for the full AI coach.';
   const scrollChat = () => { const box = document.getElementById('chat-scroll'); if (box) box.scrollTop = box.scrollHeight; };
@@ -129,8 +139,8 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
         <aside class="stack">
           ${OS.Avatar ? `<section class="card myo-av"><canvas id="av-cv" aria-label="Myo, the AI brain, ${OS.Avatar.label()}"></canvas>
             <div class="av-meta"><b>MYO</b><span class="av-st" id="av-st"><i></i>${OS.Avatar.label()}</span></div>
-            <div class="av-btns">${OS.caps && OS.caps.dictation ? `<button class="btn sm" data-act="myo-mic" aria-pressed="false">${icon('mic', 15)}<span> Talk to Myo</span></button>` : ''}${OS.caps && OS.caps.tts ? `<button class="btn ghost sm ${OS.Avatar.voice ? 'on' : ''}" data-act="myo-voice" aria-pressed="${OS.Avatar.voice}">${icon('speaker', 15)}<span> ${OS.Avatar.voice ? 'Voice on' : 'Voice off'}</span></button>` : ''}</div>
-            ${!(OS.caps && (OS.caps.dictation || OS.caps.tts)) ? '<p class="fine">Voice works when Myo is opened in Claude in a browser that supports it.</p>' : ''}</section>` : ''}
+            <div class="av-btns">${OS.caps && OS.caps.dictation ? `<button class="btn sm" data-act="myo-mic" aria-pressed="false">${icon('mic', 15)}<span> Talk to Myo</span></button>` : ''}${OS.caps && OS.caps.tts ? `<button class="btn ghost sm ${OS.Avatar.voice ? 'on' : ''}" data-act="myo-voice" aria-pressed="${OS.Avatar.voice}">${icon('speaker', 15)}<span> ${OS.Avatar.voice ? 'Voice on' : 'Voice off'}</span></button>` : ''}${OS.caps && OS.caps.dictation ? `<button class="btn ghost sm ${OS.Avatar.handsFree ? 'on' : ''}" data-act="myo-hands" aria-pressed="${!!OS.Avatar.handsFree}" title="Myo sends when you pause, answers, then listens again">${icon('rotate', 15)}<span> Hands-free</span></button>` : ''}</div>
+            ${voiceNote() ? `<p class="fine">${voiceNote()}</p>` : ''}</section>` : ''}
           <section class="card"><div class="card-h"><h2>What Myo sees</h2></div>
             <ul class="sees"><li><span>Myo Score</span><b class="num">${OS.dash(sc.mk)}</b></li><li><span>Readiness</span><b class="num">${OS.dash(sc.readiness)}</b></li><li><span>Markers to improve</span><b class="num">${sc.flagged.length}</b></li><li><span>Protocol actions</span><b class="num">${protocol(s, sc).length}</b></li><li><span>Sets today</span><b class="num">${s.training.session.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0)}</b></li></ul>
           </section>

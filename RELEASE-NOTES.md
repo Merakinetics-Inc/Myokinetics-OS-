@@ -1,4 +1,4 @@
-# Myo 1.13.0 (build 43) — release notes · production release candidate
+# Myo 1.14.0 (build 44) — release notes · voice and Voice SOS
 
 Released 28 November 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -21,6 +21,15 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.14 (build 44): voice and Voice SOS
+
+- **Talk to Myo in any supported browser.** On the public site and the installed app, Coach now uses the browser’s own speech recognition (Chrome, Edge, Safari) to hear you and its speech voices to answer aloud. Inside Claude it still uses Claude’s dictation and voice. Firefox can speak answers but not listen.
+- **Hands-free conversation.** A Hands-free switch on Coach: talk, pause, and Myo sends what you said, answers (aloud when Voice is on), then listens again.
+- **Voice SOS.** Emergency › Prepare › Voice SOS. With it on, saying “Myo, help” (or, unless you choose “Myo, help” only, a plain “Help me”, “I need help”, “Call an ambulance”, “Call 911”, “I’ve fallen” or “I can’t breathe”) while Myo is open brings up a full-screen call card. Myo reads it out, shows your location to read to the dispatcher, offers to call or text your emergency contacts, and after 10 seconds sounds a loud two-tone alarm so people nearby can hear. “I’m OK” or “No” cancels; “Yes” sounds the alarm at once. Myo never dials: every call and text is one tap by you. Each event is noted in the Log book. A practice run shows how it works without saving anything. The SOS button in the header shows a dot while it listens.
+- **Coach catches clear calls for help** (“Myo, help”, “Call an ambulance”) while you are talking to it, even with Voice SOS off.
+- **What Voice SOS is not.** It listens only while Myo is open on screen, so it can’t hear anyone when the phone is locked or Myo is closed. It doesn’t detect falls and nobody monitors it. A monitored medical alert service or a watch with fall detection is the right tool for round-the-clock cover. Myo and Merakinetics are not affiliated with Life Alert or any other medical alert company.
+- **Privacy policy:** new Voice section. Browser speech recognition is run by the browser maker (Google in Chrome, Microsoft in Edge, Apple in Safari); Myo receives only the text and keeps no recording.
 
 ## New in 1.13 (build 43): production release candidate
 
@@ -66,6 +75,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 41 | 1.11 | 27 Nov | Staff roles and access control, cancer screening, Learn biology, lesson attention test (Sapient) |
 | 42 | 1.12 | 28 Nov | Health record (all panels and inputs), Optimize goal processes, progressive learning model |
 | 43 | 1.13 | 28 Nov | Release candidate: next steps on Today, device-only medical history, privacy policy update |
+| 44 | 1.14 | 28 Nov | Browser voice for Coach, hands-free conversation, Voice SOS (“Myo, help”) |
 
 ## Verified for this release
 
