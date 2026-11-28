@@ -259,7 +259,9 @@
       <form data-submit="rc-add" data-k="${k}" class="rc-add">${fields.map(([f, l, t]) => field(`rc-${k}-${f}`, l, Array.isArray(t) ? `<select id="rc-${k}-${f}" name="${f}">${t.map((o) => `<option value="${o}">${o[0].toUpperCase() + o.slice(1)}</option>`).join('')}</select>` : `<input id="rc-${k}-${f}" name="${f}" type="${t}" ${t === 'number' ? 'min="0" max="2100"' : 'maxlength="80"'} ${f === 'name' || f === 'what' || f === 'cond' ? 'required' : ''}>`)).join('')}<button class="btn ghost sm">Add</button></form>
       ${k === 'conditions' ? `<div class="chips rc-chips">${COMMON.filter((c) => !L.some((x) => x.name === c)).slice(0, 18).map((c) => `<button class="chip-btn" data-act="rc-quick" data-v="${esc(c)}">+ ${esc(c)}</button>`).join('')}</div>` : ''}
       ${k === 'meds' ? '<p class="fine">Write the dose as it is on the label. Myo keeps it for your medical ID and visit sheet; it never suggests starting, stopping or changing a medicine.</p>' : ''}</section>`; };
-    return `<div class="row rc-rev"><p class="small">${h.reviewed ? `Reviewed ${esc(fmtDate(h.reviewed))}.` : 'Go through each list once, even if it’s empty, then mark it reviewed.'} Medicines, allergies and conditions keep your <a href="#emergency">medical ID</a> current; family history fills <a href="#cancer">cancer screening</a>.</p><button class="btn sm" data-act="rc-reviewed">${h.reviewed ? 'Reviewed again today' : 'Mark history reviewed'}</button></div>
+    const local = !!R(s).localOnly;
+    return `<section class="card rc-priv"><label class="rc-switch" for="rc-local"><input id="rc-local" type="checkbox" data-change="rc-local" ${local ? 'checked' : ''}><span><b>Keep my medical history on this device only</b><span class="small muted block">${local ? 'Conditions, procedures, medicines, allergies, family history and vaccines, and the same details on your medical ID, never leave this device. They won’t appear on your other devices, and deleting this browser’s data deletes them.' : 'Off: when you’re signed in, your history syncs to your private account, which only you can read. Turn this on to keep it here instead.'}</span></span></label></section>
+      <div class="row rc-rev"><p class="small">${h.reviewed ? `Reviewed ${esc(fmtDate(h.reviewed))}.` : 'Go through each list once, even if it’s empty, then mark it reviewed.'} Medicines, allergies and conditions keep your <a href="#emergency">medical ID</a> current; family history fills <a href="#cancer">cancer screening</a>.</p><button class="btn sm" data-act="rc-reviewed">${h.reviewed ? 'Reviewed again today' : 'Mark history reviewed'}</button></div>
       <div class="grid g-2">${Object.keys(LISTS).map(list).join('')}</div>`;
   }
   const sel = (k, base, opts, cur) => `<select id="rc-${base}-${k}" data-change="rc-set" data-k="${base}.${k}"><option value="">Choose…</option>${opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
@@ -364,6 +366,26 @@
     OS.logEvent('body', 'Vitals', [v.sbp && `BP ${v.sbp}/${v.dbp || '–'}`, v.hr && `pulse ${v.hr}`, v.spo2 && `SpO₂ ${v.spo2}%`, v.temp && `${v.temp} °C`].filter(Boolean).join(' · ') || 'Measurements', { route: 'record' });
     const fl = flags(OS.state); OS.toast(fl.length ? `${fl[0].name} needs urgent assessment.` : 'Reading saved');
   });
+
+  /* ── device-only medical history: every copy that leaves the device (Supabase sync, the Claude account) is stripped,
+     and a copy that arrives keeps this device's own history ── */
+  const EMPTY_HIST = () => ({ conditions: [], procedures: [], meds: [], allergies: [], family: [], vaccines: [], reviewed: '' });
+  const ID_KEYS = ['conditions', 'meds', 'allergies'];
+  OS.privacy = {
+    strip(state) {
+      if (!state || !state.record || !state.record.localOnly) return state;
+      const out = { ...state, record: { ...state.record, hist: EMPTY_HIST(), localOnly: true } };
+      if (state.emergency && state.emergency.id) { out.emergency = { ...state.emergency, id: { ...state.emergency.id } }; ID_KEYS.forEach((k) => { delete out.emergency.id[k]; }); }
+      return out;
+    },
+    merge(remote, local) {
+      if (!remote || !local || !local.record || !local.record.localOnly) return remote;
+      const out = { ...remote, record: { ...(remote.record || {}), hist: local.record.hist, localOnly: true } };
+      if (local.emergency && local.emergency.id) { out.emergency = { ...(remote.emergency || {}), id: { ...((remote.emergency && remote.emergency.id) || {}) } }; ID_KEYS.forEach((k) => { if (local.emergency.id[k] != null) out.emergency.id[k] = local.emergency.id[k]; }); }
+      return out;
+    }
+  };
+  OS.change('rc-local', (el) => { save((r) => { r.localOnly = el.checked; }); OS.toast(el.checked ? 'Your medical history now stays on this device' : 'Your medical history will sync to your account when you’re signed in'); });
 
   OS.record = { X, PANELS, HPANELS, match, importRow, valueOf, status, rangeOf, completeness, derived, flags, R, syncHistory, ctxOf,
     hubStatus(s) { const c = completeness(s); return [`Record ${c.pct}% complete`, c.pct >= 60 ? 'good' : c.pct ? 'warn' : 'muted']; } };

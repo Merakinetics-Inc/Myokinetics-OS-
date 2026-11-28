@@ -99,7 +99,7 @@
     window.claude.use('dictation').then((d) => { if (!d) return; OS.caps.dictation = d; if (OS.Avatar) OS.Avatar.wireDictation(d); if (OS.current === 'coach') OS.render(); }).catch(() => {});
   }
   OS.Persist.connect().then((remote) => {
-    if (remote && remote.v === 4) { OS.state = remote; OS.render(); }
+    if (remote && remote.v === 4) { OS.state = OS.privacy ? OS.privacy.merge(remote, OS.state) : remote; OS.render(); }
     header();
   });
 

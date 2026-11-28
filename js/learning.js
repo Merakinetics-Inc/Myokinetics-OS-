@@ -170,7 +170,22 @@
   OS.act('lm-tab', (el) => { LM.tab = el.dataset.t === 'arch' ? 'arch' : 'model'; OS.render(); });
   OS.act('lm-example', () => { LM.example = !LM.example; OS.render(); });
 
-  OS.learning = { model, posterior, SIG, STAGES, LAYERS,
+  // Today's "next steps": up to three, from the record, the goal process and what would teach Myo most
+  function nextSteps(s) {
+    const out = [], rec = OS.record ? OS.record.completeness(s).pct : 100, O = s.optimize || {};
+    if (rec < 60) out.push(['record', 'Fill in your Health record', `${rec}% complete. History, hormones and the exposome make every plan more personal.`]);
+    if (!O.goals || !O.goals.length) out.push(['optimize', 'Pick a goal', 'Myo builds a 12-week process for it from your own data.']);
+    else if (OS.optimize) { try { const P = OS.optimize.plan(s), ph = P.phases[P.phaseIdx], miss = ph && ph[2].filter((a) => !(s.customProtocol || []).some((x) => x.id === `opt-${a.id}`)); if (O.start && miss && miss.length) out.push(['optimize', `Add this phase’s ${miss.length} action${miss.length > 1 ? 's' : ''}`, `${ph[0]}: ${miss[0].t}.`]); else if (!O.start) out.push(['optimize', 'Start your 12 weeks', 'Starting records today’s measures as your baseline.']); } catch { /* skip */ } }
+    try { model(s).next.forEach(([t, d, r]) => { if (out.length < 3 && !out.some((x) => x[0] === r)) out.push([r, t, d]); }); } catch { /* skip */ }
+    return out.slice(0, 3);
+  }
+  function nextCard(s) {
+    const N = nextSteps(s); if (!N.length) return '';
+    return `<section class="card nx" aria-label="Your next steps"><div class="card-h"><h2>Your next steps</h2><a class="link small" href="#learning">Why these</a></div>
+      <ol class="nx-list">${N.map(([r, t, d], i) => `<li><a href="#${r}"><span class="nx-n num">${i + 1}</span><span><b>${esc(t)}</b><span class="small muted block">${esc(d)}</span></span></a></li>`).join('')}</ol></section>`;
+  }
+
+  OS.learning = { model, posterior, SIG, STAGES, LAYERS, nextSteps, nextCard,
     baseline(s, k) { const x = model(s).sig.find((y) => y.k === k); return x ? { mean: x.mu, sd: x.sd, share: x.share } : null; },
     status(s) { try { const m = model(s); return [`Stage ${m.stage}: ${STAGES[m.stage][0]}`, m.stage >= 3 ? 'good' : m.stage ? 'warn' : 'muted']; } catch { return ['How Myo learns you', 'muted']; } } };
 })();

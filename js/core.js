@@ -429,9 +429,9 @@
       clearTimeout(this.timer);
       this.timer = setTimeout(async () => {
         state._savedAt = Date.now();
-        const json = JSON.stringify(state);
+        const json = JSON.stringify(state), cloudJson = window.OS && OS.privacy ? JSON.stringify(OS.privacy.strip(state)) : json;   // device-only data never leaves the device (js/record.js)
         try { localStorage.setItem(LS_KEY, json); } catch {}
-        if (this.ref) { try { await this.ref.set({ json, updatedAt: new Date().toISOString() }); } catch (e) { /* keep device copy */ } }
+        if (this.ref) { try { await this.ref.set({ json: cloudJson, updatedAt: new Date().toISOString() }); } catch (e) { /* keep device copy */ } }
         if (this.cloud) { try { await this.cloud.save(state); } catch (e) { /* auth.js reports sync errors */ } }
         OS.emit('saved');
       }, 700);
@@ -455,7 +455,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.12.0', BUILD: 42, errors, logError,
+    VERSION: '1.13.0', BUILD: 43, errors, logError,
     esc, clamp, lerp, uid, dayKey, addDays, fmtDate, fmt, spark, ring, pill, icon,
     seed, blank, hasValue, plausible, PLAUSIBLE, dash, scores, targets, protocol, markerEval, Persist, peakOf, redFlags, TERMS,
     views: {}, order: [], acts: {}, changes: {},

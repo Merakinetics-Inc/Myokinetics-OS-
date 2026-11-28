@@ -18,6 +18,7 @@ main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
 a { color: var(--accent); }
 h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 6px; text-wrap: balance; }
 h2 { font-size: 20px; margin: 32px 0 8px; letter-spacing: -.01em; }
+h3 { font-size: 17px; margin: 20px 0 6px; }
 .meta { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -32,9 +33,9 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
 <main>
   <div class="top"><a class="brand" href="./">Myo <span>built on Myokinetics OS</span></a><a href="./">Back to Myo</a></div>
   <h1>Privacy policy</h1>
-  <p class="meta">Effective 25 November 2026 · Merakinetics Inc.</p>
+  <p class="meta">Effective 28 November 2026 · Merakinetics Inc. · Draft pending legal review</p>
 
-  <div class="card"><p><b>The short version.</b> Myo keeps your data on your device unless you sign in. If you sign in, your data syncs to a private account row that only you can read. Your progress photos and imaging scans never leave your browser. We don't sell your data, show ads, or use tracking analytics. You can download or delete everything in the app, at any time, from Profile › Your data rights.</p></div>
+  <div class="card"><p><b>The short version.</b> Myo keeps your data on your device unless you sign in. If you sign in, your data syncs to a private account row that only you can read, and you can keep your medical history on your device only. Your progress photos and imaging scans never leave your browser. We don't sell your data, show ads, or use tracking analytics. You can download or delete everything in the app, at any time, from Profile › Your data rights.</p></div>
 
   <h2>Who we are</h2>
   <p>Myo is the member app of Myokinetics OS, made by Merakinetics Inc. ("we"). This policy covers the Myo web app and its server functions.</p>
@@ -45,6 +46,11 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
     <tbody>
       <tr><td>Profile (name, age, sex, height, weight, goals)</td><td>Your device; your account row if you sign in</td><td>Targets, reference ranges and plans</td></tr>
       <tr><td>Lab results you import or type</td><td>Your device; your account row if you sign in. PDFs are read on your device and not uploaded.</td><td>Scores, red flags and your protocol</td></tr>
+      <tr><td>Health record: medical history (conditions, procedures, medicines, allergies, family history, vaccines)</td><td>Your device; your account row if you sign in, unless you turn on “Keep my medical history on this device only” in Health record. With it on, these details, and the same details on your medical ID, never leave your device.</td><td>Your medical ID, visit preparation, cancer screening and safety checks in plans</td></tr>
+      <tr><td>Health record: lab panels, hormone results and the context of each draw, vitals</td><td>Your device; your account row if you sign in</td><td>Reference ranges, red flags and plans</td></tr>
+      <tr><td>Health record: intrinsic factors (ancestry, blood type, chronotype, genetic results you enter, life stage) and lifestyle and environment (work, sleep timing, diet, alcohol, tobacco, stress, home air, water, work exposures)</td><td>Your device; your account row if you sign in. All optional.</td><td>Personalising ranges, risks and plans</td></tr>
+      <tr><td>Goals and plans (Optimize) and what Myo has learned about you (Learning model)</td><td>Worked out on your device from your own data; saved with your data</td><td>Your plan and your personal baselines. Nothing is used to train a shared model.</td></tr>
+      <tr><td>Staff role (coaches, clinicians and admins only)</td><td>Our database, with who granted it and when</td><td>Access to provider tools</td></tr>
       <tr><td>Sleep, training, meals, habits, mood, check-ins</td><td>Your device; your account row if you sign in</td><td>Readiness, plans and progress</td></tr>
       <tr><td>Progress photos and imaging scans (DICOM)</td><td>Only your browser (IndexedDB). Never uploaded.</td><td>On-device scans and 3D views</td></tr>
       <tr><td>Camera and video for form coaching</td><td>Processed on your device frame by frame. Not recorded or uploaded.</td><td>Pose tracking</td></tr>
@@ -71,6 +77,9 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
   <h2>Health information</h2>
   <p>Myo is a consumer wellness service. Unless a clinic or employer provides Myo to you under its own agreement with us, the information you put in Myo is not covered by HIPAA. We protect it under this policy and the consumer health privacy laws that apply to you, such as Washington's My Health My Data Act. If a breach ever affects your health information, we will notify you and the authorities as the law requires, including under the FTC Health Breach Notification Rule.</p>
 
+  <h3>Consumer health data</h3>
+  <p>The health information you add to Myo (the categories in the table above) is “consumer health data” under laws such as Washington’s My Health My Data Act and Nevada’s similar law. We collect it only to provide the features you use, with your consent, which you give when you add it. We share it only with the service providers above, to run Myo for you; we never sell it. You can withdraw consent at any time by deleting the data, or your whole account, in the app.</p>
+
   <h2>Security</h2>
   <p>Connections are encrypted in transit. Your account row is protected by row-level security, so only your signed-in account can read it. Wearable tokens are encrypted at rest, API keys are stored as hashes, and server audit logs never contain health values. No system is perfectly secure, so please keep your email account secure, since it controls your sign-in.</p>
 
@@ -87,6 +96,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
     <li><b>Correct</b> anything by editing it in the app.</li>
     <li><b>Delete</b> everything: Profile › Your data rights › Delete. This removes your device data and, if you are signed in, your account and everything linked to it.</li>
     <li><b>Disconnect</b> a wearable or revoke an Ingest API key at any time; we then stop receiving that data.</li>
+    <li><b>Keep your medical history on your device</b>: Health record › Medical history › Keep my medical history on this device only.</li>
   </ul>
   <p>Depending on where you live (for example California, Washington, other US states, the UK or the EU), you may have rights to access, correct, delete or port your data, to withdraw consent, and to complain to a regulator. You can use them in the app or by contacting us. We won't discriminate against you for using them.</p>
 

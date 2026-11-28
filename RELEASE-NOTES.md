@@ -1,4 +1,4 @@
-# Myo 1.12.0 (build 42) — release notes
+# Myo 1.13.0 (build 43) — release notes · production release candidate
 
 Released 28 November 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -21,6 +21,14 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.13 (build 43): production release candidate
+
+The feature set is complete for launch. What remains is outside the code: the items under “Not yet switched on”, and the production and commercialization SOP.
+
+- **Next steps on Today.** Up to three next actions, chosen from the Health record’s completeness, the goal process and what would teach Myo most.
+- **Keep medical history on this device.** A switch in Health record › Medical history. With it on, conditions, procedures, medicines, allergies, family history and vaccines, and the same details on the medical ID, are left out of every copy that leaves the device (Supabase sync and the Claude account), and a copy arriving from the account keeps this device’s history.
+- **Privacy policy draft updated** for the Health record, consumer health data, staff roles, the learning model and the new switch. Still a draft for counsel.
 
 ## New in 1.12 (build 42)
 
@@ -57,6 +65,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 40 | 1.10 | 27 Nov | Face and voice: silent commands, face scan, voice in noise |
 | 41 | 1.11 | 27 Nov | Staff roles and access control, cancer screening, Learn biology, lesson attention test (Sapient) |
 | 42 | 1.12 | 28 Nov | Health record (all panels and inputs), Optimize goal processes, progressive learning model |
+| 43 | 1.13 | 28 Nov | Release candidate: next steps on Today, device-only medical history, privacy policy update |
 
 ## Verified for this release
 

@@ -93,11 +93,11 @@
   }
   async function push(state) {
     const at = new Date(state._savedAt || Date.now()).toISOString();
-    const { error } = await A.sb.from(TABLE).upsert({ user_id: A.user.id, state, updated_at: at });
+    const { error } = await A.sb.from(TABLE).upsert({ user_id: A.user.id, state: OS.privacy ? OS.privacy.strip(state) : state, updated_at: at });   // device-only data stays on the device
     if (error) throw error;
     A.syncedAt = at;
   }
-  function useRemote(state, at) { OS.state = state; A.syncedAt = at; try { localStorage.setItem('myokinetics-os-v4', JSON.stringify(state)); } catch { /* memory only */ } OS.render(); }
+  function useRemote(state, at) { state = OS.privacy ? OS.privacy.merge(state, OS.state) : state; OS.state = state; A.syncedAt = at; try { localStorage.setItem('myokinetics-os-v4', JSON.stringify(state)); } catch { /* memory only */ } OS.render(); }
   function link() {
     if (OS.Persist.mode !== 'cloud') A.prevMode = OS.Persist.mode;
     OS.Persist.cloud = { save: async (state) => { if (!A.user || A.conflict) return; try { await push(state); A.syncErr = ''; } catch (e) { A.syncErr = syncHint(e); } if (OS.current === 'profile') paintSync(); } };
