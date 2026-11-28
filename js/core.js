@@ -119,6 +119,9 @@
     bci: '<path d="M12 5.5a3 3 0 0 0-5.6-1.1A3 3 0 0 0 4 9a3 3 0 0 0 .4 5.3A3 3 0 0 0 8.6 19 2.6 2.6 0 0 0 12 18.4z"/><path d="M12 5.5a3 3 0 0 1 5.6-1.1A3 3 0 0 1 20 9"/><path d="M14 13h2l1.2-2.6 1.6 5 1.2-2.4H22"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>',
     cancer: '<path d="M12 13.2c-2.6-3-4-5.4-4-7.2a4 4 0 0 1 8 0c0 1.8-1.4 4.2-4 7.2z"/><path d="M12 13.2 7.5 21M12 13.2 16.5 21"/>',
+    record: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M12 10.5v5M9.5 13h5"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/>',
+    model: '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="18.5" r="2"/><circle cx="19" cy="12" r="2"/><path d="M6.6 10.7 10.4 7M6.6 13.3l3.8 3.7M13.6 7l3.8 3.7M13.6 17l3.8-3.7M12 7.5v9"/>',
     learn: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>'
   };
   const icon = (n, s = 20) => `<svg class="ico" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -304,6 +307,8 @@
     if (el.hct >= 60 && el.hct <= 85) out.push({ id: 'hct', name: 'Hematocrit', value: el.hct, unit: '%', why: 'Blood this thick sharply raises the risk of clots and stroke' });
     if ((el.sbp >= 180 && el.sbp <= 320) || (el.dbp >= 120 && el.dbp <= 220)) out.push({ id: 'bp', name: 'Blood pressure', value: `${el.sbp || '?'}/${el.dbp || '?'}`, unit: 'mmHg', why: 'Blood pressure this high is a hypertensive crisis' });
     if (vt.rhr && vt.rhr >= 20 && vt.rhr <= 250 && (vt.rhr > 120 || vt.rhr < 35)) out.push({ id: 'rhr', name: 'Resting heart rate', value: vt.rhr, unit: 'bpm', why: 'A resting heart rate this far out of range needs assessment' });
+    // other modules add their own checks (js/record.js: lab panels and vitals); one flag per id
+    ((typeof window !== 'undefined' && window.OS && window.OS.flagHooks) || []).forEach((fn) => { try { (fn(s) || []).forEach((f) => { if (!out.some((o) => o.id === f.id)) out.push(f); }); } catch { /* a module's check never blocks the core ones */ } });
     return out;
   }
   const TERMS = 'Myo, built on Myokinetics OS, is a physician-optional performance and wellness system. It measures, scores and optimises your physiology toward peak ranges and runs your protocol for you. It does not diagnose or treat disease, and it does not start, stop or dose prescription medications or hormones. If a lab value or vital reaches a dangerous level, the OS stops optimising that marker and tells you to get in-person care the same day.';
@@ -450,7 +455,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.11.0', BUILD: 41, errors, logError,
+    VERSION: '1.12.0', BUILD: 42, errors, logError,
     esc, clamp, lerp, uid, dayKey, addDays, fmtDate, fmt, spark, ring, pill, icon,
     seed, blank, hasValue, plausible, PLAUSIBLE, dash, scores, targets, protocol, markerEval, Persist, peakOf, redFlags, TERMS,
     views: {}, order: [], acts: {}, changes: {},

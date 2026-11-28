@@ -1,6 +1,6 @@
-# Myo 1.11.0 (build 41) — release notes
+# Myo 1.12.0 (build 42) — release notes
 
-Released 27 November 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 28 November 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,18 +9,24 @@ member to care.
 
 ## What is in this release
 
-58 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 59th, stays out of the public site until its author grants permission.)
+61 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 62nd, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
-| Today and Myo | Today command center, Myo hub, Myo Score, Myo Mode, digital twin, Insights and experiments, Coach (Myo AI) |
-| Body | 3D body, body atlas, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
+| Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Coach (Myo AI) |
+| Body | Health record (all panels and inputs), 3D body, body atlas, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | training sessions, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, log book, stack |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.12 (build 42)
+
+- **Health record: every input in one place.** Lab panels beyond the 24 scored markers: 50 more across a complete blood count, metabolic panel, lipids, blood sugar, inflammation, iron studies, vitamins and minerals, liver, kidney and muscle, with reference ranges by sex. Hormones (sex hormones with ranges by cycle phase or after menopause, thyroid, adrenal and growth) with the context of each draw. Medical history: conditions, procedures, medicines as the member takes them, allergies, family history and vaccines, which keep the medical ID current and fill cancer-screening risk. Intrinsic factors (ancestry, blood type, chronotype, APOE, life stage) and extrinsic factors, the exposome (work, sitting, sleep timing, diet, alcohol, tobacco, caffeine, stress, connection, daylight, home air, water, work exposures). Vitals: blood pressure, pulse, temperature, oxygen, breathing rate, waist and weight. A lab report import now routes rows the scored markers don’t match into the right panel, and an exact panel name wins over a loose match (Non-HDL cholesterol no longer overwrites HDL). Dangerous panel values and vitals join Myo’s red flags. Derived values: HOMA-IR, triglyceride/HDL ratio, non-HDL cholesterol, free androgen index.
+- **Optimize: personal processes by goal.** Up to three of 13 goals. Safety gates come first (red flags, underweight, pregnancy, eating disorder history, heart conditions, high blood pressure). 35 evidence-graded levers are ranked by goal fit × evidence × the member’s own data, each with the personal reason, then staged into Foundations (weeks 1–4), Build (5–8), Refine (9–12) and Retest. Conflicts are resolved (fat loss with muscle gain becomes recomposition; endurance with strength separates sessions). Measures run from a baseline taken at the start to a target, actions go to Today, and adherence comes from Today’s checkmarks. No medicine or hormone prescribing.
+- **Learning model: Myo OS as a progressive learning system.** Population priors become personal baselines for eight daily signals through a Bayesian update, with confidence that needs about two weeks of days; lab set points after three results and trends after two; patterns from Insights; responses from experiments and from 14 days before and after each Optimize action. Members move through five stages (Population, Baseline, Personal norms, Responses, Adaptive) by what Myo has actually learned, and the page shows what would teach Myo most next. An architecture tab shows the six-layer loop with guardrails and people in the loop. A shareable architecture page describes the same model for partners and investors.
 
 ## New in 1.11 (build 41)
 
@@ -50,11 +56,15 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 39 | 1.9 | 27 Nov | Case assessment, Myo Academy |
 | 40 | 1.10 | 27 Nov | Face and voice: silent commands, face scan, voice in noise |
 | 41 | 1.11 | 27 Nov | Staff roles and access control, cancer screening, Learn biology, lesson attention test (Sapient) |
+| 42 | 1.12 | 28 Nov | Health record (all panels and inputs), Optimize goal processes, progressive learning model |
 
 ## Verified for this release
 
 - Every page loads with no errors and no broken values, for the sample member and for a new empty account.
 - Every page fits a 375 px phone screen; the new pages checked in light and dark mode.
+- Health record: a dangerous sodium raised a red flag and the corrected value cleared it; a pasted report sent Non-HDL cholesterol, Free T4, estradiol and platelets to their panels without touching HDL, and left “Vitamin K” unmatched rather than guessing potassium; medicines and conditions reached the medical ID; family history and Crohn’s disease reached cancer-screening risk; blood pressure, waist and a low oxygen reading flowed to the right places.
+- Optimize: fat loss with muscle gain switched to recomposition and left out the calorie surplus; the safety pause showed while a red flag was active; actions reached Today and measures read from a baseline.
+- Learning model: the sample member is at stage 1; the 60-day example reaches stage 3 with six learned patterns.
 - The staff lock: a member sees no provider pages in menus, the hub, search or System, and gets the locked page by address; a coach gets case assessment; only admins see the lesson attention tab.
 - Cancer screening rules checked on ten test profiles (ages 25 to 80, smoking, family history, BRCA, Lynch, liver disease, a result needing follow-up).
 - Staff roles database: grants, reads and refusals tested on PGlite against the real migration. `content-scan`: 5 tests with a fake Sapient (admins only, only the video address sent, only learning signals returned).
@@ -62,8 +72,8 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 
 ## Not yet switched on, or waiting on others
 
-- **Staff roles on the hosted site**: deploy migration `20261128090000_staff_roles.sql` and add the first admin (`supabase/STAFF_ROLES.md`). Until then, signed-in accounts on the public site are members, so case assessment and the Academy are locked there; inside Claude, the owner has full access.
-- **Lesson attention test**: needs a Sapient subscription and key, `CONTENT_SCAN_HOSTS`, and `supabase functions deploy content-scan` (`supabase/CONTENT_SCAN.md`). Sapient's response fields come from its public API description; check them on the first real scan.
+- **Staff roles** are live on the hosted site (both migrations applied 28 November 2026; the first admin is set).
+- **Lesson attention test**: paused until a Sapient subscription; then a key, `CONTENT_SCAN_HOSTS`, and `supabase functions deploy content-scan` (`supabase/CONTENT_SCAN.md`). Sapient's response fields come from its public API description; check them on the first real scan.
 - **Oura and WHOOP live sync**: built and its database is in place; needs the Oura and WHOOP developer agreements, then `supabase/deploy.ps1` with their keys and `supabase/cron-live-sync.sql`. File import works today.
 - **Hosted Myo AI**: built, not deployed; needs an Anthropic API key and `supabase/deploy.ps1`. Inside Claude, Myo AI works through Claude.
 - **Ingest API meals endpoint**: built; the deployed ingest function predates it.

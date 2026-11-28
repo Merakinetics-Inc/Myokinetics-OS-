@@ -369,10 +369,17 @@
         const val = parseFloat((parts.slice(1).find(clean) || '').replace(/[<>\s]/g, ''));
         if (!isFinite(val)) return;
         const key = norm(parts[0]);
-        const m = s.markers.find((mm) => norm(mm.name) === key || norm(mm.id) === key || mm.aliases.some((a) => norm(a) === key)) ||
+        // an exact name in the Health record's panels (Non-HDL cholesterol, Free T4…) wins over a loose match to a scored marker
+        const exact = s.markers.find((mm) => norm(mm.name) === key || norm(mm.id) === key || mm.aliases.some((a) => norm(a) === key));
+        const panelExact = !exact && OS.record && OS.record.match(parts[0], true);
+        const m = exact || (panelExact ? null :
                   s.markers.find((mm) => key.length > 3 && (norm(mm.name).includes(key) || word(parts[0], norm(mm.name)))) ||
-                  s.markers.map((mm) => [mm, Math.max(0, ...mm.aliases.map((a) => norm(a)).filter((a) => a.length > 3 && key.includes(a)).map((a) => a.length))]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]).map((x) => x[0])[0];
-        if (!m) { miss.push(parts[0]); return; }
+                  s.markers.map((mm) => [mm, Math.max(0, ...mm.aliases.map((a) => norm(a)).filter((a) => a.length > 3 && key.includes(a)).map((a) => a.length))]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]).map((x) => x[0])[0]);
+        if (!m) {
+          const r = OS.record && OS.record.importRow(s, parts[0], val, date);   // lab panels beyond the 24 scored markers (js/record.js)
+          if (r && r.hit) hits.push(r.hit); else if (r && r.odd) odd.push(r.odd); else miss.push(parts[0]);
+          return;
+        }
         if (!OS.plausible(m.id, val)) { odd.push(`${m.name} ${val}`); return; }
         m.value = val; m.history.push([date, val]); m.history.sort((a, b) => a[0].localeCompare(b[0])); hits.push(m.name);
       });
