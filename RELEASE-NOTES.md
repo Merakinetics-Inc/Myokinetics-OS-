@@ -1,4 +1,4 @@
-# Myo 1.15.0 (build 45) — release notes · opt-in usage analytics
+# Myo 1.15.1 (build 46) — release notes · opt-in usage analytics
 
 Released 29 November 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -21,6 +21,10 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## Fixed in 1.15.1 (build 46)
+
+- **No location from analytics.** PostHog was adding city, postal code and coordinates worked out from the IP address before dropping it. Every analytics event now carries `$geoip_disable`, so no location is derived or stored.
 
 ## New in 1.15 (build 45): opt-in usage analytics
 
@@ -84,6 +88,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 43 | 1.13 | 28 Nov | Release candidate: next steps on Today, device-only medical history, privacy policy update |
 | 44 | 1.14 | 28 Nov | Browser voice for Coach, hands-free conversation, Voice SOS (“Myo, help”) |
 | 45 | 1.15 | 29 Nov | Opt-in, privacy-limited usage analytics (PostHog); privacy policy update |
+| 46 | 1.15.1 | 29 Nov | Analytics events no longer get a location derived from the IP address |
 
 ## Verified for this release
 

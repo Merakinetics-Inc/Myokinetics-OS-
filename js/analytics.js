@@ -5,7 +5,8 @@
    Screens that could reveal health information (Cycle, Pregnancy, Mind, Cancer, labs, imaging and the like)
    are all reported as "health". Never sent: health values, form inputs, page text or titles, query strings
    (sign-in codes), referrers, the member's email or Member ID. No session replay, autocapture, heatmaps,
-   console logs, surveys or feature flags, and the SDK build used cannot download extra scripts.
+   console logs, surveys or feature flags, and the SDK build used cannot download extra scripts. Every event carries
+   $geoip_disable, so PostHog doesn't work out a location from the IP address (it also drops the IP itself).
    Do Not Track and Global Privacy Control are honoured. Settings: localStorage myo-analytics = 'yes' | 'no'. */
 (function () {
   'use strict';
@@ -45,6 +46,7 @@
     const scr = (p.screen && (OPEN.has(p.screen) || p.screen === 'health')) ? p.screen : screenOf(OS.current || 'today');
     out.$current_url = base() + '#' + scr;
     out.$host = location.host; out.$pathname = location.pathname;
+    out.$geoip_disable = true;   // no city, postal code or coordinates derived from the IP address
     ev.properties = out;
     delete ev.$set; delete ev.$set_once;
     if (dry) { sent.push(JSON.parse(JSON.stringify(ev))); console.info('[Myo analytics dry run]', ev.event, out); return null; }
