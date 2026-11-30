@@ -56,6 +56,7 @@
         <label class="btn ghost rights-file">${icon('upload', 16)} Restore from a file<input type="file" accept="application/json,.json" data-change="rights-file" class="sr"></label>
         <button class="btn ghost danger-t" data-act="rights-delete">${signed ? 'Delete my account' : 'Delete my data'}</button>
       </div>
+      ${OS.analytics ? OS.analytics.row() : ''}
       ${confirm}
       ${msg ? `<p class="acct-err" role="alert">${esc(msg)}</p>` : ''}
     </section>`;

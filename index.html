@@ -2795,6 +2795,14 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .nx-n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); font-weight: 700; font-size: 13px; }
 .rc-switch { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
 .rc-switch input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+/* usage analytics: the one-time ask (js/analytics.js) and the Profile switch */
+.an-ask { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: min(560px, calc(100% - 32px)); background: var(--rail); color: var(--fg); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.an-ask p { margin: 0; }
+.an-ask .row { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 760px) { .an-ask { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
+.an-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.an-row .fine { margin: 2px 0 0; }
+@media print { .an-ask { display: none !important; } }
 </style>
 <script>/* apply the saved look before first paint (js/look.js owns the picker) */(function(){var r=document.documentElement,l={};window.__myoHost=r.getAttribute('data-theme');try{l=JSON.parse(localStorage.getItem('myo-look')||'{}')||{}}catch(e){}r.setAttribute('data-scheme',typeof l.scheme==='string'?l.scheme:'clinical');r.setAttribute('data-fx',l.fx==='calm'?'calm':'full');if(l.mode==='light'||l.mode==='dark')r.setAttribute('data-theme',l.mode);})();</script>
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
@@ -2890,5 +2898,6 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/roles.js"></script>
+<script src="js/analytics.js"></script>
 <script src="js/look.js"></script>
 <script src="js/boot.js"></script>

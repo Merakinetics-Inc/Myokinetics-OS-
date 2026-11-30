@@ -1,6 +1,6 @@
-# Myo 1.14.0 (build 44) — release notes · voice and Voice SOS
+# Myo 1.15.0 (build 45) — release notes · opt-in usage analytics
 
-Released 28 November 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 29 November 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -21,6 +21,13 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.15 (build 45): opt-in usage analytics
+
+- **Anonymous usage analytics, only if the member allows it.** Myo asks once (never on the intro or Emergency screens) whether to share anonymous usage analytics, sent to PostHog (US cloud). Nothing loads or is sent before the member taps Allow, and a switch on Profile › Your data rights turns it off again. Do Not Track and Global Privacy Control keep it off without asking. It runs only on the public site, never inside Claude or on a local preview.
+- **What is sent:** a random browser ID, the app version and build, browser, OS and screen size, whether Myo is installed and whether the member is signed in (yes/no), an `app_opened` event and a pageview per screen. Screens whose names could reveal health information (cycle, pregnancy, mind, cancer, labs, imaging and others) are all reported as `health`.
+- **What is never sent:** health values, form inputs, page text or titles, query strings (so sign-in codes can't leak), referrers, email or Member ID. No session replay, autocapture, heatmaps, console logs, surveys or feature flags; the SDK build (`posthog-js` 1.455.4 `array.no-external.js`, pinned with an SRI hash) can't download extra scripts. Every event passes an allowlist filter before it leaves the browser.
+- **Privacy policy** gains a Usage analytics section and lists PostHog as a provider (effective 29 November 2026, still a draft pending legal review).
 
 ## New in 1.14 (build 44): voice and Voice SOS
 
@@ -76,6 +83,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 42 | 1.12 | 28 Nov | Health record (all panels and inputs), Optimize goal processes, progressive learning model |
 | 43 | 1.13 | 28 Nov | Release candidate: next steps on Today, device-only medical history, privacy policy update |
 | 44 | 1.14 | 28 Nov | Browser voice for Coach, hands-free conversation, Voice SOS (“Myo, help”) |
+| 45 | 1.15 | 29 Nov | Opt-in, privacy-limited usage analytics (PostHog); privacy policy update |
 
 ## Verified for this release
 

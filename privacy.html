@@ -33,9 +33,9 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
 <main>
   <div class="top"><a class="brand" href="./">Myo <span>built on Myokinetics OS</span></a><a href="./">Back to Myo</a></div>
   <h1>Privacy policy</h1>
-  <p class="meta">Effective 28 November 2026 · Merakinetics Inc. · Draft pending legal review</p>
+  <p class="meta">Effective 29 November 2026 · Merakinetics Inc. · Draft pending legal review</p>
 
-  <div class="card"><p><b>The short version.</b> Myo keeps your data on your device unless you sign in. If you sign in, your data syncs to a private account row that only you can read, and you can keep your medical history on your device only. Your progress photos and imaging scans never leave your browser. We don't sell your data, show ads, or use tracking analytics. You can download or delete everything in the app, at any time, from Profile › Your data rights.</p></div>
+  <div class="card"><p><b>The short version.</b> Myo keeps your data on your device unless you sign in. If you sign in, your data syncs to a private account row that only you can read, and you can keep your medical history on your device only. Your progress photos and imaging scans never leave your browser. We don't sell your data or show ads. Usage analytics are off unless you allow them, and they never include your health data. You can download or delete everything in the app, at any time, from Profile › Your data rights.</p></div>
 
   <h2>Who we are</h2>
   <p>Myo is the member app of Myokinetics OS, made by Merakinetics Inc. ("we"). This policy covers the Myo web app and its server functions.</p>
@@ -70,10 +70,15 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
   <p>Talking to Myo and Voice SOS use speech recognition built into your browser. The browser maker runs it: in Chrome, audio goes to Google’s speech service; in Edge, to Microsoft’s; in Safari, to Apple’s, or it is processed on your device where Apple supports it. Inside Claude, Claude’s dictation is used instead. These companies’ own privacy policies cover that audio; Merakinetics never receives it. Myo gets back the words, uses them as if you had typed them, and keeps no recording. Myo’s spoken replies use your device’s voices or, inside Claude, Claude’s voice.</p>
   <p>Voice SOS listens only while you have it switched on and Myo is open on screen. The switch is stored on that device only. Each time it opens the call card, Myo saves a short note (what it heard, whether you cancelled, tapped call or sounded the alarm, and how long it was open) to your Log book and emergency log, which are kept like the rest of your data. Voice SOS never calls or messages anyone by itself: calls and texts open your phone’s own apps for you to place or send.</p>
 
+  <h2 id="analytics">Usage analytics (optional)</h2>
+  <p>Myo asks once whether you want to share anonymous usage analytics. Nothing is collected unless you tap Allow, and you can turn it off any time in Profile › Your data rights. Myo doesn't ask, and stays off, if your browser sends Do Not Track or Global Privacy Control. Analytics run only on Myo's own web address, never inside Claude.</p>
+  <p>When it's on, Myo sends PostHog (our analytics provider, United States) a random ID for your browser, the app version, your browser, operating system and screen size, whether Myo is installed or signed in (yes or no), and which screen you opened. Screens whose names could reveal something about your health (such as Cycle, Pregnancy, Mind, Cancer, labs or imaging) are all reported as "health". Myo never sends your health data, anything you type, page text, your email or Member ID, sign-in codes or the page you came from, and it doesn't record your screen or clicks. Turning analytics off stops sending at once. PostHog receives your IP address to accept the data and doesn't store it.</p>
+
   <h2>Service providers</h2>
   <ul>
     <li><b>Supabase</b> (database, sign-in and server functions, hosted in the United States) stores account data under our instructions.</li>
     <li><b>Anthropic</b> processes Myo AI requests.</li>
+    <li><b>PostHog</b> (analytics, United States) receives anonymous usage analytics only if you turn them on; see Usage analytics above.</li>
     <li><b>Your browser’s speech service</b> (Google, Microsoft or Apple, depending on the browser) turns your speech into text when you use voice. It works for you under that company’s terms, not ours.</li>
     <li><b>Oura and WHOOP</b> send us the data you authorise when you connect them; their own privacy policies apply to their services.</li>
     <li><b>GitHub Pages</b> serves the app files. <b>Google Fonts, jsDelivr and cdnjs</b> serve fonts and open-source libraries, so they receive your IP address when your browser downloads them, as with any website.</li>
@@ -102,6 +107,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
     <li><b>Correct</b> anything by editing it in the app.</li>
     <li><b>Delete</b> everything: Profile › Your data rights › Delete. This removes your device data and, if you are signed in, your account and everything linked to it.</li>
     <li><b>Disconnect</b> a wearable or revoke an Ingest API key at any time; we then stop receiving that data.</li>
+    <li><b>Usage analytics</b> are off unless you allow them; turn them on or off in Profile › Your data rights.</li>
     <li><b>Keep your medical history on your device</b>: Health record › Medical history › Keep my medical history on this device only.</li>
   </ul>
   <p>Depending on where you live (for example California, Washington, other US states, the UK or the EU), you may have rights to access, correct, delete or port your data, to withdraw consent, and to complain to a regulator. You can use them in the app or by contacting us. We won't discriminate against you for using them.</p>
