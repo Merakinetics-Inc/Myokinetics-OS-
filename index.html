@@ -2573,6 +2573,37 @@ rect.fd-in { fill: var(--bc-c3); } rect.fd-out { fill: var(--bc-c1); } rect.fd-h
 .ac-q { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; }
 .ac-q legend { font-weight: 600; font-size: 14px; padding: 0 4px; } .ac-q label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
 .ac-q label.ac-right { color: var(--good); font-weight: 600; } .ac-q label.ac-wrong { color: var(--bad); text-decoration: line-through; }
+/* human body explorer (js/explorer.js): scheme tokens only, so it follows every look in light and dark */
+.hx .ac-nav .hx-tick { margin-left: auto; color: var(--good); font-weight: 700; }
+.hx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.hx-layer { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 640px) { .hx-layer { grid-template-columns: minmax(0, 1fr); } .hx-fig { max-width: 300px; margin-inline: auto; } }
+.hx-fig { margin: 0; } .hx-col { width: 100%; height: auto; display: block; }
+.hx-bg { fill: var(--card-2); stroke: var(--line); }
+.hx-band { fill: color-mix(in srgb, var(--accent) var(--b), transparent); stroke: color-mix(in srgb, var(--accent) 22%, transparent); stroke-width: .6; }
+.hx-lab { font: 600 11px var(--f-mono); fill: var(--muted); }
+.hx-ves { fill: none; stroke: color-mix(in srgb, var(--z-cardio) 72%, var(--fg)); stroke-width: 7; stroke-linecap: round; } .hx-ves.thin { stroke-width: 3.5; }
+.hx-glia { fill: var(--z-recovery); } .hx-glia-p { stroke: var(--z-recovery); stroke-width: 2.4; stroke-linecap: round; }
+.hx-soma { fill: var(--accent); } .hx-den { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; }
+.hx-axon { stroke: var(--accent-2); stroke-width: 2; } .hx-mye { fill: color-mix(in srgb, var(--z-functional) 70%, var(--card)); stroke: color-mix(in srgb, var(--z-functional) 75%, var(--fg)); stroke-width: 1.4; }
+.hx-exc { fill: color-mix(in srgb, var(--good) 72%, var(--fg)); } .hx-inh { fill: color-mix(in srgb, var(--bad) 82%, var(--fg)); }
+.hx-f { cursor: pointer; transition: opacity .2s; } .hx-f:focus { outline: none; } .hx-f:focus-visible { outline: 2px solid var(--accent); }
+.hx-col:has(.hx-f.on) .hx-f:not(.on) { opacity: .28; }
+.hx-f.on .hx-band { stroke: var(--accent); stroke-width: 1.4; }
+.hx-key { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; } .hx-key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.hx-key i.hx-exc { background: color-mix(in srgb, var(--good) 72%, var(--fg)); } .hx-key i.hx-inh { background: color-mix(in srgb, var(--bad) 82%, var(--fg)); }
+.hx-detail h3 { margin: 0 0 8px; } .hx-detail dl { margin: 0; } .hx-detail dt { font: 600 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-top: 10px; }
+.hx-detail dd { margin: 2px 0 0; font-size: 14.5px; line-height: 1.5; }
+.hx-detail .chip-btn, .hx .ac-lesson > .small .chip-btn { margin: 2px 4px 2px 0; }
+.hx-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hx-steps li { display: flex; gap: 10px; align-items: flex-start; } .hx-steps p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.hx .cs-list .check { flex: none; }
+.hx-out { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px; }
+.hx a.chip-btn { text-decoration: none; }
+@media (max-width: 560px) { .hx-ctl thead { display: none; } .hx-ctl, .hx-ctl tbody, .hx-ctl tr, .hx-ctl th, .hx-ctl td { display: block; width: 100%; }
+  .hx-ctl tr { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; margin-bottom: 8px; } .hx-ctl th, .hx-ctl td { border: 0; padding: 2px 0; text-align: left; }
+  .hx-ctl td::before { content: attr(data-l) ': '; color: var(--muted); font-size: 12px; } }
+.hx kbd { font: 12px var(--f-mono); background: var(--card-2); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 6px; color: var(--fg); white-space: nowrap; }
 /* ── build 40: face and voice ── */
 .fv-stage { position: relative; max-width: 560px; aspect-ratio: 4 / 3; border-radius: var(--r-sm); overflow: hidden; background: #05070b; margin: 6px 0; }
 .fv-cv { width: 100%; height: 100%; display: block; object-fit: cover; }
@@ -2892,6 +2923,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/face.js"></script>
 <script src="js/cancer.js"></script>
 <script src="js/learn.js"></script>
+<script src="js/explorer.js"></script>
 <script src="js/record.js"></script>
 <script src="js/optimize.js"></script>
 <script src="js/learning.js"></script>

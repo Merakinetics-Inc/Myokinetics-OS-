@@ -122,6 +122,7 @@
     record: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M12 10.5v5M9.5 13h5"/>',
     target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/>',
     model: '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="18.5" r="2"/><circle cx="19" cy="12" r="2"/><path d="M6.6 10.7 10.4 7M6.6 13.3l3.8 3.7M13.6 7l3.8 3.7M13.6 17l3.8-3.7M12 7.5v9"/>',
+    explorer: '<circle cx="12" cy="12" r="2.6"/><path d="M12 9.4V3.5M10 13.6l-5 4.5M14 13.6l5 4.5M9.6 11 4 9M14.4 11 20 9"/><circle cx="12" cy="3.5" r="1"/><circle cx="5" cy="18.1" r="1"/><circle cx="19" cy="18.1" r="1"/>',
     learn: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>'
   };
   const icon = (n, s = 20) => `<svg class="ico" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -455,7 +456,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.15.1', BUILD: 46, errors, logError,
+    VERSION: '1.16.0', BUILD: 47, errors, logError,
     esc, clamp, lerp, uid, dayKey, addDays, fmtDate, fmt, spark, ring, pill, icon,
     seed, blank, hasValue, plausible, PLAUSIBLE, dash, scores, targets, protocol, markerEval, Persist, peakOf, redFlags, TERMS,
     views: {}, order: [], acts: {}, changes: {},

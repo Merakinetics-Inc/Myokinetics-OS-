@@ -1,6 +1,6 @@
-# Myo 1.15.1 (build 46) — release notes · opt-in usage analytics
+# Myo 1.16.0 (build 47) — release notes · Human body explorer
 
-Released 29 November 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 1 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,18 +9,24 @@ member to care.
 
 ## What is in this release
 
-61 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 62nd, stays out of the public site until its author grants permission.)
+62 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 63rd, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Coach (Myo AI) |
-| Body | Health record (all panels and inputs), 3D body, body atlas, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
+| Body | Health record (all panels and inputs), 3D body, body atlas, Human body explorer, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | training sessions, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, log book, stack |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.16 (build 47): Human body explorer
+
+- **A guided tour of real human brain tissue in 3D.** Body › Human body explorer walks through H01, one cubic millimetre of human cortex mapped cell by cell by the Lichtman Lab at Harvard and Connectomics at Google, and free to explore in a browser. Seven short sections: what it is, what you can see, quick start, controls, five views to try first, research tools, and who it is for, ending in a three-question check.
+- **Tap a layer to see it.** An offline drawing of a cortical column highlights neurons, glial cells, synapses, the six cortical layers, myelin or blood vessels, explains each in plain words, and links to the matching place in the Body atlas, Learn biology, Blood flow or Sleep. Learn biology's "Brain and nerves" unit links back.
+- **Works offline, stays on your device.** The guide opens offline; the H01 viewer itself needs the internet and works best on a computer. Ticks and quiz results stay in this browser. Education, not medical advice. Myo is not affiliated with Harvard or Google.
 
 ## Fixed in 1.15.1 (build 46)
 

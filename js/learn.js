@@ -98,7 +98,7 @@
       ['The spike', 'Sodium rushes in, potassium flows out: an action potential. Myelin insulation makes it travel up to 100 times faster.'],
       ['Sleep cleans and files', 'In deep sleep the brain clears waste and moves the day\'s learning into long-term memory.'],
       ['Plasticity', 'Practice strengthens synapses. Exercise raises BDNF, a growth signal for neurons.']
-    ], ['bci', 'sleep', 'mind'], [
+    ], ['bci', 'sleep', 'mind', 'explorer'], [
       ['What is the main excitatory neurotransmitter?', ['Glutamate', 'GABA', 'Insulin', 'Cortisol'], 0, 'Glutamate drives most fast excitation in the brain.'],
       ['What does myelin do?', ['Speeds up nerve signals', 'Stores memories', 'Makes dopamine', 'Carries oxygen'], 0, 'Signals jump between gaps in the myelin.'],
       ['Which helps the brain clear waste?', ['Sleep', 'Caffeine', 'Fasting alone', 'Cold showers'], 0, 'Waste clearance is greatest in deep sleep.']
@@ -377,6 +377,7 @@
 
   OS.learn = {
     UNITS, LABS, labsUnit, analyse, example, dueCards,
+    open(id) { if (!unit(id)) return OS.go('learn'); LE.tab = 'units'; LE.open = id; LE.res = null; LE.rev = null; OS.go('learn'); },
     status(s) { const P = L(s).units, d = UNITS.concat([labsUnit(s)]).filter((u) => P[u[0]] && P[u[0]].best >= PASS).length, r = dueCards(s).length; return r ? [`${r} to review today`, 'warn'] : d ? [`${d} of ${UNITS.length + 1} units done`, 'good'] : ['Twelve units, molecules to body', 'muted']; }
   };
 })();
