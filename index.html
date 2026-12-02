@@ -31,7 +31,7 @@
    Type: Space Grotesk for display, Inter for text, JetBrains Mono for numbers and labels. */
 :root {
   --bg: #f2f5fb; --rail: #ffffff; --card: rgba(255,255,255,.80); --card-2: #e9eff9; --line: #dde5f2; --line-2: #c7d3e7; --fg: #0a1633; --muted: #53638a; --dim: #a3b0c5; --accent: #1d4ed8; --accent-fg: #ffffff; --accent-2: #0369a1; --btn: #1d4ed8; --btn-2: #0e7490; --btn-fg: #ffffff; --glow-1: #3b82f6; --glow-2: #06b6d4; --glow-3: #8b5cf6; --brand-1: #1f5bff; --brand-2: #0ea5e9;
-  --good: #0f9f68; --warn: #c98a04; --bad: #dc3d43;
+  --good: #04704f; --warn: #8f5206; --bad: #bb2530;
   --stage: #040b22; --stage-grid: #0e1c44; --stage-dim: #5d76ad;
   --holo-bg: #061233; --holo-1: #1f5bff; --holo-2: #38bdf8; --holo-3: #c7e9ff; --heat: #ffb020;
   --z-strength: #1d4ed8; --z-cardio: #ea6a1f; --z-functional: #5f9a0f; --z-recovery: #7c4ddb; --z-tech: #0ea5e9;
@@ -172,9 +172,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 
 /* ── status ── */
 .pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-.pill-good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
-.pill-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
-.pill-bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.pill-good { color: var(--good); background: color-mix(in srgb, var(--good) var(--pill-tint, 14%), transparent); }
+.pill-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) var(--pill-tint, 14%), transparent); }
+.pill-bad { color: var(--bad); background: color-mix(in srgb, var(--bad) var(--pill-tint, 14%), transparent); }
 .pill-muted { color: var(--muted); background: var(--card-2); }
 .chip { display: inline-flex; padding: 2px 9px; border-radius: 999px; font: 600 10.5px var(--f-body); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--card-2); border: 1px solid var(--line); white-space: nowrap; }
 .chip-supplement { color: var(--z-recovery); } .chip-training, .chip-move { color: var(--accent); } .chip-nutrition, .chip-fuel { color: var(--z-cardio); }
@@ -1039,6 +1039,9 @@ button.gc { cursor: pointer; } button.gc:hover { box-shadow: 0 0 0 5px rgba(255,
 :root[data-scheme="electric"] { --bg: #0a2391; --rail: #e6eaf9; --card: rgba(241,243,252,.9); --card-2: #e4e8f6; --line: #d6dcf0; --line-2: #aeb9de; --fg: #0b1533; --muted: #4c577a; --dim: #9aa4c4; --accent: #1d4ed8; --accent-fg: #ffffff; --accent-2: #075985; --btn: #0b1533; --btn-2: #1b2b66; --btn-fg: #ffffff; --glow-1: #1d4ed8; --glow-2: #38bdf8; --glow-3: #7c3aed; --brand-1: #1d4ed8; --brand-2: #38bdf8; --backdrop: radial-gradient(120% 95% at 50% 30%, #1f4cf0 0%, #1239d8 34%, #0a2391 64%, #040f4a 100%); --on-bg: #ffffff; --on-bg-muted: #dbe4ff; --on-bg-2: #a9c4ff; --glass-p: 92%; --wv-whoop: #c2410c; }
 @media (prefers-color-scheme: dark) { :root[data-scheme="electric"]:not([data-theme="light"]) { --bg: #020822; --rail: #0a1338; --card: rgba(10,18,50,.84); --card-2: #111c48; --line: #1d2b60; --line-2: #2c3f80; --fg: #eaf0ff; --muted: #a0addb; --dim: #4d5c8f; --accent: #8fb0ff; --accent-fg: #06123a; --accent-2: #5cc8ff; --btn: #f2f5ff; --btn-2: #d9e2ff; --btn-fg: #0b1533; --glow-1: #1d4ed8; --glow-2: #0891b2; --glow-3: #6d28d9; --brand-1: #2563eb; --brand-2: #38bdf8; --backdrop: radial-gradient(120% 95% at 50% 30%, #1638c8 0%, #0b2190 34%, #061358 64%, #01051c 100%); --on-bg: #ffffff; --on-bg-muted: #cdd8ff; --on-bg-2: #9fbcff; --glass-p: 90%; --wv-whoop: #d95926; color-scheme: dark; } }
 :root[data-scheme="electric"][data-theme="dark"] { --bg: #020822; --rail: #0a1338; --card: rgba(10,18,50,.84); --card-2: #111c48; --line: #1d2b60; --line-2: #2c3f80; --fg: #eaf0ff; --muted: #a0addb; --dim: #4d5c8f; --accent: #8fb0ff; --accent-fg: #06123a; --accent-2: #5cc8ff; --btn: #f2f5ff; --btn-2: #d9e2ff; --btn-fg: #0b1533; --glow-1: #1d4ed8; --glow-2: #0891b2; --glow-3: #6d28d9; --brand-1: #2563eb; --brand-2: #38bdf8; --backdrop: radial-gradient(120% 95% at 50% 30%, #1638c8 0%, #0b2190 34%, #061358 64%, #01051c 100%); --on-bg: #ffffff; --on-bg-muted: #cdd8ff; --on-bg-2: #9fbcff; --glass-p: 90%; --wv-whoop: #d95926; color-scheme: dark; }
+/* Electric light: cards sit over a deep-blue field, so status colours go a step darker to stay readable */
+:root[data-scheme="electric"][data-theme="light"] { --good: #024a34; --warn: #5c3303; --bad: #80151d; --pill-tint: 7%; }
+@media (prefers-color-scheme: light) { :root[data-scheme="electric"]:not([data-theme="dark"]) { --good: #024a34; --warn: #5c3303; --bad: #80151d; --pill-tint: 7%; } }
 :root[data-scheme="aurora"] { --bg: #f6f4fd; --rail: #ffffff; --card: rgba(255,255,255,.78); --card-2: #efebfb; --line: #e4def5; --line-2: #d0c7ee; --fg: #160f33; --muted: #5d5780; --dim: #b1abd0; --accent: #6d28d9; --accent-fg: #ffffff; --accent-2: #0e7490; --btn: #6d28d9; --btn-2: #0f766e; --btn-fg: #ffffff; --glow-1: #8b5cf6; --glow-2: #22d3ee; --glow-3: #ec4899; --brand-1: #7c3aed; --brand-2: #06b6d4; }
 @media (prefers-color-scheme: dark) { :root[data-scheme="aurora"]:not([data-theme="light"]) { --bg: #07051a; --rail: #0b0824; --card: rgba(24,18,56,.68); --card-2: #161033; --line: #261d52; --line-2: #3a2e78; --fg: #f0ecff; --muted: #a69ecb; --dim: #574e86; --accent: #b49bff; --accent-fg: #12082e; --accent-2: #22d3ee; --btn: #a78bfa; --btn-2: #22d3ee; --btn-fg: #0c0620; --glow-1: #7c3aed; --glow-2: #0891b2; --glow-3: #be185d; --brand-1: #7c3aed; --brand-2: #22d3ee; color-scheme: dark; } }
 :root[data-scheme="aurora"][data-theme="dark"] { --bg: #07051a; --rail: #0b0824; --card: rgba(24,18,56,.68); --card-2: #161033; --line: #261d52; --line-2: #3a2e78; --fg: #f0ecff; --muted: #a69ecb; --dim: #574e86; --accent: #b49bff; --accent-fg: #12082e; --accent-2: #22d3ee; --btn: #a78bfa; --btn-2: #22d3ee; --btn-fg: #0c0620; --glow-1: #7c3aed; --glow-2: #0891b2; --glow-3: #be185d; --brand-1: #7c3aed; --brand-2: #22d3ee; color-scheme: dark; }
@@ -2575,6 +2578,78 @@ rect.fd-in { fill: var(--bc-c3); } rect.fd-out { fill: var(--bc-c1); } rect.fd-h
 .ac-q { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; }
 .ac-q legend { font-weight: 600; font-size: 14px; padding: 0 4px; } .ac-q label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
 .ac-q label.ac-right { color: var(--good); font-weight: 600; } .ac-q label.ac-wrong { color: var(--bad); text-decoration: line-through; }
+/* Does it work? (js/proof.js), inside Insights: scheme tokens only, so it follows every look in light and dark */
+.pf { display: flex; flex-direction: column; gap: 14px; }
+.pf-link { margin: 0 0 10px; }
+.pf-eyebrow { font: 600 12px var(--f-body); color: var(--muted); }
+.pf-card h2 { margin: 2px 0 0; }
+.pf-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-list .chip-btn.on { background: color-mix(in srgb, var(--accent) 14%, var(--card)); border-color: var(--accent); color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); }
+.pf-dot-v { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; background: var(--muted); vertical-align: middle; }
+.pf-dot-v.pf-help { background: var(--good); } .pf-dot-v.pf-worse { background: var(--bad); } .pf-dot-v.pf-none { background: var(--warn); }
+.pf-verdict { margin: 10px 0; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--line); border-left: 4px solid var(--muted); background: var(--card-2); font-size: 14px; }
+.pf-verdict.pf-help { border-left-color: var(--good); } .pf-verdict.pf-worse { border-left-color: var(--bad); } .pf-verdict.pf-none { border-left-color: var(--warn); }
+.pf-tiles { margin: 8px 0 4px; }
+.pf-forest, .pf-time { margin: 10px 0; } .pf-forest svg, .pf-time svg { width: 100%; height: auto; display: block; }
+.pf-ax { fill: var(--muted); font: 11px var(--f-body); }
+.pf-lab { fill: var(--fg); font: 600 12px var(--f-body); } .pf-val { fill: var(--fg); font: 600 12px var(--f-mono); }
+.pf-zero { stroke: var(--line-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.pf-ci { stroke-width: 4; stroke-linecap: round; stroke: color-mix(in srgb, var(--muted) 55%, transparent); }
+.pf-pt { stroke: var(--card); stroke-width: 2; fill: var(--muted); }
+.pf-row.good .pf-ci { stroke: color-mix(in srgb, var(--good) 45%, transparent); } .pf-row.good .pf-pt { fill: color-mix(in srgb, var(--good) 75%, var(--fg)); }
+.pf .pill-good { color: color-mix(in srgb, var(--good) 55%, var(--fg)); } .pf .pill-warn { color: color-mix(in srgb, var(--warn) 50%, var(--fg)); } .pf .pill-bad { color: color-mix(in srgb, var(--bad) 65%, var(--fg)); }
+.pf-row.bad .pf-ci { stroke: color-mix(in srgb, var(--bad) 45%, transparent); } .pf-row.bad .pf-pt { fill: var(--bad); }
+.pf-row.neu .pf-pt { fill: var(--accent); }
+.pf-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
+.pf-h3 { margin: 14px 0 6px; font-size: 14.5px; }
+.pf-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pf-m { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--fg); text-align: left; cursor: pointer; font-size: 13px; }
+.pf-m:hover { border-color: var(--line-2); } .pf-m.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.pf-band { fill: transparent; } .pf-band.a { fill: color-mix(in srgb, var(--muted) 10%, transparent); } .pf-band.b { fill: color-mix(in srgb, var(--accent) 10%, transparent); } .pf-band.c { fill: color-mix(in srgb, var(--warn) 10%, transparent); }
+.pf-dot { fill: var(--fg); opacity: .7; }
+.pf-avg { stroke-width: 2.5; } .pf-avg.a { stroke: var(--muted); } .pf-avg.b { stroke: var(--accent); } .pf-avg.c { stroke: color-mix(in srgb, var(--warn) 80%, var(--fg)); }
+.pf-conf, .pf-tips { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
+.pf-rate { margin-top: 12px; gap: 8px; align-items: end; flex-wrap: wrap; } .pf-rate input { width: 80px; }
+.pf-pick { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pf-pick > div { display: flex; flex-direction: column; gap: 3px; } .pf-pick legend { font-size: 12.5px; color: var(--muted); padding: 0 4px; }
+.pf-chk { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px; font-size: 13px; }
+@media (max-width: 760px) { .pf-split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .in .kt-tabs button { padding: 6px 8px; } .pf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .pf-pick { grid-template-columns: minmax(0, 1fr); } .pf-m { grid-template-columns: minmax(0, 1fr) auto; } .pf-m .num { grid-column: 1; grid-row: 2; } }
+/* AI in biology (js/aibio.js): scheme tokens only, so it follows every look in light and dark */
+.ai-cite { font-size: 10.5px; margin-left: 3px; } .ai-cite a { color: var(--accent); text-decoration: none; font-weight: 600; } .ai-cite a:hover { text-decoration: underline; }
+.ai-in { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .ai-in a.chip-btn { text-decoration: none; }
+.ai-fig { margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card-2); }
+.ai-fold { width: 100%; height: auto; display: block; }
+.ai-bead { fill: color-mix(in srgb, var(--accent) 22%, var(--card)); stroke: var(--accent); stroke-width: 1.5; }
+.ai-prot { fill: color-mix(in srgb, var(--accent) 16%, var(--card)); stroke: var(--accent); stroke-width: 2; }
+.ai-helix { fill: none; stroke: color-mix(in srgb, var(--accent) 70%, var(--fg)); stroke-width: 2; }
+.ai-pocket { fill: var(--card-2); stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.ai-mol { fill: color-mix(in srgb, var(--good) 22%, var(--card)); stroke: color-mix(in srgb, var(--good) 75%, var(--fg)); stroke-width: 2; } .ai-mol-dot { fill: color-mix(in srgb, var(--good) 75%, var(--fg)); }
+.ai-arrow { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ai-arrow.dash { stroke-dasharray: 4 4; }
+.ai-lab { fill: var(--fg); font: 600 11.5px var(--f-body); }
+.ai-pipe { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ai-pipe button { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--card); color: var(--fg); font-size: 12.5px; text-align: left; cursor: pointer; }
+.ai-pipe button b { font: 700 12px var(--f-mono); color: var(--muted); }
+.ai-pipe button.past { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-2)); }
+.ai-pipe button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); box-shadow: inset 0 0 0 1px var(--accent); } .ai-pipe button.on b { color: color-mix(in srgb, var(--accent) 65%, var(--fg)); }
+.ai .chip-btn.on { background: color-mix(in srgb, var(--accent) 14%, var(--card)); border-color: var(--accent); color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); }
+.ai-stepcard { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px 14px; background: var(--card-2); }
+.ai-stepcard h3 { margin: 0 0 6px; } .ai-stepcard dl { margin: 0; } .ai-stepcard dt { font-weight: 600; font-size: 12.5px; color: var(--muted); margin-top: 6px; } .ai-stepcard dd { margin: 2px 0 0; }
+.ai-demo { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px 14px; margin: 12px 0; background: var(--card-2); }
+.ai-sent { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; } .ai-sent h4 { margin: 0 0 6px; font-size: 13.5px; }
+.ai-genes { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.ai-genes li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: center; }
+.ai-genes i { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--muted) var(--v), transparent var(--v)); opacity: .55; }
+.ai-genes li.up i { background: linear-gradient(90deg, var(--good) var(--v), transparent var(--v)); opacity: 1; } .ai-genes li.down i { background: linear-gradient(90deg, var(--bad) var(--v), transparent var(--v)); opacity: 1; }
+.ai-genes code, .ai-shift code { font: 600 12px var(--f-mono); color: var(--fg); }
+.ai-shift { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ai-shift li.up > span[aria-hidden] { color: color-mix(in srgb, var(--good) 80%, var(--fg)); } .ai-shift li.down > span[aria-hidden] { color: color-mix(in srgb, var(--bad) 80%, var(--fg)); }
+.ai-story { margin: 10px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; } .ai-story li span { display: block; }
+.ai-src { margin: 6px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; } .ai-src a { overflow-wrap: anywhere; }
+.ai .banner { margin: 10px 0; }
+@media (max-width: 760px) { .ai-pipe { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ai-sent { grid-template-columns: minmax(0, 1fr); } .ai-pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* life dashboard on the Body page (js/lifedash.js): the 3D stage is always dark; the side panel uses scheme tokens */
 .body-tabs { margin-bottom: 12px; }
 .ld-stage .a3d-spots { display: none; }
@@ -2953,6 +3028,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/emergency.js"></script>
 <script src="js/chip.js"></script>
 <script src="js/insights.js"></script>
+<script src="js/proof.js"></script>
 <script src="js/cycle.js"></script>
 <script src="js/env.js"></script>
 <script src="js/care.js"></script>
@@ -2963,6 +3039,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/learn.js"></script>
 <script src="js/explorer.js"></script>
 <script src="js/lifedash.js"></script>
+<script src="js/aibio.js"></script>
 <script src="js/record.js"></script>
 <script src="js/optimize.js"></script>
 <script src="js/learning.js"></script>

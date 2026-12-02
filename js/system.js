@@ -58,6 +58,8 @@
     ['Live ultrasound', 'live', 'USB video capture, screen share or clip; freeze, calibrate on the image ruler, distance and ellipse calipers, snapshots to Imaging, clip recording; general, vascular and pregnancy presets', 'ultrasound'],
     ['Pregnancy', 'live', 'Dates from LMP, due date or dating-scan CRL (Robinson); scans and Hadlock weight; growth chart with the 10th–90th band; movements and red flags; no home fetal monitoring', 'pregnancy'],
     ['Wave therapy', 'live', 'StemWave and radial or focused shockwave sessions by area, with pain and function across the course (not affiliated)', 'wave'],
+    ['Does it work?', 'live', 'Insights tab: any protocol (medicine, supplement, training, red light, StemWave, recovery, sleep, diet) charted baseline against during and after, inside and outside measures, effect with 90% interval, confounders, verdict, what would make it stronger', 'insights'],
+    ['AI in biology', 'live', 'Explainer on outside research: protein structure (AlphaFold), AI drug design (Isomorphic Labs), cell response models (CellGemma); sources cited, no model connected', 'aibio'],
     ['Human body explorer', 'live', 'Guided tour of the H01 human brain tissue dataset: layers, quick start, controls, gallery views, research tools', 'explorer'],
     ['Body atlas', 'live', 'Twelve systems (with the senses), each from before birth to the end of life; connections, germ layers, life milestones and curves; end-of-life care, planning, donation and grief', 'atlas'],
     ['Body composition', 'live', 'Bluetooth Weight Scale and Body Composition services; Apple Health export for app-only scales such as the Hume Pod; CSV; DEXA PDF reports read on-device; scale-to-DEXA offset', 'bodycomp'],

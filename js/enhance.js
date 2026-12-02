@@ -130,6 +130,7 @@
       const nS = SUPPS.filter((x) => inProto.has('stk-' + x.id)).length;
       return `${OS.ui.head('Supplements · ergogenic aids · PED safety', 'Stack', 'Evidence-graded supplements matched to your athlete type, labs and DNA, plus a straight reference on performance-enhancing drugs.',
         `<div class="hstat"><span>In protocol</span><b class="num">${nS}</b></div><div class="hstat"><span>Monitoring</span><b class="num">${usingIds.length ? need.length + ' labs' : 'Off'}</b></div>`)}
+      ${OS.proof ? '<p class="small pf-link"><button class="link" data-act="pf-open" data-k="supp">Is a supplement working for you? Check it in Insights</button></p>' : ''}
       <div class="stk-bar"><div class="seg">${[['supps', 'Supplements'], ['peds', 'Performance-enhancing drugs'], ['monitor', 'Monitoring']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="stk-tab" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
         <label class="ped-use tested"><input type="checkbox" data-change="stk-tested" ${E.tested ? 'checked' : ''}> I compete in drug-tested sport</label></div>
       ${E.tested ? '<div class="banner" role="note"><strong>Tested athlete.</strong> Supplements can be contaminated with banned substances, and you are responsible for anything in your sample. Buy only batch-tested products (Informed Sport, NSF Certified for Sport) and check every medicine on Global DRO before you take it.</div>' : ''}

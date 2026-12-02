@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const { esc, icon, pill, clamp, dayKey, addDays, fmtDate, spark, uid } = OS;
-  const TABS = [['week', 'This week'], ['pat', 'Patterns'], ['exp', 'Experiments']];
+  const TABS = [['week', 'This week'], ['pat', 'Patterns'], ['exp', 'Experiments'], ['proof', 'Does it work?']];
   const IN = { tab: 'week', example: false };
   // key, label, unit, better direction, decimals
   const M = [['ready', 'Readiness', '', 'up', 0], ['hrv', 'HRV', 'ms', 'up', 0], ['rhr', 'Resting heart rate', 'bpm', 'down', 0], ['sleepH', 'Sleep', 'h', 'up', 1], ['sleepQ', 'Sleep quality', '/5', 'up', 1],
@@ -147,8 +147,8 @@
   OS.register('insights', {
     title: 'Insights', icon: 'insights',
     render(s) {
-      const body = { week: weekTab, pat: patTab, exp: expTab }[IN.tab](s);
-      return `${OS.ui.head('Every log, one table · on-device', 'Insights', 'See how your week compares, which of your measures move together, and run experiments on yourself to find what actually works for you.')}
+      const body = IN.tab === 'proof' ? (OS.proof ? `<div class="pf">${OS.proof.render(s)}</div>` : '') : { week: weekTab, pat: patTab, exp: expTab }[IN.tab](s);
+      return `${OS.ui.head('Every log, one table · on-device', 'Insights', 'See how your week compares, which of your measures move together, run experiments on yourself, and check whether a protocol you run is actually working for you.')}
         <div class="in bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Insights">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${IN.tab === k}" data-act="in-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}
         ${IN.example && IN.tab === 'week' ? '<p class="small muted">Example data, not saved. <button class="link" data-act="in-example">Close the example</button></p>' : ''}</div>`;
     }
@@ -165,5 +165,5 @@
   OS.act('in-rate', (f) => { const v = clamp(+f.elements.v.value, 1, 10), id = f.dataset.id; save((X) => { const e = X.exps.find((x) => x.id === id); if (e) { e.ratings = e.ratings || {}; e.ratings[dayKey(new Date())] = v; } }); OS.toast('Saved'); });
   OS.act('in-del', (el) => { if (!confirm('Delete this experiment and its ratings?')) return; save((X) => { X.exps = X.exps.filter((e) => e.id !== el.dataset.id); }); });
   OS.insights = { daily, pairs, spearman, pval, analyse, bootCI, M, state: IN, exampleDays,
-    status(s) { const E = (s.insights && s.insights.exps) || [], live = E.filter((e) => analyse(e, {}).phase !== 'Finished').length; return live ? [`${live} experiment${live > 1 ? 's' : ''} running`, 'good'] : null; } };
+    status(s) { const E = (s.insights && s.insights.exps) || [], live = E.filter((e) => analyse(e, {}).phase !== 'Finished').length; return live ? [`${live} experiment${live > 1 ? 's' : ''} running`, 'good'] : OS.proof ? OS.proof.status(s) : null; } };
 })();

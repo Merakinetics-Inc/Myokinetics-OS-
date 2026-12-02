@@ -18,7 +18,7 @@
       ['A membrane that decides', 'A double layer of fat molecules wraps each cell. Channels and pumps in it choose what gets in and out.'],
       ['Parts with jobs', 'The nucleus keeps your DNA. Mitochondria make most of the cell\'s energy. Ribosomes build proteins, the ER and Golgi fold and ship them, and lysosomes recycle worn-out parts (autophagy).'],
       ['Same DNA, different cells', 'A neuron and a muscle cell carry the same genome. They differ because each switches on a different set of genes.']
-    ], ['myo', 'atlas'], [
+    ], ['myo', 'atlas', 'aibio'], [
       ['Which part of the cell makes most of its energy (ATP)?', ['Nucleus', 'Mitochondria', 'Golgi', 'Lysosome'], 1, 'Mitochondria use oxygen to make most of a cell\'s ATP.'],
       ['A neuron and a muscle cell share the same DNA. Why are they so different?', ['They switch on different genes', 'They have different DNA', 'They have different numbers of chromosomes', 'Muscle cells have no nucleus'], 0, 'Specialisation comes from which genes are used, not from different DNA.'],
       ['What does autophagy do?', ['Recycles worn-out parts of the cell', 'Copies DNA', 'Makes hormones', 'Carries oxygen'], 0, 'Autophagy ("self-eating") breaks down and reuses damaged parts.']
@@ -28,7 +28,7 @@
       ['DNA to RNA to protein', 'A gene is copied into RNA (transcription), then read three letters at a time to chain amino acids into a protein (translation).'],
       ['Epigenetics', 'Chemical tags on DNA and its packaging turn genes up or down. Age, sleep, diet and smoking change them; epigenetic clocks read them to estimate biological age.'],
       ['Mutations', 'Most changes in DNA are harmless. Some, in genes that control growth or repair, raise disease risk. They can be inherited or picked up during life.']
-    ], ['biology', 'longevity'], [
+    ], ['biology', 'longevity', 'aibio'], [
       ['How many DNA letters code for one amino acid?', ['One', 'Two', 'Three', 'Four'], 2, 'Each three-letter codon stands for one amino acid (or a stop signal).'],
       ['What does an epigenetic mark change?', ['Which genes are used', 'The DNA letters themselves', 'How many genes you have', 'Your blood type'], 0, 'Epigenetic marks change gene activity without changing the sequence.'],
       ['Roughly how many protein-coding genes do people have?', ['2,000', '20,000', '200,000', '2 million'], 1, 'About 20,000: fewer than many expected when the genome was first read.']
@@ -119,7 +119,7 @@
       ['Causes', 'Age, tobacco, alcohol, UV light, some viruses (HPV, hepatitis B and C), excess body fat, and inherited gene variants, which explain about 5 to 10% of cancers.'],
       ['Benign or malignant', 'A benign tumour stays put. A malignant one can invade nearby tissue and spread (metastasis).'],
       ['Why early matters', 'Many cancers are far more treatable when small. Screening can find some before symptoms, but can also find cancers that would never have caused harm (overdiagnosis).']
-    ], ['cancer'], [
+    ], ['cancer', 'aibio'], [
       ['A tumour suppressor gene works like…', ['A brake on cell growth', 'An accelerator', 'A vitamin', 'A hormone'], 0, 'When both copies break, the brake is off.'],
       ['What makes a tumour malignant rather than benign?', ['It can invade and spread', 'Its size', 'Its colour', 'Whether it hurts'], 0, 'Invasion and spread define malignancy.'],
       ['About what share of cancers come mainly from inherited gene variants?', ['5 to 10%', 'About 50%', 'About 90%', 'None'], 0, 'Most cancer-causing changes are acquired during life.'],

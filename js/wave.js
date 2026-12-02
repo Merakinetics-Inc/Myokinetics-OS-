@@ -85,7 +85,7 @@
     title: 'Wave therapy', icon: 'wave',
     render(s) {
       const body = WV.tab === 'trend' ? trendTab(s) : WV.tab === 'learn' ? learnTab() : logTab(s);
-      return `${OS.ui.head('StemWave · radial and focused shockwave', 'Wave therapy', 'Track acoustic wave sessions at a provider, by area, with pain and function across the course, and learn how it works and where the evidence is.')}
+      return `${OS.ui.head('StemWave · radial and focused shockwave', 'Wave therapy', 'Track acoustic wave sessions at a provider, by area, with pain and function across the course, and learn how it works and where the evidence is.', OS.proof ? `<button class="btn ghost" data-act="pf-open" data-k="wave">${OS.icon('insights', 16)} Is it working for me?</button>` : '')}
         <div class="wv bc"><div class="seg kt-tabs" role="tablist" aria-label="Wave therapy">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${WV.tab === k}" data-act="wv-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
     }
   });

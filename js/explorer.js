@@ -162,7 +162,7 @@
       const P = load(), seen = P.seen || {};
       const body = { what, layers, start, controls, try: tryFirst, deeper, who }[k](P);
       const online = typeof navigator === 'undefined' || navigator.onLine !== false;
-      return `${OS.ui.head('Real human tissue in 3D', 'Human body explorer', 'A guided tour of real human tissue you can explore in 3D, starting with H01: one cubic millimetre of human brain, mapped cell by cell.', `<a class="btn ghost" href="#atlas">${icon('atlas', 16)} Body atlas</a>`)}
+      return `${OS.ui.head('Real human tissue in 3D', 'Human body explorer', 'A guided tour of real human tissue you can explore in 3D, starting with H01: one cubic millimetre of human brain, mapped cell by cell.', `<a class="btn ghost" href="#aibio">${icon('aibio', 16)} AI in biology</a> <a class="btn ghost" href="#atlas">${icon('atlas', 16)} Body atlas</a>`)}
         <div class="hx">${online ? '' : '<div class="banner warn" role="status">You are offline. The guide works, but the H01 viewer needs an internet connection.</div>'}
         <div class="ac-wrap"><nav class="ac-nav" aria-label="Explorer sections"><ol>${SECTIONS.map(([sk, st], j) => `<li><button class="${j === i ? 'on' : ''}" ${j === i ? 'aria-current="step"' : ''} data-act="hx-sec" data-i="${j}"><b>${j + 1}</b> ${esc(st)} ${seen[sk] ? '<span class="hx-tick" aria-label="read">✓</span>' : ''}</button></li>`).join('')}</ol></nav>
           <section class="card ac-lesson"><div class="card-h"><h2>${i + 1} · ${esc(t)}</h2><span class="muted small">${Object.keys(seen).length} of ${SECTIONS.length} read</span></div>${body}

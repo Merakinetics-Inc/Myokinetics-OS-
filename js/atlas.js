@@ -252,6 +252,7 @@
       const body = AT.tab === 'connect' ? connectTab() : AT.tab === 'life' ? lifeTab(s) : AT.tab === 'you' ? youTab(s) : AT.tab === 'eol' ? eolTab() : sysTab(s);
       return `${OS.ui.head('The whole body · embryo to end of life', 'Body atlas', 'How every system works, how they connect, and how the body is built and changes from a single cell to the end of life.')}
         <div class="at"><div class="seg kt-tabs" role="tablist" aria-label="Body atlas">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${AT.tab === k}" data-act="at-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}
+        <p class="small at-go">How AI now models the body's molecules and cells: <a href="#aibio">AI in biology</a></p>
         <p class="fine">Education, not medical or legal advice. Figures are typical values from textbooks and large studies; individuals vary. Laws and forms for advance directives and donation differ by country and state.</p></div>`;
     },
     mount(root) {

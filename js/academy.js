@@ -118,7 +118,7 @@
     title: 'Myo Academy', icon: 'academy',
     render() {
       const body = { learn: learnTab, practice: practiceTab, eval: evalTab, cert: certTab }[AC.tab]();
-      return `${OS.ui.head('Internal training · providers and coaches', 'Myo Academy', 'Learn the Myo case-assessment process, practise on realistic cases, and see Myo\'s own engine and Myo AI graded against the same answers.', `<a class="btn ghost" href="#cases">${icon('cases', 16)} Case assessment</a>`)}
+      return `${OS.ui.head('Internal training · providers and coaches', 'Myo Academy', 'Learn the Myo case-assessment process, practise on realistic cases, and see Myo\'s own engine and Myo AI graded against the same answers.', `<a class="btn ghost" href="#cases">${icon('cases', 16)} Case assessment</a> <a class="btn ghost" href="#aibio">${icon('aibio', 16)} AI in biology</a>`)}
         <div class="ac bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Myo Academy">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${AC.tab === k}" data-act="ac-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
     }
   });
