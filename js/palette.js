@@ -21,7 +21,7 @@
 
   // extra words people search with, per page
   const KW = {
-    biology: 'labs blood tests biomarkers vitamin cholesterol apob', today: 'protocol plan daily dashboard score', body: '3d anatomy organs muscles',
+    biology: 'labs blood tests biomarkers vitamin cholesterol apob', today: 'protocol plan daily dashboard score', body: '3d anatomy organs muscles life dashboard life stages lifespan timeline embryo childhood ageing my life in 3d log ring',
     sleep: 'insomnia apnea edf hypnogram', recovery: 'sauna cold plunge red light sonosphere sound breath', pt: 'rehab injury pain physio',
     imaging: 'dicom ct mri dexa scan', mirror: 'xray camera skull hands', function: 'reaction memory balance mood cognition tests',
     longevity: 'biological age phenoage vo2max healthspan', wearables: 'oura whoop ring strap hrv', training: 'workout program session sets',

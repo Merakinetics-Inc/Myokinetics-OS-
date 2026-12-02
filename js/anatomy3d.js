@@ -135,7 +135,9 @@
   function viewer(box, opts = {}) {
     const full = opts.mode === 'full';
     const st = { look: opts.look || 'holo', systems: (opts.systems || PRESETS.circulation).slice(), sel: null, alive: true, yaw: 0.35, pitch: 0.06, dist: 3.9, tgt: [0, 0.82, 0], goal: null, raf: 0, auto: true, last: 0 };
-    const START = { torso: { yaw: 0.2, pitch: 0.05, dist: 2.1, tgt: [0, 1.08, 0] }, legs: { yaw: 0.35, pitch: 0.02, dist: 2.3, tgt: [0, 0.48, 0] }, head: { yaw: 0.35, pitch: 0.04, dist: 1.1, tgt: [0, 1.45, 0] } };
+    const START = { torso: { yaw: 0.2, pitch: 0.05, dist: 2.1, tgt: [0, 1.08, 0] }, legs: { yaw: 0.35, pitch: 0.02, dist: 2.3, tgt: [0, 0.48, 0] }, head: { yaw: 0.35, pitch: 0.04, dist: 1.1, tgt: [0, 1.45, 0] }, life: { yaw: 0.35, pitch: 0.14, dist: 5.4, tgt: [0, 0.92, 0] } };
+    // the life view is wider than the body: on narrow screens start far enough out to see the whole log ring
+    if (opts.view === 'life' && box.clientWidth && box.clientHeight) START.life.dist = Math.max(5.4, Math.min(8, 0.95 / (Math.tan(14 * Math.PI / 180) * (box.clientWidth / box.clientHeight))));
     if (START[opts.view]) Object.assign(st, JSON.parse(JSON.stringify(START[opts.view])));
     let T, renderer, scene, cam, group, meshes = {}, ring, hi = null, glow = null, clock0 = performance.now(), ro = null;
     box.innerHTML = `<canvas class="a3d-cv" aria-label="3D model of the human body. Drag to rotate, scroll to zoom, tap a structure to inspect it."></canvas>
@@ -217,6 +219,7 @@
 
     /* camera: custom orbit (yaw, pitch, distance) around a target, damped */
     const VIEWS = { reset: { yaw: 0.35, pitch: 0.06, dist: 3.9, tgt: [0, 0.82, 0] }, head: { yaw: 0.25, pitch: 0.05, dist: 1.05, tgt: [0, 1.5, 0] }, torso: { yaw: 0.3, pitch: 0.04, dist: 1.9, tgt: [0, 1.12, 0] } };
+    if (opts.view === 'life') VIEWS.reset = START.life;
     function goView(v) { st.goal = JSON.parse(JSON.stringify(v)); }
     function placeCam() {
       const cy = Math.cos(st.pitch), x = Math.sin(st.yaw) * cy * st.dist, z = Math.cos(st.yaw) * cy * st.dist, y = Math.sin(st.pitch) * st.dist;
@@ -229,11 +232,11 @@
       if (!ptr.has(e.pointerId)) return;
       const p = ptr.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]);
       if (down) down.moved += Math.abs(dx) + Math.abs(dy);
-      if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) st.dist = Math.min(6, Math.max(0.45, st.dist * (pinch0 / d))); pinch0 = d; return; }
+      if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) st.dist = Math.min(8, Math.max(0.45, st.dist * (pinch0 / d))); pinch0 = d; return; }
       st.yaw -= dx * 0.008; st.pitch = Math.max(-0.9, Math.min(0.9, st.pitch + dy * 0.006));
     };
     const onUp = (e) => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch0 = 0; if (down && down.moved < 6 && performance.now() - down.t < 500) pick(e); down = null; };
-    const onWheel = (e) => { e.preventDefault(); st.goal = null; st.auto = false; st.dist = Math.min(6, Math.max(0.45, st.dist * (1 + Math.sign(e.deltaY) * 0.1))); };
+    const onWheel = (e) => { e.preventDefault(); st.goal = null; st.auto = false; st.dist = Math.min(8, Math.max(0.45, st.dist * (1 + Math.sign(e.deltaY) * 0.1))); };
     const onDbl = () => goView(VIEWS.reset);
     cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
     cv.addEventListener('wheel', onWheel, { passive: false }); cv.addEventListener('dblclick', onDbl);
@@ -243,6 +246,7 @@
       if (!T) return;
       const r = cv.getBoundingClientRect(), ray = new T.Raycaster();
       ray.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
+      if (opts.onPick && opts.onPick(ray)) return; // a layer added by another page (the life dashboard) gets the tap first
       const targets = Object.values(meshes).filter((m) => m.visible && m.userData.sys !== 'skin');
       const hits = ray.intersectObjects(targets, false);
       const pool = hits.length ? hits : ray.intersectObjects(Object.values(meshes).filter((m) => m.visible), false);
@@ -343,6 +347,7 @@
       if (st.goal) { const g = st.goal, k = 1 - Math.pow(0.002, dt); st.yaw += (g.yaw - st.yaw) * k; st.pitch += (g.pitch - st.pitch) * k; st.dist += (g.dist - st.dist) * k; for (let i = 0; i < 3; i++) st.tgt[i] += (g.tgt[i] - st.tgt[i]) * k; if (Math.abs(g.dist - st.dist) < 0.002 && Math.abs(g.yaw - st.yaw) < 0.002) st.goal = null; }
       placeCam();
       const t = (now - clock0) / 1000;
+      if (opts.onFrame) opts.onFrame(t, dt, cam, w, h, calm());
       Object.values(meshes).forEach((m) => { if (m.material.uniforms) m.material.uniforms.uTime.value = calm() ? 0 : t; });
       if (glow && glow.material.uniforms) { glow.material.uniforms.uTime.value = calm() ? 0 : t; glow.material.uniforms.uHi.value = calm() ? 0.85 : 0.7 + 0.2 * Math.sin(t * 2.4); }
       // pop-out: lift the selection out of the body toward the viewer, then hold it there
@@ -383,6 +388,7 @@
         ring = new T.Group();
         [0.32, 0.42, 0.5].forEach((r, i) => { const g = new T.RingGeometry(r, r + (i === 1 ? 0.004 : 0.002), 96); const m = new T.MeshBasicMaterial({ color: 0x5fb4ff, transparent: true, opacity: i === 1 ? 0.55 : 0.3, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }); const me = new T.Mesh(g, m); me.rotation.x = -Math.PI / 2; ring.add(me); });
         ring.position.set(0, -0.085, 0); scene.add(ring); ring.visible = st.look === 'holo';
+        if (opts.onScene) opts.onScene(T, scene);
         try { const L = localStorage.getItem('myo-a3d-look'); if (L && !opts.look) { st.look = L; syncBar(); } } catch {}
         st.raf = requestAnimationFrame(frame);
         await setSystems(st.systems);
@@ -393,7 +399,7 @@
     if (window.ResizeObserver) { ro = new ResizeObserver(() => { st.last = 0; }); ro.observe(box); }
     return {
       select: selectOrgan, setSystems, clear,
-      destroy() { st.alive = false; cancelAnimationFrame(st.raf); if (ro) ro.disconnect(); try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch {} Object.values(meshes).forEach((m) => m.material && m.material.dispose()); }
+      destroy() { st.alive = false; cancelAnimationFrame(st.raf); if (opts.onDestroy) opts.onDestroy(); if (ro) ro.disconnect(); try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch {} Object.values(meshes).forEach((m) => m.material && m.material.dispose()); }
     };
   }
 
@@ -415,10 +421,16 @@
     return byOrg.join('');
   }
   OS.act('a3d-organ', (el) => { if (bodyV) bodyV.select(el.dataset.k); });
+  // two views of the body page: the anatomy explorer, and the life dashboard (js/lifedash.js) wrapped around the same model
+  const BV = { view: 'anatomy' };
+  const bodyTabs = () => OS.lifedash ? `<div class="seg kt-tabs body-tabs" role="tablist" aria-label="Body view">${[['anatomy', 'Anatomy'], ['life', 'Life dashboard']].map(([k, l]) => `<button role="tab" aria-selected="${BV.view === k}" data-act="body-view" data-v="${k}">${l}</button>`).join('')}</div>` : '';
+  OS.act('body-view', (el) => { BV.view = el.dataset.v === 'life' ? 'life' : 'anatomy'; OS.render(); });
+  OS.bodyView = (v) => { BV.view = v === 'life' ? 'life' : 'anatomy'; OS.go('body'); };
   OS.register('body', {
     title: 'Body', icon: 'body',
     render(s, sc) {
-      return `${OS.ui.head('Human body · 3D', 'Your body, system by system', 'Real anatomy from BodyParts3D. Rotate it, switch systems, and tap any organ to pull it out with your results.')}
+      if (BV.view === 'life' && OS.lifedash) return `${OS.ui.head('Human body · 3D · your whole life', 'Your life dashboard', 'Every stage from embryo to end of life spirals around your body. Your log book circles it at the stage you pick, so you can see what you have recorded and what comes next.')}${bodyTabs()}${OS.lifedash.render(s)}`;
+      return `${OS.ui.head('Human body · 3D', 'Your body, system by system', 'Real anatomy from BodyParts3D. Rotate it, switch systems, and tap any organ to pull it out with your results.')}${bodyTabs()}
       <div class="body-grid">
         <section class="a3d-stage a3d-full" data-a3d="full" data-systems="${PRESETS.organs.join(',')}" aria-label="3D body explorer"></section>
         <aside class="body-side">
@@ -431,6 +443,7 @@
       </div>`;
     },
     mount(root) {
+      if (BV.view === 'life' && OS.lifedash) return OS.lifedash.mount(root);
       const el = root.querySelector('[data-a3d]');
       bodyV = viewer(el, { mode: 'full', systems: PRESETS.organs });
       return () => { if (bodyV) bodyV.destroy(); bodyV = null; };

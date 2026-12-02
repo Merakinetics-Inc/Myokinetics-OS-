@@ -1,4 +1,4 @@
-# Myo 1.17.0 (build 48) — release notes · embryo to end of life
+# Myo 1.18.0 (build 49) — release notes · your life dashboard in 3D
 
 Released 1 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -14,13 +14,20 @@ member to care.
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Coach (Myo AI) |
-| Body | Health record (all panels and inputs), 3D body, body atlas (embryo to end of life), Human body explorer, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
+| Body | Health record (all panels and inputs), 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | training sessions, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, log book, stack |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.18 (build 49): your life dashboard in 3D
+
+- **Your whole life around your body.** The Body page has a second view, Life dashboard. Every stage from fertilisation to the end of life spirals around the 3D body, from the feet to above the head. The years lived are solid, the years ahead dashed, and a marker shows your age.
+- **Your log book as a ring.** A ring of your log book entries circles the body at the stage you pick: the last 12 months for your current stage, the whole stage for earlier ones. Spikes are stacked by category; tap one to see the entries for that stretch of time.
+- **A panel for every stage.** What happens in it, what changes in each body system, typical capacity at that age, your log by category, and the Myo pages for it. Every stage is also a button, so the 3D view is never required.
+- **Linked in.** Open it from the log book ("See it in 3D across your life") and from the atlas's Your stage tab. Ages of log entries are worked out from your profile age, so they are approximate. Education, not medical advice.
 
 ## New in 1.17 (build 48): the whole body, embryo to end of life
 

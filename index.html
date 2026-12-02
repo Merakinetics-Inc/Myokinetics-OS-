@@ -2575,6 +2575,42 @@ rect.fd-in { fill: var(--bc-c3); } rect.fd-out { fill: var(--bc-c1); } rect.fd-h
 .ac-q { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; }
 .ac-q legend { font-weight: 600; font-size: 14px; padding: 0 4px; } .ac-q label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
 .ac-q label.ac-right { color: var(--good); font-weight: 600; } .ac-q label.ac-wrong { color: var(--bad); text-decoration: line-through; }
+/* life dashboard on the Body page (js/lifedash.js): the 3D stage is always dark; the side panel uses scheme tokens */
+.body-tabs { margin-bottom: 12px; }
+.ld-stage .a3d-spots { display: none; }
+.ld-labels { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.ld-lab { position: absolute; left: 0; top: 0; margin: -9px 0 0 -9px; display: flex; align-items: center; gap: 4px; min-width: 18px; min-height: 18px; padding: 0; border: 0; background: none; color: #eef5ff; font: 600 11.5px var(--f-body); cursor: pointer; pointer-events: auto; }
+.ld-lab[hidden] { display: none; }
+.ld-lab i { flex: none; width: 18px; height: 18px; border-radius: 50%; }
+.ld-lab span { padding: 2px 7px; border-radius: 6px; background: rgba(2, 8, 28, .78); border: 1px solid rgba(170, 210, 255, .3); white-space: nowrap; opacity: 0; transform: translateX(-4px); transition: opacity .15s, transform .15s; }
+.ld-lab:hover span, .ld-lab:focus-visible span, .ld-lab.on span, .ld-lab.here span { opacity: 1; transform: none; }
+.ld-lab.here span { border-color: #7cf0a8; }
+.ld-lab.on span { background: #ffffff; color: #0a1c3d; border-color: #ffffff; }
+.ld-lab.back:not(.on):not(:hover):not(:focus-visible) { opacity: .45; }
+.ld-lab.back:not(.on):not(.here) { pointer-events: none; }
+.ld-lab:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 50%; }
+.ld-hud { position: absolute; top: 12px; right: 12px; z-index: 4; max-width: min(300px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: rgba(2, 8, 28, .7); border: 1px solid rgba(170, 210, 255, .22); color: #e8f0ff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: none; }
+.ld-hud-t { font: 600 13.5px var(--f-body); } .ld-hud-s { font-size: 12px; color: #c4d6f5; }
+.ld-legend { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: #d4e4ff; }
+.ld-legend li { display: flex; align-items: center; gap: 5px; } .ld-legend i, .ld-sw { flex: none; width: 9px; height: 9px; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 25%, transparent); }
+.ld-legend i { box-shadow: none; }
+.ld-tiles-card { padding: 10px; } .ld-tiles { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); } .ld-tiles > div { padding: 8px 10px; } .ld-tiles b { font-size: 19px; }
+.ld-eyebrow { font: 600 12px var(--f-body); color: var(--accent); }
+.ld-stage-card h2 { margin: 2px 0 0; }
+.ld-step { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.ld-cats, .ld-list, .ld-meters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ld-cats li { display: grid; grid-template-columns: auto 110px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.ld-bar, .ld-meters li i { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--v), var(--card-2) var(--v)); box-shadow: inset 0 0 0 1px var(--line); }
+.ld-list { margin-top: 8px; } .ld-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; font-size: 13px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ld-list .ld-sw { margin-top: 5px; } .ld-list li div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ld-sel { margin: 8px 0 0; }
+.ld-acts { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; } .ld-acts a.btn { text-decoration: none; }
+.ld-meters li { display: grid; grid-template-columns: 130px minmax(0, 1fr) 42px; gap: 8px; align-items: center; font-size: 13px; } .ld-meters b { text-align: right; }
+.ld-changes li { display: flex; flex-direction: column; gap: 2px; }
+.ld-stages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ld-stages .chip-btn.on { background: var(--accent); border-color: var(--accent); color: var(--btn-fg, #fff); }
+.ld-stages .chip-btn.here:not(.on) { border-color: var(--good); }
+@media (max-width: 640px) { .ld-hud { left: 10px; right: 10px; max-width: none; top: 10px; } .ld-legend { display: none; } .ld-lab:not(.on):not(.here) span { display: none; } .ld-cats li { grid-template-columns: auto minmax(0, 1fr) auto; } .ld-cats .ld-bar { display: none; } .ld-meters li { grid-template-columns: 110px minmax(0, 1fr) 40px; } }
 /* human body explorer (js/explorer.js): scheme tokens only, so it follows every look in light and dark */
 .hx .ac-nav .hx-tick { margin-left: auto; color: var(--good); font-weight: 700; }
 .hx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
@@ -2926,6 +2962,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/cancer.js"></script>
 <script src="js/learn.js"></script>
 <script src="js/explorer.js"></script>
+<script src="js/lifedash.js"></script>
 <script src="js/record.js"></script>
 <script src="js/optimize.js"></script>
 <script src="js/learning.js"></script>

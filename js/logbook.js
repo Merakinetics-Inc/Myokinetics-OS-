@@ -75,7 +75,7 @@
       const lastSym = (s.symptoms || []).slice(-1)[0];
       return `${OS.ui.head('Timeline · every input in one place', 'Log book', 'Everything that has come into Myo, from labs and sensor sessions to meals, sleep and check-ins, with where each one came from. Log symptoms and notes here too.')}
       <div class="lb-tiles"><div><span>This week</span><b class="num">${week.length}</b><em>entries</em></div><div><span>Symptoms this week</span><b class="num">${cnt('symptom')}</b><em>${lastSym ? `last: ${esc(lastSym.sym)}` : 'none logged'}</em></div><div><span>Body signal sessions</span><b class="num">${cnt('body')}</b><em>this week</em></div><div><span>Training entries</span><b class="num">${cnt('training')}</b><em>this week</em></div></div>
-      <div class="lb-bar"><button class="btn sm" data-act="lb-form" data-v="1">${icon('alert', 14)} Log a symptom</button>${noteForm()}</div>
+      <div class="lb-bar"><button class="btn sm" data-act="lb-form" data-v="1">${icon('alert', 14)} Log a symptom</button>${OS.lifedash ? `<button class="btn ghost sm" data-act="ld-open">${icon('body', 14)} See it in 3D across your life</button>` : ''}${noteForm()}</div>
       ${LB.form ? symptomForm() : ''}
       <section class="card"><div class="card-h"><h2>Timeline</h2><div class="lb-ctl">
           <div class="seg" role="group" aria-label="Range">${[[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All']].map(([v, l]) => `<button aria-pressed="${LB.range === v}" data-act="lb-range" data-v="${v}">${l}</button>`).join('')}</div>
