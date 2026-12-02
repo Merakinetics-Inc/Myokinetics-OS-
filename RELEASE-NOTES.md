@@ -1,4 +1,4 @@
-# Myo 1.16.0 (build 47) — release notes · Human body explorer
+# Myo 1.17.0 (build 48) — release notes · embryo to end of life
 
 Released 1 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -14,13 +14,19 @@ member to care.
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Coach (Myo AI) |
-| Body | Health record (all panels and inputs), 3D body, body atlas, Human body explorer, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
+| Body | Health record (all panels and inputs), 3D body, body atlas (embryo to end of life), Human body explorer, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | training sessions, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, log book, stack |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.17 (build 48): the whole body, embryo to end of life
+
+- **Twelve systems, every one across a whole life.** The Body atlas adds the senses (eyes, ears and balance, smell, taste, touch) as a twelfth system. Every system now shows four stages: before birth, childhood and teens, adult years and ageing, and the end of life.
+- **Every life stage, linked into Myo.** The timeline runs from fertilisation through the newborn weeks, toddler years, teens, midlife and menopause to the end of life, and each stage links to the Myo pages for it (Pregnancy, Cycle, Sleep, Longevity, Function, Care and more). Your stage reads childhood changes for members under 20.
+- **End of life.** A new atlas tab explains what dying usually looks like, how palliative care differs from hospice care, a plan-ahead checklist (talking with family, a healthcare proxy, an advance directive, donation, Medical ID, a will, and what happens to your Myo data; ticks stay on the device), organ, tissue and whole-body donation, and grief, with a link to Mind and the 988 line. Education, not medical or legal advice; forms and laws differ by country and state.
 
 ## New in 1.16 (build 47): Human body explorer
 
