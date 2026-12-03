@@ -82,6 +82,32 @@
 
   /* ── data: three.js, meta and system packs, cached across views ── */
   const C = { T: null, meta: null, geo: {}, loading: {} };
+
+  /* Non-binary body: BodyParts3D comes from one male donor. Every hologram in Myo is built gender-neutral, so
+     sex-specific structures are left out (testicular vessels), the urethra is cut back to a short stub at the
+     bladder, and the skin's groin is reshaped into a smooth neutral form at load time. Units are metres,
+     y up (feet about -0.08, crown 1.64), +z to the front. */
+  const SEX_SPECIFIC = /testicular|spermatic|penis|penile|scrot|prostat|seminal|epididym|ovar|uter|vagin|mammary/i;
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function neutralSkin(pos, a, n) {
+    const YC = 0.70, YP = 0.80, XW = 0.055, XI = 0.035;
+    for (let i = a; i < a + n; i++) {
+      const o = i * 3, x = pos[o], ax = Math.abs(x); let y = pos[o + 1], z = pos[o + 2];
+      // front of the groin: anything in front of a smooth mound (pubis down to the crotch) goes back onto it
+      if (y > YC - 0.03 && y < YP + 0.01 && ax < XW + 0.02 && z > 0.10) {
+        const t = Math.min(1, Math.max(0, (y - (YC - 0.03)) / (YP - (YC - 0.03))));
+        const zf = 0.105 + 0.069 * Math.sin(t * Math.PI / 2) - 0.25 * ax * ax;
+        if (z > zf) z -= ss(XW + 0.02, XW - 0.01, ax) * (z - zf) * 0.96;
+      }
+      // between the thighs: tissue hanging below the crotch is lifted up to the crotch arch
+      if (y < YC && y > 0.45 && ax < XI + 0.015 && z > 0.02 && z < 0.13) {
+        const w = ss(XI + 0.015, XI - 0.01, ax) * ss(0.45, 0.52, y), ya = YC - 0.01 - 12 * ax * ax;
+        y += w * (Math.max(y, ya) - y);
+      }
+      pos[o + 1] = y; pos[o + 2] = z;
+    }
+  }
+  function neutralUrethra(pos, a, n) { for (let i = a; i < a + n; i++) { const o = i * 3; pos[o + 1] = Math.max(pos[o + 1], 0.772); pos[o + 2] = Math.min(pos[o + 2], 0.118); } }
   async function three() { if (!C.T) C.T = await import(THREE_URL); return C.T; }
   async function meta() { if (!C.meta) { const r = await fetch(BASE + 'meta.json'); if (!r.ok) throw new Error('Anatomy data is missing (' + r.status + ').'); C.meta = await r.json(); } return C.meta; }
   function loadSystem(id) {
@@ -93,13 +119,16 @@
       const raw = atob((await r.text()).trim()), u8 = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
       const buf = u8.buffer, lo = M.box.lo, sp = M.box.span;
-      let nv = 0, ni = 0; sm.parts.forEach((p) => { nv += p.v[1]; ni += p.i[1]; });
+      const parts = sm.parts.filter((p) => !SEX_SPECIFIC.test(p.n));
+      let nv = 0, ni = 0; parts.forEach((p) => { nv += p.v[1]; ni += p.i[1]; });
       const pos = new Float32Array(nv * 3), cr = new Float32Array(nv * 3), ch = new Float32Array(nv * 3), idx = new Uint32Array(ni), ranges = [];
       let vb = 0, ib = 0;
-      sm.parts.forEach((p) => {
+      parts.forEach((p) => {
         const q = new Uint16Array(buf, p.v[0], p.v[1] * 3), ix = new Uint16Array(buf, p.i[0], p.i[1]);
         const a = lin(rgb(partColor(id, p.n, 'real'))), b = rgb(partColor(id, p.n, 'holo'));
         for (let i = 0; i < p.v[1]; i++) for (let k = 0; k < 3; k++) { const o = (vb + i) * 3 + k; pos[o] = lo[k] + (q[i * 3 + k] / 65535) * sp[k]; cr[o] = a[k]; ch[o] = b[k]; }
+        if (p.n === 'Skin') neutralSkin(pos, vb, p.v[1]);
+        else if (p.n === 'Urethra') neutralUrethra(pos, vb, p.v[1]);
         for (let i = 0; i < p.i[1]; i++) idx[ib + i] = ix[i] + vb;
         const org = organOf(id, p.n);
         ranges.push({ t0: ib / 3, tn: p.i[1] / 3, name: p.n, id: p.id, org: org ? org.k : null });
