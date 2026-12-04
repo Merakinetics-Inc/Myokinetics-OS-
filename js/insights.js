@@ -23,7 +23,7 @@
     if (IN.example) return exampleDays();
     const D = {}, put = (d, k, v, add) => { if (!d || v == null || v === '' || !Number.isFinite(+v)) return; const r = (D[String(d).slice(0, 10)] = D[String(d).slice(0, 10)] || {}); r[k] = add && r[k] != null ? r[k] + +v : +v; };
     const W = s.wear || {};
-    ['oura', 'whoop'].forEach((p) => ((W[p] && W[p].days) || []).forEach((x) => { put(x.d, 'hrv', x.hrv); put(x.d, 'rhr', x.rhr); put(x.d, 'sleepH', x.sleepH); put(x.d, 'ready', x.score); put(x.d, 'strain', x.strain); put(x.d, 'steps', x.steps); }));
+    ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).forEach((p) => ((W[p] && W[p].days) || []).forEach((x) => { put(x.d, 'hrv', x.hrv); put(x.d, 'rhr', x.rhr); put(x.d, 'sleepH', x.sleepH); put(x.d, 'ready', x.score); put(x.d, 'strain', x.strain); put(x.d, 'steps', x.steps); }));
     ((s.sleep && s.sleep.diary) || []).forEach((r) => { if (r.tst) put(r.d, 'sleepH', r.tst / 60); put(r.d, 'sleepQ', r.q); });
     Object.entries((s.life && s.life.mood) || {}).forEach(([d, m]) => { if (m) { put(d, 'mood', m.mood); put(d, 'energy', m.energy); put(d, 'stress', m.stress); } });
     Object.entries((s.nutrition && s.nutrition.meals) || {}).forEach(([d, ms]) => { (ms || []).forEach((m) => { put(d, 'kcal', m.kcal, true); put(d, 'prot', m.p, true); if (m.nova === 4) put(d, 'upf', 1, true); }); });

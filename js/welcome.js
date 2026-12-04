@@ -18,7 +18,7 @@
   const WEEK = [['Set up and baseline', 'Profile, sign-in and a look at your 3D body', 'welcome'], ['Labs', 'Upload a recent panel and get your Myo Score', 'biology'], ['Train', 'First adaptive session with AR form checks', 'training'], ['Recover', 'A Sonosphere session and your heat and cold plan', 'recovery'], ['Fuel', 'Hit your protein and water targets', 'fuel'], ['Function', 'Reaction, memory and balance tests', 'function'], ['Review with Myo', 'Ask Myo what moved and what to change', 'coach']];
   const ASK = ['What should I focus on this week?', 'Why is my readiness lower today?', 'Plan my recovery after a heavy leg day'];
   function steps(s) {
-    const W = s.wear || {}, wear = (W.oura && W.oura.days && W.oura.days.length) || (W.whoop && W.whoop.days && W.whoop.days.length);
+    const W = s.wear || {}, wear = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).some((k) => W[k] && W[k].days && W[k].days.length);
     const signed = (OS.auth && OS.auth.user) || OS.Persist.mode === 'account' || OS.Persist.mode === 'cloud';
     return [
       { k: 'profile', t: 'Tell Myo about you', d: 'Age, sex, body size and goal set your targets and reference ranges.', done: !!(s.profile.name && !/^sample/i.test(s.profile.name)), go: null },

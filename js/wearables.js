@@ -1,4 +1,6 @@
-/* ═══ MYO — WEARABLES: Oura Ring + WHOOP integration ═══
+/* ═══ MYO — WEARABLES: Oura Ring + WHOOP + the phone's own health store ═══
+   In the iPhone/Android app a third source, "health", reads Apple Health or Health Connect (js/native.js); on the web
+   it shows only when an account already holds those days.
    Three ways in, all normalised to one daily record per source:
    1. File import (works everywhere, no keys): the member's own Oura or WHOOP export (CSV or JSON), or saved API JSON.
    2. API via the Merakinetics proxy (production): OAuth tokens live server-side; the page calls
@@ -17,12 +19,17 @@
   const saveCfg = () => { try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch {} };
   const SRC = {
     oura: { n: 'Oura Ring', score: 'Readiness', sleep: 'Sleep score', give: ['Readiness and sleep scores', 'Average nightly HRV', 'Lowest resting HR', 'Sleep stages and duration', 'Temperature deviation', 'SpO₂ and breathing rate', 'Steps and calories'] },
-    whoop: { n: 'WHOOP', score: 'Recovery', sleep: 'Sleep performance', give: ['Recovery score', 'HRV (RMSSD) and resting HR', 'Day strain and energy', 'Sleep performance and stages', 'Skin temperature', 'SpO₂ and respiratory rate'] }
+    whoop: { n: 'WHOOP', score: 'Recovery', sleep: 'Sleep performance', give: ['Recovery score', 'HRV (RMSSD) and resting HR', 'Day strain and energy', 'Sleep performance and stages', 'Skin temperature', 'SpO₂ and respiratory rate'] },
+    health: { get n() { return OS.native ? OS.native.healthName : 'Phone health'; }, score: 'Readiness', sleep: 'Sleep', give: ['Steps and active energy', 'Sleep with deep and REM, from any watch, ring or app that writes it', 'Resting HR and HRV', 'SpO₂ and breathing rate', 'Weight and body fat from a smart scale'] }
   };
+  const KEYS = ['oura', 'whoop', 'health'];
+  // the phone source appears in the app, or on the web once an account already holds its days
+  const shown = (W) => KEYS.filter((k) => k !== 'health' || (OS.native && OS.native.on) || (W.health && W.health.days.length));
   const KEEP_DAYS = 180;
 
   function ensure(s) {
     if (!s.wear) s.wear = { oura: { via: null, at: null, days: [] }, whoop: { via: null, at: null, days: [] }, primary: 'auto', insight: null };
+    if (!s.wear.health) s.wear.health = { via: null, at: null, days: [] };
     return s.wear;
   }
 
@@ -129,11 +136,11 @@
   /* ── vitals: the chosen source drives readiness across the OS ────── */
   const mean = (xs) => { const v = xs.filter((x) => x != null && isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   function primaryOf(W) {
-    if (W.primary === 'oura' && W.oura.days.length) return 'oura';
-    if (W.primary === 'whoop' && W.whoop.days.length) return 'whoop';
-    const lo = W.oura.days.slice(-1)[0], lw = W.whoop.days.slice(-1)[0];
-    if (lo && lw) return lw.d > lo.d ? 'whoop' : 'oura';
-    return lo ? 'oura' : lw ? 'whoop' : null;
+    if (KEYS.includes(W.primary) && W[W.primary] && W[W.primary].days.length) return W.primary;
+    // most recent day wins; on a tie a ring or strap beats the phone (it measures the night directly)
+    let best = null, bd = '';
+    for (const k of KEYS) { const L = W[k] && W[k].days.slice(-1)[0]; if (L && L.d > bd) { best = k; bd = L.d; } }
+    return best;
   }
   function applyVitals(s) {
     const W = ensure(s), p = primaryOf(W); if (!p) return;
@@ -145,7 +152,7 @@
     if (L.sleepH != null) v.sleepH = r1(L.sleepH);
     if (L.sleepScore != null) v.sleepScore = Math.round(L.sleepScore);
     if (L.steps != null) v.steps = Math.round(L.steps);
-    v.src = `${SRC[p].n} · ${W[p].via === 'sample' ? 'sample data' : W[p].via === 'file' ? 'imported file' : 'API'} · ${L.d}`;
+    v.src = `${SRC[p].n} · ${W[p].via === 'sample' ? 'sample data' : W[p].via === 'file' ? 'imported file' : W[p].via === 'phone' ? 'this phone' : 'API'} · ${L.d}`;
     s.wearables[p] = true;
   }
 
@@ -164,7 +171,7 @@
   const CH = {};
   function lineChart(id, title, unit, keyF, W, n = 30, cap = Infinity) {
     const end = dayKey(), dates = [...Array(n)].map((_, i) => dayKey(addDays(new Date(), i - n + 1)));
-    const series = ['oura', 'whoop'].filter((k) => W[k].days.length).map((k) => { const by = new Map(W[k].days.map((x) => [x.d, x])); return { k, name: SRC[k].n, pts: dates.map((d) => { const x = by.get(d); const v = x ? keyF(x) : null; return v == null || !isFinite(v) ? null : v; }) }; }).filter((sr) => sr.pts.some((v) => v != null));
+    const series = KEYS.filter((k) => W[k] && W[k].days.length).map((k) => { const by = new Map(W[k].days.map((x) => [x.d, x])); return { k, name: SRC[k].n, pts: dates.map((d) => { const x = by.get(d); const v = x ? keyF(x) : null; return v == null || !isFinite(v) ? null : v; }) }; }).filter((sr) => sr.pts.some((v) => v != null));
     if (!series.length) return `<figure class="wv-chart"><figcaption>${esc(title)}</figcaption><p class="muted small">No ${esc(title.toLowerCase())} data in the last ${n} days.</p></figure>`;
     const vals = series.flatMap((sr) => sr.pts.filter((v) => v != null)); let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.15 || 2; lo = Math.max(0, lo - pad); hi = Math.min(cap, hi + pad);
     const w = 320, h = 150, l = 34, r = 12, t = 10, b = 22, X = (i) => l + (i / (n - 1)) * (w - l - r), Y = (v) => t + (1 - (v - lo) / (hi - lo)) * (h - t - b);
@@ -347,12 +354,20 @@
   OS.register('wearables', {
     title: 'Wearables', icon: 'wearable',
     render(s, sc) {
-      const W = ensure(s), p = primaryOf(W), total = W.oura.days.length + W.whoop.days.length;
+      const W = ensure(s), p = primaryOf(W), keys = shown(W), total = KEYS.reduce((a, k) => a + W[k].days.length, 0);
       const latest = (k) => W[k].days.slice(-1)[0];
       const viaPill = (k) => W[k].via ? pill(W[k].via === 'sample' ? 'warn' : 'good', W[k].via === 'sample' ? 'Sample data' : W[k].via === 'file' ? `Imported · ${W[k].days.length} days` : `API · ${W[k].days.length} days`) : pill('muted', 'Not connected');
-      const tiles = (k) => { const L = latest(k); if (!L) return ''; const items = [[SRC[k].score, L.score, '', 0], ['HRV', L.hrv, 'ms', 0], ['Resting HR', L.rhr, 'bpm', 0], ['Sleep', L.sleepH, 'h', 1], k === 'whoop' ? ['Strain', L.strain, '', 1] : ['Temp dev.', L.tempDev, '°C', 2], ['SpO₂', L.spo2, '%', 1]];
+      const tiles = (k) => { const L = latest(k); if (!L) return ''; const items = [k === 'health' ? ['Steps', L.steps, '', 0] : [SRC[k].score, L.score, '', 0], ['HRV', L.hrv, 'ms', 0], ['Resting HR', L.rhr, 'bpm', 0], ['Sleep', L.sleepH, 'h', 1], k === 'whoop' ? ['Strain', L.strain, '', 1] : k === 'health' ? ['Weight', L.weightKg, 'kg', 1] : ['Temp dev.', L.tempDev, '°C', 2], ['SpO₂', L.spo2, '%', 1]];
         return `<div class="wv-tiles">${items.map(([n, v, u, d]) => `<div><span>${n}</span><b class="num">${fmt1(v, d)}</b><em>${v == null ? '' : u}</em></div>`).join('')}</div><p class="fine">Latest: ${esc(L.d)}</p>`; };
-      const srcCard = (k) => `<section class="card wv-src"><div class="card-h"><h2>${SRC[k].n}</h2>${viaPill(k)}</div>
+      // the phone's health store: one tap to allow, then Sync reads the last 30 days (nothing is written back)
+      const phoneCard = () => { const k = 'health', app = !!(OS.native && OS.native.on);
+        return `<section class="card wv-src"><div class="card-h"><h2>${esc(SRC[k].n)}</h2>${W[k].via ? pill('good', `On this phone · ${W[k].days.length} days`) : pill('muted', 'Not connected')}</div>
+          ${W[k].days.length ? tiles(k) : `<ul class="ath-list">${SRC[k].give.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`}
+          ${app ? `<div class="row wv-btns"><button class="btn sm" data-act="wv-sync" data-src="health" ${busy ? 'disabled' : ''}>${icon('rotate', 14)} ${busy === k ? 'Reading…' : W[k].via ? 'Sync now' : `Connect ${esc(SRC[k].n)}`}</button>
+            ${W[k].via ? `<button class="link small" data-act="wv-clear" data-src="health">Remove data</button>` : ''}</div>
+          <p class="fine">Read-only. Myo reads steps, sleep, heart rate, HRV, SpO₂, breathing rate, weight and body fat, and never writes to ${esc(SRC[k].n)}. Change access any time in ${OS.native.platform === 'android' ? 'Health Connect settings' : 'Settings → Health → Data Access & Devices → Myo'}.</p>`
+          : '<p class="fine">Synced from the Myo app on your phone.</p>'}</section>`; };
+      const srcCard = (k) => k === 'health' ? phoneCard() : `<section class="card wv-src"><div class="card-h"><h2>${SRC[k].n}</h2>${viaPill(k)}</div>
           ${W[k].days.length ? tiles(k) : `<ul class="ath-list">${SRC[k].give.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`}
           <div class="row wv-btns"><label class="btn sm file">${icon('upload', 14)} Import ${k === 'oura' ? 'Oura' : 'WHOOP'} export<input type="file" multiple accept=".csv,.json,.txt,.zip,text/csv,application/json" data-change="wv-file" data-src="${k}"></label>
             <button class="btn ghost sm" data-act="wv-sync" data-src="${k}" ${busy ? 'disabled' : ''}>${icon('rotate', 14)} ${busy === k ? 'Syncing…' : 'Sync via API'}</button>
@@ -365,13 +380,13 @@
       const both = W.oura.days.length && W.whoop.days.length, lo = latest('oura'), lw = latest('whoop');
       const agree = both && lo.hrv != null && lw.hrv != null ? Math.round(Math.abs(lo.hrv - lw.hrv) / ((lo.hrv + lw.hrv) / 2) * 100) : null;
       const plan = W.insight;
-      return `${OS.ui.head('Oura · WHOOP · sleep, recovery, strain', 'Wearables', 'Connect your ring or strap. Sleep, HRV and recovery flow into readiness, your protocol, Myo and every score in the app.',
-        `<div class="hstat"><span>Sources</span><b class="num">${['oura', 'whoop'].filter((k) => W[k].days.length).length}/2</b></div><div class="hstat"><span>Days of data</span><b class="num">${total}</b></div><div class="hstat"><span>Myo readiness</span><b class="num">${OS.dash(sc.readiness)}</b></div>`)}
+      return `${OS.ui.head(keys.includes('health') ? `Oura · WHOOP · ${SRC.health.n}` : 'Oura · WHOOP · sleep, recovery, strain', 'Wearables', 'Connect your ring or strap. Sleep, HRV and recovery flow into readiness, your protocol, Myo and every score in the app.',
+        `<div class="hstat"><span>Sources</span><b class="num">${keys.filter((k) => W[k].days.length).length}/${keys.length}</b></div><div class="hstat"><span>Days of data</span><b class="num">${total}</b></div><div class="hstat"><span>Myo readiness</span><b class="num">${OS.dash(sc.readiness)}</b></div>`)}
       ${msg ? `<div class="banner ${/n't|rejected|error|limit|needs|Add the|expired|Too many/i.test(msg) ? 'warn' : ''}" role="status">${esc(msg)}${connLink ? ` <a class="link small" href="${esc(connLink.url)}" target="_blank" rel="noopener">Open ${esc(SRC[connLink.k].n)} sign-in</a>` : ''}</div>` : ''}
       ${cfg.proxy ? `<div class="wv-livebar"><span class="wv-dot ${liveReady() && conn && ['oura', 'whoop'].some((k) => conn[k] && conn[k].status === 'active') ? 'on' : ''}" aria-hidden="true"></span><p class="small" id="wv-livestat" role="status">${esc(liveText())}</p>${liveReady() ? `<button class="btn ghost sm" data-act="wv-live-now" ${LIVE.busy ? 'disabled' : ''}>${icon('rotate', 14)} Check now</button>` : ''}</div>` : ''}
-      <div class="grid g-2">${srcCard('oura')}${srcCard('whoop')}</div>
+      <div class="grid ${keys.length > 2 ? 'g-3' : 'g-2'}">${keys.map(srcCard).join('')}</div>
       <section class="card"><div class="card-h"><h2>What drives readiness</h2><span class="muted small">${esc(s.vitals.src || 'Sample vitals (no wearable connected)')}</span></div>
-        <div class="row wv-pri"><div class="seg">${[['auto', 'Most recent'], ['oura', 'Oura'], ['whoop', 'WHOOP']].map(([k, l]) => `<button class="${W.primary === k ? 'on' : ''}" data-act="wv-primary" data-v="${k}" aria-pressed="${W.primary === k}" ${k !== 'auto' && !W[k].days.length ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+        <div class="row wv-pri"><div class="seg">${[['auto', 'Most recent'], ['oura', 'Oura'], ['whoop', 'WHOOP'], ...(keys.includes('health') ? [['health', SRC.health.n]] : [])].map(([k, l]) => `<button class="${W.primary === k ? 'on' : ''}" data-act="wv-primary" data-v="${k}" aria-pressed="${W.primary === k}" ${k !== 'auto' && !W[k].days.length ? 'disabled' : ''}>${l}</button>`).join('')}</div>
           <p class="small">Feeds HRV, resting HR, sleep and steps into Myo readiness (${sc.readiness == null ? 'none yet' : sc.readiness + ' today'}), which gates heavy training, the Myo Score, the Coach, Longevity's sleep pillar and Function's behaviour score.</p></div>
         ${agree != null ? `<p class="small">Both devices last night: HRV ${Math.round(lo.hrv)} ms (Oura) vs ${Math.round(lw.hrv)} ms (WHOOP), ${agree}% apart. They measure differently (Oura averages the whole night; WHOOP weights deep sleep), so compare each device with its own baseline, not with the other.</p>` : ''}</section>
       ${total ? `<section class="card"><div class="card-h"><h2>Last 30 days</h2><div class="seg">${[['trends', 'Charts'], ['table', 'Table']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="wv-tab" data-v="${k}">${l}</button>`).join('')}</div></div>
@@ -437,6 +452,16 @@
   });
   OS.act('wv-sync', async (el) => {
     const src = el.dataset.src; if (busy) return; busy = src; msg = ''; OS.render();
+    if (src === 'health') {
+      try {
+        const H = OS.native && OS.native.health; if (!H) throw new Error('Open Myo on your phone to read Apple Health or Health Connect.');
+        await H.connect();
+        const recs = await H.readDays(30);
+        if (!recs.length) throw new Error(`${SRC.health.n} shared no data for the last 30 days. If you turned some types off, allow them for Myo in ${OS.native.platform === 'android' ? 'Health Connect settings' : 'Settings → Health → Data Access & Devices'}.`);
+        busy = ''; commit('health', 'phone', recs, `Read ${recs.length} days from ${SRC.health.n}.`);
+      } catch (e) { busy = ''; msg = (e && e.message) || `Couldn't read ${SRC.health.n}.`; OS.render(); }
+      return;
+    }
     try {
       // through the proxy: a warm daily cache answers at once; otherwise read the vendor (which also warms the cache)
       let recs = [];
@@ -451,15 +476,15 @@
     const s = OS.state, sc = OS.scores(s), W = ensure(s), p = primaryOf(W); if (!p) return;
     const sum = (k) => { const d = W[k].days.slice(-30); if (!d.length) return null; const last7 = d.slice(-7), prev = d.slice(0, -7); const avg = (arr, f) => { const m = mean(arr.map((x) => x[f])); return m == null ? null : Math.round(m * 10) / 10; };
       return { device: SRC[k].n, days: d.length, last7: { score: avg(last7, 'score'), hrv: avg(last7, 'hrv'), rhr: avg(last7, 'rhr'), sleepH: avg(last7, 'sleepH'), strain: avg(last7, 'strain') }, baseline: { score: avg(prev, 'score'), hrv: avg(prev, 'hrv'), rhr: avg(prev, 'rhr'), sleepH: avg(prev, 'sleepH'), strain: avg(prev, 'strain') }, best: [...d].sort((a, b) => (b.score || 0) - (a.score || 0))[0], worst: [...d].sort((a, b) => (a.score || 999) - (b.score || 999))[0], sample: W[k].via === 'sample' }; };
-    const data = { oura: sum('oura'), whoop: sum('whoop'), primary: SRC[p].n, myoReadiness: sc.readiness, trainingThisWeek: s.training.log.slice(-7), program: s.training.program, redFlags: sc.redFlags };
-    const S = data[p], d7 = S.last7, b = S.baseline;
+    const data = { oura: sum('oura'), whoop: sum('whoop'), phoneHealth: sum('health'), primary: SRC[p].n, myoReadiness: sc.readiness, trainingThisWeek: s.training.log.slice(-7), program: s.training.program, redFlags: sc.redFlags };
+    const S = data[p === 'health' ? 'phoneHealth' : p], d7 = S.last7, b = S.baseline;
     const fallback = () => [`## ${SRC[p].n}: last 7 days vs your baseline`, `- HRV **${d7.hrv ?? '—'} ms** vs ${b.hrv ?? '—'} ms baseline${d7.hrv != null && b.hrv != null ? (d7.hrv >= b.hrv ? ' (up: recovering well)' : ' (down: ease intensity)') : ''}`,
       `- Resting HR **${d7.rhr ?? '—'}** vs ${b.rhr ?? '—'} bpm${d7.rhr != null && b.rhr != null && d7.rhr > b.rhr + 2 ? ' (raised: check sleep, alcohol, illness)' : ''}`, `- Sleep **${d7.sleepH ?? '—'} h** a night${d7.sleepH != null && d7.sleepH < 7.5 ? `; about ${Math.round((8 - d7.sleepH) * 7 * 10) / 10} h short of 8 h this week` : ''}`,
       '### This week', `- Train heavy only on days ${p === 'whoop' ? 'recovery' : 'readiness'} is 67+ and HRV is within 7% of baseline`, '- Keep the sleep window fixed within 30 minutes, weekends too', d7.strain != null ? `- Keep day strain near ${Math.round(d7.strain)} until recovery trends up` : '- Add a Zone 2 day after any score under 60'].join('\n');
     const sample = OS.caps && OS.caps.sample;
     if (!sample) { OS.update((st) => { ensure(st).insight = { text: fallback(), at: new Date().toISOString() }; }); return; }
     busy = 'myo'; OS.render();
-    const prompt = `You are Myo, the performance physiologist inside the Myo app (built on Myokinetics OS). Read this member's Oura and/or WHOOP data: the last 7 days against their own 30-day baseline, best and worst days, and how it fits their training. Say what is trending, the likely causes, and exactly how to set training intensity and sleep this week with measurable targets. If both devices are present, compare each to its own baseline and note they measure HRV differently. If data is flagged sample, say so in one line. Markdown, "##"/"###" headings, "-" bullets, under 300 words. No diagnosis; if redFlags is not empty, open with it.
+    const prompt = `You are Myo, the performance physiologist inside the Myo app (built on Myokinetics OS). Read this member's Oura, WHOOP and/or phone health (Apple Health or Health Connect) data: the last 7 days against their own 30-day baseline, best and worst days, and how it fits their training. Say what is trending, the likely causes, and exactly how to set training intensity and sleep this week with measurable targets. If both devices are present, compare each to its own baseline and note they measure HRV differently. If data is flagged sample, say so in one line. Markdown, "##"/"###" headings, "-" bullets, under 300 words. No diagnosis; if redFlags is not empty, open with it.
 Data (JSON): ${JSON.stringify(data)}`;
     let text;
     try { const r = await sample(prompt, { cache: false, modelTier: 'complex' }); text = (r.text || '').trim() || fallback(); }
@@ -467,7 +492,7 @@ Data (JSON): ${JSON.stringify(data)}`;
     busy = ''; OS.update((st) => { ensure(st).insight = { text, at: new Date().toISOString() }; });
   });
 
-  OS.wear = { parseCSV, mapRecord, mergeDays, readFiles, applyVitals, primaryOf, live: { tick: liveTick, state: LIVE, commit: liveCommit, text: liveText } };
+  OS.wear = { KEYS, parseCSV, mapRecord, mergeDays, readFiles, applyVitals, primaryOf, live: { tick: liveTick, state: LIVE, commit: liveCommit, text: liveText } };
   // live sync runs app-wide, not only on this page
   liveStart();
 })();

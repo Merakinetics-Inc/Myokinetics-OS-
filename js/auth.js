@@ -67,6 +67,7 @@
       await onSession(data && data.session);
     } catch (e) { A.err = friendly(e); }
     A.ready = true; refresh();
+    if (pendingRedirect && A.sb) { const u = pendingRedirect; pendingRedirect = null; finishRedirect(u); }
   }
   async function onSession(session) {
     const prev = A.user && A.user.id;
@@ -184,7 +185,22 @@
   function paintSync() { const el = document.getElementById('acct-sync'); if (el) el.innerHTML = syncText(); }
   function refresh() { OS.emit('header'); OS.emit('auth'); if (OS.current === 'profile' && OS.state) OS.render(); }
   const focusLater = (id) => setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 30);
-  const here = () => location.origin + location.pathname;
+  // in the iPhone/Android app, sign-in links and OAuth come back through the app's own link (js/native.js)
+  const native = () => !!(OS.native && OS.native.on);
+  const here = () => (native() ? OS.native.redirect : location.origin + location.pathname);
+  // finish a sign-in that came back to the app: ?code= (PKCE) or an error from the provider
+  let pendingRedirect = null;
+  async function finishRedirect(url) {
+    if (!A.sb) { pendingRedirect = url; return; }   // init() picks it up once the client exists
+    let u; try { u = new URL(url); } catch { return; }
+    const p = new URLSearchParams(u.search + '&' + u.hash.replace(/^#/, ''));
+    const err = p.get('error_description') || p.get('error');
+    if (err) { A.err = friendly({ message: err }); A.step = 'email'; return refresh(); }
+    const code = p.get('code'); if (!code) return;
+    A.busy = true; refresh();
+    try { const { error } = await A.sb.auth.exchangeCodeForSession(code); if (error) throw error; } catch (e) { A.err = friendly(e); }
+    A.busy = false; refresh();   // onAuthStateChange finishes sign-in and sync
+  }
 
   /* ── actions ─────────────────────────────────────────────────────── */
   OS.act('acct-cfg', (f) => {
@@ -227,8 +243,10 @@
   OS.act('acct-oauth', async (el) => {
     if (!A.sb) return;
     if (IN_CLAUDE) { A.err = "Google and Apple sign-in open a new page, which Claude's viewer can't do. Open Myo at its own web address."; return refresh(); }
-    let error = null;
-    try { ({ error } = await A.sb.auth.signInWithOAuth({ provider: el.dataset.p, options: { redirectTo: here() } })); } catch (e) { error = e; }
+    let error = null, data = null;
+    // the app opens the provider in the system browser and waits for it to come back (js/native.js)
+    try { ({ data, error } = await A.sb.auth.signInWithOAuth({ provider: el.dataset.p, options: { redirectTo: here(), skipBrowserRedirect: native() } })); } catch (e) { error = e; }
+    if (!error && native() && data && data.url) { try { await OS.native.openAuth(data.url); } catch (e) { error = e; } }
     if (error) { A.err = friendly(error); refresh(); }
   });
   OS.act('acct-out', async () => {
@@ -256,7 +274,7 @@
   OS.auth = {
     get user() { return A.user; },
     get ready() { return A.ready; },
-    rpc,
+    rpc, finishRedirect,
     // the signed-in account's staff role (coach, clinician, admin) or null for a member (migration 20261128090000)
     async staffRole() { const { data, error } = await rpc('my_staff_role'); return { role: error ? null : data || null, error }; },
     get url() { const c = cfg(); return c ? c.url : ''; },   // the Supabase project, for the Ingest API and other functions

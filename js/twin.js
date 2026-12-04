@@ -81,7 +81,7 @@
     });
   }
   function completeness(s, B) {
-    const W = s.wear || {}, live = ['oura', 'whoop'].some((k) => W[k] && W[k].days && W[k].days.length && W[k].via !== 'sample' && W[k].days.slice(-1)[0].d >= dayKey(addDays(new Date(), -3)));
+    const W = s.wear || {}, live = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).some((k) => W[k] && W[k].days && W[k].days.length && W[k].via !== 'sample' && W[k].days.slice(-1)[0].d >= dayKey(addDays(new Date(), -3)));
     const labs = (s.markers || []).filter((m) => OS.hasValue(m)).length, bc = (s.bodycomp && s.bodycomp.scans) || [];
     const items = [['Height, weight, age and sex', !(s.profile && s.profile.unset), 15, 'welcome'], ['A body-composition scan', bc.some((x) => !x.sample), 15, 'bodycomp'], ['Arm, leg and trunk results', bc.some((x) => x.seg && !x.sample), 10, 'bodycomp'],
       ['A DEXA scan', bc.some((x) => x.kind === 'dexa' && !x.sample), 10, 'bodycomp'], ['10 or more lab results', labs >= 10, 20, 'biology'], ['A wearable syncing live', live, 15, 'wearables'], ['A measured VO2max', !!(s.longevity && s.longevity.vo2), 10, 'longevity'], ['Waist measurement', !!B.waist, 5, 'looks']];

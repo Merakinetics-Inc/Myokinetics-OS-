@@ -37,7 +37,7 @@
     ((s.emergency && s.emergency.log) || []).filter((r) => r.kind === 'seizure' && r.at.slice(0, 10) >= since(30)).forEach((r) => A.safety.push({ area: 'seizure', level: 'soon', text: `Seizure lasting ${Math.round(r.dur / 60 * 10) / 10} min on ${fmtDate(r.at.slice(0, 10))}`, why: 'Recent seizures need medical follow-up', src: [rec(`sz:${r.at}`, 'safety', 'emergency', 'Seizure', `${r.dur} s`, r.at.slice(0, 10))] }));
     if (s.pregnancy && s.pregnancy.moves && s.pregnancy.moves[dayKey(new Date())] === 'less') A.safety.push({ area: 'movement', level: 'now', text: 'Baby moving less than usual today', why: 'The maternity unit must be contacted now', src: [rec('preg:moves', 'safety', 'pregnancy', 'Movements', 'less than usual', dayKey(new Date()))] });
     // 2 · data inventory
-    const mk = s.markers.filter((m) => OS.hasValue(m)), labAge = daysAgo(s.labsDate), W = s.wear || {}, wdays = ['oura', 'whoop'].reduce((a, p) => a + ((W[p] && W[p].days) || []).length, 0);
+    const mk = s.markers.filter((m) => OS.hasValue(m)), labAge = daysAgo(s.labsDate), W = s.wear || {}, wdays = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).reduce((a, p) => a + ((W[p] && W[p].days) || []).length, 0);
     const diary = ((s.sleep && s.sleep.diary) || []).filter((r) => r.d >= since(14)), moods = Object.entries((s.life && s.life.mood) || {}).filter(([d]) => d >= since(14)), meals = Object.entries((s.nutrition && s.nutrition.meals) || {}).filter(([d, ms]) => d >= since(7) && (ms || []).length);
     const train = ((s.training && s.training.log) || []).filter((r) => r.date >= since(14)), bc = ((s.bodycomp && s.bodycomp.scans) || []).filter((x) => !x.sample || s.sample), L = (s.enhance && s.enhance.labs) || {};
     A.inventory = [
@@ -63,7 +63,7 @@
     if (L.sbp && L.dbp && !(L.sbp >= 180 || L.dbp >= 120)) { const id = rec('vital:bp', 'bp', 'heart', 'Blood pressure', `${L.sbp}/${L.dbp} mmHg`, null);
       if (L.sbp >= 140 || L.dbp >= 90) F('bp', 'Blood pressure in a high range', `${L.sbp}/${L.dbp} mmHg (140/90 or above)`, 3, [id], { refer: true });
       else if (L.sbp >= 130 || L.dbp >= 80) F('bp', 'Blood pressure above the healthy range', `${L.sbp}/${L.dbp} mmHg (130/80 to 139/89)`, 2, [id]); }
-    const wd = ['oura', 'whoop'].flatMap((p) => ((W[p] && W[p].days) || [])).filter((x) => x.d >= since(7)), sl = wd.map((x) => x.sleepH).filter((v) => v != null).concat(diary.filter((r) => r.d >= since(7) && r.tst).map((r) => r.tst / 60));
+    const wd = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).flatMap((p) => ((W[p] && W[p].days) || [])).filter((x) => x.d >= since(7)), sl = wd.map((x) => x.sleepH).filter((v) => v != null).concat(diary.filter((r) => r.d >= since(7) && r.tst).map((r) => r.tst / 60));
     const sleepH = sl.length ? avg(sl) : s.vitals && s.vitals.sleepH;
     if (sleepH != null) { const id = rec('vital:sleep', 'sleep', 'sleep', 'Sleep, 7-day average', `${sleepH.toFixed(1)} h`, null); if (sleepH < 6) F('sleep', 'Short sleep', `${sleepH.toFixed(1)} h a night on average; adults need 7 or more`, 3, [id]); else if (sleepH < 7) F('sleep', 'Sleep below 7 hours', `${sleepH.toFixed(1)} h a night on average`, 2, [id]); }
     const V = s.vitals || {};

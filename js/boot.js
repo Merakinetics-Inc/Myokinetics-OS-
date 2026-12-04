@@ -116,7 +116,7 @@
 
   // installable and offline-capable on hosted copies (sw.js). Claude's viewer and file:// pages skip it.
   OS.sw = { state: 'off' };
-  if ('serviceWorker' in navigator && !(window.claude && window.claude.use) && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  if ('serviceWorker' in navigator && !(window.claude && window.claude.use) && !(OS.native && OS.native.on) && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     OS.sw.state = 'starting';
     navigator.serviceWorker.register('sw.js').then((reg) => {
       OS.sw.state = navigator.serviceWorker.controller ? 'ready' : 'installing';

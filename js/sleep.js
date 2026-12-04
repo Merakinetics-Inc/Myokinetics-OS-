@@ -43,8 +43,9 @@
   const hm = (min) => (min == null ? '—' : `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}`);
   const avg = (xs) => { const v = xs.filter((x) => x != null && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   function wearNights(s) {
-    const W = s.wear || {}, o = (W.oura && W.oura.days) || [], w = (W.whoop && W.whoop.days) || [];
-    const by = new Map(); w.forEach((x) => by.set(x.d, { ...x, via: 'WHOOP' })); o.forEach((x) => by.set(x.d, { ...(by.get(x.d) || {}), ...x, via: 'Oura' }));
+    const W = s.wear || {}, o = (W.oura && W.oura.days) || [], w = (W.whoop && W.whoop.days) || [], ph = (W.health && W.health.days) || [];
+    // phone health first, so a ring or strap (which measures the night directly) wins the same night
+    const by = new Map(); ph.forEach((x) => by.set(x.d, { ...x, via: OS.native ? OS.native.healthName : 'Phone' })); w.forEach((x) => by.set(x.d, { ...(by.get(x.d) || {}), ...x, via: 'WHOOP' })); o.forEach((x) => by.set(x.d, { ...(by.get(x.d) || {}), ...x, via: 'Oura' }));
     return [...by.values()].filter((x) => x.sleepH != null).sort((a, b) => a.d.localeCompare(b.d));
   }
 

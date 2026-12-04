@@ -96,7 +96,7 @@
   }
   function recoverTab(s) {
     const P = ensure(s), ci = P.checkins.slice().reverse(), dt = daysTo(P.date);
-    const W = s.wear || {}, src = ['oura', 'whoop'].find((k) => W[k] && W[k].days && W[k].days.length);
+    const W = s.wear || {}, src = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).find((k) => W[k] && W[k].days && W[k].days.length);
     let rhr = '';
     if (src && P.date) {
       const days = W[src].days, pre = days.filter((x) => x.d < P.date && x.d >= dayKey(addDays(new Date(P.date + 'T12:00:00'), -14)) && x.rhr), post = days.filter((x) => x.d >= P.date && x.rhr);

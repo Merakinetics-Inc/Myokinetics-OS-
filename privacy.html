@@ -33,7 +33,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
 <main>
   <div class="top"><a class="brand" href="./">Myo <span>built on Myokinetics OS</span></a><a href="./">Back to Myo</a></div>
   <h1>Privacy policy</h1>
-  <p class="meta">Effective 29 November 2026 · Merakinetics Inc. · Draft pending legal review</p>
+  <p class="meta">Effective 29 November 2026 · Updated 3 December 2026 · Merakinetics Inc. · Draft pending legal review</p>
 
   <div class="card"><p><b>The short version.</b> Myo keeps your data on your device unless you sign in. If you sign in, your data syncs to a private account row that only you can read, and you can keep your medical history on your device only. Your progress photos and imaging scans never leave your browser. We don't sell your data or show ads. Usage analytics are off unless you allow them, and they never include your health data. You can download or delete everything in the app, at any time, from Profile › Your data rights.</p></div>
 
@@ -55,6 +55,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
       <tr><td>Progress photos and imaging scans (DICOM)</td><td>Only your browser (IndexedDB). Never uploaded.</td><td>On-device scans and 3D views</td></tr>
       <tr><td>Camera and video for form coaching</td><td>Processed on your device frame by frame. Not recorded or uploaded.</td><td>Pose tracking</td></tr>
       <tr><td>Email address</td><td>Our sign-in provider (Supabase)</td><td>One-time sign-in codes and your account</td></tr>
+      <tr><td>Apple Health (iPhone) or Health Connect (Android), in the Myo app only: steps, active energy, sleep, resting heart rate, HRV, blood oxygen, breathing rate, weight and body fat</td><td>Read only after you allow each type; Myo never writes to Apple Health or Health Connect. The daily summaries are kept on your device and in your account row if you sign in. Never stored in iCloud.</td><td>Readiness, sleep and trends (see Apple Health and Health Connect below)</td></tr>
       <tr><td>Oura and WHOOP connections</td><td>Encrypted access tokens on our server; daily summaries cached for up to 90 days</td><td>Syncing your wearable data, only after you connect</td></tr>
       <tr><td>Ingest API keys and partner data</td><td>Keys are stored only as hashes. Items wait in your private inbox until the app applies them.</td><td>Devices and services you connect</td></tr>
       <tr><td>Your voice, when you talk to Myo or turn on Voice SOS</td><td>Turned into text by your browser’s own speech service (see Voice below). Myo receives only the text and never keeps a recording.</td><td>Coach messages, voice notes and Voice SOS</td></tr>
@@ -87,6 +88,9 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
 
   <h2>Health information</h2>
   <p>Myo is a consumer wellness service. Unless a clinic or employer provides Myo to you under its own agreement with us, the information you put in Myo is not covered by HIPAA. We protect it under this policy and the consumer health privacy laws that apply to you, such as Washington's My Health My Data Act. If a breach ever affects your health information, we will notify you and the authorities as the law requires, including under the FTC Health Breach Notification Rule.</p>
+
+  <h3 id="phone-health">Apple Health and Health Connect</h3>
+  <p>In the Myo app for iPhone and Android you can let Myo read data from Apple Health or Health Connect. Myo asks for read access only, to the types listed above, and uses them only to show your readiness, sleep and trends and to shape your plan. We never use this data for advertising, marketing or data mining, never sell it, and never share it with anyone except the service providers above that run Myo for you (for example, our database host when you sign in). It is not used to train AI models. If you ask Myo AI a question, a summary of your data may be included, as described under Myo AI. Myo's use of data from Health Connect follows Google Play's <a href="https://support.google.com/googleplay/android-developer/answer/16558241">Health Connect permissions policy</a>. You can turn access off at any time in Settings → Health → Data Access &amp; Devices on iPhone, or in Health Connect on Android, and remove the copied data on Myo's Wearables page.</p>
 
   <h3>Consumer health data</h3>
   <p>The health information you add to Myo (the categories in the table above) is “consumer health data” under laws such as Washington’s My Health My Data Act and Nevada’s similar law. We collect it only to provide the features you use, with your consent, which you give when you add it. We share it only with the service providers above, to run Myo for you; we never sell it. You can withdraw consent at any time by deleting the data, or your whole account, in the app.</p>

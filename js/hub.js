@@ -76,7 +76,7 @@
       case 'bodycomp': { if (OS.bodycomp && OS.bodycomp.ensure) OS.bodycomp.ensure(s); const xs =((s.bodycomp && s.bodycomp.scans) || []).slice().sort((a, b) => a.d.localeCompare(b.d)), L = xs[xs.length - 1]; return L ? [`${L.bf != null ? `Body fat ${L.bf}%` : `${L.w} kg`} · ${L.kind === 'dexa' ? 'DEXA' : 'scale'} ${OS.fmtDate(L.d)}`, 'good'] : ['Smart scale and DEXA', 'muted']; }
       case 'bci': { const n = ((s.neuro && s.neuro.log) || []).length; return n ? [`${n} EEG session${n > 1 ? 's' : ''} saved`, 'good'] : ['EEG, decoders, implant design', 'muted']; }
       case 'logbook': { const wk = dayKey(OS.addDays(new Date(), -6)), n = (s.symptoms || []).filter((r) => r.at.slice(0, 10) >= wk).length; return n ? [`${n} symptom${n > 1 ? 's' : ''} this week`, 'warn'] : ['Every input on one timeline', 'muted']; }
-      case 'wearables': { const on = ['oura', 'whoop'].filter((x) => s.wearables && s.wearables[x]); return on.length ? [`${on.map((x) => (x === 'oura' ? 'Oura' : 'WHOOP')).join(' and ')} connected`, 'good'] : ['Connect Oura or WHOOP', 'warn']; }
+      case 'wearables': { const on = ['oura', 'whoop', 'health'].filter((x) => s.wearables && s.wearables[x]); return on.length ? [`${on.map((x) => (x === 'oura' ? 'Oura' : x === 'whoop' ? 'WHOOP' : OS.native ? OS.native.healthName : 'Phone health')).join(' and ')} connected`, 'good'] : [OS.native && OS.native.on ? `Connect ${OS.native.healthName}, Oura or WHOOP` : 'Connect Oura or WHOOP', 'warn']; }
       case 'profile': return OS.auth && OS.auth.user ? ['Signed in · synced', 'good'] : ['Sign in to sync your devices', 'muted'];
       case 'system': return [`Myo ${OS.VERSION} · build ${OS.BUILD}`, 'muted'];
       case 'training': {

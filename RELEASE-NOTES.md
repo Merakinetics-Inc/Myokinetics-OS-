@@ -1,6 +1,6 @@
-# Myo 1.18.0 (build 49) — release notes · your life dashboard in 3D
+# Myo 1.22.0 (build 53) — release notes · groundwork for the phone app
 
-Released 1 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 3 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,18 +9,35 @@ member to care.
 
 ## What is in this release
 
-62 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 63rd, stays out of the public site until its author grants permission.)
+63 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 64th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Coach (Myo AI) |
-| Body | Health record (all panels and inputs), 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
+| Body | Health record (all panels and inputs), 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | training sessions, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, log book, stack |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.22 (build 53): groundwork for the Myo app on iPhone and Android
+
+- **Apple Health and Health Connect.** Inside the coming Myo app, Wearables gets a third source next to Oura and WHOOP: the phone's own health store. Myo reads steps, active energy, sleep (with deep and REM), resting heart rate, HRV, blood oxygen, breathing rate, weight and body fat for the last 30 days, and never writes anything back. Readiness, sleep and the digital twin use it like any other wearable. On the website nothing changes; the card only appears in the app.
+- **Privacy policy.** A new section, "Apple Health and Health Connect": read-only access; never sold; never used for advertising, marketing or AI training; never stored in iCloud; and how to switch access off.
+- **Signing in inside the app.** Google and Apple sign-in open the phone's browser and come back to the app. Email codes work as before. On the website sign-in is unchanged.
+- **App-store builds.** The build tool can now make a store version that leaves out nine pages app reviewers are likely to treat as medical-device features: case assessment, Myo Academy, face and voice, live ultrasound, blood flow, surgery companion, Myo chip, BCI lab and augment. A link to one of them opens Today with a short note. The website keeps every page.
+
+## New in 1.21 (build 52): gender-neutral holograms
+
+- **Every 3D body is non-binary.** Sex-specific structures are left out of the holograms and the body surface is reshaped to a neutral form, on every page that shows the 3D body.
+
+## New in 1.20 (build 51): AI in biology and "Does it work?"
+
+- **AI in biology.** A new page on how AI is changing biology and drug discovery, with sources (Isomorphic Labs, CellGemma and others). Myo has no partnership with the companies named.
+- **Does it work?** A proof tab in Insights that checks whether a change you made actually moved your numbers.
+- **Readable status colours.** Good, warning and bad colours in light mode now meet 4.5:1 contrast.
 
 ## New in 1.18 (build 49): your life dashboard in 3D
 
@@ -108,6 +125,12 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 44 | 1.14 | 28 Nov | Browser voice for Coach, hands-free conversation, Voice SOS (“Myo, help”) |
 | 45 | 1.15 | 29 Nov | Opt-in, privacy-limited usage analytics (PostHog); privacy policy update |
 | 46 | 1.15.1 | 29 Nov | Analytics events no longer get a location derived from the IP address |
+| 47 | 1.16 | 1 Dec | Human body explorer |
+| 48 | 1.17 | 1 Dec | Body atlas from embryo to end of life, senses system |
+| 49 | 1.18 | 1 Dec | Life dashboard in 3D on the Body page |
+| 50–51 | 1.20 | 2 Dec | AI in biology, "Does it work?" proof tab, readable status colours |
+| 52 | 1.21 | 2 Dec | Gender-neutral holograms |
+| 53 | 1.22 | 3 Dec | Groundwork for the phone app: Apple Health and Health Connect (read-only), app sign-in, store builds, privacy policy section |
 
 ## Verified for this release
 

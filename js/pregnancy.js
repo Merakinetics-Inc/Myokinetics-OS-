@@ -11,7 +11,9 @@
 (function () {
   'use strict';
   const { esc, icon, pill, clamp, dayKey, addDays, fmtDate } = OS;
-  const TABS = [['week', 'This week'], ['scans', 'Scans'], ['growth', 'Growth'], ['live', 'Live ultrasound'], ['care', 'Care and red flags']];
+  const TABS_ALL = [['week', 'This week'], ['scans', 'Scans'], ['growth', 'Growth'], ['live', 'Live ultrasound'], ['care', 'Care and red flags']];
+  // the live-ultrasound tab needs js/ultrasound.js, which App Store / Google Play builds leave out
+  const tabs = () => TABS_ALL.filter(([k]) => k !== 'live' || OS.us);
   const PG = { tab: 'week', example: false };
   const DAY = 864e5;
   const MEAS = [['crl', 'CRL', 'Crown-rump length'], ['bpd', 'BPD', 'Biparietal diameter'], ['hc', 'HC', 'Head circumference'], ['ac', 'AC', 'Abdominal circumference'], ['fl', 'FL', 'Femur length']];
@@ -186,9 +188,9 @@
   OS.register('pregnancy', {
     title: 'Pregnancy', icon: 'pregnancy',
     render(s) {
-      const P = preg(s), body = { week: weekTab, scans: scansTab, growth: growthTab, live: liveTab, care: careTab }[PG.tab](s, P);
+      const P = preg(s), body = { week: weekTab, scans: scansTab, growth: growthTab, live: liveTab, care: careTab }[tabs().some(([k]) => k === PG.tab) ? PG.tab : 'week'](s, P);
       return `${OS.ui.head('Dates · scans · growth · on-device', 'Pregnancy', 'Your dates, your scan measurements and growth chart, a live viewer for clinical ultrasound, and the signs that mean call now.')}
-        <div class="pg bc"><div class="seg kt-tabs" role="tablist" aria-label="Pregnancy">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${PG.tab === k}" data-act="pg-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
+        <div class="pg bc"><div class="seg kt-tabs" role="tablist" aria-label="Pregnancy">${tabs().map(([k, l]) => `<button role="tab" aria-selected="${PG.tab === k}" data-act="pg-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
     },
     mount(root) {
       bindChart(root);
@@ -197,7 +199,7 @@
   });
 
   const save = (fn) => OS.update((s) => { s.pregnancy = s.pregnancy || { scans: [], moves: {} }; s.pregnancy.scans = s.pregnancy.scans || []; s.pregnancy.moves = s.pregnancy.moves || {}; fn(s.pregnancy); });
-  OS.act('pg-tab', (el) => { PG.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'week'; OS.render(); });
+  OS.act('pg-tab', (el) => { PG.tab = tabs().some(([k]) => k === el.dataset.t) ? el.dataset.t : 'week'; OS.render(); });
   OS.act('pg-example', () => { PG.example = !PG.example; OS.render(); });
   OS.act('pg-setup', (f) => {
     const v = (n) => f.elements[n].value, crl = +v('crl'), lmp = v('lmp'), edd = v('edd'), dd = v('dd');

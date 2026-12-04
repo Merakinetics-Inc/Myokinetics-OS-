@@ -1002,9 +1002,9 @@ button.gc { cursor: pointer; } button.gc:hover { box-shadow: 0 0 0 5px rgba(255,
 #xr-data { margin: 11px 0 0; padding: 9px 11px; background: #0b0f18; color: #dfe7f7; border-radius: 8px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; font-variant-numeric: tabular-nums; }
 .xr-credit p { margin: 0 0 6px; }
 /* Wearables (Oura + WHOOP) — series colours validated (dataviz validator) on Myo light #ffffff and dark #0a1530 cards */
-.wv-root, :root { --wv-oura: #2a78d6; --wv-whoop: #eb6834; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --wv-oura: #3987e5; --wv-whoop: #d95926; } }
-:root[data-theme="dark"] { --wv-oura: #3987e5; --wv-whoop: #d95926; }
+.wv-root, :root { --wv-oura: #2a78d6; --wv-whoop: #eb6834; --wv-health: #0f8a68; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --wv-oura: #3987e5; --wv-whoop: #d95926; --wv-health: #2bb88d; } }
+:root[data-theme="dark"] { --wv-oura: #3987e5; --wv-whoop: #d95926; --wv-health: #2bb88d; }
 .wv-src { display: flex; flex-direction: column; gap: 10px; }
 .wv-btns { flex-wrap: wrap; gap: 8px; align-items: center; }
 .wv-how summary { cursor: pointer; font-size: 13px; color: var(--accent); }
@@ -1019,14 +1019,14 @@ button.gc { cursor: pointer; } button.gc:hover { box-shadow: 0 0 0 5px rgba(255,
 .wv-chart figcaption { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; color: var(--fg); margin-bottom: 4px; }
 .wv-legend { display: inline-flex; gap: 10px; font-weight: 400; font-size: 12px; color: var(--muted); align-items: center; }
 .wv-key { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
-.wv-key.wv-oura { background: var(--wv-oura); } .wv-key.wv-whoop { background: var(--wv-whoop); }
+.wv-key.wv-oura { background: var(--wv-oura); } .wv-key.wv-whoop { background: var(--wv-whoop); } .wv-key.wv-health { background: var(--wv-health); }
 .wv-plot { position: relative; }
 .wv-plot svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
 .wv-grid { stroke: var(--line); stroke-width: 1; }
 .wv-ax { font: 10px var(--f-mono); fill: var(--muted); }
 .wv-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.wv-line.wv-oura { stroke: var(--wv-oura); } .wv-line.wv-whoop { stroke: var(--wv-whoop); }
-.wv-end { stroke: var(--card); stroke-width: 2; } .wv-end.wv-oura { fill: var(--wv-oura); } .wv-end.wv-whoop { fill: var(--wv-whoop); }
+.wv-line.wv-oura { stroke: var(--wv-oura); } .wv-line.wv-whoop { stroke: var(--wv-whoop); } .wv-line.wv-health { stroke: var(--wv-health); }
+.wv-end { stroke: var(--card); stroke-width: 2; } .wv-end.wv-oura { fill: var(--wv-oura); } .wv-end.wv-whoop { fill: var(--wv-whoop); } .wv-end.wv-health { fill: var(--wv-health); }
 .wv-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .wv-tip { position: absolute; top: 0; padding: 6px 9px; border-radius: 8px; background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 12px; color: var(--fg); display: flex; flex-direction: column; gap: 2px; pointer-events: none; white-space: nowrap; z-index: 2; }
 .wv-tip[hidden] { display: none; }
@@ -2974,6 +2974,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <div id="toast" role="status" hidden></div>
 
 <script src="js/core.js"></script>
+<script src="js/native.js"></script>
 <script src="js/anatomy.js"></script>
 <script src="js/health.js"></script>
 <script src="js/train.js"></script>

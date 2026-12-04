@@ -457,7 +457,10 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.21.0', BUILD: 52, errors, logError,
+    VERSION: '1.22.0', BUILD: 53, errors, logError,
+    // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
+    STORE: document.documentElement.dataset.build === 'store',
+    OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
     esc, clamp, lerp, uid, dayKey, addDays, fmtDate, fmt, spark, ring, pill, icon,
     seed, blank, hasValue, plausible, PLAUSIBLE, dash, scores, targets, protocol, markerEval, Persist, peakOf, redFlags, TERMS,
     views: {}, order: [], acts: {}, changes: {},
@@ -478,7 +481,8 @@
     },
     go(name) { if (location.hash.slice(1) !== name) location.hash = name; else this.render(); },
     render() {
-      const name = this.views[location.hash.slice(1)] ? location.hash.slice(1) : 'today';
+      const asked = location.hash.slice(1), name = this.views[asked] ? asked : 'today';
+      if (asked !== name && this.OMITTED.includes(asked)) setTimeout(() => this.toast("That feature isn't in this version of Myo."), 0);
       const root = document.getElementById('view');
       const scroller = document.getElementById('main');
       const same = name === this.current;
@@ -490,6 +494,8 @@
       // one page failing must never blank the app: show what broke and keep navigation working
       try {
         root.innerHTML = v.render(this.state, sc);
+        // links and buttons to pages this build left out disappear instead of leading nowhere
+        if (this.OMITTED.length) root.querySelectorAll(this.OMITTED.map((n) => `a[href="#${n}"],[data-go="${n}"],[data-to="${n}"]`).join(',')).forEach((el) => { el.hidden = true; });
         const c = v.mount && v.mount(root, this.state, sc);
         if (typeof c === 'function') this.cleanup = c;
       } catch (e) {

@@ -414,7 +414,7 @@
 
   function vlStats(s, M) {
     const ss = M.sessions, days = new Set(ss.map((x) => x.d));
-    const W = s.wear || {}, wd = [...((W.oura && W.oura.days) || []), ...((W.whoop && W.whoop.days) || [])];
+    const W = s.wear || {}, wd = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).flatMap((k) => (W[k] && W[k].days) || []);
     const next = (d) => { const t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + 1); return dayKey(t); };
     const after = wd.filter((x) => days.has(x.d) || [...days].some((d) => next(d) === x.d)), other = wd.filter((x) => !after.includes(x));
     const avg = (xs, f) => { const v = xs.map(f).filter((n) => n != null && Number.isFinite(n)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
