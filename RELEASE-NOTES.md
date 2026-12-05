@@ -1,4 +1,4 @@
-# Myo 1.24.0 (build 55) — release notes · workout logger, journal, health graph
+# Myo 1.25.0 (build 56) — release notes · biocomputing and the Biocompute API
 
 Released 5 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ member to care.
 
 ## What is in this release
 
-67 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 68th, stays out of the public site until its author grants permission.)
+68 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 69th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
@@ -17,10 +17,18 @@ member to care.
 | Body | Health record (all panels and inputs), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | workout logger, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, journal, log book, stack |
-| Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), integrations |
+| Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.25 (build 56): biocomputing
+
+- **Biocomputing.** A new page in the Myo menu explains how labs compute with lab-grown human neurons (brain organoids on electrode arrays), with one remote research platform by the numbers, how it differs from the Myo chip and the BCI lab, and sources. Myo is not affiliated with any biocomputing company.
+- **Organoid lab.** A simulated organoid on 8 electrodes, live: spikes on every electrode, the raw signal at 30 kHz, network bursts. Choose an electrode, set a pulse and stimulate; release simulated dopamine; switch learning on or off. Four organoids of different culture ages; older ones need more current. No living cells are involved, and nothing here stimulates a person.
+- **Experiments.** Three tests that run in seconds: how much current makes the network answer; whether a reward teaches it, against an identical twin with no reward (runs add up, because one run proves little); and whether an input can be read back out (it can, for about 25 ms). Charts with hover details and table views; results stay in your browser.
+- **Biocompute API.** OS.biocompute lets any part of Myo open a session, stimulate, reward, record, read raw traces and run the three experiments, with events, limits checked before any device sees a call (charge-balanced pulses, up to 4 nC per phase) and clear error codes. Lab platforms for cells in a dish can plug in later through adapters; anything attached to a person is refused. Reference, live try-it calls and an event console are on the page.
+- **App-store builds** leave the Biocomputing page out, like the Myo chip and BCI lab.
 
 ## New in 1.24 (build 55): workout logger, journal, health graph
 

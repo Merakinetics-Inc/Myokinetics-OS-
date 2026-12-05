@@ -3098,6 +3098,43 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .gx-list > summary { cursor: pointer; list-style: none; }
 .gx-list > summary::-webkit-details-marker { display: none; }
 
+/* biocomputing (js/biocompute.js) */
+.bx { display: flex; flex-direction: column; gap: 14px; }
+.bx-orgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.bx-map { width: 100%; max-width: 220px; display: block; margin: 0 auto; }
+.bx-org { fill: color-mix(in srgb, var(--accent) 10%, var(--card)); stroke: color-mix(in srgb, var(--accent) 45%, var(--line)); stroke-width: 1.5; }
+.bx-el-pad { fill: var(--card); stroke: var(--muted); stroke-width: 1.5; }
+.bx-el-glow { fill: var(--wv-oura); opacity: 0; transition: opacity .25s; }
+.bx-el-t { fill: var(--fg); font: 600 10px var(--f-mono); pointer-events: none; }
+.bx-el[data-act] { cursor: pointer; } .bx-el[data-act]:focus { outline: none; } .bx-el[data-act]:focus-visible .bx-el-pad { stroke: var(--accent); stroke-width: 3; }
+.bx-el.on .bx-el-pad { stroke: var(--wv-oura); stroke-width: 3; }
+.bx-stim, .bx-how { display: grid; grid-template-columns: minmax(0, 200px) 1fr; gap: 16px; align-items: start; }
+@media (max-width: 560px) { .bx-stim, .bx-how { grid-template-columns: 1fr; } }
+.bx-ctl { display: flex; flex-direction: column; gap: 10px; } .bx-ctl label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.bx-ctl.row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; } .bx-ctl.row label { flex-direction: row; align-items: center; gap: 6px; }
+.bx-chk input { width: 16px; height: 16px; }
+.bx-bad { color: var(--bad); }
+.bx-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; } .bx-dl dt { font-size: 12px; color: var(--muted); } .bx-dl dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bx-plot { position: relative; } .bx-raster { width: 100%; height: 202px; display: block; touch-action: pan-y; } .bx-trace { width: 100%; height: 120px; display: block; }
+.bx-tip { position: absolute; top: 0; left: 0; z-index: 3; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 12px; color: var(--fg); display: flex; flex-direction: column; gap: 2px; max-width: 260px; }
+.bx-tip[hidden] { display: none; } .bx-tip em { color: var(--muted); font-style: normal; font-size: 11px; } .bx-tip span { display: inline-flex; align-items: center; gap: 6px; }
+.bx-leg { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--fg); } .bx-leg li { display: inline-flex; align-items: center; gap: 6px; }
+.bx-k { display: inline-block; width: 14px; height: 10px; } .bx-k.spike { width: 2px; height: 12px; background: var(--fg); opacity: .75; } .bx-k.stim { width: 3px; height: 12px; background: var(--wv-oura); }
+.bx-k.rew { width: 0; height: 12px; border-left: 2px dashed var(--wv-health); } .bx-k.burst { background: color-mix(in srgb, var(--wv-oura) 14%, transparent); }
+.bx-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.bx-grid { stroke: var(--line); stroke-width: 1; } .bx-ax { fill: var(--muted); font: 11px var(--f-mono); } .bx-lab { fill: var(--fg); font: 600 11.5px var(--f-body); } .bx-lab.muted { fill: var(--muted); font-weight: 500; }
+.bx-ref { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.bx-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .bx-line.s1 { stroke: var(--wv-oura); } .bx-line.s2 { stroke: var(--wv-whoop); }
+.bx-dot { stroke: var(--card); stroke-width: 2; } .bx-dot.s1 { fill: var(--wv-oura); } .bx-dot.s2 { fill: var(--wv-whoop); }
+.bx-hit, .bx-col { fill: transparent; } .bx-cross { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
+.bx-bar { fill: var(--wv-oura); }
+.bx-prog { flex: 1; min-width: 140px; height: 10px; background: var(--card-2); border-radius: 5px; overflow: hidden; } .bx-prog > i { display: block; height: 100%; background: var(--wv-oura); border-radius: 5px; transition: width .2s; }
+.bx-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; } .bx-steps li { display: flex; gap: 10px; } .bx-steps p { margin: 2px 0 0; }
+.bx-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); border: 1px solid var(--line); font: 600 12px var(--f-mono); }
+.bx-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.bx-nums > div { padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card-2); display: flex; flex-direction: column; gap: 4px; } .bx-nums b { font-size: 20px; font-weight: 700; } .bx-nums span { font-size: 12.5px; }
+.bx-try { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .bx-try code { font-size: 11.5px; }
+.bx-tbl { margin-top: 8px; } .bx-tbl summary { cursor: pointer; color: var(--accent); }
 /* usage analytics: the one-time ask (js/analytics.js) and the Profile switch */
 .an-ask { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: min(560px, calc(100% - 32px)); background: var(--rail); color: var(--fg); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .an-ask p { margin: 0; }
@@ -3188,6 +3225,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/food.js"></script>
 <script src="js/emergency.js"></script>
 <script src="js/chip.js"></script>
+<script src="js/organoid.js"></script>
+<script src="js/biocompute.js"></script>
 <script src="js/insights.js"></script>
 <script src="js/proof.js"></script>
 <script src="js/cycle.js"></script>
