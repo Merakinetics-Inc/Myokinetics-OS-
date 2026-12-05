@@ -2939,6 +2939,75 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .nx-n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); font-weight: 700; font-size: 13px; }
 .rc-switch { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
 .rc-switch input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+/* ══ Pace of aging (js/pace.js): blood = reference slot 2 (orange, as PhenoAge on the lifespan chart), epigenetic = slot 1 (blue) ══ */
+.pc { --pc-blood: #eb6834; --pc-epi: #2a78d6; gap: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pc { --pc-blood: #d95926; --pc-epi: #3987e5; } }
+:root[data-theme="dark"] .pc { --pc-blood: #d95926; --pc-epi: #3987e5; }
+.pc .card-h { align-items: flex-start; }
+.pc-scale { width: 100%; height: auto; display: block; margin-top: 12px; max-width: 760px; }
+.pc-slow { fill: color-mix(in srgb, var(--good) 30%, transparent); } .pc-fast { fill: color-mix(in srgb, var(--warn) 28%, transparent); }
+.pc-tk { stroke: var(--muted); } .pc-one { stroke: var(--fg); stroke-width: 2; stroke-dasharray: 3 3; }
+.pc-tt { fill: var(--muted); font-size: 12px; } .pc-tt.b { fill: var(--fg); font-weight: 600; }
+.pc-pt path, .pc-pt circle { stroke: var(--card); stroke-width: 2.5; }
+.pc-blood path { fill: var(--pc-blood); } .pc-epi circle { fill: var(--pc-epi); }
+.pc-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.pc-k { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+.pc-k.pc-blood { background: var(--pc-blood); transform: rotate(45deg) scale(.85); } .pc-k.pc-epi { background: var(--pc-epi); border-radius: 50%; }
+.pc-grid { margin-top: 6px; align-items: start; }
+.pc-miss { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+.pc-epi li > span:first-child { display: block; }
+.pc-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; align-items: end; }
+.pc-form .form-end { grid-column: 1 / -1; }
+@media (max-width: 560px) { .pc-form { grid-template-columns: 1fr; } }
+/* ══ Biomarker scorecard (js/scorecard.js) ══ */
+.sc-tools { flex-wrap: wrap; gap: 10px; align-items: center; }
+.sc-q input { padding: 7px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); color: var(--fg); font: inherit; font-size: 13px; min-width: 200px; }
+.sc-g { border-top: 1px solid var(--line); padding: 8px 0 4px; }
+.sc-g summary { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; cursor: pointer; padding: 6px 2px; list-style: none; }
+.sc-g summary::-webkit-details-marker { display: none; }
+.sc-g summary::before { content: '▸'; color: var(--muted); margin-right: 4px; transition: transform .15s; } .sc-g[open] summary::before { transform: rotate(90deg); }
+.sc-g summary b { flex: 1; }
+.sc-g[hidden], .sc-t tr[hidden] { display: none; }
+.sc-t th[scope="row"] { font-weight: 400; white-space: normal; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--fg); min-width: 150px; }
+.sc-t td, .sc-t th { padding: 8px 10px; }
+.sc-bar { position: relative; display: block; width: 120px; height: 10px; border-radius: 5px; background: var(--card-2); }
+.sc-bar i { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+.sc-n { background: color-mix(in srgb, var(--muted) 30%, transparent); } .sc-o { background: color-mix(in srgb, var(--good) 50%, transparent); }
+.sc-tick { position: absolute; top: -3px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--fg); box-shadow: 0 0 0 1.5px var(--card); }
+.sc-tick.st-good { background: var(--good); } .sc-tick.st-warn { background: var(--warn); } .sc-tick.st-bad { background: var(--bad); }
+.sc-due-warn { color: var(--warn); font-weight: 600; } .sc-due-muted { color: var(--fg); }
+.sc-next { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.sc-next li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.sc-next li:last-child { border-bottom: 0; }
+.hstat b small { font-size: 12px; color: var(--muted); }
+/* ══ Medicines (js/meds.js) ══ */
+.md-list, .md-items, .md-adh, .md-refills { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.md-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.md-ctl { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.md-slot { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; min-height: 36px; }
+.md-slot .ico { opacity: .35; }
+.md-slot.on { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--card)); }
+.md-slot.on .ico { opacity: 1; color: var(--good); }
+.md-slot:disabled { opacity: .5; cursor: default; }
+.md-refills li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.md-refills li:last-child { border-bottom: 0; }
+.md-adh li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(120px, auto); gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.md-adh li:last-child { border-bottom: 0; }
+.md-an { display: grid; gap: 1px; }
+.md-strip { display: inline-flex; gap: 4px; }
+.md-d { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-2); box-sizing: border-box; }
+.md-full { background: var(--good); border-color: var(--good); }
+.md-part { background: linear-gradient(90deg, var(--good) 50%, transparent 50%); border-color: var(--good); }
+.md-miss { border-color: var(--warn); } .md-open { border-style: dashed; border-color: var(--muted); }
+.md-off { border-color: transparent; background: var(--card-2); } .md-none { border-color: var(--line); }
+.md-item { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.md-item-h { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.md-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
+.md-edit { margin-top: 6px; } .md-edit summary { cursor: pointer; color: var(--accent); }
+.md-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; margin-top: 8px; }
+.md-form .form-end { grid-column: 1 / -1; }
+.md-rm { margin-top: 8px; }
+@media (max-width: 640px) { .md-form { grid-template-columns: 1fr; } .md-adh li { grid-template-columns: 1fr; gap: 6px; } }
 /* usage analytics: the one-time ask (js/analytics.js) and the Profile switch */
 .an-ask { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: min(560px, calc(100% - 32px)); background: var(--rail); color: var(--fg); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .an-ask p { margin: 0; }
@@ -3013,6 +3082,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/mind.js"></script>
 <script src="js/mode.js"></script>
 <script src="js/lifespan.js"></script>
+<script src="js/pace.js"></script>
 <script src="js/heart.js"></script>
 <script src="js/stream.js"></script>
 <script src="js/logbook.js"></script>
@@ -3042,6 +3112,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/lifedash.js"></script>
 <script src="js/aibio.js"></script>
 <script src="js/record.js"></script>
+<script src="js/scorecard.js"></script>
+<script src="js/meds.js"></script>
 <script src="js/optimize.js"></script>
 <script src="js/learning.js"></script>
 <script src="js/config.js"></script>

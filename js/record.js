@@ -28,6 +28,12 @@
     plt: ['Platelets', '10³/µL', [150, 450], null, [1, 2000], [50, 1000], ['platelets', 'platelet count', 'plt']],
     neut: ['Neutrophils (absolute)', '10³/µL', [1.8, 7.7], null, [0, 100], [0.5, null], ['neutrophils absolute', 'absolute neutrophils', 'anc', 'neutrophils']],
     lymph: ['Lymphocytes (absolute)', '10³/µL', [1.0, 4.8], null, [0, 100], null, ['lymphocytes absolute', 'absolute lymphocytes', 'lymphocytes']],
+    lymp: ['Lymphocytes (%)', '%', [20, 40], null, [0, 100], null, ['lymphocytes percent', 'lymphocyte percent', 'lymphocytes percentage', 'lymphocyte percentage']],
+    mono: ['Monocytes (absolute)', '10³/µL', [0.2, 0.9], null, [0, 50], null, ['monocytes absolute', 'absolute monocytes', 'monocytes']],
+    eos: ['Eosinophils (absolute)', '10³/µL', [0, 0.5], null, [0, 50], null, ['eosinophils absolute', 'absolute eosinophils', 'eosinophils']],
+    baso: ['Basophils (absolute)', '10³/µL', [0, 0.2], null, [0, 10], null, ['basophils absolute', 'absolute basophils', 'basophils']],
+    mpv: ['MPV (platelet size)', 'fL', [7.5, 11.5], null, [3, 20], null, ['mpv', 'mean platelet volume']],
+    retic: ['Reticulocytes', '%', [0.5, 2.5], null, [0, 40], null, ['reticulocytes', 'reticulocyte count', 'retic']],
     na: ['Sodium', 'mmol/L', [135, 145], null, [90, 200], [125, 155], ['sodium']],
     k: ['Potassium', 'mmol/L', [3.5, 5.1], null, [1, 10], [3.0, 6.0], ['potassium']],
     cl: ['Chloride', 'mmol/L', [98, 107], null, [60, 140], null, ['chloride']],
@@ -37,22 +43,44 @@
     ca: ['Calcium', 'mg/dL', [8.6, 10.3], null, [3, 20], [7, 12], ['calcium', 'calcium serum']],
     alb: ['Albumin', 'g/dL', [3.5, 5.0], null, [1, 8], null, ['albumin', 'albumin serum']],
     tp: ['Total protein', 'g/dL', [6.0, 8.3], null, [2, 15], null, ['total protein', 'protein total']],
+    glob: ['Globulin', 'g/dL', [1.9, 3.7], null, [0.5, 10], null, ['globulin', 'globulin total']],
+    agr: ['Albumin/globulin ratio', 'ratio', [1.0, 2.5], null, [0.1, 10], null, ['albumin globulin ratio', 'a/g ratio', 'ag ratio']],
+    bcr: ['BUN/creatinine ratio', 'ratio', [6, 22], null, [1, 100], null, ['bun creatinine ratio', 'bun/creatinine ratio']],
+    phos: ['Phosphorus', 'mg/dL', [2.5, 4.5], null, [0.3, 20], null, ['phosphorus', 'phosphate', 'phosphorus inorganic']],
+    mgs: ['Magnesium (serum)', 'mg/dL', [1.6, 2.4], null, [0.3, 10], [1.0, null], ['magnesium serum', 'serum magnesium']],
     ast: ['AST', 'U/L', [10, 40], null, [1, 10000], [null, 200], ['ast', 'sgot', 'aspartate aminotransferase']],
     alp: ['Alkaline phosphatase', 'U/L', [44, 147], null, [5, 3000], null, ['alp', 'alkaline phosphatase', 'alk phos']],
     tbil: ['Total bilirubin', 'mg/dL', [0.1, 1.2], null, [0, 40], [null, 5], ['total bilirubin', 'bilirubin total', 'bilirubin']],
     ggt: ['GGT', 'U/L', { M: [8, 61], F: [5, 36] }, null, [1, 3000], null, ['ggt', 'gamma gt', 'gamma glutamyl transferase']],
+    dbil: ['Direct bilirubin', 'mg/dL', [0, 0.3], null, [0, 30], null, ['direct bilirubin', 'bilirubin direct', 'conjugated bilirubin']],
+    ldh: ['LDH', 'U/L', [140, 280], null, [10, 10000], null, ['ldh', 'lactate dehydrogenase', 'ld']],
     tc: ['Total cholesterol', 'mg/dL', [null, 200], [null, 180], [40, 1000], null, ['total cholesterol', 'cholesterol total', 'cholesterol']],
     nonhdl: ['Non-HDL cholesterol', 'mg/dL', [null, 130], [null, 100], [10, 1000], null, ['non hdl cholesterol', 'non-hdl', 'nonhdl']],
     ldlp: ['LDL particle number', 'nmol/L', [null, 1300], [null, 1000], [100, 5000], null, ['ldl particle number', 'ldl-p', 'ldl particles']],
+    apoa1: ['ApoA1', 'mg/dL', { M: [94, 176], F: [101, 198] }, null, [10, 500], null, ['apolipoprotein a1', 'apolipoprotein a-1', 'apolipoprotein a-i', 'apo a1', 'apoa1']],
+    vldl: ['VLDL cholesterol', 'mg/dL', [5, 40], null, [0, 1000], null, ['vldl', 'vldl cholesterol', 'vldl cholesterol cal']],
+    ntpro: ['NT-proBNP', 'pg/mL', (c) => [null, c.age < 75 ? 125 : 450], null, [0, 100000], null, ['nt-probnp', 'nt probnp', 'ntprobnp', 'n-terminal pro b-type natriuretic peptide']],
+    tmao: ['TMAO', 'µmol/L', [null, 6.2], null, [0, 200], null, ['tmao', 'trimethylamine n-oxide', 'trimethylamine oxide']],
     cpep: ['C-peptide', 'ng/mL', [0.8, 3.1], null, [0, 30], null, ['c-peptide', 'c peptide']],
+    fruct: ['Fructosamine', 'µmol/L', [200, 285], null, [50, 2000], null, ['fructosamine']],
     uric: ['Uric acid', 'mg/dL', { M: [3.4, 7.0], F: [2.4, 6.0] }, [null, 6], [0.5, 25], null, ['uric acid', 'urate']],
     esr: ['ESR (sed rate)', 'mm/h', { M: [0, 15], F: [0, 20] }, null, [0, 150], null, ['esr', 'sed rate', 'sedimentation rate', 'erythrocyte sedimentation rate']],
     fib: ['Fibrinogen', 'mg/dL', [200, 400], null, [30, 1500], null, ['fibrinogen']],
     iron: ['Iron', 'µg/dL', [60, 170], null, [5, 600], null, ['iron', 'serum iron', 'iron total']],
     tibc: ['TIBC', 'µg/dL', [250, 450], null, [50, 900], null, ['tibc', 'total iron binding capacity', 'iron binding capacity']],
-    tsat: ['Transferrin saturation', '%', [20, 50], null, [1, 100], null, ['transferrin saturation', 'iron saturation', 'tsat']],
+    tsat: ['Transferrin saturation', '%', [20, 50], null, [1, 100], null, ['transferrin saturation', 'iron saturation', 'tsat', 'transferrin sat']],
+    transf: ['Transferrin', 'mg/dL', [200, 360], null, [20, 1000], null, ['transferrin']],
     folate: ['Folate', 'ng/mL', [3, null], null, [0.5, 60], null, ['folate', 'folic acid', 'serum folate']],
     zinc: ['Zinc', 'µg/dL', [60, 120], null, [10, 400], null, ['zinc']],
+    cu: ['Copper', 'µg/dL', [70, 155], null, [5, 1000], null, ['copper', 'copper serum']],
+    se: ['Selenium', 'µg/L', [70, 150], null, [5, 2000], null, ['selenium']],
+    vita: ['Vitamin A (retinol)', 'µg/dL', [38, 98], null, [1, 500], null, ['vitamin a', 'retinol']],
+    vite: ['Vitamin E (alpha-tocopherol)', 'mg/L', [5.7, 19.9], null, [0.1, 100], null, ['vitamin e', 'alpha tocopherol', 'tocopherol alpha']],
+    b6: ['Vitamin B6 (PLP)', 'ng/mL', [2.1, 21.7], null, [0, 1000], null, ['vitamin b6', 'pyridoxal 5 phosphate', 'pyridoxal phosphate', 'plp']],
+    mma: ['Methylmalonic acid', 'nmol/L', [null, 378], null, [0, 100000], null, ['methylmalonic acid', 'mma']],
+    o6o3: ['Omega-6 to omega-3 ratio', 'ratio', null, null, [0, 100], null, ['omega 6 omega 3 ratio', 'omega-6:omega-3 ratio', 'omega 6 to omega 3 ratio']],
+    pb: ['Lead (blood)', 'µg/dL', [null, 3.5], null, [0, 500], [null, 45], ['lead', 'lead blood', 'blood lead']],
+    hg: ['Mercury (blood)', 'µg/L', [null, 10], null, [0, 1000], null, ['mercury', 'mercury blood', 'blood mercury']],
     cysc: ['Cystatin C', 'mg/L', [0.6, 1.0], null, [0.2, 10], null, ['cystatin c', 'cystatin']],
     acr: ['Urine albumin/creatinine ratio', 'mg/g', [null, 30], null, [0, 10000], null, ['albumin creatinine ratio', 'urine albumin creatinine ratio', 'uacr', 'acr']],
     e2: ['Estradiol', 'pg/mL', PH({ M: [10, 40], fol: [19, 144], mid: [64, 357], lut: [56, 214], post: [null, 32] }), null, [1, 5000], null, ['estradiol', 'oestradiol', 'e2']],
@@ -66,23 +94,28 @@
     amh: ['AMH', 'ng/mL', null, null, [0, 50], null, ['amh', 'anti-mullerian hormone', 'anti mullerian hormone']],
     psa: ['PSA', 'ng/mL', (c) => (c.sex !== 'M' ? null : [null, c.age < 50 ? 2.5 : c.age < 60 ? 3.5 : c.age < 70 ? 4.5 : 6.5]), null, [0, 5000], null, ['psa', 'prostate specific antigen', 'psa total']],
     ft4: ['Free T4', 'ng/dL', [0.8, 1.8], null, [0.1, 10], null, ['free t4', 'ft4', 'free thyroxine', 't4 free']],
+    tt3: ['Total T3', 'ng/dL', [71, 180], null, [10, 1000], null, ['total t3', 't3 total', 'triiodothyronine total', 't3']],
     rt3: ['Reverse T3', 'ng/dL', [9.2, 24.1], null, [1, 100], null, ['reverse t3', 'rt3']],
-    tpo: ['TPO antibodies', 'IU/mL', [null, 35], null, [0, 10000], null, ['tpo antibodies', 'thyroid peroxidase antibodies', 'anti-tpo', 'tpo ab']]
+    tpo: ['TPO antibodies', 'IU/mL', [null, 35], null, [0, 10000], null, ['tpo antibodies', 'thyroid peroxidase antibodies', 'anti-tpo', 'tpo ab']],
+    tgab: ['Thyroglobulin antibodies', 'IU/mL', null, null, [0, 10000], null, ['thyroglobulin antibodies', 'thyroglobulin antibody', 'tgab', 'anti-thyroglobulin', 'tg ab']]
   };
-  const NOTE = { igf1: 'Age-specific: use your lab’s range.', amh: 'Age-specific: use your lab’s range. It reflects egg reserve, not fertility on its own.', psa: 'Ranges rise with age; a PSA test is a choice to make with your clinician.', e2: 'Depends on cycle phase.', prog: 'Depends on cycle phase.', lh: 'Depends on cycle phase.', fsh: 'Depends on cycle phase.' };
+  const NOTE = { igf1: 'Age-specific: use your lab’s range.', amh: 'Age-specific: use your lab’s range. It reflects egg reserve, not fertility on its own.', psa: 'Ranges rise with age; a PSA test is a choice to make with your clinician.', e2: 'Depends on cycle phase.', prog: 'Depends on cycle phase.', lh: 'Depends on cycle phase.', fsh: 'Depends on cycle phase.',
+    ntpro: 'Upper limit rises after 75.', tgab: 'Assays differ a lot: use your lab’s range.', o6o3: 'Lower is generally better; labs set their own targets.', pb: 'No level of lead is known to be safe; 3.5 is the CDC reference value.' };
   const PANELS = [
-    ['cbc', 'Complete blood count', ['hgb', 'wbc', 'rbc', 'hct', 'mcv', 'mch', 'mchc', 'rdw', 'plt', 'neut', 'lymph']],
-    ['cmp', 'Metabolic panel', ['glu', 'na', 'k', 'cl', 'co2', 'bun', 'creat', 'egfr', 'ca', 'alb', 'tp']],
-    ['lipid', 'Lipids', ['tc', 'ldl', 'hdl', 'tg', 'nonhdl', 'apob', 'lpa', 'ldlp']],
-    ['sugar', 'Blood sugar and insulin', ['glu', 'a1c', 'ins', 'cpep', 'uric']],
+    ['cbc', 'Complete blood count', ['hgb', 'wbc', 'rbc', 'hct', 'mcv', 'mch', 'mchc', 'rdw', 'plt', 'mpv', 'neut', 'lymph', 'lymp', 'mono', 'eos', 'baso', 'retic']],
+    ['cmp', 'Metabolic panel', ['glu', 'na', 'k', 'cl', 'co2', 'bun', 'creat', 'bcr', 'egfr', 'ca', 'phos', 'mgs', 'alb', 'glob', 'agr', 'tp']],
+    ['lipid', 'Lipids', ['tc', 'ldl', 'hdl', 'tg', 'vldl', 'nonhdl', 'apob', 'apoa1', 'lpa', 'ldlp']],
+    ['heart', 'Heart and vessels', ['ntpro', 'tmao', 'lpa', 'hcy']],
+    ['sugar', 'Blood sugar and insulin', ['glu', 'a1c', 'ins', 'cpep', 'fruct', 'uric']],
     ['inflam', 'Inflammation', ['crp', 'hcy', 'esr', 'fib']],
-    ['iron', 'Iron studies', ['ferr', 'iron', 'tibc', 'tsat']],
-    ['nutr', 'Vitamins and minerals', ['vitd', 'b12', 'folate', 'mg', 'zinc', 'o3']],
-    ['liver', 'Liver', ['alt', 'ast', 'alp', 'ggt', 'tbil', 'alb']],
+    ['iron', 'Iron studies', ['ferr', 'iron', 'tibc', 'tsat', 'transf']],
+    ['nutr', 'Vitamins and minerals', ['vitd', 'b12', 'mma', 'folate', 'b6', 'vita', 'vite', 'mg', 'zinc', 'cu', 'se', 'o3', 'o6o3']],
+    ['liver', 'Liver', ['alt', 'ast', 'alp', 'ggt', 'tbil', 'dbil', 'alb']],
     ['kidney', 'Kidney', ['creat', 'egfr', 'bun', 'cysc', 'acr']],
-    ['muscle', 'Muscle', ['ck']]
+    ['muscle', 'Muscle', ['ck', 'ldh']],
+    ['metals', 'Metals', ['pb', 'hg']]
   ];
-  const HPANELS = [['sex', 'Sex hormones', ['tt', 'ft', 'e2', 'prog', 'lh', 'fsh', 'shbg', 'prl', 'amh', 'psa']], ['thyroid', 'Thyroid', ['tsh', 'ft4', 'ft3', 'rt3', 'tpo']], ['adrenal', 'Adrenal and growth', ['cort', 'dheas', 'igf1']]];
+  const HPANELS = [['sex', 'Sex hormones', ['tt', 'ft', 'e2', 'prog', 'lh', 'fsh', 'shbg', 'prl', 'amh', 'psa']], ['thyroid', 'Thyroid', ['tsh', 'ft4', 'ft3', 'tt3', 'rt3', 'tpo', 'tgab']], ['adrenal', 'Adrenal and growth', ['cort', 'dheas', 'igf1']]];
   const PHASES = [['', 'Not sure'], ['fol', 'Follicular (days 1–13)'], ['mid', 'Mid-cycle (ovulation)'], ['lut', 'Luteal (after ovulation)'], ['post', 'After menopause'], ['hc', 'On hormonal contraception or HRT']];
   const forSex = (id, sex) => !((sex === 'M' && (id === 'amh' || id === 'prog')) || (sex === 'F' && id === 'psa'));
 
@@ -123,8 +156,12 @@
     ids.forEach((id) => X[id][6].forEach((a) => { const n = norm(a); if (n.length > 4 && key.includes(n) && n.length > len) { best = id; len = n.length; } }));
     return best;
   }
+  // reports list white-cell types twice, as a percentage and as a count, often under the same name: a value too big
+  // to be a count is the percentage (lymphocyte % feeds PhenoAge; the other percentages are set aside for checking)
+  const PCT_CAP = { lymph: 12, neut: 40, mono: 5, eos: 5, baso: 2 };
   function importRow(s, label, v, d) {
-    const id = match(label); if (!id) return null;
+    let id = match(label); if (!id) return null;
+    if (PCT_CAP[id] != null && v > PCT_CAP[id] && v <= 100 && !/abs/i.test(label)) { if (id !== 'lymph') return { odd: `${X[id][0]} ${v} (looks like a percentage)` }; id = 'lymp'; }
     const p = X[id][4]; if (p && (v < p[0] || v > p[1])) return { odd: `${X[id][0]} ${v}` };
     put(s, id, v, d); return { hit: X[id][0] };
   }
@@ -185,7 +222,7 @@
     const h = R(s).hist;
     s.emergency = s.emergency || {}; s.emergency.id = s.emergency.id || {};
     s.emergency.id.conditions = h.conditions.filter((c) => c.status !== 'resolved').map((c) => c.name).join(', ');
-    s.emergency.id.meds = h.meds.map((m) => `${m.name}${m.dose ? ` ${m.dose}` : ''}`).join(', ');
+    s.emergency.id.meds = h.meds.filter((m) => !m.stopped).map((m) => `${m.name}${m.dose ? ` ${m.dose}` : ''}`).join(', ');
     s.emergency.id.allergies = h.allergies.map((a) => `${a.what}${a.reaction ? ` (${a.reaction})` : ''}`).join(', ');
     if (OS.cancer && OS.cancer.ensure) {
       const r = OS.cancer.ensure(s).risk, F = h.family, first = (x) => ['mother', 'father', 'sister', 'brother', 'daughter', 'son'].includes(x.rel);
@@ -247,7 +284,7 @@
   const LISTS = {
     conditions: ['Conditions', [['name', 'Condition', 'text'], ['since', 'Since (year)', 'number'], ['status', 'Status', ['active', 'resolved']]], (x) => `${x.name}${x.since ? ` · since ${x.since}` : ''}${x.status === 'resolved' ? ' · resolved' : ''}`],
     procedures: ['Surgery and procedures', [['what', 'What', 'text'], ['year', 'Year', 'number']], (x) => `${x.what}${x.year ? ` · ${x.year}` : ''}`],
-    meds: ['Medicines you take', [['name', 'Medicine', 'text'], ['dose', 'As on the label', 'text'], ['why', 'What for', 'text']], (x) => `${x.name}${x.dose ? ` · ${x.dose}` : ''}${x.why ? ` · for ${x.why}` : ''}`],
+    meds: ['Medicines you take', [['name', 'Medicine', 'text'], ['dose', 'As on the label', 'text'], ['why', 'What for', 'text']], (x) => `${x.name}${x.dose ? ` · ${x.dose}` : ''}${x.why ? ` · for ${x.why}` : ''}${x.stopped ? ` · stopped ${fmtDate(x.stopped)}` : ''}`],
     allergies: ['Allergies', [['what', 'Allergic to', 'text'], ['reaction', 'Reaction', 'text']], (x) => `${x.what}${x.reaction ? ` · ${x.reaction}` : ''}`],
     family: ['Family history', [['rel', 'Relative', ['mother', 'father', 'sister', 'brother', 'daughter', 'son', 'grandparent', 'aunt or uncle']], ['cond', 'Condition', 'text'], ['age', 'Their age when found', 'number']], (x) => `${x.rel}: ${x.cond}${x.age ? ` at ${x.age}` : ''}`],
     vaccines: ['Vaccines', [['what', 'Vaccine', 'text'], ['d', 'Date', 'date']], (x) => `${x.what}${x.d ? ` · ${fmtDate(x.d)}` : ''}`]
@@ -258,7 +295,7 @@
       ${L.length ? `<ul class="rc-items">${L.map((x) => `<li><span>${esc(show(x))}</span><button class="lb-del" data-act="rc-del" data-k="${k}" data-id="${x.id}" aria-label="Remove">${icon('x', 12)}</button></li>`).join('')}</ul>` : ''}
       <form data-submit="rc-add" data-k="${k}" class="rc-add">${fields.map(([f, l, t]) => field(`rc-${k}-${f}`, l, Array.isArray(t) ? `<select id="rc-${k}-${f}" name="${f}">${t.map((o) => `<option value="${o}">${o[0].toUpperCase() + o.slice(1)}</option>`).join('')}</select>` : `<input id="rc-${k}-${f}" name="${f}" type="${t}" ${t === 'number' ? 'min="0" max="2100"' : 'maxlength="80"'} ${f === 'name' || f === 'what' || f === 'cond' ? 'required' : ''}>`)).join('')}<button class="btn ghost sm">Add</button></form>
       ${k === 'conditions' ? `<div class="chips rc-chips">${COMMON.filter((c) => !L.some((x) => x.name === c)).slice(0, 18).map((c) => `<button class="chip-btn" data-act="rc-quick" data-v="${esc(c)}">+ ${esc(c)}</button>`).join('')}</div>` : ''}
-      ${k === 'meds' ? '<p class="fine">Write the dose as it is on the label. Myo keeps it for your medical ID and visit sheet; it never suggests starting, stopping or changing a medicine.</p>' : ''}</section>`; };
+      ${k === 'meds' ? '<p class="fine">Write the dose as it is on the label. Myo keeps it for your medical ID and visit sheet; it never suggests starting, stopping or changing a medicine. Tick doses and track refills on <a href="#meds">Medicines</a>.</p>' : ''}</section>`; };
     const local = !!R(s).localOnly;
     return `<section class="card rc-priv"><label class="rc-switch" for="rc-local"><input id="rc-local" type="checkbox" data-change="rc-local" ${local ? 'checked' : ''}><span><b>Keep my medical history on this device only</b><span class="small muted block">${local ? 'Conditions, procedures, medicines, allergies, family history and vaccines, and the same details on your medical ID, never leave this device. They won’t appear on your other devices, and deleting this browser’s data deletes them.' : 'Off: when you’re signed in, your history syncs to your private account, which only you can read. Turn this on to keep it here instead.'}</span></span></label></section>
       <div class="row rc-rev"><p class="small">${h.reviewed ? `Reviewed ${esc(fmtDate(h.reviewed))}.` : 'Go through each list once, even if it’s empty, then mark it reviewed.'} Medicines, allergies and conditions keep your <a href="#emergency">medical ID</a> current; family history fills <a href="#cancer">cancer screening</a>.</p><button class="btn sm" data-act="rc-reviewed">${h.reviewed ? 'Reviewed again today' : 'Mark history reviewed'}</button></div>
@@ -387,6 +424,8 @@
   };
   OS.change('rc-local', (el) => { save((r) => { r.localOnly = el.checked; }); OS.toast(el.checked ? 'Your medical history now stays on this device' : 'Your medical history will sync to your account when you’re signed in'); });
 
-  OS.record = { X, PANELS, HPANELS, match, importRow, valueOf, status, rangeOf, completeness, derived, flags, R, syncHistory, ctxOf,
+  // every dated result for one marker, oldest first: [day, value]
+  const historyOf = (s, id) => { const m = core(s, id); return (m ? (m.history || []).filter((h) => OS.plausible(id, h[1])) : (R(s).labs[id] || [])).map((h) => [h[0], Number(h[1])]).sort((a, b) => a[0].localeCompare(b[0])); };
+  OS.record = { X, PANELS, HPANELS, NOTE, match, importRow, put, valueOf, status, rangeOf, completeness, derived, flags, R, syncHistory, ctxOf, forSex, historyOf, nameOf, unitOf,
     hubStatus(s) { const c = completeness(s); return [`Record ${c.pct}% complete`, c.pct >= 60 ? 'good' : c.pct ? 'warn' : 'muted']; } };
 })();

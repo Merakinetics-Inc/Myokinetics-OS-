@@ -9,10 +9,10 @@
   const { esc, icon, dayKey, targets, protocol } = OS;
 
   const CLUSTERS = [
-    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'bodycomp', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
+    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'bodycomp', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'wearables', 'stream', 'face', 'bci', 'chip', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
-    { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'optimize', 'care', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
+    { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'optimize', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
     { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'motion', 'athlete', 'ar', 'machines', 'gym'] },
     { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'cycle', 'pregnancy', 'enhance', 'looks', 'augment'] }
   ];
@@ -60,6 +60,8 @@
       case 'chip': return ['Implant concept and protocol simulator', 'muted'];
       case 'face': { const st = OS.face && OS.face.status(s); return st || ['Silent commands and face scan', 'muted']; }
       case 'cases': { try { return OS.cases.status(s); } catch { return ['Provider assessment process', 'muted']; } }
+      case 'scorecard': { const st = OS.scorecard && OS.scorecard.status(s); return st || ['Every marker and its retest date', 'muted']; }
+      case 'meds': { const st = OS.meds && OS.meds.status(s); return st || ['Tick doses, see refills', 'muted']; }
       case 'record': { const st = OS.record && OS.record.hubStatus(s); return st || ['Every panel and input', 'muted']; }
       case 'optimize': { const st = OS.optimize && OS.optimize.status(s); return st || ['Pick a goal to start', 'muted']; }
       case 'learning': { const st = OS.learning && OS.learning.status(s); return st || ['How Myo learns you', 'muted']; }

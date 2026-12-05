@@ -61,8 +61,24 @@
   }
   const mk = (s, id) => s.markers.find((m) => m.id === id);
 
+  // PhenoAge lab → Health record id. Lymphocyte % can also come from absolute lymphocytes ÷ white cells on the same day.
+  const REC = { alb: 'alb', cr: 'creat', lym: 'lymp', mcv: 'mcv', rdw: 'rdw', alp: 'alp', wbc: 'wbc' };
+  // the newest value of each PhenoAge lab: the form below (dated by its draw date) or the Health record, whichever is
+  // newer. An undated older entry in the form keeps its values; the record only fills its gaps.
+  function phNow(s) {
+    const G = ensure(s), out = { ...G.ph }, labs = (s.record && s.record.labs) || {}, base = G.phDate || null;
+    Object.entries(REC).forEach(([k, id]) => {
+      const h = labs[id] || [], L = h[h.length - 1];
+      if (L && Number.isFinite(+L[1]) && (out[k] == null || (base && L[0] > base))) out[k] = +L[1];
+    });
+    if (out.lym == null && labs.lymph && labs.wbc) {
+      const L = labs.lymph[labs.lymph.length - 1], W = L && labs.wbc.find((x) => x[0] === L[0]);
+      if (W && +W[1] > 0) out.lym = Math.round((1000 * L[1]) / W[1]) / 10;
+    }
+    return out;
+  }
   // Levine 2018 PhenoAge. Inputs in US units, converted to the model's units.
-  const phenoReady = (s) => !PH.some(([k]) => ensure(s).ph[k] == null || isNaN(ensure(s).ph[k]));
+  const phenoReady = (s) => { const P = phNow(s); return !PH.some(([k]) => P[k] == null || isNaN(P[k])); };
   // the model itself, for any day: glucose mg/dL, hs-CRP mg/L and age at that day (the year-to-date chart rebuilds past points)
   function phenoCalc(L, gluMg, crpMgL, age) {
     if (PH.some(([k]) => L[k] == null || isNaN(L[k])) || !Number.isFinite(Number(gluMg)) || !Number.isFinite(Number(crpMgL)) || age == null) return null;
@@ -75,7 +91,7 @@
   function phenoAge(s) {
     const glu = mk(s, 'glu'), crp = mk(s, 'crp');
     if (!glu || !crp || !OS.hasValue(glu) || !OS.hasValue(crp) || !OS.plausible('glu', glu.value) || !OS.plausible('crp', crp.value)) return null;
-    return phenoCalc(ensure(s).ph, Number(glu.value), Number(crp.value), s.profile.age);
+    return phenoCalc(phNow(s), Number(glu.value), Number(crp.value), s.profile.age);
   }
   // VO2max: measured > athlete benchmark > Uth estimate from resting HR
   function vo2Of(s) {
@@ -177,6 +193,7 @@
             <div><span>Peak markers</span><b class="num">${sc.peak}</b><em>of ${sc.markers.length}</em></div></div>
         </div>
       </section>
+      ${OS.pace ? OS.pace.card(s) : ''}
       ${OS.lifespan ? OS.lifespan.card(s, sc) : ''}
       <div class="grid g-2-1">
         <section class="card"><div class="card-h"><h2>Healthspan pillars</h2><span class="muted small">0–100 · aim for 85+</span></div><div class="lg-pils">${pillarRows}</div></section>
@@ -191,11 +208,13 @@
       <section class="card"><div class="card-h"><h2>Longevity protocol</h2><span class="muted small">A = strong evidence · highlighted cards target your weakest pillars</span></div><div class="supp-grid">${protoCards}</div></section>
       <div class="grid g-2">
         <section class="card"><div class="card-h"><h2>Longevity targets</h2><span class="muted small">Peak, not just normal</span></div>
-          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Marker</th><th>You</th><th>Target</th><th>Status</th></tr></thead><tbody>${targets}</tbody></table></div></section>
-        <section class="card"><div class="card-h"><h2>PhenoAge labs</h2><span class="muted small">${esc(G.phSrc || 'Not entered')}</span></div>
-          <form class="bench lg-ph" data-submit="lng-ph">${PH.map(([k, l, u]) => `<label class="field" for="ph-${k}"><span>${esc(l)} <em>${esc(u)}</em></span><input id="ph-${k}" name="${k}" type="number" step="any" value="${G.ph[k] ?? ''}"></label>`).join('')}
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Marker</th><th>You</th><th>Target</th><th>Status</th></tr></thead><tbody>${targets}</tbody></table></div>
+          <p class="fine">Every marker Myo tracks, with retest dates: <a href="#scorecard">Biomarker scorecard</a>.</p></section>
+        <section class="card"><div class="card-h"><h2>PhenoAge labs</h2><span class="muted small">${esc(G.phDate ? `Drawn ${OS.fmtDate(G.phDate)}` : G.phSrc || 'Not entered')}</span></div>
+          <form class="bench lg-ph" data-submit="lng-ph">${(() => { const P = phNow(s); return PH.map(([k, l, u]) => `<label class="field" for="ph-${k}"><span>${esc(l)} <em>${esc(u)}</em></span><input id="ph-${k}" name="${k}" type="number" step="any" value="${P[k] ?? ''}"></label>`).join(''); })()}
+            <label class="field" for="ph-d"><span>Date of the blood draw</span><input id="ph-d" name="d" type="date" max="${OS.dayKey()}" value="${esc(G.phDate || OS.dayKey())}"></label>
             <button class="btn sm">Save labs</button></form>
-          <p class="fine">PhenoAge (Levine et al., 2018) combines these 7 standard blood-panel values with fasting glucose and hs-CRP from Biology. A gap of more than a few years from your age is meaningful; retest with every lab draw.</p></section>
+          <p class="fine">PhenoAge (Levine et al., 2018) combines these 7 standard blood-panel values with fasting glucose and hs-CRP from Biology. A gap of more than a few years from your age is meaningful. Enter each new draw with its date: every complete draw adds a point to your pace of aging.</p></section>
       </div>
       <div class="grid g-2">
         <section class="card"><div class="card-h"><h2>Screening timeline</h2><span class="muted small">Book these with a clinician · Myo tracks them</span></div><ul class="lg-scr">${scr}</ul></section>
@@ -222,7 +241,19 @@
     OS.toast('Saved. Biological age and pillars updated.');
   });
   OS.act('lng-ph', (f) => {
-    OS.update((s) => { const G = ensure(s); [...f.elements].forEach((e) => { if (!e.name) return; const n = num(e.value); if (n == null) delete G.ph[e.name]; else G.ph[e.name] = n; }); G.phSrc = 'Entered ' + new Date().toLocaleDateString(); });
+    const d = (f.elements.d && /^\d{4}-\d{2}-\d{2}$/.test(f.elements.d.value) && f.elements.d.value <= OS.dayKey()) ? f.elements.d.value : OS.dayKey();
+    // the widest values a real result can take (the Health record's limits): anything outside is a typo or a wrong unit
+    const lim = (k) => (OS.record && OS.record.X[REC[k]] && OS.record.X[REC[k]][4]) || [0, Infinity];
+    const vals = PH.map(([k]) => [k, num(f.elements[k] && f.elements[k].value), ...lim(k)]);
+    const odd = vals.filter(([, v, lo, hi]) => v != null && (v < lo || v > hi));
+    if (odd.length) { OS.toast(`Check ${odd.map(([k]) => PH.find((p) => p[0] === k)[1]).join(', ')}: that value looks wrong for its unit.`); return; }
+    OS.update((s) => {
+      const G = ensure(s);
+      vals.forEach(([k, v]) => { if (v == null) delete G.ph[k]; else G.ph[k] = v; });
+      G.phDate = d; G.phSrc = 'Entered ' + new Date().toLocaleDateString();
+      // the same draw lands in the Health record, dated, so every complete draw becomes a point for pace of aging
+      if (OS.record && OS.record.put) vals.forEach(([k, v]) => { if (v != null) OS.record.put(s, REC[k], v, d); });
+    });
     OS.toast('PhenoAge labs saved');
   });
   OS.act('lng-add', (el) => {
@@ -262,5 +293,5 @@ Member data (JSON): ${JSON.stringify(data)}`;
     OS.update((st) => { ensure(st).plan = { text, at: new Date().toISOString() }; });
   });
 
-  OS.longevity = { summary, phenoAge, phenoCalc, phenoReady, fitnessAge, vo2Target, ensure, SCREEN };
+  OS.longevity = { summary, phenoAge, phenoCalc, phenoReady, phNow, vo2Of, fitnessAge, vo2Target, ensure, SCREEN, PH, REC, SAMPLE_PH };
 })();

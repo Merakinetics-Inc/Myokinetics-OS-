@@ -1,6 +1,6 @@
-# Myo 1.22.0 (build 53) — release notes · groundwork for the phone app
+# Myo 1.23.0 (build 54) — release notes · pace of aging, biomarker scorecard, medicines
 
-Released 3 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 4 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,18 +9,24 @@ member to care.
 
 ## What is in this release
 
-63 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 64th, stays out of the public site until its author grants permission.)
+65 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 66th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Coach (Myo AI) |
-| Body | Health record (all panels and inputs), 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
+| Body | Health record (all panels and inputs), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | training sessions, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, log book, stack |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), integrations |
-| Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), care and calendar, cancer screening, report |
+| Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.23 (build 54): pace of aging, biomarker scorecard, medicines
+
+- **Pace of aging.** A new card on the Longevity page shows how fast your biological age is moving per year. With blood tests at least six months apart, Myo fits a trend through your PhenoAge results (1.0 is the average pace, below 1.0 is slower). You can also add an epigenetic test result such as DunedinPACE or GrimAge, typed in or read from the lab's PDF. Saving PhenoAge labs now also files them, dated, in the Health record, so every blood draw adds a point.
+- **Biomarker scorecard.** A new page lists every marker Myo tracks — labs, calculated ratios, vitals, body, fitness and biological age — with its status, where it sits in its range, and when to retest. The Health record gains 30 more lab tests (blood count detail, minerals, vitamins A, E and B6, NT-proBNP, TMAO, heavy metals, thyroid antibodies and more). Filter to what needs work, what is due or what you have never tested, and copy a list for your next blood draw. "Where you sit" is a position within the target range, not a population percentile.
+- **Medicines.** A new page to track the medicines you already take: today's doses, doses taken over the last two weeks, refill countdowns, stopping and restarting, and a list to copy for a visit. Medicines you have stopped drop off your medical ID. Tracking only: Myo gives no dosing advice and does no interaction checks.
 
 ## New in 1.22 (build 53): groundwork for the Myo app on iPhone and Android
 

@@ -47,14 +47,15 @@
     const glu = mk('glu'), crp = mk('crp');
     if (OS.longevity && OS.longevity.phenoReady(s)) {
       const days = [...new Set([...((glu && glu.history) || []), ...((crp && crp.history) || [])].map((x) => x[0]))].filter((d) => d >= y0 && d <= today).sort();
-      days.forEach((d) => { const g = at(glu, d), c = at(crp, d); if (g == null || c == null) return; const p = OS.longevity.phenoCalc(G.ph, g, c, ageAt(d)); if (p != null) rows.set(d, { d, pheno: r1(p), rec: true }); });
+      // a complete panel from that draw (js/pace.js) is a real result; otherwise the latest values stand in (rebuilt)
+      days.forEach((d) => { const g = at(glu, d), c = at(crp, d); if (g == null || c == null) return; const pan = OS.pace && OS.pace.panelAt(s, d); const p = OS.longevity.phenoCalc(pan || OS.longevity.phNow(s), g, c, ageAt(d)); if (p != null) rows.set(d, { d, pheno: r1(p), rec: !pan, draw: !!pan }); });
     }
     // stored days, then today from live values: the page draws before the route snapshot saves
     const live = liveRow(s), logRows = (G.log || []).filter((r) => r[0] >= y0 && r[0] < today);
     if (live) logRows.push(live);
     logRows.forEach(([d, myo, pheno, fit, pil]) => {
       const cur = rows.get(d) || { d };
-      rows.set(d, { ...cur, myo, fit, pil, pheno: pheno ?? cur.pheno, rec: pheno == null ? !!cur.rec : false });
+      rows.set(d, { ...cur, myo, fit, pil, pheno: pheno ?? cur.pheno, rec: pheno == null ? !!cur.rec : false, draw: pheno == null ? !!cur.draw : false });
     });
     const pts = [...rows.values()].sort((a, b) => a.d.localeCompare(b.d)).map((p) => ({ ...p, cal: ageAt(p.d) }));
     return { y, y0, y1, today, ageAt, pts };
@@ -110,7 +111,7 @@
   function table(D) {
     if (!D.pts.length) return '';
     return `<div class="tbl-wrap"><table class="tbl compact ls-table"><caption class="sr">Biological ages, ${D.y} to date</caption><thead><tr><th scope="col">Date</th><th scope="col">Calendar age</th><th scope="col">Myo age</th><th scope="col">PhenoAge</th><th scope="col">Fitness age</th><th scope="col">Source</th></tr></thead>
-      <tbody>${[...D.pts].reverse().map((p) => `<tr><th scope="row">${fmt(p.d)}</th><td class="num">${f1(p.cal)}</td><td class="num">${f1(p.myo)}</td><td class="num">${f1(p.pheno)}</td><td class="num">${f1(p.fit)}</td><td class="small">${p.rec && p.myo == null ? 'Rebuilt from that day\'s labs' : 'Daily log'}</td></tr>`).join('')}</tbody></table></div>`;
+      <tbody>${[...D.pts].reverse().map((p) => `<tr><th scope="row">${fmt(p.d)}</th><td class="num">${f1(p.cal)}</td><td class="num">${f1(p.myo)}</td><td class="num">${f1(p.pheno)}</td><td class="num">${f1(p.fit)}</td><td class="small">${p.rec && p.myo == null ? 'Rebuilt from that day\'s labs' : p.draw && p.myo == null ? 'Blood draw' : 'Daily log'}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
   /* ── longevity markers, this year: one small chart each, against the optimal band ── */
@@ -155,7 +156,7 @@
       <div class="ls-legend" aria-hidden="true">${SERIES.filter(([kk]) => D.pts.some((p) => p[kk] != null)).map(([kk, n, kind]) => `<span><svg width="14" height="14" viewBox="-7 -7 14 14">${shape(kind, 0, 0, `ls-pt ls-${kk}-f`, '')}</svg>${n}</span>`).join('')}<span><svg width="22" height="8"><path class="ls-cal" d="M1 4H21"/></svg>Calendar age</span>${D.pts.some((p) => p.rec) ? '<span><svg width="14" height="14" viewBox="-7 -7 14 14"><path class="ls-pt rec ls-pheno-f" d="M0 -6L6 0L0 6L-6 0Z"/></svg>Rebuilt from past labs</span>' : ''}</div>
       <div class="ls-chart" id="ls-chart" ${V.view === 'table' ? 'hidden' : ''}></div>
       <div class="ls-tablewrap" ${V.view === 'chart' ? 'hidden' : ''}>${table(D)}</div>`}
-      <p class="fine">Below the calendar-age line means your body is ageing slower than the years. Hollow points are rebuilt from that day's glucose and hs-CRP with your latest values for the other PhenoAge labs. Myo age and fitness age are logged daily from your first visit. Biological age is an estimate to guide your plan, not a lifespan prediction.</p>
+      <p class="fine">Below the calendar-age line means your body is ageing slower than the years. Hollow points are rebuilt from that day's glucose and hs-CRP with your latest values for the other PhenoAge labs; solid ones on a draw day use that draw's full panel. Myo age and fitness age are logged daily from your first visit. Biological age is an estimate to guide your plan, not a lifespan prediction.</p>
       <h3 class="ls-sub">Longevity markers this year</h3>
       <div class="ls-minis">${MINI.map((id) => mini(s, id, D)).join('')}</div>
     </section>`;
