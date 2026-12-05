@@ -35,7 +35,7 @@
     ((s.flow && s.flow.log) || []).forEach((r) => add(r.at, 'body', `Doppler reading${r.site ? ` · ${r.site}` : ''}`, [r.psv != null ? `peak ${r.psv} cm/s` : '', r.ri != null ? `RI ${r.ri}` : '', r.hr ? `pulse ${r.hr}` : '', `${r.dur} s`].filter(Boolean).join(' · '), r.src === 'file' ? 'file' : 'device', 'flow'));
     ((s.bodycomp && s.bodycomp.scans) || []).forEach((x) => add(x.d, 'scan', x.kind === 'dexa' ? 'DEXA scan' : 'Smart scale reading', [x.w != null ? `${x.w} kg` : '', x.bf != null ? `body fat ${x.bf}%` : '', x.t != null ? `T-score ${x.t}` : '', x.dev || ''].filter(Boolean).join(' · '), x.sample ? 'sample' : x.src === 'manual' ? 'manual' : x.src === 'ble' ? 'device' : 'file', 'bodycomp'));
     ((s.neuro && s.neuro.log) || []).forEach((r) => add(r.at, 'mind', 'BCI lab session', [`${Math.max(1, Math.round(r.dur / 60))} min`, r.rel ? `alpha ${Math.round(r.rel.alpha * 100)}%` : '', r.q != null ? `${r.q}% clean channels` : '', r.test ? `decoder ${r.test.acc}%` : ''].filter(Boolean).join(' · '), r.src === 'file' ? 'file' : 'device', 'bci'));
-    ((s.training && s.training.log) || []).forEach((r) => add(r.date, 'training', r.name || 'Training session', r.volume ? `${r.volume.toLocaleString()} kg volume${r.sets ? ` · ${r.sets} sets` : ''}` : '', smp || 'manual', 'training'));
+    ((s.training && s.training.log) || []).forEach((r) => add(r.date, 'training', r.name || 'Training session', r.volume ? `${r.volume.toLocaleString()} lb volume${r.sets ? ` · ${r.sets} sets` : ''}` : '', smp || 'manual', 'training'));
     ((s.motion && s.motion.log) || []).forEach((r) => add(r.d, 'training', 'Motion Lab', r.text, r.src === 'demo' ? 'sample' : 'device', 'motion'));
     ((s.pt && s.pt.logs) || []).forEach((r) => add(r.d, 'training', `Rehab check-in · ${r.region}`, `pain ${r.pain}/10 · function ${r.func}/10${r.done ? ' · exercises done' : ''}`, 'manual', 'pt'));
     ((s.recovery && s.recovery.logs) || []).forEach((r) => add(r.d, 'training', `Recovery · ${r.k}`, `${r.min} min${r.temp != null ? ` at ${r.temp}°` : ''}${r.note ? ` · ${r.note}` : ''}`, 'manual', 'recovery'));
@@ -44,6 +44,7 @@
     Object.entries((s.life && s.life.mood) || {}).forEach(([d, m]) => { if (!m) return; const xs = [['mood', 'mood'], ['energy', 'energy'], ['stress', 'stress']].filter(([k]) => m[k]).map(([k, l]) => `${l} ${m[k]}/5`); if (xs.length) add(d, 'mind', 'Check-in', xs.join(' · '), 'manual', 'mind'); });
     if (s.imaging && s.imaging.savedAt) add(s.imaging.savedAt, 'scan', `Body composition from ${s.imaging.modality}`, `muscle ${s.imaging.muscleCm2} cm² · fat ${s.imaging.fatCm2} cm² · index ${s.imaging.muscleIndex}`, s.imaging.demo ? 'sample' : 'file', 'imaging');
     (s.symptoms || []).forEach((r) => add(r.at, 'symptom', r.sym, [`${r.sev}/10`, r.since ? `since ${r.since}` : '', r.note].filter(Boolean).join(' · '), 'manual', 'logbook'));
+    ((s.journal && s.journal.entries) || []).forEach((r) => add(`${r.d}T${r.t || '12:00'}:00`, 'note', OS.journal ? OS.journal.titleOf(r) : 'Journal entry', 'Journal', r.sample ? 'sample' : 'manual', 'journal'));
     (s.events || []).forEach((r) => add(r.at, r.cat || 'note', r.title || r.text, r.title ? r.text : r.detail || '', r.src || 'app', r.go));
     return E.sort((a, b) => b.at.localeCompare(a.at));
   }

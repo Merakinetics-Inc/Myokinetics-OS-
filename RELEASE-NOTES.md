@@ -1,6 +1,6 @@
-# Myo 1.23.0 (build 54) — release notes · pace of aging, biomarker scorecard, medicines
+# Myo 1.24.0 (build 55) — release notes · workout logger, journal, health graph
 
-Released 4 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 5 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,18 +9,25 @@ member to care.
 
 ## What is in this release
 
-65 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 66th, stays out of the public site until its author grants permission.)
+67 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 68th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
-| Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Coach (Myo AI) |
+| Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
 | Body | Health record (all panels and inputs), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
-| Training | training sessions, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
-| Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, log book, stack |
+| Training | workout logger, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
+| Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, journal, log book, stack |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.24 (build 55): workout logger, journal, health graph
+
+- **Workout logger.** Training now keeps a session clock and a rest timer pinned at the top while you scroll. Rest starts after each set (60 s to 3 min, with −15 s, +15 s and Skip) and chimes and vibrates when it's up, even on another page. Holds such as planks are timed in seconds. Every exercise shows what you did last time, today's weight with the reason for it (up a step when every set hit its reps at RPE 8 or less, down 5% when half the sets fell short, otherwise the same), its history and your personal records. You can add your own exercises.
+- **Journal.** Notes in your own words. The first line is the title; #tags group entries; [[links]] open another entry, a Myo page, a medicine, an exercise or a lab test. Each entry shows what else Myo recorded that day and which entries link to it. Search, tag filter and pins. Entries also appear in the log book.
+- **Health graph.** The last 14, 30 or 90 days drawn as one network: days, journal entries and tags, lab tests, check-ins and meals, symptoms, training, medicine doses and habits. Pan, zoom, drag and select; colour shows the family and shape shows the kind, and every item is also in a list. A link means two things share a day or a mention, not that one caused the other.
+- **Log book.** Training volume is now labelled in lb, the unit it is recorded in.
 
 ## New in 1.23 (build 54): pace of aging, biomarker scorecard, medicines
 

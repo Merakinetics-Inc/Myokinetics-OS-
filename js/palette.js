@@ -33,6 +33,8 @@
     kitchen: 'food calories recipes meal prep plan shopping barcode supplements cook', motion: 'jump plyometrics vertical rsi drop squat valgus movement screen xr vector', biochem: 'metabolism pathways insulin lipids methylation thyroid biochemistry',
     face: 'face voice silent speech mouth lip reading whisper commands hands free camera pulse rppg heart rate blink expression facial cues noise noisy audio enhancement clear voice note q.ai qai', 
     scorecard: 'biomarker scorecard all markers 100 biomarkers results ranges retest when to retest next blood draw due overdue labs panel percentile where you sit tracking',
+    journal: 'journal notes note diary write log thoughts tags hashtags links backlinks entries reflection questions for doctor obsidian',
+    graph: 'health graph network connections links map obsidian graph view relationships nodes how my data connects',
     meds: 'medicines medications medication log pills tablets prescription doses dose tracker adherence refill pharmacy prescriber supplements reminder taken',
     record: 'health record intake medical history conditions medications medicines allergies family history vaccines surgery procedures lab panels cbc cmp metabolic panel lipids iron thyroid hormones estradiol progesterone lh fsh shbg prolactin dhea igf psa free t4 reverse t3 tpo kidney liver sodium potassium platelets intrinsic extrinsic exposome ancestry blood type chronotype apoe shift work alcohol smoking stress vitals blood pressure oxygen temperature waist',
     optimize: 'optimize optimise goals goal plan process fat loss lose weight muscle gain strength endurance longevity healthspan heart metabolic sleep stress mood energy focus hormone health brain menopause injury recovery protocol actions targets 12 weeks',
