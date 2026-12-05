@@ -1,4 +1,4 @@
-# Myo 1.26.0 (build 57) — release notes · brain-inspired AI and the Brain API
+# Myo 1.26.1 (build 58) — release notes · brain-inspired AI and the Brain API
 
 Released 5 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -21,6 +21,10 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## Fixed in 1.26.1 (build 58)
+
+- **System page shows only what is in this build.** The readiness list now links Brain-inspired AI and Biocomputing to their pages, and hides them where they are left out (the phone app). In the architecture map, a module whose page is not in this build (X-ray Mirror on the public site; pages kept out of the phone app) now says "Not in this build" instead of linking to a page that is not there.
 
 ## New in 1.26 (build 57): brain-inspired AI
 
@@ -160,6 +164,11 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 50–51 | 1.20 | 2 Dec | AI in biology, "Does it work?" proof tab, readable status colours |
 | 52 | 1.21 | 2 Dec | Gender-neutral holograms |
 | 53 | 1.22 | 3 Dec | Groundwork for the phone app: Apple Health and Health Connect (read-only), app sign-in, store builds, privacy policy section |
+| 54 | 1.23 | 4 Dec | Pace of aging, biomarker scorecard, medicines log |
+| 55 | 1.24 | 5 Dec | Workout logger, journal, health graph |
+| 56 | 1.25 | 5 Dec | Biocomputing and the Biocompute API |
+| 57 | 1.26 | 5 Dec | Brain-inspired AI and the Brain API |
+| 58 | 1.26.1 | 5 Dec | System page shows only what is in this build |
 
 ## Verified for this release
 
