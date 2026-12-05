@@ -1,4 +1,4 @@
-# Myo 1.25.0 (build 56) — release notes · biocomputing and the Biocompute API
+# Myo 1.26.0 (build 57) — release notes · brain-inspired AI and the Brain API
 
 Released 5 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ member to care.
 
 ## What is in this release
 
-68 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 69th, stays out of the public site until its author grants permission.)
+69 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 70th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
@@ -17,10 +17,18 @@ member to care.
 | Body | Health record (all panels and inputs), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | workout logger, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, journal, log book, stack |
-| Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), integrations |
+| Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.26 (build 57): brain-inspired AI
+
+- **Brain-inspired AI.** A new page in the Myo menu explains AI built from spiking neurons that learns the way synapses do, with no backpropagation: the sense, encode, think, act, learn loop; six learning rules and the neuroscience behind each (cited); how it compares with deep learning; one company building spiking brains for robots, by its own figures (no affiliation); and what it means for your own brain, from synapse pruning to sleep.
+- **Learning lab.** A live brain of about 200 neurons in six regions (sensory, command, association, motor, a hard-wired reflex, and dopamine) steers a body. Forager turns toward or away from a light in an arena; Tracker slides to follow or evade a moving target. Same brain code, different manifest. Switch the command, switch any of the six rules off, turn command gating on or off, and run up to 16× speed. Watch spikes by region, the learning curve, what each command has learned per direction, and the learning signals, with synaptic events counted against what a clocked network would need.
+- **Experiments.** Three tests that run in seconds on fresh brains, with results that add up across runs. Which rules matter: in testing, all six rules turned the right way about 90% of the time after 40 s; without spike timing, the trace or the reward it stayed near chance. Does it forget: with shared synapses, learning to flee cut seeking from about 84% to 35% over 8 seeds, and fleeing itself only reached about 43%; with command gating seeking held at about 83% and fleeing reached about 85%. Growing up: overproduce, critical period, prune, myelinate, consolidate, next to the human timeline. Pruning halved the synapses and cut synaptic events by about 65% at similar skill (92% right against 93% for a twin trained only as an adult, over 8 seeds), so the page presents growing up as an efficiency gain, not a skill gain.
+- **Brain API.** OS.brain opens a brain for any body that ships a manifest (sensors, motors, commands) and a plugin (sense, act, reward). Sessions switch commands, change rules, gating, speed and growing-up phase, report stats and the learned policy, stream events, and run the three experiments. Bodies must be simulated or robots: anything worn by, attached to or implanted in a person is refused.
+- **App-store builds** leave the Brain-inspired AI page out, like Biocomputing.
 
 ## New in 1.25 (build 56): biocomputing
 

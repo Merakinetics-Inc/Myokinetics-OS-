@@ -122,6 +122,7 @@
     record: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M12 10.5v5M9.5 13h5"/>',
     organoid: '<circle cx="12" cy="12" r="8.5"/><circle cx="9.5" cy="10" r="1.6"/><circle cx="14.5" cy="9.5" r="1.3"/><circle cx="12.5" cy="14.5" r="1.6"/><path d="M10.8 11.2l1.3 1.9M13.4 10.4l-.6 2.6M3.5 12H1.5M22.5 12h-2M12 3.5V1.5M12 22.5v-2"/>',
     bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
+    neural: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2.4"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.7 7.1l3.3 3.3M6.7 16.9l3.3-3.3M14 10.4l3.3-3.3M14 13.6l3.3 3.3M7 6h10"/>',
     journal: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M10 8h5M10 12h5"/>',
     graph: '<circle cx="6" cy="7" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="12" cy="17" r="2.6"/><circle cx="19.5" cy="16" r="1.6"/><path d="M8.2 7.8l2.6 7M16 7.3l-3 7.6M8.3 6.8l7.4-.6M14.6 16.7l3.3-.6"/>',
     meds: '<rect x="2.6" y="8.4" width="18.8" height="7.2" rx="3.6" transform="rotate(-40 12 12)"/><path d="M9.6 9.1l4.8 5.8"/>',
@@ -462,7 +463,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.25.0', BUILD: 56, errors, logError,
+    VERSION: '1.26.0', BUILD: 57, errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

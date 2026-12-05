@@ -11,7 +11,7 @@
   const CLUSTERS = [
     { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'bodycomp', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'journal', 'logbook'] },
-    { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
+    { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'optimize', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
     { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'motion', 'athlete', 'ar', 'machines', 'gym'] },
     { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'cycle', 'pregnancy', 'enhance', 'looks', 'augment'] }
@@ -59,6 +59,7 @@
       case 'food': { const st = OS.food && OS.food.status(s); return st || ['Grow, scan, additives, pesticides', 'muted']; }
       case 'chip': return ['Implant concept and protocol simulator', 'muted'];
       case 'biocompute': { const st = OS.biocomputePage && OS.biocomputePage.status(); return st || ['Organoid simulator and Biocompute API', 'muted']; }
+      case 'brainai': { const st = OS.brainaiPage && OS.brainaiPage.status(); return st || ['Spiking brain lab and Brain API', 'muted']; }
       case 'face': { const st = OS.face && OS.face.status(s); return st || ['Silent commands and face scan', 'muted']; }
       case 'cases': { try { return OS.cases.status(s); } catch { return ['Provider assessment process', 'muted']; } }
       case 'scorecard': { const st = OS.scorecard && OS.scorecard.status(s); return st || ['Every marker and its retest date', 'muted']; }

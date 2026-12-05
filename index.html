@@ -247,7 +247,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .legend { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
 .legend i { display: inline-block; width: 14px; height: 6px; border-radius: 3px; margin-left: 6px; }
 .lg-normal { background: color-mix(in srgb, var(--muted) 30%, transparent); } .lg-opt { background: color-mix(in srgb, var(--good) 55%, transparent); }
-.tbl-wrap { overflow-x: auto; }
+.tbl-wrap { overflow-x: auto; position: relative; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 8px 16px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tbl td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -3135,6 +3135,20 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .bx-nums > div { padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card-2); display: flex; flex-direction: column; gap: 4px; } .bx-nums b { font-size: 20px; font-weight: 700; } .bx-nums span { font-size: 12.5px; }
 .bx-try { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .bx-try code { font-size: 11.5px; }
 .bx-tbl { margin-top: 8px; } .bx-tbl summary { cursor: pointer; color: var(--accent); }
+/* brain-inspired AI (js/brainai.js); charts reuse the bx-* biocomputing styles */
+.ba-cmd { margin-bottom: 10px; max-width: 100%; overflow-x: auto; }
+.ba-world-wrap { display: flex; justify-content: center; margin-bottom: 10px; }
+.ba-world { display: block; width: 100%; } .ba-world.forager { max-width: 340px; aspect-ratio: 1 / 1; } .ba-world.tracker { height: 200px; }
+.ba-raster { width: 100%; height: 236px; display: block; touch-action: pan-y; } .ba-curve { width: 100%; height: 180px; display: block; touch-action: pan-y; }
+.ba-rules { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px 10px; margin: 0 0 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.ba-rules legend { padding: 0 4px; color: var(--muted); } .ba-rules label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+@media (max-width: 480px) { .ba-rules { grid-template-columns: 1fr; } }
+.ba-wide { grid-column: 1 / -1; } .ba-sig { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.ba-k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; } .ba-k.left { background: var(--wv-oura); } .ba-k.right { background: var(--wv-whoop); } .ba-k.da { background: var(--wv-health); }
+.ba-bar.pos { fill: var(--wv-whoop); } .ba-bar.neg { fill: var(--wv-oura); } .ba-want { fill: var(--muted); font: 10px var(--f-mono); }
+.ba-hbar { fill: var(--wv-oura); } .ba-gbar.s1 { fill: var(--wv-oura); } .ba-gbar.s2 { fill: var(--wv-whoop); } .ba-gbar.ref { fill: var(--muted); opacity: .55; }
+.ba-h3 { font-size: 14px; margin: 16px 0 6px; }
+
 /* usage analytics: the one-time ask (js/analytics.js) and the Profile switch */
 .an-ask { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: min(560px, calc(100% - 32px)); background: var(--rail); color: var(--fg); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .an-ask p { margin: 0; }
@@ -3227,6 +3241,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/chip.js"></script>
 <script src="js/organoid.js"></script>
 <script src="js/biocompute.js"></script>
+<script src="js/spikebrain.js"></script>
+<script src="js/brainai.js"></script>
 <script src="js/insights.js"></script>
 <script src="js/proof.js"></script>
 <script src="js/cycle.js"></script>
