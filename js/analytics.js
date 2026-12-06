@@ -4,7 +4,9 @@
    What is sent: an anonymous device id, the app version, browser/OS/screen size, and which screen was opened.
    Screens that could reveal health information (Cycle, Pregnancy, Mind, Cancer, labs, imaging and the like)
    are all reported as "health". Never sent: health values, form inputs, page text or titles, query strings
-   (sign-in codes), referrers, the member's email or Member ID. No session replay, autocapture, heatmaps,
+   (sign-in codes), referrers, the member's email or Member ID. One exception for growth: a member who started from the
+   start page (start.html) sends, once, the channel the link named (a word from MyoOnboard.SOURCES such as instagram
+   or flyer, or "direct"), never the goals they picked. No session replay, autocapture, heatmaps,
    console logs, surveys or feature flags, and the SDK build used cannot download extra scripts. Every event carries
    $geoip_disable, so PostHog doesn't work out a location from the IP address (it also drops the IP itself).
    Do Not Track and Global Privacy Control are honoured. Settings: localStorage myo-analytics = 'yes' | 'no'. */
@@ -23,7 +25,7 @@
   const KEEP = new Set(['token', 'distinct_id', '$device_id', '$session_id', '$window_id', '$insert_id', '$time', '$lib', '$lib_version',
     '$browser', '$browser_version', '$os', '$os_version', '$device_type', '$screen_height', '$screen_width', '$viewport_height',
     '$viewport_width', '$timezone', '$is_identified', '$process_person_profile', '$current_url', '$host', '$pathname',
-    'screen', 'app_version', 'app_build', 'installed', 'signed_in']);
+    'screen', 'app_version', 'app_build', 'installed', 'signed_in', 'source']);
 
   const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ } };
@@ -104,6 +106,13 @@
       signed_in: !!(OS.auth && OS.auth.user)
     });
     pageview();
+    // a start-page plan: which channel brought this member, sent once per plan
+    const MO = window.MyoOnboard, pl = MO && MO.read();
+    if (pl && !pl.sent) {
+      const src = pl.src && (MO.SOURCES.includes(pl.src) || pl.src === 'other') ? pl.src : 'direct';
+      capture('onboard_from_start', { source: src });
+      MO.write(Object.assign({}, pl, { sent: true }));
+    }
   }
   function stop() {
     if (ph) { try { ph.opt_out_capturing(); ph.reset(); } catch { /* none */ } }

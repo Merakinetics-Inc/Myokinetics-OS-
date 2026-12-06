@@ -1,4 +1,4 @@
-# Myo 1.27.0 (build 59) — release notes · whole body, whole life
+# Myo 1.28.0 (build 60) — release notes · start page and your first week
 
 Released 5 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ member to care.
 
 ## What is in this release
 
-80 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 81st, stays out of the public site until its author grants permission.)
+80 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 81st, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
@@ -21,6 +21,14 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.28 (build 60): start page and your first week
+
+- **Start page** (start.html, on the website only, not in the phone apps). A public page for new members and partners: a hero with the whole-you orbit and a sample day, a first-week planner, how Myo works, doing your first week with someone, every part of Myo, a section for coaches, gyms, clinics and ambassadors with pilot and ambassador emails, questions and a closing call to action. Light and dark follow the system or the member's Myo look.
+- **First-week planner.** Pick up to three of twelve goals, the time you have most days (5, 15 or 30+ minutes) and what you already own (a wearable, lab results, weights, Merakinetics equipment). Myo builds seven days of small steps, each linked to the page that runs it, with what it will watch, a coverage ring over the 12 body systems and 16 parts of life, and safety notes where a goal needs one (alcohol withdrawal, heart symptoms, injuries, crisis lines). Plans are links: ?g=&t=&k= reopen a pick, and Share sends ?g=&t=&src=friend.
+- **Hand-off into the app.** "Start Myo with this plan" saves the pick in this browser (myo-start) and opens Myo. Welcome shows your personal first week in place of the generic one, with today marked, Change goals, Share and Remove; the setup form's goal follows the plan (Lose fat → fat loss, Get stronger → muscle gain); Today shows the day's steps while the first week runs. The plan is in Download my data and restores with it; Delete removes it.
+- **Channel measurement, opt-in only.** Start-page links can name a channel (?src= or ?utm_source=, from a fixed list such as instagram, flyer, qr, friend or ambassador; anything else is "other") and an ambassador code (?ref=, kept on the device). If the member has allowed usage analytics, Myo sends one event, onboard_from_start, with only that channel word. Goals are never sent. The privacy policy says so.
+- **Shared engine.** js/onboard.js (no app dependency) builds plans for both the start page and the app, so the page and Myo always agree.
 
 ## New in 1.27 (build 59): whole body, whole life
 
@@ -183,6 +191,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 57 | 1.26 | 5 Dec | Brain-inspired AI and the Brain API |
 | 58 | 1.26.1 | 5 Dec | System page shows only what is in this build |
 | 59 | 1.27 | 5 Dec | Whole you, six body-system pages, four life pages |
+| 60 | 1.28 | 5 Dec | Start page, first-week planner, plan on Welcome and Today |
 
 ## Verified for this release
 

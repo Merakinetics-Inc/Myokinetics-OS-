@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Myo · one plan a day for your whole body and your whole life</title>
+<meta name="description" content="Pick what you want to change and get your first week with Myo: small daily steps for sleep, training, food, stress and the people around you. Free in your browser, no account needed.">
+<meta name="theme-color" content="#040b22">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Build your first week with Myo">
+<meta property="og:description" content="One plan a day for your whole body and your whole life. Pick up to three goals and see your week in seconds. Free, in your browser.">
+<meta property="og:image" content="https://merakinetics-inc.github.io/Myokinetics-OS-/icons/og-image.png">
+<meta property="og:url" content="https://merakinetics-inc.github.io/Myokinetics-OS-/start.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<script src="js/onboard.js"></script>
+<script src="js/start-page.js"></script>
+<style>
+/* Layout: Myo's public start page. Dark hero with the "whole you" orbit and a cycling sample day, a fact strip, then the
+   first-week planner (picks on the left, live plan on the right), how it works, better together, every part of you,
+   for coaches/gyms/clinics, questions, a closing call to action and the footer. Light and dark follow the system or the
+   member's Myo look (localStorage myo-look). Type: Space Grotesk display, Inter text, JetBrains Mono numbers. */
+:root {
+  --bg: #f3f6fc; --card: #ffffff; --card-2: #eaf0fa; --line: #dbe3f1; --fg: #0a1633; --muted: #4f5f86;
+  --accent: #1d4ed8; --accent-fg: #ffffff; --accent-soft: #e3ebfd; --life: #0d7a5f; --life-soft: #ddf3ec; --warn: #8f5206; --warn-soft: #fbefdc;
+  --stage: #040b22; --stage-2: #0a1a46; --stage-fg: #eaf1ff; --stage-muted: #a9b9dc; --stage-line: rgba(143, 195, 255, .22); --glow: #3b6dff; --mint: #5be3a4; --sky: #8fc3ff;
+  --f-display: 'Space Grotesk', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --r: 18px; --shadow: 0 1px 2px rgba(10, 22, 51, .05), 0 18px 40px -26px rgba(29, 78, 216, .45);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #050d26; --card: #0b1838; --card-2: #10214a; --line: #1d3163; --fg: #eaf1ff; --muted: #a3b3d6;
+  --accent: #8fc3ff; --accent-fg: #04102e; --accent-soft: #13285a; --life: #5be3a4; --life-soft: #0f3a37; --warn: #ffb04d; --warn-soft: #3a2a12;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 18px 40px -26px rgba(0, 0, 0, .7); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #050d26; --card: #0b1838; --card-2: #10214a; --line: #1d3163; --fg: #eaf1ff; --muted: #a3b3d6;
+  --accent: #8fc3ff; --accent-fg: #04102e; --accent-soft: #13285a; --life: #5be3a4; --life-soft: #0f3a37; --warn: #ffb04d; --warn-soft: #3a2a12;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 18px 40px -26px rgba(0, 0, 0, .7); color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--f-display); letter-spacing: -.02em; line-height: 1.12; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(28px, 3.6vw, 40px); }
+h3 { font-size: 19px; }
+p { margin: 0; }
+a { color: var(--accent); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1160px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+.eyebrow { font: 600 12px/1.2 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.lead { font-size: clamp(17px, 1.6vw, 19px); color: var(--muted); max-width: 62ch; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--card); color: var(--fg); padding: 8px 12px; border-radius: 10px; z-index: 50; }
+.skip:focus { left: 12px; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; border-radius: 8px; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0;
+  background: var(--accent); color: var(--accent-fg); font: 600 16px/1 var(--f-body); text-decoration: none; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 80%, transparent); }
+.btn.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--line); }
+.btn.sm { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+.stage .btn { background: var(--stage-fg); color: var(--stage); }
+.stage .btn.ghost { background: transparent; color: var(--stage-fg); box-shadow: inset 0 0 0 1.5px var(--stage-line); }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--stage) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--stage-line); }
+.top .wrap { display: flex; align-items: center; gap: 20px; min-height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--stage-fg); text-decoration: none; font: 700 20px var(--f-display); }
+.brand img { border-radius: 8px; }
+.brand small { font: 500 12px var(--f-body); color: var(--stage-muted); }
+.top nav { display: flex; gap: 22px; margin-left: auto; }
+.top nav a { color: var(--stage-muted); text-decoration: none; font-weight: 500; font-size: 15px; }
+.top nav a:hover { color: var(--stage-fg); }
+.top .btn { background: var(--stage-fg); color: var(--stage); }
+@media (max-width: 760px) { .top nav { display: none; } .top .btn { margin-left: auto; } }
+
+/* hero */
+.stage { background: radial-gradient(1200px 600px at 78% 30%, color-mix(in srgb, var(--glow) 35%, transparent), transparent 60%), radial-gradient(700px 500px at 0% 100%, rgba(91, 227, 164, .12), transparent 60%), var(--stage); color: var(--stage-fg); }
+.hero { overflow-x: clip; }
+.hero > .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; padding-top: clamp(40px, 7vw, 88px); padding-bottom: clamp(48px, 7vw, 96px); }
+.hero h1 { font-size: clamp(38px, 5.6vw, 64px); }
+.hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--sky), var(--mint)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .eyebrow { color: var(--mint); margin-bottom: 18px; }
+.hero .lead { color: var(--stage-muted); margin-top: 20px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.trust { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 26px 0 0; padding: 0; list-style: none; color: var(--stage-muted); font-size: 14px; }
+.trust li { display: flex; align-items: center; gap: 8px; }
+.trust li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+@media (max-width: 900px) { .hero > .wrap { grid-template-columns: 1fr; } .orbit { max-width: 420px; margin: 0 auto; } }
+
+/* orbit: two slow rings of body and life labels around a sample day */
+.orbit { position: relative; width: 100%; max-width: 520px; aspect-ratio: 1; justify-self: end; container-type: inline-size; }
+.orbit svg.rings { position: absolute; inset: 0; width: 100%; height: 100%; }
+.orbit svg.rings circle { fill: none; stroke: var(--stage-line); stroke-width: 1; stroke-dasharray: 3 6; }
+.ring { position: absolute; inset: 0; animation: cw 110s linear infinite; }
+.ring.out { animation-name: ccw; animation-duration: 150s; }
+.slot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(var(--a)) translateX(var(--rad)) rotate(calc(-1 * var(--a))); }
+.slot span { position: absolute; translate: -50% -50%; white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: clamp(11px, 2.7cqw, 14px); font-weight: 600;
+  background: rgba(10, 26, 70, .78); border: 1px solid var(--stage-line); color: var(--stage-fg); animation: ccw 110s linear infinite; display: flex; align-items: center; gap: 6px; }
+.ring.out .slot span { animation-name: cw; animation-duration: 150s; }
+.slot span::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--sky); }
+.ring.out .slot span::before { background: var(--mint); }
+@keyframes cw { to { rotate: 360deg; } }
+@keyframes ccw { to { rotate: -360deg; } }
+.today { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 50%; min-width: 190px; padding: 16px; border-radius: 20px; background: rgba(255, 255, 255, .96); color: #0a1633; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .4); }
+.today header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 600 12px var(--f-mono); color: #4f5f86; letter-spacing: .06em; text-transform: uppercase; }
+.today header b { color: #1d4ed8; }
+.today ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; transition: opacity .35s; }
+.today li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; font-size: clamp(12px, 2.9cqw, 14px); line-height: 1.35; }
+.today li i { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid #b9c6e0; margin-top: 1px; }
+.today li:first-child i { background: #0d7a5f; border-color: #0d7a5f; box-shadow: inset 0 0 0 3px #fff; }
+.today .goal { margin-top: 12px; display: inline-block; font: 600 11px var(--f-mono); padding: 3px 8px; border-radius: 999px; background: #e3ebfd; color: #1d4ed8; }
+.today ol.fade { opacity: 0; }
+.today header span { white-space: nowrap; }
+@media (max-width: 520px) { .ring.in, .orbit svg.rings circle:first-child { display: none; } .today { width: 66%; } .today header span:last-child { display: none; } }
+
+/* facts */
+.facts { border-top: 1px solid var(--stage-line); }
+.facts ul { list-style: none; margin: 0; padding: 22px 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.facts li { display: grid; gap: 2px; }
+.facts b { font: 700 clamp(24px, 3vw, 32px)/1 var(--f-mono); color: var(--stage-fg); }
+.facts span { color: var(--stage-muted); font-size: 14px; }
+@media (max-width: 760px) { .facts ul { grid-template-columns: repeat(2, 1fr); } .facts li:last-child { grid-column: 1 / -1; } }
+
+/* sections */
+.sec { padding: clamp(56px, 8vw, 104px) 0; }
+.sec-h { display: grid; gap: 12px; margin-bottom: 36px; }
+.sec.alt { background: var(--card-2); }
+
+/* planner */
+.planner { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+@media (max-width: 960px) { .planner { grid-template-columns: 1fr; } }
+.pick { border: 0; margin: 0 0 28px; padding: 0; min-width: 0; }
+.pick legend { font: 600 18px var(--f-display); margin-bottom: 4px; padding: 0; display: flex; align-items: center; gap: 10px; }
+.pick legend .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font: 700 13px var(--f-mono); }
+.pick .hint { color: var(--muted); font-size: 14px; margin: 0 0 14px 36px; min-height: 1.4em; }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.chips.row { grid-template-columns: repeat(3, 1fr); }
+.chip { position: relative; display: block; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip > span { display: grid; gap: 2px; height: 100%; padding: 12px 14px 12px 40px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); transition: border-color .15s, background .15s; position: relative; }
+.chip > span::before { content: ''; position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--line); background: var(--card); }
+.chip input[type="radio"] + span::before { border-radius: 50%; }
+.chip b { font-weight: 600; font-size: 15px; }
+.chip small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.chip input:checked + span { border-color: var(--accent); background: var(--accent-soft); }
+.chip input:checked + span::before { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--card); }
+.chip input:focus-visible + span { outline: 3px solid var(--sky); outline-offset: 2px; }
+.chip input:disabled + span { opacity: .5; cursor: not-allowed; }
+.chip:hover input:not(:disabled) + span { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.chips.row .chip > span { text-align: left; }
+.chips.row b { font-family: var(--f-mono); font-size: 16px; }
+
+.plan { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 22px; display: grid; gap: 18px; }
+.plan-h { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.plan-h h3 { font-size: 24px; }
+.plan-h p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.cov { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: center; padding: 12px; border-radius: 16px; background: var(--card-2); }
+.cov svg { width: 112px; height: 112px; }
+.cov p { font-size: 14px; color: var(--muted); }
+.cov p b { color: var(--fg); }
+.cov .k { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 12px; color: var(--muted); }
+.cov .k i { width: 10px; height: 10px; border-radius: 3px; }
+.days { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.days > li { display: grid; grid-template-columns: 54px 1fr; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); }
+.days .d { align-self: start; min-height: 54px; display: grid; place-items: center; align-content: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font: 700 12px/1.1 var(--f-mono); text-align: center; padding: 6px 0; }
+.days .d b { display: block; font-size: 20px; }
+.days ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.days li li b { font-weight: 600; font-size: 15px; display: block; }
+.days li li span { color: var(--muted); font-size: 14px; display: block; }
+.days li li em { font-style: normal; font: 500 11px var(--f-mono); color: var(--accent); letter-spacing: .04em; text-transform: uppercase; }
+.watch { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.watch span { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--life-soft); color: var(--life); font-weight: 600; }
+.note { padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--fg); font-size: 14px; border-left: 3px solid var(--warn); }
+.plan .cta { margin-top: 0; }
+.fine { color: var(--muted); font-size: 13px; }
+.empty { display: grid; gap: 10px; place-items: center; text-align: center; padding: 40px 10px; color: var(--muted); }
+.empty svg { width: 120px; height: 120px; opacity: .8; }
+.status { min-height: 1.4em; font-size: 14px; color: var(--life); font-weight: 600; }
+.copybox { width: 100%; font: 13px var(--f-mono); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card-2); color: var(--fg); }
+.back { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px; background: var(--life-soft); margin-bottom: 24px; }
+.back p { flex: 1; min-width: 220px; }
+
+/* phones: a floating jump to the plan once a goal is picked */
+.jump { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 30; display: none; box-shadow: 0 12px 30px -10px rgba(4, 11, 34, .55); }
+.jump.on { display: inline-flex; }
+@media (min-width: 961px) { .jump.on { display: none; } }
+
+/* steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
+.steps li { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; display: grid; gap: 10px; align-content: start; }
+.steps li::before { counter-increment: s; content: counter(s, decimal-leading-zero); font: 700 14px var(--f-mono); color: var(--accent); }
+.steps p { color: var(--muted); }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+
+/* together */
+.together { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; }
+.together .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 26px; display: grid; gap: 14px; box-shadow: var(--shadow); }
+.chat { display: grid; gap: 8px; }
+.bub { max-width: 82%; padding: 10px 14px; border-radius: 16px; font-size: 15px; background: var(--card-2); }
+.bub.me { justify-self: end; background: var(--accent); color: var(--accent-fg); border-bottom-right-radius: 6px; }
+.bub.them { border-bottom-left-radius: 6px; }
+.bub small { display: block; font-size: 12px; opacity: .75; margin-top: 2px; }
+.checks { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; }
+.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; color: var(--muted); }
+.checks li::before { content: ''; width: 18px; height: 18px; margin-top: 3px; border-radius: 50%; background: var(--life-soft); box-shadow: inset 0 0 0 5px var(--life); }
+.checks b { color: var(--fg); }
+@media (max-width: 860px) { .together { grid-template-columns: 1fr; } }
+
+/* every part of you */
+.rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 18px; scrollbar-width: thin; }
+.rail article { scroll-snap-align: start; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: grid; gap: 8px; align-content: start; min-height: 190px; }
+.rail .tag { font: 600 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.rail .tag.l { color: var(--life); }
+.rail p { color: var(--muted); font-size: 15px; }
+.rail a { font-weight: 600; text-decoration: none; margin-top: auto; }
+.rail a:hover { text-decoration: underline; }
+.rail-nav { display: flex; gap: 8px; justify-content: flex-end; margin-top: -24px; margin-bottom: 14px; }
+.rail-nav button { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--fg); font-size: 18px; cursor: pointer; }
+
+/* teams */
+.teams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.teams article { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; display: grid; gap: 10px; align-content: start; }
+.teams article p { color: var(--muted); font-size: 15px; }
+.teams ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; display: grid; gap: 4px; }
+.teams .btn { margin-top: 6px; justify-self: start; }
+.teams .kick { font: 600 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+@media (max-width: 1040px) { .teams { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) { .teams { grid-template-columns: 1fr; } }
+.pilot { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 18px 22px; border-radius: var(--r); background: var(--card); border: 1px dashed var(--line); }
+.pilot p { color: var(--muted); max-width: 70ch; }
+
+/* faq */
+.faq { display: grid; gap: 10px; max-width: 820px; }
+.faq details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; }
+.faq summary { cursor: pointer; padding: 16px 0; font-weight: 600; font-size: 17px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; font: 500 22px/1 var(--f-mono); color: var(--accent); }
+.faq details[open] summary::after { content: '−'; }
+.faq details p { color: var(--muted); padding-bottom: 16px; }
+
+/* close + footer */
+.close .wrap { text-align: center; display: grid; gap: 18px; justify-items: center; padding-top: clamp(56px, 8vw, 96px); padding-bottom: clamp(56px, 8vw, 96px); }
+.close h2 { font-size: clamp(32px, 4.4vw, 52px); }
+.close .lead { color: var(--stage-muted); }
+footer { background: var(--stage); color: var(--stage-muted); font-size: 14px; border-top: 1px solid var(--stage-line); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; padding-top: 26px; padding-bottom: 26px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+footer a { color: var(--stage-fg); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .ring, .slot span { animation: none !important; }
+  .btn, .today ol { transition: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="start.html"><img src="icons/favicon-32.png" alt="" width="30" height="30">Myo <small>by Merakinetics</small></a>
+    <nav aria-label="On this page"><a href="#start">Your first week</a><a href="#how">How it works</a><a href="#teams">For coaches and gyms</a><a href="#faq">Questions</a></nav>
+    <a class="btn sm" href="./" data-open>Open Myo</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="stage hero" aria-labelledby="h-hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Free · in your browser · no account needed</p>
+        <h1 id="h-hero">One plan a day for your <em>whole body</em> and your <em>whole life</em>.</h1>
+        <p class="lead">Tell Myo what you want to change. It turns your sleep, training, food, lab results and the people around you into a few small steps for today, then shows you whether they’re working.</p>
+        <div class="cta"><a class="btn" href="#start">Build my first week</a><a class="btn ghost" href="./" data-open>Open Myo</a></div>
+        <ul class="trust">
+          <li>Your data stays on your device until you sign in</li>
+          <li>No ads</li>
+          <li>Never diagnoses or changes medicines</li>
+        </ul>
+      </div>
+      <div class="orbit" aria-hidden="true">
+        <svg class="rings" viewBox="0 0 100 100"><circle cx="50" cy="50" r="30"></circle><circle cx="50" cy="50" r="46"></circle></svg>
+        <div class="ring in" data-ring="in"></div>
+        <div class="ring out" data-ring="out"></div>
+        <div class="today"><header><span>Today · <b>Day 3</b></span><span>3 steps</span></header><ol data-today></ol><span class="goal" data-today-goal></span></div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="wrap">
+        <ul>
+          <li><b>12</b><span>body systems</span></li>
+          <li><b>16</b><span>parts of life</span></li>
+          <li><b>80</b><span>tools and pages</span></li>
+          <li><b>0</b><span>ads, ever</span></li>
+          <li><b>1</b><span>plan a day, made from your data</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="h-start">
+    <div class="wrap">
+      <div class="sec-h"><p class="eyebrow">Your first week</p><h2 id="h-start">Pick what matters. See your week in seconds.</h2>
+        <p class="lead">Choose up to three goals. Myo builds seven days of small steps around the time you have, and you can start them straight away.</p></div>
+      <div data-back></div>
+      <div class="planner">
+        <form id="picker" novalidate>
+          <noscript><p class="note">The planner needs JavaScript. You can still <a href="./">open Myo</a> and set your goals there.</p></noscript>
+          <fieldset class="pick"><legend><span class="n">1</span>What do you want to change?</legend><p class="hint" data-hint>Pick up to three.</p><div class="chips" data-goals></div></fieldset>
+          <fieldset class="pick"><legend><span class="n">2</span>How much time do you have most days?</legend><p class="hint">Steps scale to fit. You can change this any time.</p><div class="chips row" data-times></div></fieldset>
+          <fieldset class="pick"><legend><span class="n">3</span>What do you already have?</legend><p class="hint">Optional. Myo uses what you have and works without it.</p><div class="chips" data-kit></div></fieldset>
+        </form>
+        <aside class="plan" id="plan" aria-live="polite" aria-label="Your plan" data-plan></aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="how" aria-labelledby="h-how">
+    <div class="wrap">
+      <div class="sec-h"><p class="eyebrow">How it works</p><h2 id="h-how">Small steps, read against your own data</h2></div>
+      <ol class="steps">
+        <li><h3>Pick</h3><p>Start with one to three goals. Myo maps them onto the 12 systems of your body and the 16 parts of your life, so nothing important gets left out.</p></li>
+        <li><h3>Do</h3><p>Each day you get a short plan. It adapts to your sleep, readiness and schedule, and Myo explains every step in plain language.</p></li>
+        <li><h3>See it work</h3><p>Insights compares your weeks and shows what actually moved for you. Keep what works, drop what doesn’t.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-tog">
+    <div class="wrap together">
+      <div>
+        <p class="eyebrow">Better together</p>
+        <h2 id="h-tog" style="margin-top:12px">Do your first week with someone</h2>
+        <p class="lead" style="margin-top:14px">Habits are easier with company. Send your plan to a friend, a partner or your training group, do it side by side, and compare notes on day 7.</p>
+        <ul class="checks">
+          <li><span><b>Share a plan in one tap.</b> The link opens the same goals for them, on their own device.</span></li>
+          <li><span><b>Keep up with your people.</b> Myo’s social connection page helps you stay in touch with the people who matter.</span></li>
+          <li><span><b>Nothing shared without you.</b> Your data stays yours. You choose what to share, and with whom.</span></li>
+        </ul>
+        <div class="cta"><button class="btn" type="button" data-share>Share my plan</button><a class="btn ghost" href="#start">Build it first</a></div>
+        <p class="status" data-share-status role="status"></p>
+      </div>
+      <div class="card" aria-hidden="true">
+        <div class="chat">
+          <p class="bub me">Doing a sleep week with Myo. Want in?<small>Shared plan · Sleep better</small></p>
+          <p class="bub them">Yes. Same wake time all week?<small>Reply</small></p>
+          <p class="bub me">7:00 every day, weekends too. Day 7 we compare.</p>
+          <p class="bub them">Deal.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="every" aria-labelledby="h-every">
+    <div class="wrap">
+      <div class="sec-h"><p class="eyebrow">Every part of you</p><h2 id="h-every">One app for every way you live</h2>
+        <p class="lead">Start with one thing. When you’re ready, Myo covers the rest, from your lungs to your friendships.</p></div>
+      <div class="rail-nav"><button type="button" data-rail="-1" aria-label="Scroll back">‹</button><button type="button" data-rail="1" aria-label="Scroll forward">›</button></div>
+      <div class="rail" data-railbox tabindex="0" aria-label="Areas Myo covers">
+        <article><span class="tag l">Life</span><h3>Sleep</h3><p>Bedtime rhythm, wind-down and what your nights do to your days.</p><a href="./#sleep">Open in Myo →</a></article>
+        <article><span class="tag">Body</span><h3>Training</h3><p>Programs that adapt to your readiness, with AR form checks.</p><a href="./#training">Open in Myo →</a></article>
+        <article><span class="tag l">Life</span><h3>Food</h3><p>Meals you like, protein, fibre and water against your own targets.</p><a href="./#kitchen">Open in Myo →</a></article>
+        <article><span class="tag l">Life</span><h3>Mind</h3><p>Mood and stress check-ins, breathing and a private journal.</p><a href="./#mind">Open in Myo →</a></article>
+        <article><span class="tag l">Life</span><h3>People</h3><p>Stay in touch, plan time together and notice when you’re isolated.</p><a href="./#social">Open in Myo →</a></article>
+        <article><span class="tag">Body</span><h3>Heart</h3><p>Resting heart rate, zones and blood pressure in one place.</p><a href="./#heart">Open in Myo →</a></article>
+        <article><span class="tag">Body</span><h3>Labs</h3><p>Upload a blood test and see every marker against healthy and optimal ranges.</p><a href="./#biology">Open in Myo →</a></article>
+        <article><span class="tag">Body</span><h3>Lungs, gut and kidneys</h3><p>Breathing, digestion and hydration, each with simple checks.</p><a href="./#lungs">Open in Myo →</a></article>
+        <article><span class="tag">Body</span><h3>Senses</h3><p>Quick hearing and vision self-checks you can repeat over time.</p><a href="./#senses">Open in Myo →</a></article>
+        <article><span class="tag">Body</span><h3>Recovery and rehab</h3><p>Heat, cold, sound baths and physical therapy plans.</p><a href="./#recovery">Open in Myo →</a></article>
+        <article><span class="tag l">Life</span><h3>Alcohol and nicotine</h3><p>Count, cut down or quit, and see what it does to your sleep.</p><a href="./#substances">Open in Myo →</a></article>
+        <article><span class="tag l">Life</span><h3>Work and money</h3><p>Burnout and money-stress checks, with small steps that help.</p><a href="./#work">Open in Myo →</a></article>
+        <article><span class="tag l">Life</span><h3>Check-ups</h3><p>Screenings for your age and your appointments, in one calendar.</p><a href="./#care">Open in Myo →</a></article>
+        <article><span class="tag l">Life</span><h3>Ageing well</h3><p>Pace of aging and a biomarker scorecard you can track for years.</p><a href="./#longevity">Open in Myo →</a></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="teams" aria-labelledby="h-teams">
+    <div class="wrap">
+      <div class="sec-h"><p class="eyebrow">For coaches, gyms and clinics</p><h2 id="h-teams">Bring Myo to the people you serve</h2>
+        <p class="lead">We’re choosing our first pilot partners for 2027. Tell us who you work with and what you’d like Myo to do, and we’ll get back to you.</p></div>
+      <div class="teams">
+        <article><p class="kick">Coaches and trainers</p><h3>Keep clients going between sessions</h3><p>Clients follow a daily plan that fits their readiness, and can share their record with you by link.</p>
+          <a class="btn sm" data-mail="coach" href="mailto:hahmed035@gmail.com?subject=Myo%20pilot%3A%20coach%20or%20trainer">Ask about a pilot</a></article>
+        <article><p class="kick">Gyms and studios</p><h3>Smart strength, with Myo built in</h3><p>Merakinetics strength equipment is being built to log every rep into Myo. APS Machine pilot units for facilities are planned for 2027.</p>
+          <a class="btn sm" data-mail="gym" href="mailto:hahmed035@gmail.com?subject=Myo%20pilot%3A%20gym%20or%20studio">Ask about a pilot</a></article>
+        <article><p class="kick">Clinics and physical therapy</p><h3>Home programs patients actually do</h3><p>Exercise plans, pain and range-of-motion logs and progress reports that patients control. Myo doesn’t diagnose.</p>
+          <a class="btn sm" data-mail="clinic" href="mailto:hahmed035@gmail.com?subject=Myo%20pilot%3A%20clinic">Ask about a pilot</a></article>
+        <article><p class="kick">Athletes and creators</p><h3>Become a Myo ambassador</h3><p>Share Myo with your community using your own link. Relationships are always disclosed.</p>
+          <a class="btn sm" data-mail="ambassador" href="mailto:hahmed035@gmail.com?subject=Myo%20ambassador">Apply to be an ambassador</a></article>
+      </div>
+      <div class="pilot"><p><b>Own Merakinetics equipment?</b> Myo is being built into every machine we make. Start with Myo now, and your equipment joins your plan as its live connection arrives.</p><a class="btn ghost sm" href="#start">Start with Myo</a></div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="faq" aria-labelledby="h-faq">
+    <div class="wrap">
+      <div class="sec-h"><p class="eyebrow">Questions</p><h2 id="h-faq">Good to know</h2></div>
+      <div class="faq">
+        <details><summary>Is Myo free?</summary><p>Yes. Myo is free to use in your browser today, with no ads.</p></details>
+        <details><summary>Do I need an account?</summary><p>No. Myo works in your browser and keeps your data on this device. Sign in only if you want your data on more than one device.</p></details>
+        <details><summary>Is Myo medical care?</summary><p>No. Myo is a general wellness app. It doesn’t diagnose, treat or prescribe, and it never starts, stops or changes a medicine. It tells you when a result or symptom needs a clinician. In an emergency, call 911 or your local emergency number.</p></details>
+        <details><summary>Where does my data go?</summary><p>It stays on your device unless you sign in. If you sign in, it syncs to a private account only you can read. Sensitive areas such as mind, relationships and sexual health always stay on your device. The goals you pick on this page stay in this browser too. Read the <a href="privacy.html">privacy policy</a>.</p></details>
+        <details><summary>Is there a phone app?</summary><p>iPhone and Android apps are on the way. Until then, open Myo in your phone’s browser and add it to your home screen.</p></details>
+        <details><summary>Who can use Myo?</summary><p>Adults aged 18 and over.</p></details>
+        <details><summary>Who makes Myo?</summary><p>Merakinetics Inc, a company that designs strength equipment and the software that runs it. Myo is built on Myokinetics OS.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage close" aria-labelledby="h-close">
+    <div class="wrap">
+      <h2 id="h-close">Start where you are.</h2>
+      <p class="lead">Pick one thing. Myo takes it from there, one small step a day.</p>
+      <div class="cta"><a class="btn" href="#start">Build my first week</a><a class="btn ghost" href="./" data-open>Open Myo</a></div>
+    </div>
+  </section>
+</main>
+<a class="btn jump" href="#plan" data-jump>See my week ↓</a>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Merakinetics Inc · Myo is a general wellness app, not medical care.</span>
+    <nav aria-label="Footer">
+      <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://merakinetics-inc.github.io/MERAKINETICS/" rel="noopener">Merakinetics</a><a href="https://www.instagram.com/merakinetics/" rel="noopener">Instagram</a><a href="https://wefunder.com/merakineticsinc" rel="noopener">Invest on Wefunder</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
