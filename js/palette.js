@@ -21,6 +21,17 @@
 
   // extra words people search with, per page
   const KW = {
+    whole: 'whole you coverage every body system every part of life wheel of life life areas rate satisfaction balance map what is missing start here gaps',
+    lungs: 'lungs breathing respiratory oxygen spo2 saturation breathlessness shortness of breath dyspnea mmrc cough wheeze asthma copd peak flow phlegm spirometry lung cancer screening',
+    immune: 'immune immunity illness sick cold flu fever temperature infection rash allergy allergies vaccines vaccination crp inflammation white blood cells lymph nodes',
+    gut: 'gut digestion digestive stomach bowel stool poop bristol constipation diarrhea diarrhoea bloating reflux heartburn ibs fibre fiber microbiome teeth gums dental dentist oral health colon',
+    kidneys: 'kidneys kidney renal urine pee urinary bladder hydration water urine colour color egfr creatinine albumin acr uti infection stones incontinence pelvic floor prostate flow',
+    senses: 'senses eyes eye vision sight amsler grid macular degeneration glaucoma eye exam optometrist ears hearing test hearing loss tinnitus ringing smell taste dizziness vertigo balance',
+    sexual: 'sexual health reproductive sti std test testing hiv prep pep hpv vaccine cervical screening pap smear contraception birth control condoms erectile dysfunction libido desire consent fertility lgbtq',
+    social: 'connection relationships friends family social loneliness lonely isolation purpose meaning worthwhile life satisfaction happiness ons wellbeing well-being nature outdoors play hobby volunteering faith spiritual spirituality religion community',
+    substances: 'alcohol drinking drinks audit-c binge sober smoking cigarettes nicotine vaping vape quit smoking cannabis marijuana weed caffeine coffee addiction substance use recovery samhsa quitline',
+    work: 'work job career burnout stress hours overtime shift work office desk sitting money finances financial stress debt bills budget savings insurance cost of care hsa fsa',
+    family: 'family caregiving caregiver carer parent parenting children kids ageing parents elder care respite family health history advance directive',
     biology: 'labs blood tests biomarkers vitamin cholesterol apob', today: 'protocol plan daily dashboard score', body: '3d anatomy organs muscles life dashboard life stages lifespan timeline embryo childhood ageing my life in 3d log ring',
     sleep: 'insomnia apnea edf hypnogram', recovery: 'sauna cold plunge red light sonosphere sound breath', pt: 'rehab injury pain physio',
     imaging: 'dicom ct mri dexa scan', mirror: 'xray camera skull hands', function: 'reaction memory balance mood cognition tests',

@@ -1,4 +1,4 @@
-# Myo 1.26.1 (build 58) — release notes · brain-inspired AI and the Brain API
+# Myo 1.27.0 (build 59) — release notes · whole body, whole life
 
 Released 5 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,18 +9,31 @@ member to care.
 
 ## What is in this release
 
-69 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 70th, stays out of the public site until its author grants permission.)
+80 pages on the public site, installable as an app (PWA) and working offline. (X-ray Mirror, the 81st, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
-| Today and Myo | Today command center, Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
-| Body | Health record (all panels and inputs), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
+| Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
+| Body | lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | workout logger, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
-| Life | Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, journal, log book, stack |
+| Life | connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, journal, log book, stack |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.27 (build 59): whole body, whole life
+
+- **Whole you.** A new page (first in the Body menu) maps all 12 body systems, the same twelve as the Atlas, and 16 parts of life. For each it shows what Myo measures, the pages that cover it, and whether you have data there yet (tracked, partly tracked or not started). A coverage ring draws both at a glance and every segment is a link. Rate each part of life from 0 to 10; **Start here** lists your lowest-rated parts of life and any body system with no data, each with one next step.
+- **Six body-system pages** for systems that only had a general page before: Lungs and breathing (oxygen, breathing rate, the mMRC breathlessness scale, cough and peak-flow log), Immunity and illness (illness and fever log, inflammation markers, vaccines and allergies), Gut and digestion (Bristol stool chart, symptoms, liver marker, teeth and gums), Kidneys and hydration (eGFR, creatinine, urine albumin, water, urine-colour chart, urinary symptoms), Eyes, ears and senses (an Amsler grid for central vision and a two-ear tone hearing check that tracks change on the same headphones), and Sexual and reproductive health (tests, HPV vaccine doses, cervical screening, contraception and PrEP reviews, and when the next test is due).
+- **Four life pages** for parts of life Myo did not cover: Connection and meaning (the ONS loneliness question and ONS4 well-being questions, time with people and in nature, play, volunteering, faith and purpose), Alcohol, nicotine and other substances (AUDIT-C, the Heaviness of Smoking Index, a daily log of drinks, nicotine, cannabis and caffeine), Work and money (an adapted one-question burnout measure, a money-stress reflection, hours and stress log, paying for care) and Family and caregiving (a caregiving-strain reflection, care hours and time for yourself, family health history, planning ahead).
+- **Every area page** has an overview of what Myo tracks with your own values, check-ins, a log, plain-language guides with sources, and Get help: the signs that need an emergency number now, the ones that need a doctor soon, and helplines. Saving a log entry with a warning sign (coughing up blood, oxygen of 92% or lower, blood in stool or urine, a sudden change in vision or hearing, pain on peeing with fever) shows what to do at once. The money and caregiving checks are Myo's own reflections and say so; the rest are free published instruments, cited on the page. A check-in screens; it never diagnoses.
+- **Private by design.** Everything entered on these pages, and your life ratings, stays on the device (like Mind): never synced, never sent to Myo AI and never written to the Log book. It is included in Download my data and restore, and removed by Delete my data. The privacy policy lists it.
+- **Connected.** The Atlas now sends Respiratory, Immune, Digestive, Kidneys, Reproductive and Senses to their new pages; the hub shows a live status line for each new page; Find (Ctrl K) knows them; the System page lists Whole you.
+
+## Fixed in 1.27 (build 59)
+
+- **System page:** Accounts and sync is shown as live (Supabase sign-in and cloud sync are configured), and says that device-only data never leaves the device.
 
 ## Fixed in 1.26.1 (build 58)
 
@@ -169,6 +182,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 56 | 1.25 | 5 Dec | Biocomputing and the Biocompute API |
 | 57 | 1.26 | 5 Dec | Brain-inspired AI and the Brain API |
 | 58 | 1.26.1 | 5 Dec | System page shows only what is in this build |
+| 59 | 1.27 | 5 Dec | Whole you, six body-system pages, four life pages |
 
 ## Verified for this release
 

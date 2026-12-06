@@ -130,7 +130,18 @@
     model: '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="18.5" r="2"/><circle cx="19" cy="12" r="2"/><path d="M6.6 10.7 10.4 7M6.6 13.3l3.8 3.7M13.6 7l3.8 3.7M13.6 17l3.8-3.7M12 7.5v9"/>',
     aibio: '<circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="12" cy="17" r="2.2"/><circle cx="12" cy="11" r="1.6"/><path d="M8 8l2.7 2.2M16 8l-2.7 2.2M12 12.6v2.2"/>',
     explorer: '<circle cx="12" cy="12" r="2.6"/><path d="M12 9.4V3.5M10 13.6l-5 4.5M14 13.6l5 4.5M9.6 11 4 9M14.4 11 20 9"/><circle cx="12" cy="3.5" r="1"/><circle cx="5" cy="18.1" r="1"/><circle cx="19" cy="18.1" r="1"/>',
-    learn: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>'
+    learn: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+    lungs: '<path d="M12 3.5V12M12 12l-2.2-2M12 12l2.2-2"/><path d="M9 7C6 7.2 4 10.5 4 15c0 2.8 1 4.5 2.8 4.5C8.6 19.5 10 18 10 15V9.5"/><path d="M15 7c3 .2 5 3.5 5 8 0 2.8-1 4.5-2.8 4.5-1.8 0-3.2-1.5-3.2-4.5V9.5"/>',
+    immune: '<path d="M12 21v-8M12 13 7.5 8.5M12 13l4.5-4.5"/><path d="M5 11l4-4M15 7l4 4"/><circle cx="12" cy="13" r="1"/>',
+    gut: '<path d="M7 4h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7a2.5 2.5 0 0 1 0 5h-4"/>',
+    kidney: '<path d="M9 4c-3 0-5 3.5-5 8s2 8 5 8 4-2 4-4-1.5-2.5-1.5-4S13 9 13 7.5 11.5 4 9 4z"/><path d="M12.6 12h3.4c1.6 0 3 1.2 3 3v5"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    sexual: '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
+    people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3.5 19.5c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><path d="M15 14.2c.6-.2 1.3-.3 2-.3 2.4 0 4 1.8 4 4.6"/>',
+    glass: '<path d="M7 3.5h10l-1 8a4 4 0 0 1-8 0l-1-8z"/><path d="M12 15.5v5M8.5 20.5h7M7.4 7h9.2"/>',
+    work: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>',
+    family: '<circle cx="8" cy="6.5" r="2.5"/><circle cx="16" cy="6.5" r="2.5"/><circle cx="12" cy="13" r="1.8"/><path d="M4 19.5c0-3.5 1.6-6.5 4-6.5M20 19.5c0-3.5-1.6-6.5-4-6.5M9.5 20c0-2 1.1-3.6 2.5-3.6s2.5 1.6 2.5 3.6"/>',
+    whole: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4"/>'
   };
   const icon = (n, s = 20) => `<svg class="ico" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
@@ -463,7 +474,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.26.1', BUILD: 58, errors, logError,
+    VERSION: '1.27.0', BUILD: 59, errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

@@ -17,7 +17,8 @@
       account: u ? { id: u.id, email: u.email || null } : null,
       note: 'Everything Myo stores for you. Progress photos and imaging scans stay in your browser and are not in this file.',
       state: OS.state,
-      mind: OS.mind ? OS.mind.read() : null
+      mind: OS.mind ? OS.mind.read() : null,
+      areas: OS.areas ? OS.areas.read() : null
     }, null, 2);
   }
   async function download() {
@@ -34,7 +35,7 @@
     const st = j && j.format === 'myo-export' ? j.state : j;
     const ok = st && st.v === 4 && Array.isArray(st.markers) && st.profile && st.training && st.nutrition && st.life;
     if (!ok) throw new Error("That file isn't a Myo data file.");
-    return { state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null };
+    return { state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null };
   }
 
   function card(s) {
@@ -82,6 +83,7 @@
     if (!pending) return;
     const st = pending.state; st._savedAt = Date.now();
     if (pending.mind) { try { localStorage.setItem('myo-mind', JSON.stringify(pending.mind)); } catch { /* private mode */ } }
+    if (pending.areas) { try { localStorage.setItem('myo-areas', JSON.stringify(pending.areas)); } catch { /* private mode */ } }
     OS.state = st; step = null; pending = null;
     OS.Persist.save(OS.state); OS.go('today'); OS.toast('Restored your data from the file');
   });

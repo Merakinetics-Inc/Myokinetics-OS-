@@ -9,12 +9,12 @@
   const { esc, icon, dayKey, targets, protocol } = OS;
 
   const CLUSTERS = [
-    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'bodycomp', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
+    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
-    { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'optimize', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
+    { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
     { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'motion', 'athlete', 'ar', 'machines', 'gym'] },
-    { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'cycle', 'pregnancy', 'enhance', 'looks', 'augment'] }
+    { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'enhance', 'looks', 'augment'] }
   ];
   // the five Myo Score systems; colours match the flyer and stay the same in every scheme
   const PARTS = [['biology', 'Biology', '#38bdf8'], ['recovery', 'Recovery', '#a78bfa'], ['training', 'Training', '#fb8a4a'], ['nutrition', 'Fuel', '#a3d65c'], ['life', 'Life', '#6b97ff']];
@@ -96,7 +96,8 @@
       case 'fuel': { const tg = targets(s.profile), p = (s.nutrition.meals[k] || []).reduce((a, m) => a + (Number(m.p) || 0), 0); return [`${Math.round(p)} of ${tg.p} g protein today`, p >= tg.p ? 'good' : 'muted']; }
       case 'life': { const h = s.life.habits || []; if (!h.length) return ['Add habits and goals', 'muted']; const d = h.filter((x) => x.log && x.log[k]).length; return [`${d} of ${h.length} habits today`, d >= h.length ? 'good' : 'muted']; }
       case 'augment': { try { return [`Tier: ${OS.augment.tier(s).name}`, 'muted']; } catch { return [desc(n), 'muted']; } }
-      default: return [desc(n), 'muted'];
+      case 'whole': { try { return OS.whole.status(s, sc); } catch { return [desc(n), 'muted']; } }
+      default: return (OS.areas && OS.areas.AREAS[n] && OS.areas.status(n, s)) || [desc(n), 'muted'];
     }
   }
 
