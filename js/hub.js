@@ -10,11 +10,11 @@
 
   const CLUSTERS = [
     { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
-    { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'journal', 'logbook'] },
+    { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
     { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'motion', 'athlete', 'ar', 'machines', 'gym'] },
-    { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'enhance', 'looks', 'augment'] }
+    { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'enhance', 'market', 'looks', 'augment'] }
   ];
   // the five Myo Score systems; colours match the flyer and stay the same in every scheme
   const PARTS = [['biology', 'Biology', '#38bdf8'], ['recovery', 'Recovery', '#a78bfa'], ['training', 'Training', '#fb8a4a'], ['nutrition', 'Fuel', '#a3d65c'], ['life', 'Life', '#6b97ff']];
@@ -59,6 +59,8 @@
       case 'food': { const st = OS.food && OS.food.status(s); return st || ['Grow, scan, additives, pesticides', 'muted']; }
       case 'chip': return ['Implant concept and protocol simulator', 'muted'];
       case 'biocompute': { const st = OS.biocomputePage && OS.biocomputePage.status(); return st || ['Organoid simulator and Biocompute API', 'muted']; }
+      case 'neuro': { const st = OS.neuro && OS.neuro.status(s); return st || ['Brain chemistry model', 'muted']; }
+      case 'market': { const st = OS.market && OS.market.status(s); return st || ['Tests, devices, people', 'muted']; }
       case 'brainai': { const st = OS.brainaiPage && OS.brainaiPage.status(); return st || ['Spiking brain lab and Brain API', 'muted']; }
       case 'face': { const st = OS.face && OS.face.status(s); return st || ['Silent commands and face scan', 'muted']; }
       case 'cases': { try { return OS.cases.status(s); } catch { return ['Provider assessment process', 'muted']; } }

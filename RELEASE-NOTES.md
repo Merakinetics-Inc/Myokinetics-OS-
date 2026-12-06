@@ -1,4 +1,4 @@
-# Myo 1.28.2 (build 62) — release notes · demo video on the start page
+# Myo 1.29.0 (build 63) — release notes · brain chemistry and marketplace
 
 Released 6 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,18 +9,32 @@ member to care.
 
 ## What is in this release
 
-80 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 81st, stays out of the public site until its author grants permission.)
+82 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 83rd, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
 | Body | lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | workout logger, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
-| Life | connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, cycle health, pregnancy, environment, journal, log book, stack |
+| Life | connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
+| Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.29 (build 63): brain chemistry and marketplace
+
+- **Brain chemistry** (in the Life menu, after Mind). A model of eight brain systems: dopamine (drive and reward), serotonin (mood and patience), noradrenaline (alertness), acetylcholine (focus and learning), endorphins (comfort and pain relief), oxytocin (closeness and trust), cortisol (the stress hormone) and sleep pressure with the body clock. It reads everything Myo already has (sleep, HRV, resting heart rate, the face-scan pulse, training, steps, stress, mood and energy check-ins, alcohol, nicotine, cannabis and caffeine, time with people, meals) plus a 30-second Log today for light, screens, cold, nature, calm practice, focused learning, music, touch, loneliness, pain and betting. 28 rules, each cited, say which way each input pushes each system and why; every card lists its reasons, and "What would help most today" picks the cheapest lifts.
+- **A model, not a measurement.** The page says so at the top, with how many of the 28 inputs it had today. No phone, wearable or camera can measure brain chemicals, and Myo never claims to.
+- **Predict.** Pick what you're working on (alcohol, nicotine, cannabis, gambling, scrolling, gaming, food, shopping or your own). Myo forecasts urge risk across the day in three-hour blocks: a general pattern at first, then your own once you have logged 7 urges, adjusted for today's state (hungry, stressed, lonely, tired, low mood, a drink, an under-strain reward system) and for what protects you (training, time with people, a calm practice). "Is it right?" checks the forecast against your last urges. Early warnings flag low mood on many days, rising stress, urges going up, acting on most urges, drinking over the weekly guideline and daily nicotine, each with what to do. Help lines are always on the tab (SAMHSA, 1-800-GAMBLER, the quitline, 988 and 911, findtreatment.gov).
+- **Guide.** Intrinsic: pick up to three values, write your reason, and rate importance and confidence, with motivational-interviewing follow-ups. Extrinsic: seven changes to your surroundings (put it out of reach, move or delete apps, turn off notifications, change the route that leads to it, tell someone, plan rewards, watch the money you save), if-then plans, a 10-minute urge timer with paced breathing, and an 8-week rewire plan.
+- **What it never does.** Brain chemistry never suggests, changes or checks medicines, never stimulates the body, and is not a treatment. It warns that stopping alcohol, benzodiazepines or opioids suddenly after daily use can be dangerous and points to a doctor and to treatment services.
+- **Marketplace** (in the More menu). Tests (blood panel, ApoB and Lp(a), glucose sensor, DEXA, VO2 max, coronary calcium score, sleep test, DNA, gut and multi-cancer tests), evidence-graded supplements from the Stack, devices (ring, strap, chest strap, a validated blood-pressure cuff, scale, light box, oximeter and Merakinetics equipment) and people (Myo-certified coaches, dietitians, therapists, treatment services, physical therapists, sleep doctors, a doctor). Every listing has an evidence grade from A to D, a price band, how to get it today, cautions and a link to the Myo page that uses it. **For you** picks from your data: labs that are due, missing ApoB, supplements whose lab marker is low, creatine if you train, a device if Myo has none, age-based heart tests, a therapist when Mind is struggling and treatment when urges are high and acted on. Save keeps a shortlist on the device.
+- **Honest about selling.** Myo doesn't sell anything yet and nothing is paid placement; a banner says so. Supplement tabs remind members to ask a pharmacist, because Myo doesn't check interactions or suggest medicines. **Sell on Myo** lists the standards a partner must meet and what Myo will never sell (prescription medicines, peptides, hormones including testosterone and growth hormone, and SARMs), with an email to apply.
+- **Private by design.** Brain chemistry logs, urges, plans and the marketplace shortlist stay on the device (myo-neuro, myo-market): never synced, never sent to Myo AI. Both are in Download my data and restore, and removed by Delete my data.
+- **Web only.** Both pages are on the website and left out of the phone-app builds. The hub, Find (Ctrl K) and the System page know them.
+- Inspired by Superpower's marketplace and by Q.ai's research areas; Myo is not affiliated with either. The app never names Superpower and uses neither company's branding; Q.ai is named once, on How it works, as the research field behind the face-scan pulse, with a note that Myo isn't affiliated.
 
 ## New in 1.28.2 (build 62): demo video on the start page
 
@@ -208,11 +222,14 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 60 | 1.28 | 5 Dec | Start page, first-week planner, plan on Welcome and Today |
 | 61 | 1.28.1 | 6 Dec | 3D body explains WebGL problems, Try again, recovers from graphics resets |
 | 62 | 1.28.2 | 6 Dec | Demo video on the start page |
+| 63 | 1.29 | 6 Dec | Brain chemistry (model of eight systems, urge forecast, habit change) and Marketplace |
 
 ## Verified for this release
 
 - Every page loads with no errors and no broken values, for the sample member and for a new empty account.
 - Every page fits a 375 px phone screen; the new pages checked in light and dark mode.
+- Brain chemistry: one Log today raised coverage from 3 to 12 of 28 inputs; nine test urges gave a personal forecast (highest 9 PM to 12 AM), the "Is it right?" check and a rising-urges warning; values stop at three, if-then plans add and remove, the urge timer starts and stops, and week ticks save.
+- Marketplace: For you picked omega-3, vitamin D, magnesium and creatine for the sample member from their labs and training; Save kept a shortlist on the device; no outside links other than the listed help and finder sites.
 - Health record: a dangerous sodium raised a red flag and the corrected value cleared it; a pasted report sent Non-HDL cholesterol, Free T4, estradiol and platelets to their panels without touching HDL, and left “Vitamin K” unmatched rather than guessing potassium; medicines and conditions reached the medical ID; family history and Crohn’s disease reached cancer-screening risk; blood pressure, waist and a low oxygen reading flowed to the right places.
 - Optimize: fat loss with muscle gain switched to recomposition and left out the calorie surplus; the safety pause showed while a red flag was active; actions reached Today and measures read from a baseline.
 - Learning model: the sample member is at stage 1; the 60-day example reaches stage 3 with six learned patterns.
@@ -235,4 +252,4 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 
 ## Not affiliated
 
-Myo names other companies only to identify devices or services: Oura, WHOOP, Hume, StemWave, Medivis, Q.ai, QAI, Sapient. Myo is not affiliated with any of them.
+Myo names other companies only to identify devices or services: Oura, WHOOP, Hume, StemWave, Medivis, Q.ai, QAI, Sapient, Superpower. Myo is not affiliated with any of them.

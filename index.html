@@ -2056,6 +2056,50 @@ pre.code { margin: 0; padding: 12px; border-radius: var(--r-sm); background: var
 .mind-tools li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .mind-hist li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
 .mind-help li { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+/* brain chemistry (js/neuro.js) */
+.nr-honest, .mk-honest { margin-bottom: 14px; }
+.nr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+@media (max-width: 1100px) { .nr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .nr-grid { grid-template-columns: minmax(0, 1fr); } }
+.nr-sys h3 { margin: 0; font-size: 15px; } .nr-sys .small { margin: 4px 0 10px; }
+.nr-meter { position: relative; height: 8px; border-radius: 6px; background: var(--card-2); overflow: hidden; }
+.nr-meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+.nr-meter .nr-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--line-2); z-index: 1; }
+.nr-good { background: var(--good); } .nr-warn { background: var(--warn); } .nr-bad { background: var(--bad); } .nr-muted { background: var(--dim); }
+.nr-why { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.nr-why li { display: flex; gap: 6px; align-items: center; }
+.nr-sign { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 12px var(--f-mono); flex: none; }
+.nr-sign.up { color: var(--good); background: color-mix(in srgb, var(--good) var(--pill-tint, 14%), transparent); }
+.nr-sign.down { color: var(--warn); background: color-mix(in srgb, var(--warn) var(--pill-tint, 14%), transparent); }
+.nr-list, .nr-inputs, .nr-auto, .nr-env, .nr-src { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nr-list li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 13.5px; } .nr-list li > .muted { margin-left: auto; }
+.nr-inputs li { font-size: 13.5px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.nr-auto li { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.nr-checks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; } .nr-checks legend { font-weight: 600; font-size: 13.5px; margin-bottom: 6px; padding: 0; }
+.nr-check { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; cursor: pointer; }
+.nr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.nr-fc { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; align-items: end; height: 130px; margin: 6px 0 10px; }
+.nr-fc-b { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; gap: 4px; }
+.nr-fc-b i { display: block; border-radius: 6px 6px 3px 3px; min-height: 6px; }
+.nr-fc-b span { font: 11px var(--f-mono); color: var(--muted); text-align: center; white-space: nowrap; }
+.nr-timer { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px; margin: 8px 0 12px; border-radius: var(--r); background: var(--card-2); text-align: center; }
+.nr-timer .num { font-size: 34px; }
+.nr-breath { font-weight: 600; } .nr-breath.in { color: var(--accent); } .nr-breath.out { color: var(--muted); }
+.nr-weeks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.nr-weeks li { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; } .nr-weeks li.done { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+@media (max-width: 640px) { .nr-weeks { grid-template-columns: minmax(0, 1fr); } }
+.nr-src li { font-size: 13px; }
+/* marketplace (js/market.js) */
+.mk-meds { margin: 4px 0 14px; }
+.mk-h { font-size: 17px; margin: 6px 0 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.mk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+@media (max-width: 1100px) { .mk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .mk-grid { grid-template-columns: minmax(0, 1fr); } }
+.mk-card { display: flex; flex-direction: column; gap: 8px; } .mk-card h3 { margin: 0; font-size: 15px; } .mk-card p { margin: 0; }
+.mk-why { font-size: 12.5px; color: var(--accent); display: flex; gap: 6px; align-items: flex-start; } .mk-why .ico { flex: none; margin-top: 2px; }
+.mk-get summary { cursor: pointer; font-size: 13px; font-weight: 600; } .mk-get ul { margin: 8px 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.mk-caution { color: var(--warn); margin: 0 0 8px; }
+.mk-card .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .mind-q fieldset { border: 0; border-bottom: 1px solid var(--line); padding: 10px 0; margin: 0; } .mind-q legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
 .mind-ans { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; } .mind-ans label { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; cursor: pointer; }
 .mind-ans label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
@@ -3323,6 +3367,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/learning.js"></script>
 <script src="js/areas.js"></script>
 <script src="js/whole.js"></script>
+<script src="js/neuro.js"></script>
+<script src="js/market.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/roles.js"></script>
