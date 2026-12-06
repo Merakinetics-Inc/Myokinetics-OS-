@@ -1,4 +1,4 @@
-# Myo 1.28.1 (build 61) — release notes · 3D body that explains itself
+# Myo 1.28.2 (build 62) — release notes · demo video on the start page
 
 Released 6 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -21,6 +21,13 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.28.2 (build 62): demo video on the start page
+
+- **Watch the demo.** The start page now has the 12-minute Myo product demo under "How it works", and a "Watch the 12-minute demo" link in the hero jumps to it. It walks through Myo with a sample member: Today, labs, the 3D body, training, food, sleep, the Myo coach and how Myo keeps you safe. Captions are built into the picture, and a text transcript is linked beside it. The note under the video says it was recorded in November 2026, so a few screens have changed since.
+- **Light on data.** The video is a 720p web copy (media/myo-demo.mp4) with a poster image. Nothing downloads until someone presses play.
+- **Web only.** The video, poster and transcript ship with the website (media/), not the phone apps, like the start page itself. The service worker never caches media/: the video streams in pieces straight from the network, so it doesn't fill the offline cache.
+- The start page's content policy allows video from Myo's own site only (media-src 'self').
 
 ## Fixed in 1.28.1 (build 61)
 
@@ -200,6 +207,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 59 | 1.27 | 5 Dec | Whole you, six body-system pages, four life pages |
 | 60 | 1.28 | 5 Dec | Start page, first-week planner, plan on Welcome and Today |
 | 61 | 1.28.1 | 6 Dec | 3D body explains WebGL problems, Try again, recovers from graphics resets |
+| 62 | 1.28.2 | 6 Dec | Demo video on the start page |
 
 ## Verified for this release
 
