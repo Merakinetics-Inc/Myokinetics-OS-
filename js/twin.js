@@ -186,6 +186,7 @@
   async function buildScene(box, s, B, plan) {
     const T = await OS.Anatomy.three();
     const W = box.clientWidth || 600, H = box.clientHeight || 560;
+    if (OS.Anatomy.webglOK && !OS.Anatomy.webglOK()) { const er = new Error('WebGL is unavailable'); er.code = 'no-webgl'; throw er; }
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, H, false);
     const cv = renderer.domElement; cv.className = 'tw-cv'; cv.setAttribute('aria-label', 'Your digital twin in 3D. Drag to turn it, scroll or pinch to zoom.'); box.querySelector('.tw-cvbox').appendChild(cv);
@@ -295,7 +296,7 @@
   function teardown() {
     const st = G.scene; if (!st) return;
     st.alive = false; cancelAnimationFrame(st.raf); if (st.ro) st.ro.disconnect();
-    try { st.renderer.dispose(); st.root.traverse((o) => { if (o.material) o.material.dispose(); if (o.geometry && o !== st.skin) { /* shared anatomy attributes stay cached */ } }); if (st.skin) st.skin.geometry.dispose(); } catch { /* already gone */ }
+    try { st.renderer.dispose(); st.renderer.forceContextLoss(); st.root.traverse((o) => { if (o.material) o.material.dispose(); if (o.geometry && o !== st.skin) { /* shared anatomy attributes stay cached */ } }); if (st.skin) st.skin.geometry.dispose(); } catch { /* already gone */ }
     G.scene = null;
   }
 
@@ -360,7 +361,7 @@
       const box = root.querySelector('.tw-3d'); if (!box) return;
       const B = baseline(s), P = project(s, B, TW.lev);
       let st = null, dead = false;
-      buildScene(box, s, B, P).then((x) => { if (dead || !x) return; st = x; }).catch((e) => { const el = box.querySelector('.tw-load'); if (el) { el.hidden = false; el.textContent = `3D needs WebGL and the anatomy files: ${e.message || e}`; } });
+      buildScene(box, s, B, P).then((x) => { if (dead || !x) return; st = x; }).catch((e) => { const el = box.querySelector('.tw-load'); if (el) { el.hidden = false; el.textContent = OS.Anatomy.failText ? OS.Anatomy.failText(e).join(' ') : `3D needs WebGL and the anatomy files: ${e.message || e}`; } });
       // the timeline morphs the body; levers update the projection and the plan shape as they move
       const t = root.querySelector('#tw-t');
       if (t) t.addEventListener('input', () => { TW.t = +t.value; if (G.scene && G.scene.morph) G.scene.morph(TW.t); t.setAttribute('aria-valuetext', TW.t < -0.5 ? 'Then' : TW.t > 0.5 ? 'Plan in 12 months' : 'Now'); });

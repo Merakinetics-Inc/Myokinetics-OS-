@@ -1,6 +1,6 @@
-# Myo 1.28.0 (build 60) — release notes · start page and your first week
+# Myo 1.28.1 (build 61) — release notes · 3D body that explains itself
 
-Released 5 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 6 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -21,6 +21,13 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## Fixed in 1.28.1 (build 61)
+
+- **3D body when a browser can't draw 3D.** If WebGL is off (hardware acceleration turned off, or the graphics driver crashed), the 3D body used to show the raw error ("Error creating WebGL context"). Myo now checks for WebGL before downloading the 3D engine and says what to do: reload, turn on hardware acceleration in the browser's settings, or use another browser, and that everything else in Myo works without 3D. **Try again** restarts the 3D view in place. Smaller 3D views (Intro, Today, Training and others) show a short version; the Life dashboard and Digital twin show the same help.
+- **Graphics resets mid-session.** If the graphics driver resets while the 3D body is open, Myo shows "Graphics reset, restoring the 3D body…" and the body comes back by itself when the browser returns the context.
+- **Digital twin** now releases its 3D context when you leave the page, so moving between 3D pages doesn't pile up graphics contexts.
+- While 3D is unavailable, the system buttons are hidden and tapping an organ in the side list does nothing instead of raising errors.
 
 ## New in 1.28 (build 60): start page and your first week
 
@@ -192,6 +199,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 58 | 1.26.1 | 5 Dec | System page shows only what is in this build |
 | 59 | 1.27 | 5 Dec | Whole you, six body-system pages, four life pages |
 | 60 | 1.28 | 5 Dec | Start page, first-week planner, plan on Welcome and Today |
+| 61 | 1.28.1 | 6 Dec | 3D body explains WebGL problems, Try again, recovers from graphics resets |
 
 ## Verified for this release
 

@@ -109,6 +109,18 @@
   }
   function neutralUrethra(pos, a, n) { for (let i = a; i < a + n; i++) { const o = i * 3; pos[o + 1] = Math.max(pos[o + 1], 0.772); pos[o + 2] = Math.min(pos[o + 2], 0.118); } }
   async function three() { if (!C.T) C.T = await import(THREE_URL); return C.T; }
+  // can this browser draw 3D at all? Checked before three.js is downloaded; the probe context is released at once
+  function webglOK() {
+    try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'); if (!gl) return false; const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return true; } catch { return false; }
+  }
+  const glError = (e) => !e || e.code === 'no-webgl' || /webgl/i.test(e.message || '');
+  // what to tell the member when a 3D view can't start (shared with the Digital twin): [headline, what to do]
+  function failText(e, compact) {
+    if (glError(e)) return compact
+      ? ["3D is off in this browser.", "Reload the page, or turn on hardware acceleration in your browser's settings."]
+      : ["3D isn't available in this browser right now.", "Reload the page. If the body still doesn't appear, turn on hardware acceleration (sometimes called graphics acceleration) in your browser's settings, or open Myo in another browser. Everything else in Myo works without 3D."];
+    return ["The 3D body couldn't load.", 'Check your connection and try again.'];
+  }
   async function meta() { if (!C.meta) { const r = await fetch(BASE + 'meta.json'); if (!r.ok) throw new Error('Anatomy data is missing (' + r.status + ').'); C.meta = await r.json(); } return C.meta; }
   function loadSystem(id) {
     if (C.geo[id]) return Promise.resolve(C.geo[id]);
@@ -179,7 +191,8 @@
           <button type="button" class="a3d-ic" data-view="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button></div>
       </div>
       <p class="a3d-credit">Anatomy: BodyParts3D, © DBCLS, CC BY-SA 2.1 JP</p>`;
-    const cv = box.querySelector('.a3d-cv'), lines = box.querySelector('.a3d-lines'), spots = box.querySelector('.a3d-spots'), card = box.querySelector('.a3d-card'), load = box.querySelector('.a3d-load'), loadT = box.querySelector('.a3d-load-t');
+    let cv = box.querySelector('.a3d-cv'), loadT = box.querySelector('.a3d-load-t');
+    const lines = box.querySelector('.a3d-lines'), spots = box.querySelector('.a3d-spots'), card = box.querySelector('.a3d-card'), load = box.querySelector('.a3d-load');
     const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const calm = () => document.documentElement.getAttribute('data-fx') === 'calm' || reduce;
     const syncBar = () => {
@@ -267,12 +280,15 @@
     const onUp = (e) => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch0 = 0; if (down && down.moved < 6 && performance.now() - down.t < 500) pick(e); down = null; };
     const onWheel = (e) => { e.preventDefault(); st.goal = null; st.auto = false; st.dist = Math.min(8, Math.max(0.45, st.dist * (1 + Math.sign(e.deltaY) * 0.1))); };
     const onDbl = () => goView(VIEWS.reset);
-    cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
-    cv.addEventListener('wheel', onWheel, { passive: false }); cv.addEventListener('dblclick', onDbl);
+    const wire = () => {
+      cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
+      cv.addEventListener('wheel', onWheel, { passive: false }); cv.addEventListener('dblclick', onDbl);
+    };
+    wire();
 
     /* picking and the pop-out */
     function pick(e) {
-      if (!T) return;
+      if (!T || !cam || !group) return;
       const r = cv.getBoundingClientRect(), ray = new T.Raycaster();
       ray.setFromCamera(new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
       if (opts.onPick && opts.onPick(ray)) return; // a layer added by another page (the life dashboard) gets the tap first
@@ -346,6 +362,7 @@
       if (e.target.closest('[data-a3d-ask]') && st.sel) { const o = st.sel.org && ORG_BY[st.sel.org], what = o ? o.name.toLowerCase() : st.sel.part; OS.go('coach'); setTimeout(() => { if (OS.coachSend) OS.coachSend(`What do my results say about my ${what}, and what should I do this week?`); }, 80); }
     });
     box.querySelector('.a3d-bar').addEventListener('click', (e) => {
+      if (!group) return;
       const p = e.target.closest('[data-p]'); if (p) { setSystems(PRESETS[p.dataset.p]); return; }
       const l = e.target.closest('[data-look]'); if (l && l.dataset.look !== st.look) { st.look = l.dataset.look; try { localStorage.setItem('myo-a3d-look', st.look); } catch {} syncBar(); if (T) applyLook(); return; }
       const v = e.target.closest('[data-view]'); if (v) { clear(); goView(VIEWS.reset); st.auto = !calm(); }
@@ -401,10 +418,38 @@
       }
     }
 
-    (async () => {
+    // when the 3D can't start: say why and how to fix it, and offer to try again
+    let sceneUp = false, lostT = 0;
+    function failed(e) {
+      const [h, p] = failText(e, !full);
+      box.classList.add('a3d-fail'); load.hidden = false; load.title = e && e.message ? e.message : '';
+      load.innerHTML = `<span class="a3d-fail-t"><b>${esc(h)}</b> ${esc(p)}</span>${sceneUp ? '' : '<button type="button" class="btn sm" data-a3d-retry>Try again</button>'}`;
+    }
+    function retry() {
+      if (!st.alive) return;
+      try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch {}
+      renderer = null;
+      const n = cv.cloneNode(false); cv.replaceWith(n); cv = n; wire();
+      box.classList.remove('a3d-fail'); load.title = '';
+      load.innerHTML = '<span class="a3d-spin"></span><span class="a3d-load-t">Loading anatomy</span>'; loadT = load.querySelector('.a3d-load-t');
+      start();
+    }
+    load.addEventListener('click', (e) => { if (e.target.closest('[data-a3d-retry]')) retry(); });
+    // the graphics driver can reset mid-session; three.js rebuilds the scene when the browser hands the context back
+    function onLost(e) {
+      if (!st.alive || e.target !== cv) return;
+      load.hidden = false; loadT.textContent = 'Graphics reset, restoring the 3D body…';
+      clearTimeout(lostT); lostT = setTimeout(() => { if (st.alive && renderer && renderer.getContext().isContextLost()) failed({ code: 'no-webgl' }); }, 6000);
+    }
+    function onRestored(e) { if (!st.alive || e.target !== cv) return; clearTimeout(lostT); load.hidden = true; }
+
+    async function start() {
       try {
+        if (!webglOK()) { const er = new Error('WebGL is unavailable'); er.code = 'no-webgl'; throw er; }
         T = await three(); if (!st.alive) return;
-        renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+        try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+        catch (e) { if (!/selected attributes/i.test(e.message || '')) throw e; renderer = new T.WebGLRenderer({ canvas: cv, alpha: true }); }
+        cv.addEventListener('webglcontextlost', onLost); cv.addEventListener('webglcontextrestored', onRestored);
         renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = T.SRGBColorSpace;
         scene = new T.Scene(); cam = new T.PerspectiveCamera(28, 1, 0.05, 30);
         scene.add(new T.HemisphereLight(0xdfe8ff, 0x1a2030, 1.1));
@@ -418,17 +463,19 @@
         [0.32, 0.42, 0.5].forEach((r, i) => { const g = new T.RingGeometry(r, r + (i === 1 ? 0.004 : 0.002), 96); const m = new T.MeshBasicMaterial({ color: 0x5fb4ff, transparent: true, opacity: i === 1 ? 0.55 : 0.3, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }); const me = new T.Mesh(g, m); me.rotation.x = -Math.PI / 2; ring.add(me); });
         ring.position.set(0, -0.085, 0); scene.add(ring); ring.visible = st.look === 'holo';
         if (opts.onScene) opts.onScene(T, scene);
+        sceneUp = true;
         try { const L = localStorage.getItem('myo-a3d-look'); if (L && !opts.look) { st.look = L; syncBar(); } } catch {}
         st.raf = requestAnimationFrame(frame);
         await setSystems(st.systems);
         applyLook();
         if (opts.focus) selectOrgan(opts.focus);
-      } catch (e) { loadT.textContent = "The 3D body couldn't load here: " + (e && e.message ? e.message : 'WebGL is unavailable'); box.classList.add('a3d-fail'); }
-    })();
+      } catch (e) { if (st.alive) failed(e); }
+    }
+    start();
     if (window.ResizeObserver) { ro = new ResizeObserver(() => { st.last = 0; }); ro.observe(box); }
     return {
-      select: selectOrgan, setSystems, clear,
-      destroy() { st.alive = false; cancelAnimationFrame(st.raf); if (opts.onDestroy) opts.onDestroy(); if (ro) ro.disconnect(); try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch {} Object.values(meshes).forEach((m) => m.material && m.material.dispose()); }
+      select: (k) => { if (group) selectOrgan(k); }, setSystems: (l) => (group ? setSystems(l) : Promise.resolve()), clear: () => { if (group) clear(); },
+      destroy() { st.alive = false; cancelAnimationFrame(st.raf); clearTimeout(lostT); if (opts.onDestroy) opts.onDestroy(); if (ro) ro.disconnect(); try { if (renderer) { renderer.dispose(); renderer.forceContextLoss(); } } catch {} Object.values(meshes).forEach((m) => m.material && m.material.dispose()); }
     };
   }
 
@@ -480,5 +527,5 @@
   });
 
   // load and three are shared with the Digital twin (js/twin.js), which reshapes the skin to the member
-  OS.Anatomy = { mountAll, viewer, PRESETS, SYSTEMS: SYS, ORGANS: ORG, load: loadSystem, three };
+  OS.Anatomy = { mountAll, viewer, PRESETS, SYSTEMS: SYS, ORGANS: ORG, load: loadSystem, three, webglOK, failText };
 })();

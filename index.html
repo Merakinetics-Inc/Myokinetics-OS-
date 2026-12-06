@@ -1310,6 +1310,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in s
 .a3d-spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(170, 210, 255, .25); border-top-color: #a8d4ff; animation: a3d-spin .9s linear infinite; }
 @keyframes a3d-spin { to { transform: rotate(360deg); } }
 .a3d-fail .a3d-spin { display: none; }
+.a3d-fail .a3d-load { flex-direction: column; gap: 12px; max-width: min(440px, 86%); line-height: 1.5; }
+.a3d-fail-t b { display: block; margin-bottom: 4px; color: #ffffff; font-size: 14px; }
+.a3d-fail .a3d-bar, .a3d-fail .a3d-spots { display: none; }
 .a3d-bar { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; pointer-events: none; }
 .a3d-bar > * { pointer-events: auto; }
 .a3d-presets, .a3d-look { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(2, 8, 28, .66); border: 1px solid rgba(170, 210, 255, .22); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
