@@ -9,7 +9,7 @@
   const { esc, icon, dayKey, targets, protocol } = OS;
 
   const CLUSTERS = [
-    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
+    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'compass', 'secretary', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
@@ -69,6 +69,7 @@
       case 'graph': { const st = OS.graph && OS.graph.status(s); return st || ['How your data connects', 'muted']; }
       case 'meds': { const st = OS.meds && OS.meds.status(s); return st || ['Tick doses, see refills', 'muted']; }
       case 'record': { const st = OS.record && OS.record.hubStatus(s); return st || ['Every panel and input', 'muted']; }
+      case 'bodycheck': { try { return OS.bodycheck ? OS.bodycheck.status(s) : null; } catch { return ['Your BMI and full body check', 'muted']; } }
       case 'bodyscan': { const st = OS.bodyscan && OS.bodyscan.status(s); return st || ['Measure your shape for your twin', 'muted']; }
       case 'secretary': { const st = OS.secretary && OS.secretary.status(s); return st || ['Tasks, bills and life admin', 'muted']; }
       case 'compass': { const st = OS.compass && OS.compass.status(s); return st || ['Goals in any part of life', 'muted']; }

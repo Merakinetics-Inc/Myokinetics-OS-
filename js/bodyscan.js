@@ -525,6 +525,7 @@
   }
   function ratios(s, sc) {
     const g = sc.g, h = sc.h || +(s.profile && s.profile.heightCm) || null, sex = sexOf(s), out = [];
+    if (OS.bodycheck) { try { const G = OS.bodycheck.gather(s), B = OS.bodycheck.body(G); if (B.bmi) out.push(['BMI', B.bmi.toFixed(1), OS.bodycheck.bmiBand(B.bmi, G.low), `Weight ${(Math.round(G.w.v * 10) / 10).toFixed(1)} kg (${G.w.src.toLowerCase()}) for ${Math.round(G.h)} cm. Healthy weight for your height: ${Math.round(B.range[0])}–${Math.round(B.range[1])} kg.`]); } catch { /* the check never blocks the scan */ } }
     if (g.waist && h) { const r = g.waist / h; out.push(['Waist to height', r.toFixed(2), r >= 0.6 ? ['bad', 'High'] : r >= 0.5 ? ['warn', 'Raised'] : ['good', 'Healthy range'], 'Keep your waist under half your height (NICE).']); }
     if (g.waist && g.hip) { const r = g.waist / g.hip, cut = sex === 'F' ? 0.85 : 0.9; out.push(['Waist to hip', r.toFixed(2), r >= cut ? ['warn', 'Above the WHO cut-off'] : ['good', 'Below the WHO cut-off'], `WHO cut-off ${cut.toFixed(2)} for ${sex === 'F' ? 'female' : 'male'} physiology.`]); }
     const lg = Math.log10, i = (x) => x / 2.54;
@@ -537,7 +538,7 @@
     if (!L.length) return `<div class="grid g-2">${card('Start with a scan', '', `<p class="small">Your shape gives your digital twin its body: neck, chest, waist, hips, thighs, calves and upper arms, measured, instead of estimated from weight alone.</p>
       <div class="row bs-starts"><button class="btn" data-act="bs-tab" data-t="photo">${icon('upload', 14)} Photo scan</button><button class="btn ghost" data-act="bs-tab" data-t="file">3D scan file</button><button class="btn ghost" data-act="bs-tab" data-t="tape">Tape measure</button></div>
       <p class="fine">Two photos take about a minute; photos are never saved or sent anywhere.</p>`)}
-      ${card('What you get', '', `<ul class="bs-list"><li>Seven girths and your shoulder width</li><li>Waist-to-height and waist-to-hip ratios, with the NICE and WHO cut-offs</li><li>Two body-fat estimates (US Navy and RFM)</li><li>Left and right differences in arms, thighs and calves</li><li>Your digital twin, reshaped to you at every level</li></ul>`)}</div>`;
+      ${card('What you get', '', `<ul class="bs-list"><li>Seven girths and your shoulder width</li><li>Waist-to-height and waist-to-hip ratios, with the NICE and WHO cut-offs</li><li>Your BMI, and two body-fat estimates (US Navy and RFM)</li><li>Left and right differences in arms, thighs and calves</li><li>Your digital twin, reshaped to you at every level</li></ul>`)}</div>`;
     const cur = shapeFrom(L, cal), prev = L.length > 1 ? shapeFrom(L.slice(0, -1), cal) : null, R = ratios(s, cur);
     const lrRows = cur.lr ? Object.entries(cur.lr).filter(([, v]) => v[0] && v[1]).map(([k, v]) => { const d = (Math.abs(v[0] - v[1]) / ((v[0] + v[1]) / 2)) * 100; return `<li><b>${NAME[k]}</b> left ${f1(v[0])} cm, right ${f1(v[1])} cm wide${d >= 6 ? ` · ${pill('warn', `${Math.round(d)}% apart`)}` : ''}</li>`; }) : [];
     return `<div class="grid g-2-1">
@@ -547,7 +548,7 @@
         <a class="btn" href="#twin">${icon('twin', 14)} Open your digital twin</a><p class="fine">Scan again in about four weeks, in the same clothes and place, to see your shape change.</p>`)}
     </div>
     <div class="grid g-2">
-      ${card('What the numbers say', 'Estimates, not a diagnosis', R.length ? `<dl class="bs-kv">${R.map(([n, v, [t, l], note]) => `<div><dt>${n}</dt><dd class="num">${esc(v)}</dd><dd>${pill(t, l)}</dd><dd class="fine">${esc(note)}</dd></div>`).join('')}</dl>` : '<p class="small">Add a waist to see ratios.</p>')}
+      ${card('What the numbers say', 'Estimates, not a diagnosis', `${R.length ? `<dl class="bs-kv">${R.map(([n, v, [t, l], note]) => `<div><dt>${n}</dt><dd class="num">${esc(v)}</dd><dd>${pill(t, l)}</dd><dd class="fine">${esc(note)}</dd></div>`).join('')}</dl>` : '<p class="small">Add a waist to see ratios.</p>'}${OS.views.bodycheck ? `<p class="bs-check"><a class="btn sm" href="#bodycheck">${icon('target', 14)} Your full body check</a> <span class="fine">BMI, body fat, lean mass and every other reading against published cut-offs</span></p>` : ''}`)}
       ${card('Left and right', 'From the front photo', lrRows.length ? `<ul class="bs-list">${lrRows.join('')}</ul><p class="fine">Widths seen from the front. A difference of a few percent is normal, especially on your dominant side.</p>` : '<p class="small">A photo scan shows left and right separately.</p>')}
     </div>
     ${card('History', `${L.length} scan${L.length > 1 ? 's' : ''}`, `<div class="bs-scroll"><table class="cp-tbl bs-tbl"><thead><tr><th scope="col">Date</th><th scope="col">Source</th>${KEYS.map(([, n]) => `<th scope="col" class="num">${n}</th>`).join('')}<th scope="col"><span class="sr">Delete</span></th></tr></thead><tbody>
@@ -687,11 +688,12 @@
         const pt = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height, cv.width / r.width]; };
         cv.addEventListener('pointerdown', (e) => {
           const [x, y, k] = pt(e); let best = null;
-          (S.segs || []).forEach((sg) => ['t0', 't1'].forEach((end) => { const px = sg.c[0] + sg.d[0] * sg[end], py = sg.c[1] + sg.d[1] * sg[end], dd = Math.hypot(px - x, py - y); if (dd < 22 * k && (!best || dd < best.dd)) best = { sg, end, dd }; }));
-          if (best) { BS.drag = best; cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+          const reach = (e.pointerType === 'touch' ? 30 : 22) * k;   // a fingertip needs a bigger target than a mouse
+          (S.segs || []).forEach((sg) => ['t0', 't1'].forEach((end) => { const px = sg.c[0] + sg.d[0] * sg[end], py = sg.c[1] + sg.d[1] * sg[end], dd = Math.hypot(px - x, py - y); if (dd < reach && (!best || dd < best.dd)) best = { sg, end, dd }; }));
+          if (best) { best.off = best.sg[best.end] - ((x - best.sg.c[0]) * best.sg.d[0] + (y - best.sg.c[1]) * best.sg.d[1]); BS.drag = best; try { cv.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ } e.preventDefault(); }   // keep the grab offset: the edge moves with the finger, it does not jump to it
         });
         cv.addEventListener('pointermove', (e) => {
-          if (!BS.drag) return; const [x, y] = pt(e), sg = BS.drag.sg, t = (x - sg.c[0]) * sg.d[0] + (y - sg.c[1]) * sg.d[1];
+          if (!BS.drag) return; const [x, y] = pt(e), sg = BS.drag.sg, t = (x - sg.c[0]) * sg.d[0] + (y - sg.c[1]) * sg.d[1] + (BS.drag.off || 0);
           if (BS.drag.end === 't0') sg.t0 = Math.min(t, sg.t1 - 4); else sg.t1 = Math.max(t, sg.t0 + 4); sg.edited = true;
           draw(); BS.res = compute(); const el = root.querySelector('.bs-live'); if (el && BS.res) el.innerHTML = liveTable(fixed({ src: 'photo', g: BS.res.g }, (OS.state.bodyscan || {}).cal).g);
         });

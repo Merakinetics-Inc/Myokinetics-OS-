@@ -391,15 +391,17 @@
     const v = el.type === 'number' ? (el.value === '' ? null : Math.max(+el.min || 0, Math.min(+el.max || 1e9, +el.value))) : el.value;
     save((r) => { if (v === null || v === '') delete r[base][key]; else r[base][key] = v; });
   });
+  // one dated set of vitals, copied to where other pages read them (also used by the Full body check)
+  function addVital(s, v) {
+    R(s).vitals.push(v);
+    if (v.sbp && v.dbp) { s.enhance = s.enhance || { using: {}, tested: false, labs: {} }; s.enhance.labs = s.enhance.labs || {}; s.enhance.labs.sbp = v.sbp; s.enhance.labs.dbp = v.dbp; }
+    if (v.waist && OS.longevity && OS.longevity.ensure) OS.longevity.ensure(s).waist = v.waist;
+    if (v.w) s.profile.weightKg = v.w;
+  }
   OS.act('rc-vital', (f) => {
     const E = f.elements, n = (k) => (E[k].value === '' ? null : +E[k].value), v = { d: E.d.value || dayKey(), sbp: n('sbp'), dbp: n('dbp'), hr: n('hr'), temp: n('temp'), spo2: n('spo2'), rr: n('rr'), waist: n('waist'), w: n('w') };
     if (Object.entries(v).every(([k, x]) => k === 'd' || x == null)) { OS.toast('Type at least one reading'); return; }
-    save((r, s) => {
-      r.vitals.push(v);
-      if (v.sbp && v.dbp) { s.enhance = s.enhance || { using: {}, tested: false, labs: {} }; s.enhance.labs = s.enhance.labs || {}; s.enhance.labs.sbp = v.sbp; s.enhance.labs.dbp = v.dbp; }
-      if (v.waist && OS.longevity && OS.longevity.ensure) OS.longevity.ensure(s).waist = v.waist;
-      if (v.w) s.profile.weightKg = v.w;
-    });
+    save((r, s) => addVital(s, v));
     OS.logEvent('body', 'Vitals', [v.sbp && `BP ${v.sbp}/${v.dbp || '–'}`, v.hr && `pulse ${v.hr}`, v.spo2 && `SpO₂ ${v.spo2}%`, v.temp && `${v.temp} °C`].filter(Boolean).join(' · ') || 'Measurements', { route: 'record' });
     const fl = flags(OS.state); OS.toast(fl.length ? `${fl[0].name} needs urgent assessment.` : 'Reading saved');
   });
@@ -426,6 +428,6 @@
 
   // every dated result for one marker, oldest first: [day, value]
   const historyOf = (s, id) => { const m = core(s, id); return (m ? (m.history || []).filter((h) => OS.plausible(id, h[1])) : (R(s).labs[id] || [])).map((h) => [h[0], Number(h[1])]).sort((a, b) => a[0].localeCompare(b[0])); };
-  OS.record = { X, PANELS, HPANELS, NOTE, match, importRow, put, valueOf, status, rangeOf, completeness, derived, flags, R, syncHistory, ctxOf, forSex, historyOf, nameOf, unitOf,
+  OS.record = { X, PANELS, HPANELS, NOTE, match, importRow, put, addVital, valueOf, status, rangeOf, completeness, derived, flags, R, syncHistory, ctxOf, forSex, historyOf, nameOf, unitOf,
     hubStatus(s) { const c = completeness(s); return [`Record ${c.pct}% complete`, c.pct >= 60 ? 'good' : c.pct ? 'warn' : 'muted']; } };
 })();
