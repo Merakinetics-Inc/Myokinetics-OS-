@@ -12,7 +12,7 @@
     { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
-    { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
+    { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'compass', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
     { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'motion', 'athlete', 'ar', 'machines', 'gym'] },
     { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'enhance', 'market', 'looks', 'augment'] }
   ];
@@ -69,6 +69,7 @@
       case 'graph': { const st = OS.graph && OS.graph.status(s); return st || ['How your data connects', 'muted']; }
       case 'meds': { const st = OS.meds && OS.meds.status(s); return st || ['Tick doses, see refills', 'muted']; }
       case 'record': { const st = OS.record && OS.record.hubStatus(s); return st || ['Every panel and input', 'muted']; }
+      case 'compass': { const st = OS.compass && OS.compass.status(s); return st || ['Goals in any part of life', 'muted']; }
       case 'optimize': { const st = OS.optimize && OS.optimize.status(s); return st || ['Pick a goal to start', 'muted']; }
       case 'learning': { const st = OS.learning && OS.learning.status(s); return st || ['How Myo learns you', 'muted']; }
       case 'cancer': { const st = OS.cancer && OS.cancer.status(s); return st || ['Screening plan and warning signs', 'muted']; }

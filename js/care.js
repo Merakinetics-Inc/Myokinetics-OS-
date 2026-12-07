@@ -31,6 +31,7 @@
     ((s.insights && s.insights.exps) || []).forEach((e) => add(dayKey(addDays(new Date(`${e.start}T12:00:00`), e.base + e.len - 1)), `Experiment ends: ${e.name}`, 'Experiment', 'insights'));
     if (OS.cancer) { try { OS.cancer.calendar(s).forEach((x) => add(x.d, x.title, 'Screening', 'cancer')); } catch { /* the plan never blocks the calendar */ } }
     if (s.sleep && s.sleep.study && s.sleep.study.start) add(dayKey(addDays(new Date(`${s.sleep.study.start}T12:00:00`), 13)), 'Sleep study ends', 'Sleep', 'sleep');
+    if (OS.compass) { try { OS.compass.calendar().forEach((x) => add(x.d, x.title, x.cat, 'compass')); } catch { /* goals never block the calendar */ } }
     (K(s).routines || []).forEach((r) => { for (let i = 0; i < 7; i++) { const d = addDays(new Date(), i), code = DOW[(d.getDay() + 6) % 7][0]; if (!r.days || !r.days.length || r.days.includes(code)) { add(dayKey(d), r.title, 'Routine', 'care', { time: r.time, routine: true }); } } });
     return out.sort((a, b) => (a.d + (a.time || '99')).localeCompare(b.d + (b.time || '99')));
   }

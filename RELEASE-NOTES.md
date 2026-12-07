@@ -1,4 +1,4 @@
-# Myo 1.29.0 (build 63) — release notes · brain chemistry and marketplace
+# Myo 1.30.0 (build 64) — release notes · goals and decisions
 
 Released 6 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,11 +9,11 @@ member to care.
 
 ## What is in this release
 
-82 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 83rd, stays out of the public site until its author grants permission.)
+83 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 84th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
-| Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
+| Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
 | Body | lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | workout logger, Motion Lab, athlete builder, AR-Vision, machines, gym designer |
 | Life | connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
@@ -22,6 +22,19 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.30 (build 64): goals and decisions
+
+- **Goals and decisions** (in the Myo menu, after Optimize). One page that sets goals in any of the 16 parts of life, fits them into your week and helps you think big choices through. It reads what Myo already tracks across its pages, so the goals sit on top of real data rather than a blank form.
+- **Goals, set the way the research says works.** Each goal follows WOOP (wish, best outcome, the obstacle inside you, an if-then plan), asks why it matters (goals you choose for enjoyment or your values last longer than ones driven by guilt or other people) and up to three values it serves. A goal worded as something to stop gets a tip to say what you'll do instead. Each goal is measured one of three ways: a number Myo already reads (weight, sleep, training sessions, resting heart rate, ApoB and more, with today's value shown), your own number (savings, pages, kilometres) or weekly actions. Progress shows what's done early on and what's left past halfway (the goal-gradient effect), toasts mark 25, 50, 75 and 100%, and a goal already on target when you set it says "keep it there" instead of a false 0%. A habit clock counts days with a tick (66 days on average to feel automatic) and a note from future you sits on the front tab.
+- **Compass tab.** A "Big decisions today?" check from your sleep, HRV, stress, mood, alcohol, brain-chemistry strain and the time of day; the parts of life where a goal would help most, from Whole you; your goals at a glance; today's planned actions; and "Myo across your life", a row for each of the 16 parts of life showing what Myo knows and where.
+- **Plan my week.** You set free minutes per part of the day for weekdays and weekends; Myo adds your body clock (lark, in between or owl, from the Health record or sleep times), today's readiness and, on the website, the urge-risk hours from Brain chemistry. It then places every weekly action into the next seven days: hard actions when your energy is high, easy wins in risky hours, no day overloaded, nothing repeated in one day. What didn't fit is listed with how to make room. **Add to my calendar** downloads the week as an .ics file, and goal dates and decision look-backs appear on Care and calendar.
+- **The quantum part, honestly.** Fitting a week together is a search over an enormous number of arrangements (about 10<sup>34</sup> for a week of 23 actions). Myo runs simulated quantum annealing, a classical algorithm from physics (path-integral Monte Carlo: eight linked copies of the week search together, which helps escape plans that look good but aren't the best). It also runs ordinary simulated annealing with the same number of tries and a simple greedy pass, shows all three scores and a chart of the search, and keeps the best plan. There is no quantum computer involved and nothing about the brain or your goals is quantum; How it works says so, and says neither annealing method always wins.
+- **Decide.** Name the choice, two to four options and what matters to you, weighted 0 to 5 (prefilled from your Brain chemistry values). Score each option, and Myo shows which comes out on top and how often across 5,000 plausible re-weightings, plus the closest call ("if family mattered three times as much, Stay would win"). Then check your thinking: six common biases, 10/10/10, a pre-mortem and a regret test, which flags when your scores and your regret point different ways. Before saving, Myo shows the same body-and-mind check and suggests sleeping on choices that are hard to undo.
+- **Decision journal.** Save the choice with how sure you are and a date to look back (30 days, or 90 if it's hard to undo). After three decisions have played out Myo shows your calibration: how sure you were against how often things worked out, with a Brier score.
+- **Limits.** Decide lays out your own reasoning; it isn't a prediction, and Myo gives no financial, legal or medical advice. Optimize stays Myo's 12-week body process, with its safety pause; the Compass tab links to it.
+- **Private by design.** Goals, plans and decisions stay on the device (myo-compass): never synced, never sent to Myo AI. They are in Download my data and restore, and removed by Delete my data.
+- **On the website and in the phone-app builds.** The hub, Find (Ctrl K: "goals", "decision", "quantum"), the System page and Care and calendar know the page. How it works lists 22 sources (PubMed or Google Scholar).
 
 ## New in 1.29 (build 63): brain chemistry and marketplace
 
@@ -223,11 +236,13 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 61 | 1.28.1 | 6 Dec | 3D body explains WebGL problems, Try again, recovers from graphics resets |
 | 62 | 1.28.2 | 6 Dec | Demo video on the start page |
 | 63 | 1.29 | 6 Dec | Brain chemistry (model of eight systems, urge forecast, habit change) and Marketplace |
+| 64 | 1.30 | 6 Dec | Goals and decisions: goals in every part of life, a week planned by quantum-inspired search, a decision guide and journal |
 
 ## Verified for this release
 
 - Every page loads with no errors and no broken values, for the sample member and for a new empty account.
 - Every page fits a 375 px phone screen; the new pages checked in light and dark mode.
+- Goals and decisions: six test goals across body, sleep, mind, learning, money and people saved with WOOP, values and all three measure types; a Myo-read goal already past its target showed "keep it there", an own-number goal showed "Only 45% to go" and milestone toasts at 25 and 50%. Plan my week placed 23 actions in 0.6 seconds (all three methods scored 89), listed nothing as unfit, drew the search chart with hover and a table view, and exported 23 calendar events; late at night Today reads "No free time left today". Decide ran all five steps: 80 against 58 with the winner on top in 93% of re-weightings, the correct closest call, the regret warning, the late-night check, and a journal entry with a 30-day look-back; three resolved test decisions gave the right Brier score (0.46). Hub, Myo menu, Find, System, Care and calendar, and data export all include it; no sideways scroll at 375 px on any tab; light and dark mode checked; no console errors on an empty account. With Brain chemistry and Marketplace removed, as in the phone-app builds, every tab still works and the plan still runs.
 - Brain chemistry: one Log today raised coverage from 3 to 12 of 28 inputs; nine test urges gave a personal forecast (highest 9 PM to 12 AM), the "Is it right?" check and a rising-urges warning; values stop at three, if-then plans add and remove, the urge timer starts and stops, and week ticks save.
 - Marketplace: For you picked omega-3, vitamin D, magnesium and creatine for the sample member from their labs and training; Save kept a shortlist on the device; no outside links other than the listed help and finder sites.
 - Health record: a dangerous sodium raised a red flag and the corrected value cleared it; a pasted report sent Non-HDL cholesterol, Free T4, estradiol and platelets to their panels without touching HDL, and left “Vitamin K” unmatched rather than guessing potassium; medicines and conditions reached the medical ID; family history and Crohn’s disease reached cancer-screening risk; blood pressure, waist and a low oxygen reading flowed to the right places.
