@@ -144,6 +144,7 @@
     bag: '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
     compass: '<circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/><circle cx="12" cy="12" r="0.9"/>',
     secretary: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12l2 2 4-4"/><path d="M9 17h6"/>',
+    bodyscan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="7.4" r="1.6"/><path d="M12 9.4v5M9.6 11.4h4.8M12 14.4l-1.5 3.4M12 14.4l1.5 3.4"/><path d="M6.5 12h11" stroke-dasharray="1.4 1.6"/>',
     chem: '<path d="M12 4.6a3.4 3.4 0 0 0-6.5 1.5A3.2 3.2 0 0 0 4 11.6a3.4 3.4 0 0 0 2.2 5.6A3.4 3.4 0 0 0 12 19z"/><path d="M12 4.6a3.4 3.4 0 0 1 6.5 1.5 3.2 3.2 0 0 1 1.5 5.5 3.4 3.4 0 0 1-2.2 5.6A3.4 3.4 0 0 1 12 19z"/><path d="M12 4.6V19"/><circle cx="8.4" cy="10.4" r="1.1"/><circle cx="15.6" cy="13.6" r="1.1"/>',
     whole: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4"/>'
   };
@@ -478,7 +479,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.31.0', BUILD: 65, errors, logError,
+    VERSION: '1.32.0', BUILD: 66, errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

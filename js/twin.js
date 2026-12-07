@@ -49,8 +49,8 @@
     const bf = D && D.bf != null ? D.bf : (sex === 'F' ? 28 : 18);
     const L = OS.longevity ? OS.longevity.summary(s, OS.scores(s)) : null, lg = s.longevity || {};
     const looksW = s.looks && s.looks.meas && s.looks.meas.length ? [...s.looks.meas].sort((a, b) => a.d.localeCompare(b.d)).pop().waist : null;
-    const vt = s.vitals || {};
-    return { sex, h, age, w, bf, bfKnown: !!(D && D.bf != null), ffm: w * (1 - bf / 100), waist: +lg.waist || +looksW || null, vo2: L && L.vo2 ? L.vo2.v : null, vo2src: L && L.vo2 ? L.vo2.src : '',
+    const vt = s.vitals || {}, scan = OS.bodyscan && OS.bodyscan.latest ? OS.bodyscan.latest(s) : null, scanW = scan && scan.g.waist && scan.d >= dayKey(addDays(new Date(), -120)) ? scan.g.waist : null;
+    return { sex, h, age, w, bf, bfKnown: !!(D && D.bf != null), ffm: w * (1 - bf / 100), waist: scanW || +lg.waist || +looksW || null, scan: scan && Object.keys(scan.g).length ? scan : null, vo2: L && L.vo2 ? L.vo2.v : null, vo2src: L && L.vo2 ? L.vo2.src : '',
       rhr: +vt.rhr || null, hrv: +vt.hrv || null, sleep: +vt.sleepH || null, steps: +vt.steps || null, myoAge: L ? L.myoAge : null, seg: segScan ? segScan.seg : null, vat: last && last.vat != null ? +last.vat : null,
       tscore: [...bc].reverse().find((x) => x.t != null)?.t ?? null, first: bc[0] || null, firstD: bc[0] && OS.bodycomp ? OS.bodycomp.derive(bc[0], h) : null };
   }
@@ -83,7 +83,7 @@
   function completeness(s, B) {
     const W = s.wear || {}, live = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).some((k) => W[k] && W[k].days && W[k].days.length && W[k].via !== 'sample' && W[k].days.slice(-1)[0].d >= dayKey(addDays(new Date(), -3)));
     const labs = (s.markers || []).filter((m) => OS.hasValue(m)).length, bc = (s.bodycomp && s.bodycomp.scans) || [];
-    const items = [['Height, weight, age and sex', !(s.profile && s.profile.unset), 15, 'welcome'], ['A body-composition scan', bc.some((x) => !x.sample), 15, 'bodycomp'], ['Arm, leg and trunk results', bc.some((x) => x.seg && !x.sample), 10, 'bodycomp'],
+    const items = [['Height, weight, age and sex', !(s.profile && s.profile.unset), 15, 'welcome'], ['A body-composition scan', bc.some((x) => !x.sample), 15, 'bodycomp'], ['Arm, leg and trunk results', bc.some((x) => x.seg && !x.sample), 5, 'bodycomp'], ['A 3D body scan of your shape', !!B.scan, 5, 'bodyscan'],
       ['A DEXA scan', bc.some((x) => x.kind === 'dexa' && !x.sample), 10, 'bodycomp'], ['10 or more lab results', labs >= 10, 20, 'biology'], ['A wearable syncing live', live, 15, 'wearables'], ['A measured VO2max', !!(s.longevity && s.longevity.vo2), 10, 'longevity'], ['Waist measurement', !!B.waist, 5, 'looks']];
     return { items, pct: items.reduce((a, x) => a + (x[1] ? x[2] : 0), 0), live };
   }
@@ -151,33 +151,126 @@
   }
   const ANCH = [[0, 'calf'], [0.12, 'calf'], [0.27, 'knee'], [0.4, 'thigh'], [0.47, 'hip'], [0.53, 'hip'], [0.6, 'waist'], [0.67, 'chest'], [0.75, 'chest'], [0.8, 'shoulder'], [0.85, 'neck'], [0.88, 'head'], [1.01, 'head']];
   function girthAt(F, h) {
-    const val = (k) => (k === 'knee' ? (F.calf + F.thigh) / 2 : F[k]);
-    for (let i = 0; i < ANCH.length - 1; i++) { const [h0, k0] = ANCH[i], [h1, k1] = ANCH[i + 1]; if (h <= h1) { const t = clamp((h - h0) / (h1 - h0 || 1), 0, 1), e = t * t * (3 - 2 * t); return val(k0) * (1 - e) + val(k1) * e; } }
+    const val = (k) => (k === 'knee' ? (F.calf + F.thigh) / 2 : F[k]), A = F.anch || ANCH;
+    for (let i = 0; i < A.length - 1; i++) { const [h0, k0] = A[i], [h1, k1] = A[i + 1]; if (h <= h1) { const t = clamp((h - h0) / (h1 - h0 || 1), 0, 1), e = t * t * (3 - 2 * t); return val(k0) * (1 - e) + val(k1) * e; } }
     return 1;
+  }
+  // where the arms leave the body, per 1% of height: the widest gap in |x| between body and arm (or hand) wherever they
+  // are apart, from the fingertips up to the armpit; above it, where arm and chest touch, the last gap carried up to the shoulder
+  function armLine(pos, n, y0, H) {
+    const B = Array.from({ length: 100 }, () => []), xb = new Float32Array(100).fill(Infinity);
+    for (let i = 0; i < n; i++) { const h = (pos[i * 3 + 1] - y0) / H; if (h >= 0.33 && h <= 0.82) B[Math.min(99, Math.floor(h * 100))].push(Math.abs(pos[i * 3])); }
+    let lo = -1, top = -1;
+    for (let b = 33; b <= 82; b++) {
+      const a = B[b].sort((p, q) => p - q); let best = 0, at = 0;
+      for (let k = 1; k < a.length; k++) { const g = a[k] - a[k - 1]; if (a[k - 1] >= 0.09 && a[k - 1] <= 0.24 && g > best) { best = g; at = (a[k] + a[k - 1]) / 2; } }
+      if (best > 0.012) { xb[b] = at; top = b; if (lo < 0) lo = b; }
+    }
+    if (top < 0) { for (let b = 45; b <= 82; b++) xb[b] = 0.185; xb.top = 0.75; return xb; }
+    xb.top = (top + 1) / 100;   // the armpit: above it arm and shoulder are one piece of skin
+    for (let b = lo + 1; b < top; b++) if (xb[b] === Infinity) xb[b] = xb[b - 1];
+    for (let b = top + 1; b <= 82; b++) xb[b] = xb[top];
+    return xb;
   }
   // per vertex: height fraction, region (0 torso, 1/2 legs, 3/4 arms), band; per band and region the centroid
   function prep(pos) {
     const n = pos.length / 3, NB = 140; let y0 = Infinity, y1 = -Infinity;
     for (let i = 0; i < n; i++) { const y = pos[i * 3 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const H = y1 - y0, hh = new Float32Array(n), reg = new Uint8Array(n), band = new Uint16Array(n), sum = new Float64Array(NB * 5 * 3);
+    const H = y1 - y0, hh = new Float32Array(n), reg = new Uint8Array(n), band = new Uint16Array(n), xb = armLine(pos, n, y0, H);
+    const lo = new Float64Array(NB * 10).fill(Infinity), hi = new Float64Array(NB * 10).fill(-Infinity), cnt = new Uint32Array(NB * 5);
     for (let i = 0; i < n; i++) {
-      const x = pos[i * 3], y = pos[i * 3 + 1], h = (y - y0) / H, b = Math.min(NB - 1, Math.floor(h * NB));
-      const r = h < 0.47 ? (x < 0 ? 1 : 2) : h >= 0.45 && h <= 0.82 && Math.abs(x) > 0.185 ? (x < 0 ? 3 : 4) : 0;
-      hh[i] = h; reg[i] = r; band[i] = b; const o = (b * 5 + r) * 3; sum[o] += x; sum[o + 1] += pos[i * 3 + 2]; sum[o + 2]++;
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], h = (y - y0) / H, b = Math.min(NB - 1, Math.floor(h * NB));
+      const r = h >= 0.33 && h <= 0.82 && Math.abs(x) > xb[Math.min(99, Math.floor(h * 100))] ? (x < 0 ? 3 : 4) : h < 0.47 ? (x < 0 ? 1 : 2) : 0;
+      hh[i] = h; reg[i] = r; band[i] = b; const k = b * 5 + r;
+      if (x < lo[2 * k]) lo[2 * k] = x; if (x > hi[2 * k]) hi[2 * k] = x; if (z < lo[2 * k + 1]) lo[2 * k + 1] = z; if (z > hi[2 * k + 1]) hi[2 * k + 1] = z; cnt[k]++;
     }
-    for (let o = 0; o < sum.length; o += 3) if (sum[o + 2]) { sum[o] /= sum[o + 2]; sum[o + 1] /= sum[o + 2]; }
-    return { n, y0, H, hh, reg, band, cen: sum };
+    // each band's middle, from its extent (so the mesh's uneven vertex spacing doesn't move it), smoothed over three bands
+    // either side: the body is scaled about these, and a jump from one band to the next would show as a crease in the skin
+    const cen = new Float64Array(NB * 5 * 3);
+    for (let r = 0; r < 5; r++) for (let b = 0; b < NB; b++) {
+      const k = b * 5 + r; if (!cnt[k]) continue; let sx = 0, sz = 0, m = 0;
+      for (let q = Math.max(0, b - 3); q <= Math.min(NB - 1, b + 3); q++) { const kq = q * 5 + r; if (cnt[kq]) { sx += (lo[2 * kq] + hi[2 * kq]) / 2; sz += (lo[2 * kq + 1] + hi[2 * kq + 1]) / 2; m++; } }
+      cen[k * 3] = sx / m; cen[k * 3 + 1] = sz / m; cen[k * 3 + 2] = cnt[k];
+    }
+    return { n, y0, H, hh, reg, band, cen, xb, armTop: xb.top };
   }
+  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   function shapeInto(out, pos, P, F) {
+    const C = P.cen, top = P.armTop || 0.75;
     for (let i = 0; i < P.n; i++) {
-      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], h = P.hh[i], r = P.reg[i], o = (P.band[i] * 5 + r) * 3;
-      const cx = r === 0 ? 0 : P.cen[o], cz = P.cen[o + 1] || z;
-      let f = r >= 3 ? F.arm : girthAt(F, h), fz = f;
-      if (r === 0 && h > 0.5 && h < 0.66 && z > cz) fz = f * F.belly;   // the belly carries more of a fat change than the back
-      let nx = cx + (x - cx) * f; const nz = cz + (z - cz) * fz;
-      if (r >= 3) nx = P.cen[o] * girthAt(F, h) + (x - P.cen[o]) * f;   // arms follow the torso outwards
-      out[i * 3] = nx * F.sH; out[i * 3 + 1] = (y - P.y0) * F.sH; out[i * 3 + 2] = nz * F.sH;
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], h = P.hh[i], r = P.reg[i], b = P.band[i], g = girthAt(F, h);
+      // torso about the body's middle; each leg about its own, easing to the body's middle at the crotch where the legs meet
+      const body = (rr) => {
+        const o = (b * 5 + rr) * 3, cx = rr === 0 ? 0 : C[o] * (1 - ss(0.38, 0.47, h)), cz = C[o + 2] ? C[o + 1] : z; let fz = g;
+        // the belly carries more of a fat change than the back; faded in and out over a few centimetres so the skin stays smooth
+        if (rr === 0 && h > 0.47 && h < 0.68 && z > cz && F.belly !== 1) fz = g * (1 + (F.belly - 1) * ss(0.47, 0.53, h) * (1 - ss(0.62, 0.68, h)) * ss(0, 0.05, z - cz));
+        return [cx + (x - cx) * g, cz + (z - cz) * fz];
+      };
+      // an arm by its own factor about its own middle, carried outwards with the torso
+      const limb = (rr) => { const o = (b * 5 + rr) * 3, cx = C[o], cz = C[o + 1], a = F.arm; return [cx * g + (x - cx) * a, cz + (z - cz) * a]; };
+      let p = r >= 3 ? limb(r) : body(r);
+      // above the armpit arm and shoulder are one piece of skin: ease from the arm's change to the torso's across the seam,
+      // and to the torso's alone at the top of the shoulder
+      if (r !== 1 && r !== 2 && h > top - 0.02 && h <= 0.82) {
+        const s = x < 0 ? 3 : 4;
+        if (C[(b * 5 + s) * 3 + 2] && C[b * 15 + 2]) {
+          const xb = P.xb[Math.min(99, Math.floor(h * 100))], wd = 0.03 * ss(top - 0.02, top + 0.02, h), ax = Math.abs(x);
+          const w = (wd > 1e-4 ? ss(xb - wd, xb + wd, ax) : ax > xb ? 1 : 0) * (1 - ss(top, 0.82, h)), A = limb(s), Q = body(0);
+          p = [Q[0] + (A[0] - Q[0]) * w, Q[1] + (A[1] - Q[1]) * w];
+        }
+      }
+      out[i * 3] = p[0] * F.sH; out[i * 3 + 1] = (y - P.y0) * F.sH; out[i * 3 + 2] = p[1] * F.sH;
     }
+  }
+  /* ── a 3D body scan, when there is one: the body is fitted to its measured girths ──
+     The neutral body is measured once the way a scan is (around each region's surface, at the levels a tape is used),
+     its shape keys are moved to those levels, and the body is reshaped and measured again until its girths match. */
+  const MK = ['neck', 'chest', 'waist', 'hip', 'thigh', 'calf', 'arm'];
+  const LEVELS = { neck: [0.815, 0.865, 'min', [0]], chest: [0.7, 0.74, 'max', [0]], waist: [0.57, 0.66, 'min', [0]], hip: [0.48, 0.55, 'max', [0]], thigh: [0.38, 0.45, 'max', [1, 2]], calf: [0.16, 0.26, 'max', [1, 2]], arm: [0.64, 0.74, 'max', [3, 4]] };
+  function regionTris(idx, P) { const R = [[], [], [], [], []]; for (let t = 0; t < idx.length; t += 3) { const a = idx[t], r = P.reg[a]; if (P.reg[idx[t + 1]] === r && P.reg[idx[t + 2]] === r) R[r].push(a, idx[t + 1], idx[t + 2]); } return R.map((x) => Uint32Array.from(x)); }
+  // around one region's surface where it crosses height fraction f: girth (cm, convex, like a tape), width and depth
+  function cut(pos, P, T, f) {
+    const xy = [];
+    for (let t = 0; t < T.length; t += 3) {
+      let k = 0; const pt = [0, 0, 0, 0];
+      for (let e = 0; e < 3; e++) { const i = T[t + e], j = T[t + (e + 1) % 3], di = P.hh[i] - f, dj = P.hh[j] - f; if ((di < 0) !== (dj < 0) && k < 4) { const q = di / (di - dj); pt[k++] = pos[i * 3] + (pos[j * 3] - pos[i * 3]) * q; pt[k++] = pos[i * 3 + 2] + (pos[j * 3 + 2] - pos[i * 3 + 2]) * q; } }
+      if (k === 4) xy.push(pt[0], pt[1], pt[2], pt[3]);
+    }
+    if (xy.length < 12 || !OS.bodyscan) return null;
+    const a = new Float64Array(xy); let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < a.length; i += 2) { x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); z0 = Math.min(z0, a[i + 1]); z1 = Math.max(z1, a[i + 1]); }
+    return { per: OS.bodyscan.perim(a, OS.bodyscan.hull(a)) * 100, w: (x1 - x0) * 100, d: (z1 - z0) * 100 };
+  }
+  const meanCut = (pos, P, RT, regs, f) => { const v = regs.map((r) => cut(pos, P, RT[r], f)); return v.every(Boolean) ? { per: v.reduce((a, x) => a + x.per, 0) / v.length, w: v[0].w, d: v[0].d } : null; };
+  let REF = null;
+  function refOf(base, idx, P) {
+    if (REF) return REF;
+    const RT = regionTris(idx, P), at = {}, g = {}, wd = {};
+    for (const k of MK) {
+      const [lo, hi, pick, regs] = LEVELS[k]; let best = null;
+      for (let f = lo; f <= hi + 1e-9; f += 0.005) { const c = meanCut(base, P, RT, regs, f); if (c && (!best || (pick === 'min' ? c.per < best.per : c.per > best.per))) best = { ...c, f }; }
+      if (best) { at[k] = Math.round(best.f * 1000) / 1000; g[k] = best.per; wd[k] = [best.w, best.d]; }
+    }
+    const a = at;
+    const anch = [[0, 'calf'], [a.calf ?? 0.12, 'calf'], [0.28, 'knee'], [a.thigh ?? 0.4, 'thigh'], [a.hip ?? 0.5, 'hip'], [a.waist ?? 0.6, 'waist'], [a.chest ?? 0.71, 'chest'], [0.8, 'shoulder'], [a.neck ?? 0.85, 'neck'], [0.885, 'head'], [1.01, 'head']];
+    REF = { RT, at, g, wd, anch }; return REF;
+  }
+  function shoulderOf(pos, P) { let lo = Infinity, hi = -Infinity; for (let i = 0; i < P.n; i++) if (P.hh[i] >= 0.78 && P.hh[i] <= 0.83) { lo = Math.min(lo, pos[i * 3]); hi = Math.max(hi, pos[i * 3]); } return hi > lo ? (hi - lo) * 100 : null; }
+  // factors whose reshaped body measures what the scan measured; Fm is the model's guess from weight and body fat
+  function fitScan(M, base, idx, P, Fm) {
+    const R = refOf(base, idx, P), F = { ...Fm, anch: R.anch }, out = new Float32Array(base.length), err = {};
+    // the belly: the measured depth-to-width at the waist against the neutral body's
+    if (M.W && M.D && M.W.waist && M.D.waist && R.wd.waist) F.belly = clamp((2 * (M.D.waist / M.W.waist)) / (R.wd.waist[1] / R.wd.waist[0]) - 1, 0.85, 1.6);
+    for (let it = 0; it < 6; it++) {
+      shapeInto(out, base, P, F); let worst = 0;
+      for (const k of MK) {
+        if (!M.g[k] || R.at[k] == null) continue; const c = meanCut(out, P, R.RT, LEVELS[k][3], R.at[k]); if (!c) continue;
+        const q = clamp(M.g[k] / c.per, 0.7, 1.4); F[k] = clamp(F[k] * q, 0.35, 3); err[k] = c.per; worst = Math.max(worst, Math.abs(q - 1));
+      }
+      if (M.sh) { const sw = shoulderOf(out, P); if (sw) { const q = clamp(M.sh / sw, 0.8, 1.25); F.shoulder = clamp(F.shoulder * q, 0.6, 1.8); worst = Math.max(worst, Math.abs(q - 1)); } }
+      if (worst < 0.003) break;
+    }
+    return { F, got: err };
   }
   function regionFat(seg, bf) {
     const pc = (k) => (seg && seg[k] && seg[k].fat != null && seg[k].lean != null ? (+seg[k].fat / (+seg[k].fat + +seg[k].lean)) * 100 : bf);
@@ -204,10 +297,14 @@
     const geo = new T.BufferGeometry(); const pos = new Float32Array(base.length); const col = new Float32Array(base.length);
     geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setIndex(skin.g.index);
     const shapes = { now: new Float32Array(base.length), then: null, plan: new Float32Array(base.length) };
-    const vNow = { h: B.h, w: B.w, bf: B.bf, ffm: B.ffm, waist: B.waist, sex: B.sex, seg: B.seg };
-    shapeInto(shapes.now, base, P, factors(vNow));
-    if (B.firstD && B.firstD.w && B.first && B.first.d < dayKey(addDays(new Date(), -21))) { shapes.then = new Float32Array(base.length); shapeInto(shapes.then, base, P, factors({ ...vNow, w: B.firstD.w, bf: B.firstD.bf ?? B.bf, ffm: B.firstD.ffm ?? B.ffm, waist: null, seg: B.first.seg && B.first.seg.la ? B.first.seg : B.seg })); }
-    st.reshapePlan = (pl) => { shapeInto(shapes.plan, base, P, factors({ ...vNow, w: pl.w, bf: pl.bf, ffm: pl.ffm, waist: pl.waist })); st.morph(TW.t); };
+    const vNow = { h: B.h, w: B.w, bf: B.bf, ffm: B.ffm, waist: B.waist, sex: B.sex, seg: B.seg }, Fm = factors(vNow);
+    let Fn = Fm;
+    if (B.scan && OS.bodyscan) { try { const key = `${JSON.stringify(B.scan.g)}|${B.scan.sh}|${B.h}|${r1(B.w)}|${r1(B.bf)}`; if (!TW.fit || TW.fit.key !== key) TW.fit = { key, ...fitScan(B.scan, base, skin.g.index.array, P, Fm) }; Fn = TW.fit.F; } catch { Fn = Fm; } }
+    // then and plan: the fitted body moved by the model's own change from now
+    const fit = (Fx) => { if (Fn === Fm) return Fx; const o = { ...Fn }; ['calf', 'thigh', 'hip', 'waist', 'chest', 'shoulder', 'neck', 'arm', 'belly'].forEach((k) => { o[k] = Fn[k] * (Fx[k] / Fm[k]); }); return o; };
+    shapeInto(shapes.now, base, P, Fn);
+    if (B.firstD && B.firstD.w && B.first && B.first.d < dayKey(addDays(new Date(), -21))) { shapes.then = new Float32Array(base.length); shapeInto(shapes.then, base, P, fit(factors({ ...vNow, w: B.firstD.w, bf: B.firstD.bf ?? B.bf, ffm: B.firstD.ffm ?? B.ffm, waist: null, seg: B.first.seg && B.first.seg.la ? B.first.seg : B.seg }))); }
+    st.reshapePlan = (pl) => { shapeInto(shapes.plan, base, P, fit(factors({ ...vNow, w: pl.w, bf: pl.bf, ffm: pl.ffm, waist: pl.waist }))); st.morph(TW.t); };
     st.shapes = shapes; st.P = P;
     // the source skin's triangles are wound inconsistently, so lighting must not depend on winding:
     // solid layers use flat shading (each face lit by its own screen-space normal) on both sides, and the
@@ -240,7 +337,7 @@
     const statusOf = {}; systems(s, B).forEach((x) => x.org.forEach((o) => { statusOf[o] = x; }));
     const COL = { good: 0x1baf7a, warn: 0xe8a33a, bad: 0xe0503f, muted: 0x8c97a8 };
     const want = [['cardiovascular', ['heart']], ['respiratory', ['lungs']], ['digestive', ['liver', 'pancreas', 'gut']], ['urinary', ['kidneys']], ['endocrine', ['adrenals', 'pituitary', 'glands']], ['nervous', ['brain']]];
-    const F0 = factors(vNow), sx = F0.sH * clamp(Math.sqrt(F0.waist), 0.9, 1.12);
+    const F0 = Fn, sx = F0.sH * clamp(Math.sqrt(F0.waist), 0.9, 1.12);
     for (const [sys, keys] of want) {
       setLoad('Placing your organs…');
       let pack; try { pack = await OS.Anatomy.load(sys); } catch { continue; }
@@ -335,7 +432,7 @@
             <div class="tw-time"><label for="tw-t">Timeline</label><input id="tw-t" type="range" min="${hasThen ? -1 : 0}" max="1" step="0.01" value="${TW.t}" aria-valuetext="${TW.t < -0.5 ? 'Then' : TW.t > 0.5 ? 'Plan in 12 months' : 'Now'}">
               <div class="tw-ticks"><span>${hasThen ? `Then · ${esc(fmtDate(B.first.d))}` : ''}</span><span>Now</span><span>Your plan · 12 months</span></div></div>
             ${TW.layer === 'fat' ? (() => { const F = regionFat(B.seg, B.bf); return `<div class="tw-legend"><span>${FAT_LO}% fat</span><i aria-hidden="true"></i><span>${FAT_HI}%+</span></div><p class="small">${B.seg ? `Trunk ${f1(F[0], 0)}% · arms ${f1((F[3] + F[4]) / 2, 0)}% · legs ${f1((F[1] + F[2]) / 2, 0)}%` : `Whole body ${f1(B.bf, 0)}%`}</p>`; })() : ''}
-            <p class="fine">${TW.layer === 'fat' ? 'Darker orange means a higher fat share in that region' + (B.seg ? ', from your segmental scan.' : ', from your overall body fat.') : TW.layer === 'status' ? 'Organs are coloured by how that system scores: green strong, amber watch, red priority, grey no data. Tap an organ or a system.' : 'Shape from your height, weight, body fat, fat-free mass' + (B.waist ? ', waist' : '') + (B.seg ? ' and arm and leg lean mass' : '') + '.'} The body is an estimate of your shape, not a scan.</p></section>
+            <p class="fine">${TW.layer === 'fat' ? 'Darker orange means a higher fat share in that region' + (B.seg ? ', from your segmental scan.' : ', from your overall body fat.') : TW.layer === 'status' ? 'Organs are coloured by how that system scores: green strong, amber watch, red priority, grey no data. Tap an organ or a system.' : B.scan ? 'Shaped to your 3D body scan of ' + esc(fmtDate(B.scan.d)) + ': the girths it measured' + (B.scan.sh ? ' and your shoulder width' : '') + ', with your height' + (B.seg ? ' and arm and leg lean mass' : '') + '.' : 'Shape from your height, weight, body fat, fat-free mass' + (B.waist ? ', waist' : '') + (B.seg ? ' and arm and leg lean mass' : '') + '.'}${B.scan ? (TW.layer === 'fat' || TW.layer === 'status' ? '' : ' Between the measured levels the shape is smoothed.') : ' The body is an estimate of your shape, not a scan. <a href="#bodyscan">Scan your shape</a> to fit it to you.'}</p></section>
           <section class="card"><div class="card-h"><h2>Body systems</h2><span class="muted small">Like a check-up board, from your own data</span></div>
             <ul class="tw-sys">${sys.map((x) => `<li><button class="tw-row ${TW.sel === x.k ? 'on' : ''}" data-act="tw-sel" data-k="${x.k}" aria-pressed="${TW.sel === x.k}"><b>${esc(x.n)}</b><span class="tw-bar"><i class="${x.tone}" style="width:${x.score ?? 0}%"></i></span><span class="tw-num num">${x.score ?? '—'}</span>${pill(x.tone, toneWord[x.tone])}</button></li>`).join('')}</ul>
             ${sel ? `<div class="tw-detail"><h3>${esc(sel.n)}</h3>${sel.parts.length ? `<ul class="small">${sel.parts.map((p) => `<li><span>${esc(p.k)}</span><b class="num">${esc(p.lab || '')}</b>${pill(tone(p.v), String(Math.round(p.v)))}</li>`).join('')}</ul>` : '<p class="small muted">No data for this system yet.</p>'}</div>` : ''}</section>
@@ -385,7 +482,7 @@
   OS.act('tw-reset', () => { TW.lev = null; OS.update((s) => { if (s.twin) delete s.twin.plan; }, { render: false }); OS.render(); });
   async function askAI(kind, question) {
     const s = OS.state, B = baseline(s), sys = systems(s, B), L = TW.lev || defaultLevers(s, B), P = project(s, B, L), tops = topLevers(s, B, L), C = completeness(s, B);
-    const data = { profile: { age: B.age, sex: B.sex, heightCm: B.h }, now: { weightKg: r1(B.w), bodyFatPct: r1(B.bf), fatFreeKg: r1(B.ffm), waistCm: B.waist, vo2max: r1(B.vo2), restingHr: B.rhr, hrv: B.hrv, sleepH: B.sleep, myoScore: P.mk0, biologicalAge: r1(P.age0) },
+    const data = { profile: { age: B.age, sex: B.sex, heightCm: B.h }, now: { weightKg: r1(B.w), bodyFatPct: r1(B.bf), fatFreeKg: r1(B.ffm), waistCm: B.waist, girthsCm: B.scan ? { ...B.scan.g, shoulderWidth: B.scan.sh || undefined, measuredOn: B.scan.d, by: B.scan.src } : undefined, vo2max: r1(B.vo2), restingHr: B.rhr, hrv: B.hrv, sleepH: B.sleep, myoScore: P.mk0, biologicalAge: r1(P.age0) },
       systems: sys.map((x) => ({ system: x.n, score: x.score, evidence: x.parts.map((p) => `${p.k} ${p.lab}`.trim()) })), plan: L, at12Months: { weightKg: r1(P.w), bodyFatPct: r1(P.bf), fatFreeKg: r1(P.ffm), vo2max: r1(P.vo2), restingHr: P.rhr && Math.round(P.rhr), myoScore: P.mk1, biologicalAge: r1(P.age1) },
       biggestLevers: tops.map((t) => t.label), dataCompleteness: C.pct, sampleData: !!s.sample };
     const sample = OS.caps && OS.caps.sample;
@@ -400,5 +497,5 @@
   OS.act('tw-brief', async () => { if (TW.busy) return; TW.busy = 'brief'; OS.render(); const r = await askAI('brief'); TW.ai = { ...r, at: new Date().toISOString() }; TW.busy = false; OS.render(); });
   OS.act('tw-ask', async (form) => { const q = (form.elements.q.value || '').trim(); if (!q || TW.busy) return; TW.q = q; TW.busy = 'ask'; TW.err = ''; OS.render(); const r = await askAI('ask', q); TW.answer = r.text; TW.busy = false; OS.render(); });
 
-  OS.twin = { baseline, systems, completeness, project, topLevers, factors, prep, shapeInto, state: TW };
+  OS.twin = { baseline, systems, completeness, project, topLevers, factors, prep, shapeInto, fitScan, refOf: () => REF, state: TW };
 })();
