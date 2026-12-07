@@ -22,7 +22,8 @@
       start: window.MyoOnboard ? window.MyoOnboard.read() : null,
       neuro: OS.neuro ? OS.neuro.read() : null,
       market: OS.market ? OS.market.read() : null,
-      compass: OS.compass ? OS.compass.read() : null
+      compass: OS.compass ? OS.compass.read() : null,
+      secretary: OS.secretary ? OS.secretary.read() : null
     }, null, 2);
   }
   async function download() {
@@ -39,7 +40,7 @@
     const st = j && j.format === 'myo-export' ? j.state : j;
     const ok = st && st.v === 4 && Array.isArray(st.markers) && st.profile && st.training && st.nutrition && st.life;
     if (!ok) throw new Error("That file isn't a Myo data file.");
-    return { state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null };
+    return { state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null };
   }
 
   function card(s) {
@@ -91,6 +92,7 @@
     if (pending.neuro) { try { localStorage.setItem('myo-neuro', JSON.stringify(pending.neuro)); } catch { /* private mode */ } }
     if (pending.market) { try { localStorage.setItem('myo-market', JSON.stringify(pending.market)); } catch { /* private mode */ } }
     if (pending.compass) { try { localStorage.setItem('myo-compass', JSON.stringify(pending.compass)); } catch { /* private mode */ } }
+    if (pending.secretary) { try { localStorage.setItem('myo-secretary', JSON.stringify(pending.secretary)); } catch { /* private mode */ } }
     if (pending.start && window.MyoOnboard) { const c = window.MyoOnboard.clean(pending.start); if (c.goals.length) window.MyoOnboard.write(Object.assign({}, pending.start, c)); }
     OS.state = st; step = null; pending = null;
     OS.Persist.save(OS.state); OS.go('today'); OS.toast('Restored your data from the file');
