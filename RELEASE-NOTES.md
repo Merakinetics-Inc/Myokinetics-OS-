@@ -1,4 +1,4 @@
-# Myo 1.36.1 (build 71) — release notes · Connected record
+# Myo 1.37.0 (build 72) — release notes · Form check and exercise directory
 
 Released 8 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,19 +9,31 @@ member to care.
 
 ## What is in this release
 
-88 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 89th, stays out of the public site until its author grants permission.)
+89 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 90th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
 | Body | lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
-| Training | workout logger, Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), athlete builder, AR-Vision, machines, gym designer |
+| Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), athlete builder, machines, gym designer |
 | Life | connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
 | Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.37 (build 72): Form check and exercise directory
+
+- **Form check, rebuilt for Training.** The camera form check (AR-Vision) now covers 46 exercises in 12 movement patterns: squat, hinge, lunge, push-up, bench and incline press, overhead press, row, pull-up and pulldown, curl, triceps, raises and bridges, plus timed holds (plank, side plank, wall sit). Pick the exercise from today's session or the whole directory; use the live camera, a video of your set, or the reference demo to practise.
+- **Full feedback, rep by rep.** Each rep gets a score out of 100, its lowering and lifting time, the pause, its range against the exercise's full range, the joint angles that matter for it (knee, hip, torso, elbow, arm height, left and right) and the faults it showed, with a plain cue to fix each one. The set card adds up the form score, clean reps, average tempo, rep-speed loss and the most common fault, and suggests one drill for it from the directory. Holds count seconds in good position instead of reps.
+- **Every input on screen.** A Tracked inputs panel shows what the analyzer is working from: the source, the pose model, how many of the 17 body points it can see, the camera view it detected (side-on or front-on), the exercise, load, target, lowering target, frames read and the set so far. Joint angles update live beside the correction feed.
+- **Saved into your session.** Save puts the set into today's session (load, reps and form score) and fills the next open set, adding the exercise if it isn't there yet. Only numbers are saved: frames and body points never leave the device and are never stored. The reference demo is practice and isn't saved.
+- **Form feeds progression.** Sets carry a small form badge in the workout logger, each exercise shows today's or the last form check, and a new **Form focus** card lists recent checks with a Check again button. A form check scoring under 70 keeps next session's weight the same even when the reps were there. Insights tracks the form score, and Myo AI sees your recent checks.
+- **Exercise directory.** A new page in the Training menu lists 71 exercises in 11 categories (squat and legs, hinge, lunge and single-leg, push, shoulders, pull, arms, glutes, core, jumps and power, mobility), with equipment, muscles, sets and reps, three cues each, the last form check and which ones the camera can check; jumps and the overhead and single-leg squats open their Motion Lab test instead. Search, filter by equipment or category, or show only camera-checkable ones; Add puts an exercise in today's session with last time's weight. Adding an exercise in the workout logger now suggests directory names and fills in the muscles.
+- **Recommendations.** The directory suggests up to six exercises: drills for faults that showed in at least a quarter of your form-check reps this month, staples for movement patterns you haven't trained in 14 days, picks for your Optimize goals, and a starter set if you haven't trained yet. While you are recovering from surgery the recommendations and the form check's drill suggestions are paused until you record that your surgical team has cleared you to train.
+- **Muscle map.** The workout logger's muscle load and the 3D body now know rotator cuff, glutes, hamstrings, lower back, neck, shins, upper back and lats.
+- **On the website and in the phone-app builds.** The hub, the Training menu and Find (Ctrl K) know both pages. Scores are 2D camera coaching estimates, not a medical or injury assessment.
 
 ## Fixed in 1.36.1 (build 71)
 
@@ -325,6 +337,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 69 | 1.35 | 7 Dec | DNA plan: a raw DNA file read on the device, checked against blood results, with a plan and tests |
 | 70 | 1.36 | 8 Dec | Connected record: body check, face pulse, neuromotor, kitchen, food, environment, care and procedure data feed Insights, learning, Optimize, pace of aging and Myo AI |
 | 71 | 1.36.1 | 8 Dec | Surgery pause works in the phone apps; clearance button in Procedure care on Myo Mode |
+| 72 | 1.37 | 8 Dec | Form check for 46 exercises with rep-by-rep feedback, tracked inputs and saving into the session; exercise directory of 71 with recommendations; form gates progression |
 
 ## Verified for this release
 

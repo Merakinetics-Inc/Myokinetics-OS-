@@ -18,49 +18,49 @@
   const PHASES = ['Calm', 'Restore', 'Strengthen', 'Return'];
   // region → condition, 3D muscle groups and view, and four phases of [exercise, dose, cue]
   const R = {
-    shoulder: { name: 'Shoulder', cond: 'Rotator cuff related shoulder pain', hi: ['delts', 'rotator'], view: 'torso', ar: 'press',
+    shoulder: { name: 'Shoulder', cond: 'Rotator cuff related shoulder pain', hi: ['delts', 'rotator'], view: 'torso', ar: 'lateral-raise',
       phases: [
         [['Pendulum swings', '2 × 30 s', 'Let the arm hang and draw small circles with your body, not your arm'], ['Isometric external rotation', '5 × 30 s hold', 'Elbow at your side, press the back of the hand into a wall at about 30% effort'], ['Scapular setting', '3 × 10', 'Draw the shoulder blades gently back and down']],
         [['Wall slides', '3 × 10', 'Forearms on the wall, slide up only as far as stays comfortable'], ['Side-lying external rotation', '3 × 12, light', 'Towel under the elbow, rotate up slowly'], ['Cross-body stretch', '3 × 30 s', 'Stop before pinching at the front']],
         [['External rotation on ISO Flow or a band', '3 × 12–15', 'Slow and even; ISO Flow keeps the speed constant'], ['Prone Y-T-W raises', '3 × 10 each', 'Thumbs up, squeeze the shoulder blades'], ['APS press in a pain-free range', '3 × 8, light', 'Stop short of the painful arc']],
         [['Overhead carry', '3 × 30 m', 'Arm locked out, ribs down'], ['Wall ball throws', '3 × 15', 'Fast but controlled'], ['Full pressing and pulling', 'Back to programme', 'Add 10% load a week if pain stays ≤ 3/10']]],
       gates: ['Pain at rest 2/10 or less', 'Full pain-free arm raise', 'External rotation strength at least 90% of the other side on ISO Flow'] },
-    knee: { name: 'Knee', cond: 'Front-of-knee pain (patellofemoral)', hi: ['quads', 'hamstrings'], view: 'legs', ar: 'squat',
+    knee: { name: 'Knee', cond: 'Front-of-knee pain (patellofemoral)', hi: ['quads', 'hamstrings'], view: 'legs', ar: 'bodyweight-squat',
       phases: [
         [['Quad sets', '3 × 10, 5 s hold', 'Push the back of the knee into the floor'], ['Straight-leg raise', '3 × 12', 'Lock the knee first, lift to the other knee\'s height'], ['Side-lying hip abduction', '3 × 15', 'Toes forward, lead with the heel']],
         [['Wall sit, 0–45°', '5 × 30 s', 'Shallow enough to stay at pain 3/10 or less'], ['Low step-ups', '3 × 10 each', 'Knee tracks over the second toe'], ['Banded clamshells', '3 × 15', 'Don\'t roll the hips back']],
         [['Split squat', '3 × 8 each', 'Upright trunk, slow down'], ['Leg extension on ISO Flow', '3 × 10', 'Start in a 90–45° range, widen as pain allows'], ['Single-leg Romanian deadlift', '3 × 8 each', 'Hinge at the hip, soft knee']],
         [['Lateral hops', '3 × 10', 'Land quietly, knee over toes'], ['Jump-landing drills', '3 × 5', 'Stick each landing for 2 s'], ['Walk-run programme', '3 × a week', 'Add 10% a week if pain settles within 24 h']]],
       gates: ['Pain on stairs 2/10 or less', 'Single-leg squat to a box without the knee caving in', 'Quad strength and hop tests at least 90% of the other side'] },
-    back: { name: 'Low back', cond: 'Non-specific low back pain', hi: ['back', 'glutes', 'core'], view: 'torso', ar: 'squat',
+    back: { name: 'Low back', cond: 'Non-specific low back pain', hi: ['back', 'glutes', 'core'], view: 'torso', ar: 'hinge-drill',
       phases: [
         [['Walking', '10–20 min a day', 'Most low back pain settles faster when you keep moving'], ['Cat-camel', '2 × 10', 'Move slowly through a comfortable range'], ['Child\'s pose or knee hugs', '3 × 30 s', 'Breathe out into the stretch']],
         [['Bird-dog', '3 × 8 each side', 'Keep the hips level'], ['Dead bug', '3 × 8 each side', 'Low back stays heavy on the floor'], ['Glute bridge', '3 × 12', 'Squeeze the glutes, not the back']],
         [['Romanian deadlift, light', '3 × 8', 'Hinge at the hips, neutral spine'], ['Side plank', '3 × 20–30 s each', 'Straight line from head to heels'], ['Suitcase carry', '3 × 30 m each', 'Stand tall, don\'t lean']],
         [['Deadlift progression', 'Back to programme', 'Add load slowly; pain should settle by the next morning'], ['Loaded carries', '3 × 40 m', 'Mix sides and grips'], ['Sport and lifting', 'Full return', 'Keep two core sessions a week']]],
       gates: ['Walking 30 min with pain 3/10 or less', 'Bird-dog and dead bug without pain', 'Hinging with load without pain the next day'] },
-    hip: { name: 'Hip', cond: 'Outer hip (gluteal tendon) pain', hi: ['glutes'], view: 'legs', ar: 'squat',
+    hip: { name: 'Hip', cond: 'Outer hip (gluteal tendon) pain', hi: ['glutes'], view: 'legs', ar: 'glute-bridge',
       phases: [
         [['Standing isometric abduction', '5 × 30 s', 'Push the outside of the knee into a wall'], ['Glute bridge', '3 × 10', 'Feet hip width'], ['Avoid crossing legs and sleeping on that side', 'All day', 'Pillow between the knees at night']],
         [['Side-lying abduction (hip straight)', '3 × 12', 'Don\'t let the hip bend forward'], ['Banded side walks', '3 × 10 m', 'Small steps, steady tension']],
         [['Step-ups', '3 × 10 each', 'Drive through the heel'], ['Single-leg squat to a box', '3 × 8 each', 'Pelvis stays level'], ['Hip thrust', '3 × 10', 'Pause at the top']],
         [['Hopping drills', '3 × 10', 'Quiet landings'], ['Return to running', 'Walk-run plan', 'Avoid steep cambers early on']]],
       gates: ['Lying on that side is comfortable', 'Single-leg stance 30 s without pain', 'Hop 10 times without pain'] },
-    ankle: { name: 'Ankle', cond: 'Lateral ankle sprain', hi: ['calves', 'tibialis'], view: 'legs', ar: 'squat',
+    ankle: { name: 'Ankle', cond: 'Lateral ankle sprain', hi: ['calves', 'tibialis'], view: 'legs', ar: 'bodyweight-squat',
       phases: [
         [['Protect and elevate', 'First 2–3 days', 'Avoid what hurts; raise the ankle above the heart'], ['Ankle alphabet', '2 × each letter', 'Move only at the ankle'], ['Towel scrunches', '3 × 20', 'Grip with the toes']],
         [['Double-leg calf raises', '3 × 15', 'Slow up, slower down'], ['Single-leg balance', '3 × 30 s', 'Eyes open, then closed'], ['Banded eversion', '3 × 15', 'Turn the foot out against the band']],
         [['Single-leg calf raises', '3 × 12', 'Full height each rep'], ['Balance on a cushion', '3 × 30 s', 'Add catches as it gets easy'], ['Hops in place', '3 × 10', 'Soft and quiet']],
         [['Figure-of-eight runs', '4 × 30 s', 'Tighten the loops each round'], ['Cutting drills', '3 × 6 each side', 'Brace or tape for the first weeks back']]],
       gates: ['Walking without a limp', 'Single-leg balance 30 s', '20 single-leg calf raises, equal to the other side'] },
-    neck: { name: 'Neck', cond: 'Desk-related neck pain and stiffness', hi: ['neck'], view: 'head', ar: 'press',
+    neck: { name: 'Neck', cond: 'Desk-related neck pain and stiffness', hi: ['neck'], view: 'head', ar: 'lateral-raise',
       phases: [
         [['Chin tucks', '3 × 10', 'Glide the head back, not down'], ['Gentle rotation', '2 × 10 each way', 'Within comfort'], ['Upper trapezius stretch', '3 × 30 s', 'Ear toward shoulder, shoulder down']],
         [['Deep neck flexor holds', '5 × 10 s', 'Lying down, nod slightly and lift the head 1 cm'], ['Banded rows', '3 × 15', 'Shoulders down and back']],
         [['Prone Y and T raises', '3 × 10', 'Lead with the shoulder blades'], ['Face pulls', '3 × 15', 'Pull to the forehead, elbows high'], ['Shrugs', '3 × 12', 'Pause at the top']],
         [['Desk routine', 'Every 45 min', 'Stand, roll the shoulders, three chin tucks'], ['Screen at eye height', 'Daily', 'Arm\'s length away']]],
       gates: ['Full head turn both ways', 'Pain 2/10 or less after a work day', '30 s deep neck flexor hold'] },
-    elbow: { name: 'Elbow and wrist', cond: 'Outer elbow pain (tennis elbow)', hi: ['forearms'], view: 'torso', ar: 'press',
+    elbow: { name: 'Elbow and wrist', cond: 'Outer elbow pain (tennis elbow)', hi: ['forearms'], view: 'torso', ar: 'biceps-curl',
       phases: [
         [['Isometric wrist extension', '5 × 45 s', 'Pain 3/10 or less; this often eases pain'], ['Grip breaks', 'Through the day', 'Loosen the grip on mouse, phone and bags']],
         [['Slow wrist extension with a light dumbbell', '3 × 15', '3 s down, use the other hand to lift'], ['Forearm rotation', '3 × 15', 'Hold a hammer near the head']],
@@ -90,7 +90,7 @@
             <div class="seg pt-phases" role="group" aria-label="Phase">${PHASES.map((n, i) => `<button class="${i === ph ? 'on' : ''}" data-act="pt-phase" data-i="${i}" aria-pressed="${i === ph}">${i + 1} · ${n}</button>`).join('')}</div>
             ${worst ? '<p class="muted">The plan is hidden while a red flag is ticked.</p>' : `<ol class="pt-ex">${reg.phases[ph].map(([n, d, c]) => `<li><div><b>${esc(n)}</b><span class="muted small block">${esc(c)}</span></div><span class="num pt-dose">${esc(d)}</span></li>`).join('')}</ol>
             <div class="pt-gate">${icon('check', 15)}<div><b>${ph < 3 ? `Move to phase ${ph + 2} when` : 'Back to full training when'}</b><span class="small">${esc(reg.gates[Math.min(ph, 2)])}, and pain settles within 24 hours.</span></div></div>`}
-            <div class="row"><a class="btn ghost sm" href="#ar" data-act="ar-open" data-ex="${reg.ar}">${icon('ar', 14)} Check form and range in AR-Vision</a><a class="btn ghost sm" href="#machines">${icon('machines', 14)} Test strength symmetry on ISO Flow</a></div></section>
+            <div class="row"><a class="btn ghost sm" href="#ar" data-act="ar-open" data-ex="${reg.ar}">${icon('ar', 14)} Check form and range with the camera</a><a class="btn ghost sm" href="#machines">${icon('machines', 14)} Test strength symmetry on ISO Flow</a></div></section>
           <section class="card"><div class="card-h"><h2>How much pain is OK</h2><span class="muted small">The traffic-light rule</span></div>
             <ul class="pt-lights"><li><span class="pill pill-good">0–2</span> Safe. Progress as planned.</li><li><span class="pill pill-warn">3–5</span> Acceptable if it settles by the next morning. Keep the load the same.</li><li><span class="pill pill-bad">6+</span> Too much. Drop the load or range, and tell Myo.</li></ul></section>
         </div>

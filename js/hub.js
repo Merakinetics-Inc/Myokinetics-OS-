@@ -13,7 +13,7 @@
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'compass', 'secretary', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
-    { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'motion', 'neuromotor', 'athlete', 'ar', 'machines', 'gym'] },
+    { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'exercises', 'ar', 'motion', 'neuromotor', 'athlete', 'machines', 'gym'] },
     { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'enhance', 'market', 'looks', 'augment'] }
   ];
   // the five Myo Score systems; colours match the flyer and stay the same in every scheme

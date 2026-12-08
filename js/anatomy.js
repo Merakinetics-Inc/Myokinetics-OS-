@@ -78,7 +78,7 @@
     triceps: [[58, 128, 6, 18], [142, 128, 6, 18]], forearms: [[54, 182, 6, 20], [146, 182, 6, 20]], core: [[100, 158, 13, 30]], obliques: [[82, 160, 6, 20], [118, 160, 6, 20]],
     quads: [[86, 262, 12, 38], [114, 262, 12, 38]], adductors: [[95, 250, 4, 24], [105, 250, 4, 24]], calves: [[82, 352, 8, 24], [118, 352, 8, 24]]
   };
-  const MUSCLE_NAMES = { delts: 'Deltoids', chest: 'Chest', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', core: 'Core', obliques: 'Obliques', quads: 'Quads', adductors: 'Adductors', calves: 'Calves' };
+  const MUSCLE_NAMES = { delts: 'Deltoids', chest: 'Chest', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', core: 'Core', obliques: 'Obliques', quads: 'Quads', adductors: 'Adductors', calves: 'Calves', rotator: 'Rotator cuff', glutes: 'Glutes', hamstrings: 'Hamstrings', back: 'Lower back', neck: 'Neck', tibialis: 'Shins', upperback: 'Upper back', lats: 'Lats' };
   function muscleMap(load) {
     const id = 'mm' + (++n);
     const regions = Object.entries(MUSCLES).map(([m, els]) => {

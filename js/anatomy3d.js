@@ -63,7 +63,8 @@
     adductors: /adductor (brevis|longus|magnus|minimus)|gracilis|pectineus/i, calves: /gastrocnemius|soleus/i,
     rotator: /supraspinatus|infraspinatus|teres minor|subscapularis/i, glutes: /gluteus|tensor fasciae latae|piriformis/i,
     hamstrings: /biceps femoris|semitendinosus|semimembranosus/i, back: /psoas|iliacus|quadratus lumborum|levatores costarum|erector|multifidus/i,
-    neck: /sternocleidomastoid|scalen|splenius|levator scapulae/i, tibialis: /tibialis|fibularis|extensor digitorum longus|extensor hallucis longus/i };
+    neck: /sternocleidomastoid|scalen|splenius|levator scapulae/i, tibialis: /tibialis|fibularis|extensor digitorum longus|extensor hallucis longus/i,
+    upperback: /rhomboid|trapezius|teres major/i, lats: /latissimus/i };
   const HOTSPOTS = ['brain', 'heart', 'lungs', 'liver', 'pancreas', 'kidneys', 'adrenals', 'pituitary'];
 
   // colours per structure (clinical look and hologram look)

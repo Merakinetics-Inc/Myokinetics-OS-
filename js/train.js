@@ -15,11 +15,15 @@
   };
   function muscleLoad(ses) {
     const done = {}, plan = {};
-    ses.exercises.forEach((e) => { const m = MUSCLE_LOAD[e.name] || {}; const f = e.sets.filter((x) => x.done).length / Math.max(1, e.sets.length); Object.entries(m).forEach(([k, v]) => { done[k] = (done[k] || 0) + v * f; plan[k] = (plan[k] || 0) + v; }); });
+    ses.exercises.forEach((e) => { const m = MUSCLE_LOAD[e.name] || ((xdOf(e) || {}).mus) || {}; const f = e.sets.filter((x) => x.done).length / Math.max(1, e.sets.length); Object.entries(m).forEach(([k, v]) => { done[k] = (done[k] || 0) + v * f; plan[k] = (plan[k] || 0) + v; }); });
     const max = Math.max(1, ...Object.values(plan)); const out = {};
     Object.keys(plan).forEach((k) => { out[k] = { done: done[k] / max, plan: plan[k] / max }; });
     return out;
   }
+  // the directory entry for a session exercise (by its link, else its name)
+  const xdOf = (e) => (OS.exlib ? (e.xd && OS.exlib.byId(e.xd)) || OS.exlib.find(e.name) : null);
+  // today's saved form checks for an exercise: the average score, used to hold the weight until the form is clean
+  function formToday(T, name, d = dayKey()) { const L = ((T.form && T.form[name]) || []).filter((x) => x && x.d === d); return L.length ? { n: L.length, score: Math.round(L.reduce((a, x) => a + (+x.score || 0), 0) / L.length) } : null; }
   const machineOf = (s, id) => (!id || id === 'free' ? { name: 'Free weights or bodyweight', status: '' } : s.machines.find((m) => m.id === id) || { name: id, status: 'offline' });
 
   /* ── logger helpers ── */
@@ -67,9 +71,15 @@
 
   // next session's load from how this one went: every set at the target reps and RPE 8 or less → up one step
   // (at least 2.5%); reps short on half the sets or more → down 5%; anything else → the same load again
-  function nextLoad(e, d) {
+  // a camera form check that scored under 70 today keeps the weight the same, whatever the reps say
+  function nextLoad(e, d, form) {
     const T = e.target, inc = step(e), load = T.prev != null ? T.prev : T.load;
     if (!d.length) return { load, why: '', dir: 0 };
+    const r = nextLoad0(e, d, T, inc, load);
+    if (r.dir > 0 && form && form.score < 70) return { load, why: `the reps were there but your form check scored ${form.score}/100, so the same weight until the form is clean`, dir: 0 };
+    return r;
+  }
+  function nextLoad0(e, d, T, inc, load) {
     if (isHold(e)) {
       return d.length >= T.sets && d.every((x) => +x.w >= load) ? { load: load + inc, why: `every hold reached ${fw(load)} s`, dir: 1 } : { load, why: `not every hold reached ${fw(load)} s`, dir: 0 };
     }
@@ -153,7 +163,8 @@
     const H2 = histOf(T, e.name), rec = recordOf(T, e.name);
     const saved = ses.saved === d && e.target.prev != null;
     const tgt = hold ? `${e.target.sets} × ${fw(saved ? e.target.prev : e.target.load)} s hold` : `${e.target.sets}×${e.target.reps} @ ${fw(saved ? e.target.prev : e.target.load)} ${esc(u)}`;
-    const nx = allDone && !saved ? nextLoad(e, dn) : null;
+    const xd = xdOf(e), fx = OS.exlib ? OS.exlib.formOf(s, e.name) : null, fT = formToday(T, e.name);
+    const nx = allDone && !saved ? nextLoad(e, dn, fT) : null;
     const lastLine = last ? `<p class="tr-last muted">${icon('history', 13)} Last time, ${fmtY(last.d)}: <span class="mono">${esc(setsTxt(last.sets, hold, last.unit || u))}</span>${last.sets.some((x) => x[2]) ? ` · RPE ${fw(Math.max(...last.sets.map((x) => +x[2] || 0)))} at most` : ''}</p>` : '';
     const why = !allDone && !saved ? (e.target.why
       ? `<span class="ai-note">${icon('coach', 14)} Today ${fw(e.target.load)} ${esc(u)}. ${esc(e.target.why)}.</span>`
@@ -164,12 +175,12 @@
     return `<section class="ex ${allDone ? 'ex-done' : ''}">
       <div class="ex-h">
         <div><p class="ex-n">${esc(e.name)}</p><p class="muted small">${m.status ? `<span class="dot dot-${m.status}"></span> ` : ''}${esc(m.name)} · ${saved ? 'today' : 'target'} ${tgt}${saved ? ` · next time ${fw(e.target.load)} ${esc(u)}` : ''}</p></div>
-        <div class="ex-r">${best ? `<span class="hstat sm"><span>${hold ? 'Longest' : 'e1RM'}</span><b class="num">${fmt(best)}</b></span>` : ''}${OS.Videos && !e.own ? OS.Videos.videoBtn(e.name) : ''}${e.machine === 'aps' || /squat|press/i.test(e.name) ? `<button class="btn ghost sm" data-act="ar-open" data-ex="${/squat/i.test(e.name) ? 'squat' : 'press'}">${icon('ar', 14)} AR form</button>` : ''}</div>
+        <div class="ex-r">${best ? `<span class="hstat sm"><span>${hold ? 'Longest' : 'e1RM'}</span><b class="num">${fmt(best)}</b></span>` : ''}${OS.Videos && !e.own ? OS.Videos.videoBtn(e.name) : ''}${xd && OS.exlib.checkable(xd) ? `<button class="btn ghost sm" data-act="fc-open" data-ex="${xd.id}">${icon('ar', 14)} Form check</button>` : xd && xd.motion ? `<button class="btn ghost sm" data-act="xd-motion" data-t="${xd.motion}">${icon('motion', 14)} Motion Lab</button>` : ''}</div>
       </div>
-      ${lastLine}
+      ${lastLine}${fx ? formLine(e, xd, fx) : ''}
       <div class="sets" role="table" aria-label="${esc(e.name)} sets">
         <div class="set set-h" role="row"><span>Set</span><span>${hold ? 'Seconds' : esc(u)}</span><span>${hold ? 'Timer' : 'Reps'}</span><span>RPE</span><span></span></div>
-        ${e.sets.map((x, i) => `<div class="set ${x.done ? 'on' : ''}" role="row"><span class="num tr-sn">${i + 1}${x.pr ? '<i class="tr-pr" title="Personal record">PR</i>' : ''}</span>
+        ${e.sets.map((x, i) => `<div class="set ${x.done ? 'on' : ''}" role="row"><span class="num tr-sn">${i + 1}${x.pr ? '<i class="tr-pr" title="Personal record">PR</i>' : ''}${x.form ? `<i class="tr-fs ${x.form.score >= 85 ? 'good' : x.form.score >= 70 ? 'warn' : 'bad'}" title="Camera form check: ${x.form.score}/100, ${x.form.clean} of ${x.form.reps} reps clean">${x.form.score}</i>` : ''}</span>
           <label class="sr" for="w-${ei}-${i}">${hold ? 'Seconds' : 'Load'} set ${i + 1}</label><input id="w-${ei}-${i}" type="number" step="${hold ? 1 : 0.5}" min="0" inputmode="decimal" value="${x.w}" data-change="set" data-e="${ei}" data-i="${i}" data-f="w">
           ${hold ? `<button class="btn ghost sm tr-holdb" data-act="tr-hold" data-e="${ei}" data-i="${i}" ${TM.hold ? 'disabled' : ''}>${icon('play', 13)} Hold</button>` : `<label class="sr" for="r-${ei}-${i}">Reps set ${i + 1}</label><input id="r-${ei}-${i}" type="number" min="0" inputmode="numeric" placeholder="${e.target.reps}" value="${x.r}" data-change="set" data-e="${ei}" data-i="${i}" data-f="r">`}
           <label class="sr" for="p-${ei}-${i}">RPE set ${i + 1}</label><input id="p-${ei}-${i}" type="number" step="0.5" min="5" max="10" placeholder="—" value="${x.rpe}" data-change="set" data-e="${ei}" data-i="${i}" data-f="rpe">
@@ -178,6 +189,21 @@
       <div class="ex-f"><span class="tr-ex-acts"><button class="link small" data-act="set-add" data-e="${ei}">${icon('plus', 14)} Add set</button><button class="link small muted" data-act="tr-rmex" data-e="${ei}">Remove</button></span>${why}${nx ? `<span class="ai-note">${icon('coach', 14)} Next time: ${fw(nx.load)} ${esc(u)} (${dirTxt(nx)}). ${esc(nx.why[0].toUpperCase() + nx.why.slice(1))}.</span>` : ''}</div>
       ${hist}
     </section>`;
+  }
+
+  // the last camera form check for an exercise, with the drill for its most common fault
+  function formLine(e, xd, f) {
+    const X = OS.exlib, top = f.top && f.top !== 'tempo' && xd ? X.fixFor(xd, f.top) : null;
+    return `<p class="tr-last muted">${icon('ar', 13)} Form check ${f.d === dayKey() ? 'today' : fmtY(f.d)}: <b class="num">${f.score}/100</b>, ${f.hold ? `${f.good} of ${f.sec} s in good form` : `${f.clean} of ${f.reps} reps clean`}${f.top ? ` · most often ${esc(X.faultName(xd, f.top).toLowerCase())}` : ''}${top ? ` · drill: <button class="link small" data-act="xd-add" data-id="${top.id}">${esc(top.name)}</button>` : ''}</p>`;
+  }
+  function formCard(s) {
+    const X = OS.exlib; if (!X) return '';
+    const T = s.training, d = dayKey(), rows = Object.entries(T.form || {}).map(([n, L]) => ({ n, f: L && L[L.length - 1], xd: X.find(n) })).filter((r) => r.f && r.f.d && (new Date(d) - new Date(r.f.d)) / 864e5 <= 14).sort((a, b) => (b.f.at || '').localeCompare(a.f.at || ''));
+    const body = rows.length
+      ? `<ul class="tr-prs">${rows.slice(0, 6).map(({ n, f, xd }) => `<li><span><b>${esc(n)}</b><span class="muted small block">${f.d === d ? 'today' : fmtY(f.d)} · ${f.hold ? `${f.good} of ${f.sec} s good` : `${f.clean} of ${f.reps} reps clean`}${f.top ? ' · ' + esc(X.faultName(xd, f.top).toLowerCase()) : ''}</span></span><span>${pill(f.score >= 85 ? 'good' : f.score >= 70 ? 'warn' : 'bad', f.score + '/100')}${xd && X.checkable(xd) ? ` <button class="btn ghost sm" data-act="fc-open" data-ex="${xd.id}">Check again</button>` : ''}</span></li>`).join('')}</ul>`
+      : '<p class="muted small">Film a set with the camera form check and its score, tempo and faults show here. Frames stay on your device.</p>';
+    return `<section class="card"><div class="card-h"><h2>${icon('ar', 16)} Form focus</h2><button class="btn ghost sm" data-act="fc-open" data-ex="${esc((T.session.exercises.map(xdOf).find((x) => x && X.checkable(x)) || {}).id || '')}">Form check</button></div>${body}
+      <p class="fine">Scores are 2D camera coaching estimates. A form check under 70 keeps next session's weight the same.</p></section>`;
   }
 
   /* ── personal records: the best saved set per exercise, plus today's sets before they're saved ── */
@@ -199,11 +225,11 @@
 
   /* ── add an exercise ── */
   function addCard(s) {
-    const T = s.training, known = [...new Set([...Object.keys(T.hist || {}), ...Object.keys(MUSCLE_LOAD)])].sort();
+    const T = s.training, known = [...new Set([...Object.keys(T.hist || {}), ...Object.keys(MUSCLE_LOAD), ...(OS.exlib ? OS.exlib.LIB.map((x) => x.name) : [])])].sort();
     const ms = s.machines.filter((m) => m.status === 'online' || m.status === 'beta');
     return `<details class="card tr-add" ${T.session.exercises.length ? '' : 'open'}><summary class="card-h"><h2>${icon('plus', 16)} Add an exercise</h2><span class="muted small">To today's session</span></summary>
       <form class="tr-form" data-submit="tr-addex">
-        <label class="tr-wide">Exercise<input name="name" list="tr-known" maxlength="60" required placeholder="e.g. Goblet squat"></label>
+        <label class="tr-wide">Exercise<input name="name" list="tr-known" maxlength="60" required placeholder="e.g. Goblet squat" data-change="tr-name"></label>
         <datalist id="tr-known">${known.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
         <label>Sets<input name="sets" type="number" min="1" max="12" value="3" inputmode="numeric"></label>
         <label>Reps<input name="reps" type="number" min="1" max="100" value="10" inputmode="numeric"></label>
@@ -212,7 +238,7 @@
         <label class="tr-wide">Equipment<select name="machine"><option value="free">Free weights or bodyweight</option>${ms.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>
         <button class="btn" type="submit">${icon('plus', 14)} Add</button>
       </form>
-      <p class="fine">Holds (planks, wall sits, dead hangs) use seconds: each set gets a timer that counts down and chimes.</p></details>`;
+      <p class="fine">Holds (planks, wall sits, dead hangs) use seconds: each set gets a timer that counts down and chimes. Pick a name from the list to fill in its usual sets and reps, or browse the <button class="link small" data-act="go" data-to="exercises">exercise directory</button>.</p></details>`;
   }
 
   /* ═══ TRAINING ════════════════════════════════════════════════════ */
@@ -236,12 +262,13 @@
       const niceMax = Math.ceil(maxV / 2000) * 2000;
       const bars = log.map((l, i) => { const h = (l.volume / niceMax) * 120; return `<g><rect x="${40 + i * 22}" y="${140 - h}" width="14" height="${h}" rx="2" fill="var(--accent)" opacity="${i === log.length - 1 ? 1 : 0.55}"><title>${fmtDate(l.date)} · ${esc(l.name)} · ${fmt(l.volume)} lb${l.min ? ' · ' + l.min + ' min' : ''}</title></rect></g>`; }).join('');
       const ticks = [0, niceMax / 2, niceMax].map((v) => `<g><line x1="34" x2="${40 + log.length * 22}" y1="${140 - (v / niceMax) * 120}" y2="${140 - (v / niceMax) * 120}" stroke="var(--line)"/><text x="30" y="${144 - (v / niceMax) * 120}" text-anchor="end" class="axis">${fmt(v / 1000)}k</text></g>`).join('');
-      return `${H().head(`${pr.name} · week ${pr.week} of ${pr.weeks}`, `Today: ${ses.name}`, `${done.length} of ${all.length} sets · ${fmt(vol)} lb volume${sc.readiness == null ? '' : ' · readiness ' + sc.readiness}`, `<div class="hstat"><span>Training score</span><b class="num">${OS.dash(sc.parts.training, 0)}</b></div>${ses.exercises.length ? `<button class="btn" data-act="session-finish">${icon('check', 16)} ${ses.saved === dayKey() ? 'Save again' : 'Finish session'}</button>` : ''}`)}
+      return `${H().head(`${pr.name} · week ${pr.week} of ${pr.weeks}`, `Today: ${ses.name}`, `${done.length} of ${all.length} sets · ${fmt(vol)} lb volume${sc.readiness == null ? '' : ' · readiness ' + sc.readiness}`, `<div class="hstat"><span>Training score</span><b class="num">${OS.dash(sc.parts.training, 0)}</b></div>${OS.views.exercises ? `<button class="btn ghost" data-act="go" data-to="exercises">${icon('athlete', 16)} Exercises</button>` : ''}${ses.exercises.length ? `<button class="btn" data-act="session-finish">${icon('check', 16)} ${ses.saved === dayKey() ? 'Save again' : 'Finish session'}</button>` : ''}`)}
       <div class="tr-bar" id="tr-bar" data-sig="${esc(barSig(s))}" aria-label="Session clock and timers">${barHTML(s)}</div>
       <div class="grid g-2-1">
         <div class="stack">${exRows}${addCard(s)}</div>
         <div class="stack">
           ${OS.Videos ? OS.Videos.card() : ''}
+          ${formCard(s)}
           ${prCard(s)}
           ${ses.exercises.length ? (() => { const ml = muscleLoad(ses); const lit = Object.fromEntries(Object.entries(ml).map(([k, v]) => [k, Math.max(v.done, v.plan * 0.3)])); const top = Object.entries(ml).sort((a, b) => b[1].plan - a[1].plan).slice(0, 5);
             return top.length ? `<section class="card holo musc-card"><div class="musc-body">${OS.Anatomy ? `<div class="a3d" data-a3d="compact" data-systems="skin,muscular" data-view="torso" data-hi="${top.filter(([, v]) => v.plan > 0).map(([k]) => k).join(',')}" aria-label="Muscles worked today, highlighted on a 3D body"></div>` : OS.anatomy.muscleMap(lit)}</div><div class="musc-side"><p class="eyebrow">Muscles worked today</p>
@@ -312,7 +339,7 @@
         H2.push({ d, unit: e.target.unit, sets: dn.map((x) => [+x.w || 0, +x.r || 0, +x.rpe || null]), best: Math.round(best * 10) / 10 });
         H2.sort((a, b) => a.d.localeCompare(b.d)); if (H2.length > 40) H2.splice(0, H2.length - 40);
         if (!again || e.target.prev == null) e.target.prev = e.target.load;
-        const nx = nextLoad(e, dn);
+        const nx = nextLoad(e, dn, formToday(T, e.name, d));
         e.target.load = nx.load; e.target.why = nx.why ? `${nx.dir > 0 ? 'Up' : nx.dir < 0 ? 'Down' : 'Same weight'}: last time ${nx.why}` : '';
       });
       if (S.startedAt && !S.finishedAt) S.finishedAt = now;
@@ -360,7 +387,7 @@
     let load = g('load') === '' ? NaN : parseFloat(g('load'));
     if (!Number.isFinite(load) || load < 0) load = last ? Math.max(...last.sets.map((x) => +x[0] || 0)) : unit === 's' ? 30 : 0;
     const machine = OS.state.machines.some((m) => m.id === g('machine')) ? g('machine') : 'free';
-    OS.update((s) => { const T = ensure(s), S = T.session; if (!S.exercises.length && /no session/i.test(S.name)) S.name = 'My session'; S.exercises.push({ id: uid(), name, machine, own: true, target: { sets, reps, load, unit }, sets: Array.from({ length: sets }, () => ({ w: load, r: '', rpe: '', done: false })) }); });
+    OS.update((s) => { const T = ensure(s), S = T.session; if (!S.exercises.length && /no session/i.test(S.name)) S.name = 'My session'; const xd = OS.exlib ? OS.exlib.find(name) : null; S.exercises.push({ id: uid(), name: xd ? xd.name : name, ...(xd ? { xd: xd.id } : { own: true }), machine: machine === 'free' && xd && xd.machine && s.machines.some((m) => m.id === xd.machine) ? xd.machine : machine, target: { sets, reps, load, unit }, sets: Array.from({ length: sets }, () => ({ w: load, r: '', rpe: '', done: false })) }); });
     OS.toast(`${name} added to today's session.`);
   });
   OS.act('tr-rmex', (el) => {
@@ -369,9 +396,32 @@
     if (TM.hold && TM.hold.e === +el.dataset.e) TM.hold = null;
     OS.update((s) => { s.training.session.exercises.splice(+el.dataset.e, 1); });
   });
-  OS.act('ar-open', (el) => { OS.AR.ex = el.dataset.ex; OS.go('ar'); });
+  OS.change('tr-name', (el) => {
+    const xd = OS.exlib && OS.exlib.find(el.value), f = el.form; if (!xd || !f) return;
+    el.value = xd.name; f.elements.sets.value = xd.def[0]; f.elements.unit.value = xd.hold ? 's' : f.elements.unit.value === 's' ? 'lb' : f.elements.unit.value;
+    if (!xd.hold) f.elements.reps.value = xd.def[1]; else f.elements.load.value = f.elements.load.value || xd.def[1];
+  });
+  // a set from the camera form check: fills the next set not done (adding the exercise if needed), keeps the form numbers
+  function logSet(xd, vals, form, entry) {
+    const out = { set: 0, pr: null };
+    OS.update((s) => {
+      const T = ensure(s), S = T.session;
+      let ex = S.exercises.find((x) => x.xd === xd.id || (OS.exlib && OS.exlib.find(x.name) === xd));
+      const unit = xd.hold ? 's' : entry.unit;
+      if (!ex) { if (!S.exercises.length && /no session/i.test(S.name)) S.name = 'My session'; ex = { id: uid(), name: xd.name, xd: xd.id, machine: xd.machine && s.machines.some((m) => m.id === xd.machine) ? xd.machine : 'free', target: { sets: xd.def[0], reps: xd.hold ? 1 : xd.def[1], load: vals.w, unit }, sets: Array.from({ length: xd.def[0] }, () => ({ w: vals.w, r: '', rpe: '', done: false })) }; S.exercises.push(ex); }
+      let w = +vals.w || 0;
+      if (!isHold(ex) && ex.target.unit !== unit && w) w = ex.target.unit === 'kg' ? Math.round(w * 0.4536 * 2) / 2 : Math.round(w / 0.4536 * 2) / 2;
+      let i = ex.sets.findIndex((y) => !y.done);
+      if (i < 0) { ex.sets.push({ w, r: '', rpe: '', done: false }); i = ex.sets.length - 1; }
+      const x = ex.sets[i]; x.w = w; if (!isHold(ex)) x.r = vals.r; x.form = form;
+      out.pr = markDone(T, ex, x); out.set = i + 1;
+      T.form = T.form && typeof T.form === 'object' && !Array.isArray(T.form) ? T.form : {};
+      T.form[ex.name] = (T.form[ex.name] || []).concat([entry]).slice(-30);
+    }, { render: false });
+    return out;
+  }
   OS.trainLoad = () => muscleLoad(OS.state.training.session);
-  OS.training = { ensure, histOf, recordOf, nextLoad, setScore, e1rm };
+  OS.training = { ensure, histOf, recordOf, nextLoad, setScore, e1rm, logSet, formToday };
 
 
   /* ═══ MACHINES ════════════════════════════════════════════════════ */

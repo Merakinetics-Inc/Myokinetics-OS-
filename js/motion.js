@@ -278,5 +278,7 @@
     OS.update((s) => { s.motion = s.motion || { log: [] }; s.motion.log.push({ d: dayKey(), test: ST.test, env: ST.env, text, src: ST.src, data: S }); s.motion.log = s.motion.log.slice(-200); }, { keepSample: true });
     OS.toast(ST.src === 'demo' ? 'Saved (from the demo athlete)' : 'Saved');
   });
-  OS.motion = { synth, makeLab, fppa };
+  // open Motion Lab on a test (the exercise directory and Training link here)
+  const setTest = (t) => { if (TESTS[t]) ST.test = t; };
+  OS.motion = { synth, makeLab, fppa, setTest };
 })();

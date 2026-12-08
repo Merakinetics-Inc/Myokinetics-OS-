@@ -7,7 +7,7 @@
     { k: 'intro', label: 'Intro', items: ['welcome'] },
     { k: 'today', label: 'Today', items: ['today'] },
     { k: 'body', label: 'Body', items: ['whole', 'record', 'dna', 'scorecard', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'biology', 'biochem', 'sleep', 'looks', 'recovery', 'wave', 'pt', 'surgery', 'imaging', 'ultrasound', 'mirror', 'function', 'longevity', 'wearables'] },
-    { k: 'training', label: 'Training', items: ['training', 'motion', 'neuromotor', 'athlete', 'ar', 'machines', 'gym'] },
+    { k: 'training', label: 'Training', items: ['training', 'exercises', 'ar', 'motion', 'neuromotor', 'athlete', 'machines', 'gym'] },
     { k: 'myo', label: 'Myo', items: ['myo', 'optimize', 'compass', 'secretary', 'learning', 'twin', 'insights', 'graph', 'mode', 'score', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'coach'] },
     { k: 'life', label: 'Life', items: ['fuel', 'kitchen', 'food', 'life', 'mind', 'neuro', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'env', 'journal', 'logbook', 'enhance'] },
     { k: 'more', label: 'More', items: ['emergency', 'meds', 'care', 'market', 'cancer', 'cases', 'academy', 'connect', 'evidence', 'report', 'augment', 'system'] }

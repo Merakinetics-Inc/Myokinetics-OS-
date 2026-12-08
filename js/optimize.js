@@ -158,7 +158,7 @@
       (c) => (c.has(/heart disease|heart failure/) ? [0, 'With a heart condition, clear the training plan with your clinician first.'] : null), 'training', 'Training days', 'training'],
     ['overload', 'Training', 'Progressive overload: add a rep or a little load each week', 'Log every session so Myo can see the trend.', 'A', W({ muscle: 3, strength: 3 }), () => [0, ''], null, 'training', 'Each session', 'training'],
     ['heavy', 'Training', 'Heavy compound lifts: 3–6 reps, 3–5 sets, 2–3 times a week', 'Squat, hinge, press, pull; long rests.', 'A', W({ strength: 4 }), () => [0, ''],
-      (c) => (c.sbp != null && c.sbp >= 160 ? [1, `Blood pressure ${c.sbp}: get it assessed before heavy lifting.`] : null), 'training', 'Training days', 'training'],
+      (c) => (c.sbp != null && c.sbp >= 160 ? [1, `Blood pressure ${c.sbp}: get it assessed before heavy lifting.`] : null), 'training', 'Training days', 'exercises'],
     ['zone2', 'Training', 'Zone 2 cardio: 150+ minutes a week', 'Easy enough to talk in full sentences.', 'A', W({ endurance: 4, cardio: 3, longevity: 3, brain: 2, fatloss: 1, energy: 1, stress: 1, sleep: 1 }),
       (c) => (c.steps != null && c.steps < 6000 ? [1, `You average ${Math.round(c.steps)} steps a day.`] : [0, '']), null, 'training', 'Most days', 'training'],
     ['intervals', 'Training', 'One interval session a week, such as 4 × 4 minutes hard', 'Raises VO₂max, the strongest fitness predictor of lifespan.', 'A', W({ endurance: 3, longevity: 2, cardio: 2 }), () => [0, ''],
