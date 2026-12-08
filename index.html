@@ -3491,6 +3491,43 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .nml-chain-h { display: flex; align-items: center; } .nml-chain p { margin: 3px 0 0; } .nml-chain-l { font-size: 13px; }
 @media (max-width: 480px) { .nml-plan > div { grid-template-columns: 1fr; gap: 2px; } .nml-big { font-size: 38px; } }
 
+/* DNA plan (js/genome.js) */
+.dna { display: flex; flex-direction: column; gap: 14px; }
+.dna-banner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 8px 12px; border: 1px dashed var(--line-2); border-radius: var(--r-sm); }
+.dna-src { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
+.dna-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; counter-reset: dna; }
+.dna-steps li { counter-increment: dna; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 13.5px; }
+.dna-steps li b::before { content: counter(dna) ". "; color: var(--accent); }
+.dna-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.dna-tile { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--fg); font: inherit; cursor: pointer; min-width: 0; }
+.dna-tile:hover, .dna-tile:focus-visible { border-color: var(--accent); }
+.dna-tile-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.dna-plan { list-style: none; margin: 0; padding: 0; }
+.dna-plan li { display: flex; flex-direction: column; gap: 4px; padding: 9px 0; border-top: 1px solid var(--line); }
+.dna-plan li:first-child { border-top: 0; }
+.dna-pl-t { font-size: 13.5px; line-height: 1.45; }
+.dna-pl-m { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dna-ev { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.dna-tbl td { vertical-align: top; } .dna-tbl td:first-child { min-width: 150px; } .dna-tbl td:nth-child(3) { min-width: 220px; }
+.dna-tbl select { max-width: 130px; }
+.dna-do { margin-top: 4px; color: var(--fg); }
+.dna-rule { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: var(--r-sm); background: color-mix(in srgb, var(--warn) 8%, transparent); font-size: 13.5px; line-height: 1.45; }
+.dna-rule svg { color: var(--warn); flex: none; margin-top: 2px; }
+.dna-ask { flex-wrap: nowrap; } .dna-ask input { flex: 1; min-width: 0; }
+.dna-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.dna-faq { padding: 8px 0; border-top: 1px solid var(--line); } .dna-faq p { margin: 4px 0 0; }
+.dna-src-list { padding-left: 20px; line-height: 1.5; } .dna-src-list li + li { margin-top: 4px; }
+@media (max-width: 640px) {
+  .dna-steps { grid-template-columns: 1fr; }
+  .dna-tbl thead { display: none; }
+  .dna-tbl, .dna-tbl tbody, .dna-tbl tr, .dna-tbl td { display: block; width: auto; }
+  .dna-tbl tr { padding: 10px 0; border-top: 1px solid var(--line); }
+  .dna-tbl tr:first-child { border-top: 0; }
+  .dna-tbl.tbl.compact td, .card:not(.flush) .dna-tbl.tbl.compact td:first-child { padding: 2px 0; border: 0; min-width: 0; }
+  .dna-tbl td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: 12px; }
+}
+@media print { .dna-noprint, .kt-tabs, .dna-banner .linklike { display: none !important; } }
+
 /* usage analytics: the one-time ask (js/analytics.js) and the Profile switch */
 .an-ask { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: min(560px, calc(100% - 32px)); background: var(--rail); color: var(--fg); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .an-ask p { margin: 0; }
@@ -3615,6 +3652,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/bodyscan.js"></script>
 <script src="js/bodycheck.js"></script>
 <script src="js/neuromotor.js"></script>
+<script src="js/genome.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/roles.js"></script>

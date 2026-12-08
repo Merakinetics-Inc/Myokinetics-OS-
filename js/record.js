@@ -304,7 +304,7 @@
   const sel = (k, base, opts, cur) => `<select id="rc-${base}-${k}" data-change="rc-set" data-k="${base}.${k}"><option value="">Choose…</option>${opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
   const num = (k, base, cur, min, max, step = 1) => `<input id="rc-${base}-${k}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${cur ?? ''}" data-change="rc-set" data-k="${base}.${k}">`;
   function intrTab(s) {
-    const I = R(s).intr, p = s.profile, snps = (s.athlete && s.athlete.snps && Object.keys(s.athlete.snps).length) || 0;
+    const I = R(s).intr, p = s.profile, snps = (s.athlete && s.athlete.dna && Object.keys(s.athlete.dna).length) || 0, dnaN = OS.dna ? ((G) => (G.mine ? G.n : 0))(OS.dna.genes(null)) : 0;
     return `<section class="card"><div class="card-h"><h2>What you were born with</h2><span class="muted small">Optional; changes ranges, risks and plans</span></div>
         <p class="small">Age ${esc(p.age)}, ${p.sex === 'F' ? 'female' : 'male'} reference ranges, ${esc(p.heightCm)} cm. <a href="#profile">Change on Profile</a>.</p>
         <div class="form-grid">
@@ -315,7 +315,7 @@
           ${field('rc-intr-stage', 'Life stage', sel('stage', 'intr', p.sex === 'F' ? [['cycling', 'Regular periods'], ['peri', 'Perimenopause'], ['post', 'After menopause'], ['preg', 'Pregnant'], ['pp', 'Postpartum'], ['none', 'Not applicable']] : [['adult', 'Adult'], ['older', 'Over 65']], I.stage))}
           ${field('rc-intr-birth', 'Born early or small for dates', sel('birth', 'intr', [['no', 'No'], ['yes', 'Yes'], ['unknown', 'Don’t know']], I.birth))}
         </div>
-        <p class="fine">${snps ? `${snps} performance genes are already read from your DNA file in the <a href="#athlete">Athlete builder</a>.` : 'Have a raw DNA file? The <a href="#athlete">Athlete builder</a> reads performance genes from it on this device.'} APOE e4 raises the risk of heart disease and Alzheimer’s; it is not a diagnosis, and genetic counselling helps.</p></section>`;
+        <p class="fine">${dnaN ? `${dnaN} variants from your DNA file are in the <a href="#dna">DNA plan</a>, on this device only.` : OS.dna ? 'Have a raw DNA file? The <a href="#dna">DNA plan</a> reads it on this device and checks it against your blood tests.' : ''}${snps ? ` ${snps} performance genes are in the <a href="#athlete">Athlete builder</a>.` : ''} APOE e4 raises the risk of heart disease and Alzheimer’s; it is not a diagnosis, and genetic counselling helps.</p></section>`;
   }
   function extrTab(s) {
     const E = R(s).extr, sj = E.bed && E.wake && E.wkShift != null ? +E.wkShift : null;
