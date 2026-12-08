@@ -15,7 +15,7 @@
     ['steps', 'Steps', '', 'up', 0], ['strain', 'Strain', '', null, 1], ['vol', 'Training volume', 'kg', null, 0], ['kcal', 'Calories', 'kcal', null, 0], ['prot', 'Protein', 'g', null, 0],
     ['heat', 'Heat exposure', 'min', null, 0], ['cold', 'Cold exposure', 'min', null, 0], ['mood', 'Mood', '/5', 'up', 1], ['energy', 'Energy', '/5', 'up', 1], ['stress', 'Stress', '/5', 'down', 1],
     ['sym', 'Symptoms logged', '', 'down', 0], ['score', 'Myo Score', '', 'up', 0], ['upf', 'Ultra-processed items', '', 'down', 0],
-    ['pulse', 'Spot pulse (camera or strap)', 'bpm', 'down', 0], ['jump', 'Jump height', 'cm', 'up', 1], ['barv', 'Bar speed', 'm/s', 'up', 2], ['pain', 'Pain', '/10', 'down', 1], ['form', 'Form check score', '/100', 'up', 0],
+    ['pulse', 'Spot pulse (camera or strap)', 'bpm', 'down', 0], ['jump', 'Jump height', 'cm', 'up', 1], ['barv', 'Bar speed', 'm/s', 'up', 2], ['pain', 'Pain', '/10', 'down', 1], ['form', 'Form check score', '/100', 'up', 0], ['lrsym', 'Symmetry score', '/100', 'up', 0],
     ['avoidAdd', 'Foods with avoid-list additives', '', 'down', 0], ['aqi', 'US AQI (air pollution, daily peak)', '', null, 0], ['hiC', 'Outdoor heat index (daily peak)', '°C', null, 1],
     ['pollen', 'Pollen (daily peak)', 'grains/m³', null, 0]];
   // exposures from the place, not from the member: never paired with each other, and never as next-day outcomes
@@ -46,6 +46,7 @@
     ((s.pt && s.pt.logs) || []).forEach((r) => { if (r) avg(r.d, 'pain', r.pain); });
     if (OS.neuromotor && OS.neuromotor.jumps) OS.neuromotor.jumps(s).forEach((x) => avg(x.d, 'jump', x.v));
     Object.values((s.training && s.training.form) || {}).forEach((L) => (L || []).forEach((x) => { if (x && x.d && Number.isFinite(+x.score)) avg(x.d, 'form', +x.score); }));
+    if (OS.symmetry && OS.symmetry.history) OS.symmetry.history(s).forEach((x) => avg(x.d, 'lrsym', x.v));
     const bar = OS.neuromotor && OS.neuromotor.barSpeeds ? OS.neuromotor.barSpeeds(s) : null; if (bar) bar.list.forEach((x) => avg(x.d, 'barv', x.v));
     if (OS.food && OS.food.avoidHits) Object.entries(OS.food.avoidHits(s)).forEach(([d, n]) => put(d, 'avoidAdd', n));
     if (OS.env && OS.env.days) OS.env.days(s).forEach((x) => { put(x.d, 'aqi', x.aqi); put(x.d, 'hiC', x.hi); put(x.d, 'pollen', x.pol); });

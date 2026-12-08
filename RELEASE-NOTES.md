@@ -1,4 +1,4 @@
-# Myo 1.37.0 (build 72) — release notes · Form check and exercise directory
+# Myo 1.38.0 (build 73) — release notes · Symmetry lab
 
 Released 8 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,19 +9,31 @@ member to care.
 
 ## What is in this release
 
-89 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 90th, stays out of the public site until its author grants permission.)
+90 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 91st, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
 | Body | lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
-| Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), athlete builder, machines, gym designer |
+| Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer |
 | Life | connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
 | Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.38 (build 73): Symmetry lab
+
+- **Symmetry lab** (Training menu, after Neuromotor lab). Find the differences between your left and right sides, train the weaker side and build skill on your non-dominant side. Every claim on the page links to its PubMed record (32 sources).
+- **Your sides.** Which hand leads, by the four-question Edinburgh Handedness Inventory short form (a laterality quotient from −100 to +100), plus the foot you kick with, the eye that leads and your aim: even out both sides, or keep a one-sided sport's dominant-arm edge. Every left-right result sits in one two-sided bar chart (each side as a share of the better side) and a table with the gap, the weaker side, whether it's your dominant side, and typical, watch or work on it. A symmetry score out of 100 sums it up.
+- **Tests.** On the phone: finger tapping for each hand on the touch screen (taps in 10 seconds and how steady the rhythm is) and one-leg sway with the motion sensors (phone held to the chest, 20 seconds per leg, eyes open or closed). Typed, with how-to for each: grip strength, one-leg stand with eyes closed, single-leg hop and triple hop, forward reach on one leg, knee to wall, single-leg calf raises, single-leg glute bridges and side plank. It also reads knee tracking from Motion lab (overhead squat, or a single-leg squat on each leg) and arm, thigh and calf girths from the 3D body scan.
+- **Honest limits.** Myo calls a gap typical up to about 10% and worth working on from about 15%, with more room for grip and tapping because the dominant hand is normally ahead (about 13% stronger grip in right-handers, left-handers about even). Reach on one leg uses the 4 cm difference linked to injuries; hop scores under 85% of the other leg were classed abnormal after knee ligament injuries. The page says plainly that the link between asymmetry and injury is mixed and of moderate to low quality.
+- **Plan.** Each gap worth working on becomes a part of the week: single-leg or one-arm strength with the weaker side first, matched reps and an extra set for the weaker side; single-leg balance training; ankle mobility on the tighter side; knee control on one leg; non-dominant hand practice; mental rehearsal (about 15 minutes, 3 times a week); and a retest date 4 weeks on. Tick each part on the days you do it; Add puts the exercises in today's session.
+- **Retrain.** Non-dominant skill practice (writing, brushing, eating, throwing, dribbling, the mouse, kicking, the tapping drill or your sport skill) with a practice log, weekly minutes and the non-dominant hand's tapping speed as a share of the dominant hand's. It explains how practice rewires movement in plain words: use it and it improves, specific and hard enough, sleep after practice, a short hard effort after practice, mental rehearsal, and cross-education (training one side made the other about 12% stronger on average). It says that practice doesn't switch handedness and that Myo never tries to.
+- **Safety.** A red banner on every tab: a sudden weakness, numbness or droop on one side is an emergency. Tests and the plan pause after surgery until you record your surgical team's go-ahead; after an injury it tells you to ask your doctor or physiotherapist before training the other side. A card says no supplement, peptide or drug evens out your sides: compounded peptides sold online are prescription treatments that Myo doesn't recommend, start or dose. Examine.com is linked for further reading on supplement evidence.
+- **Connected.** The symmetry score is an Insights metric, Myo AI sees your dominance, score and largest gaps (and is told never to promise to change handedness or to suggest peptides, hormones or drugs), the dominant hand's tapping count feeds Human function, and the hub, Training menu and Find (Ctrl K: imbalance, non-dominant, handedness, cross-education) know the page. In the phone-app builds too. Only numbers are saved; touch and motion samples never leave the device.
+- Find and the Training menu now also describe the Exercise directory.
 
 ## New in 1.37 (build 72): Form check and exercise directory
 
@@ -338,6 +350,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 70 | 1.36 | 8 Dec | Connected record: body check, face pulse, neuromotor, kitchen, food, environment, care and procedure data feed Insights, learning, Optimize, pace of aging and Myo AI |
 | 71 | 1.36.1 | 8 Dec | Surgery pause works in the phone apps; clearance button in Procedure care on Myo Mode |
 | 72 | 1.37 | 8 Dec | Form check for 46 exercises with rep-by-rep feedback, tracked inputs and saving into the session; exercise directory of 71 with recommendations; form gates progression |
+| 73 | 1.38 | 8 Dec | Symmetry lab: left-right tests on the phone and typed, dominance profile, symmetry score, weaker-side plan, non-dominant retraining, 32 PubMed sources |
 
 ## Verified for this release
 

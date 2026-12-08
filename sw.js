@@ -3,7 +3,7 @@
    with the cached copy when offline. Large models (anatomy meshes, MoveNet): cache first, they rarely change.
    Pinned libraries and fonts from CDNs: cache first (their URLs carry versions).
    Supabase, wearables, the Ingest API, Myo AI and anything else: straight to the network, never stored. */
-const VERSION = 'myo-1.37.0-72-202612082310';            // tools/build-site.ps1 appends the build time
+const VERSION = 'myo-1.38.0-73-202612082339';            // tools/build-site.ps1 appends the build time
 const APP = `${VERSION}-app`, MODELS = 'myo-models-v1', LIBS = 'myo-libs-v1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'privacy.html', 'terms.html', 'oauth-done.html', 'share.html', 'js/share-view.js',
@@ -12,7 +12,7 @@ const SHELL = [
   'js/enhance.js', 'js/longevity.js', 'js/wearables.js', 'js/imaging.js', 'js/function.js', 'js/augment.js',
   'js/anatomy3d.js', 'js/welcome.js', 'js/recovery.js', 'js/pt.js', 'js/sleep.js', 'js/looks.js', 'js/connect.js', 'js/avatar.js', 'js/voice.js',
   'js/gym.js', 'js/coach.js', 'js/system.js', 'js/hub.js', 'js/report.js', 'js/rights.js', 'js/palette.js', 'js/myoai.js', 'js/kitchen.js', 'js/motion.js', 'js/biochem.js', 'js/research.js', 'js/score.js', 'js/mode.js', 'js/mind.js', 'js/lifespan.js', 'js/heart.js', 'js/stream.js', 'js/logbook.js', 'js/bodycomp.js', 'js/bci.js', 'js/twin.js', 'js/surgery.js', 'js/atlas.js', 'js/ultrasound.js', 'js/flow.js', 'js/pregnancy.js', 'js/wave.js', 'js/food.js', 'js/emergency.js', 'js/chip.js', 'js/organoid.js', 'js/biocompute.js', 'js/spikebrain.js', 'js/brainai.js', 'js/insights.js', 'js/cycle.js', 'js/env.js', 'js/care.js', 'js/cases.js', 'js/academy.js', 'js/face.js',
-  'js/cancer.js', 'js/learn.js', 'js/explorer.js', 'js/lifedash.js', 'js/aibio.js', 'js/proof.js', 'js/record.js', 'js/pace.js', 'js/scorecard.js', 'js/meds.js', 'js/journal.js', 'js/graph.js', 'js/optimize.js', 'js/learning.js', 'js/areas.js', 'js/whole.js', 'js/neuro.js', 'js/market.js', 'js/compass.js', 'js/secretary.js', 'js/bodyscan.js', 'js/bodycheck.js', 'js/neuromotor.js', 'js/genome.js', 'js/onboard.js', 'js/config.js', 'js/auth.js', 'js/roles.js', 'js/analytics.js', 'js/look.js', 'js/boot.js'
+  'js/cancer.js', 'js/learn.js', 'js/explorer.js', 'js/lifedash.js', 'js/aibio.js', 'js/proof.js', 'js/record.js', 'js/pace.js', 'js/scorecard.js', 'js/meds.js', 'js/journal.js', 'js/graph.js', 'js/optimize.js', 'js/learning.js', 'js/areas.js', 'js/whole.js', 'js/neuro.js', 'js/market.js', 'js/compass.js', 'js/secretary.js', 'js/bodyscan.js', 'js/bodycheck.js', 'js/neuromotor.js', 'js/symmetry.js', 'js/genome.js', 'js/onboard.js', 'js/config.js', 'js/auth.js', 'js/roles.js', 'js/analytics.js', 'js/look.js', 'js/boot.js'
 ];
 const LIB_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'storage.googleapis.com'];
 
