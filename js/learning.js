@@ -1,7 +1,8 @@
 /* ═══ MYO — LEARNING MODEL: Myo OS as a progressive learning system ═══
    Myo starts every member from population knowledge and replaces it with theirs as data arrives:
-   · Personal baselines: each daily signal (HRV, resting heart rate, sleep, readiness, mood, stress, steps, protein)
-     is a normal–normal Bayesian update. Prior = population mean and between-person spread; each day adds
+   · Personal baselines: each daily signal (HRV, resting heart rate, sleep, readiness, mood, stress, steps, protein),
+     and each repeated test (walk speed, sit-to-stand and step-test VO₂max from Full body check, jump height from
+     Motion lab and Neuromotor lab), is a normal–normal Bayesian update. Prior = population mean and between-person spread; each day adds
      evidence weighted by that signal's day-to-day noise. The "personal share" is how much of the estimate is the
      member's own data rather than the population's.
    · Lab set points: markers with 3+ results get a personal mean and spread; 2+ give a trend per year.
@@ -14,7 +15,10 @@
   'use strict';
   const { esc, icon, pill, dayKey, addDays, fmtDate, clamp } = OS;
   const LM = { tab: 'model', example: false };
-  // [key, label, unit, prior mean (age, sex) → μ0, between-person SD σ0, day-to-day SD σw, decimals, better direction]
+  // [key, label, unit, prior mean (age, weight, sex) → μ0, between-person SD σ0, day-to-day SD σw, decimals, better
+  // direction, optional source (state → dated results) for tests that are not in Insights' daily table]
+  const bk = (t) => (s) => (OS.bodycheck && OS.bodycheck.series ? OS.bodycheck.series(s, t) : []);
+  const vo2Med = (a, sex) => { const t = sex === 'F' ? [[20, 38], [30, 34], [40, 30.5], [50, 27], [60, 24], [70, 21], [80, 18]] : [[20, 48], [30, 43], [40, 38.5], [50, 34], [60, 30], [70, 26], [80, 22]]; const r = [...t].reverse().find((x) => (a || 40) >= x[0]) || t[0]; return r[1]; };
   const SIG = [
     ['hrv', 'HRV', 'ms', (a) => clamp(85 - 0.9 * (a || 40), 20, 80), 20, 10, 0, 'up'],
     ['rhr', 'Resting heart rate', 'bpm', () => 62, 8, 3, 0, 'down'],
@@ -23,7 +27,14 @@
     ['mood', 'Mood', '/5', () => 3.5, 0.7, 0.8, 1, 'up'],
     ['stress', 'Stress', '/5', () => 2.8, 0.8, 0.8, 1, 'down'],
     ['steps', 'Steps', '', () => 7000, 3000, 2500, 0, 'up'],
-    ['prot', 'Protein', 'g', (a, w) => Math.round((w || 75) * 1.1), 30, 25, 0, 'up']
+    ['prot', 'Protein', 'g', (a, w) => Math.round((w || 75) * 1.1), 30, 25, 0, 'up'],
+    // repeated tests: priors from published adult norms by age (gait speed falls about 0.06 m/s a decade; five-times
+    // sit-to-stand about 11 s at 60–69 and 13 s at 70–79; VO₂max medians as on the Aging page; countermovement jump
+    // about 40 cm in young men and 28 cm in young women); σw is test–retest noise
+    ['walk', 'Walk speed', 'm/s', (a) => clamp(1.45 - 0.006 * (a || 40), 0.8, 1.4), 0.2, 0.08, 2, 'up', bk('walk')],
+    ['sts', 'Sit-to-stand (5 times)', 's', (a) => clamp(5 + 0.1 * (a || 40), 7, 15), 2.5, 1, 1, 'down', bk('sts')],
+    ['vo2', 'VO₂max (step test)', 'mL/kg/min', (a, w, sex) => vo2Med(a, sex), 7, 3.5, 0, 'up', bk('step')],
+    ['jump', 'Jump height', 'cm', (a, w, sex) => (sex === 'F' ? clamp(36 - 0.3 * (a || 40), 10, 36) : clamp(50 - 0.4 * (a || 40), 15, 50)), 7, 2, 1, 'up']
   ];
   const STAGES = [
     ['Population', 'Myo uses what is true for people like you: age, sex and published research.'],
@@ -48,12 +59,13 @@
     return { mu: (mu0 * t0 + (n ? xs.reduce((a, b) => a + b, 0) : 0) / (sw * sw)) / tau, sd: Math.sqrt(1 / tau), share: tw / tau, n };
   }
   function model(s) {
-    const D = days(s), keys = Object.keys(D).sort(), age = +(s.profile && s.profile.age) || 40, w = +(s.profile && s.profile.weightKg) || 75;
-    const sig = SIG.map(([k, label, unit, mu0f, s0, sw, dp, dir]) => {
-      const xs = keys.map((d) => D[d][k]).filter((v) => v != null && Number.isFinite(+v)).map(Number), mu0 = mu0f(age, w), p = posterior(mu0, s0, sw, xs);
+    const D = days(s), keys = Object.keys(D).sort(), age = +(s.profile && s.profile.age) || 40, w = +(s.profile && s.profile.weightKg) || 75, sex = s.profile && s.profile.sex;
+    const sig = SIG.map(([k, label, unit, mu0f, s0, sw, dp, dir, src]) => {
+      const raw = src ? (LM.example ? [] : src(s).map((x) => x.v)) : keys.map((d) => D[d][k]);
+      const xs = raw.filter((v) => v != null && Number.isFinite(+v)).map(Number), mu0 = mu0f(age, w, sex), p = posterior(mu0, s0, sw, xs);
       const conf = (n) => ((n / (sw * sw)) / (1 / (s0 * s0) + n / (sw * sw))) * Math.min(1, n / 14);   // your mean × enough days to know your spread
       const curve = [0, 1, 2, 3, 5, 7, 10, 14, 21, 30].map((n) => [n, conf(n)]);
-      return { k, label, unit, dp, dir, mu0, s0, sw, ...p, own: xs.length >= 7 ? { m: mean(xs), sd: sd(xs) } : null, curve, conf: conf(xs.length), level: conf(xs.length) >= 0.8 ? 'Personal' : conf(xs.length) >= 0.3 ? 'Learning' : 'Population' };
+      return { k, label, unit, dp, dir, mu0, s0, sw, test: !!src || k === 'jump', ...p, own: xs.length >= 7 ? { m: mean(xs), sd: sd(xs) } : null, curve, conf: conf(xs.length), level: conf(xs.length) >= 0.8 ? 'Personal' : conf(xs.length) >= 0.3 ? 'Learning' : 'Population' };
     });
     // lab set points and trends
     const labs = s.markers.map((m) => { const h = (m.history || []).filter((x) => x[1] != null && Number.isFinite(+x[1])); if (!h.length) return null;
@@ -112,8 +124,8 @@
         <ol class="lm-ladder">${STAGES.map(([t, d], i) => `<li class="${i < m.stage ? 'past' : i === m.stage ? 'now' : ''}"><span class="lm-n num">${i}</span><b>${t}</b><span class="small muted">${esc(d)}</span></li>`).join('')}</ol></section>
       <section class="card"><div class="card-h"><h2>Your baselines</h2><span class="muted small">Grey: people like you. Blue: Myo’s estimate for you now (95% range).</span></div>
         <ul class="lm-sigs">${m.sig.map((x) => `<li><div class="lm-sh"><b>${esc(x.label)}</b>${pill(x.level === 'Personal' ? 'good' : x.level === 'Learning' ? 'warn' : 'muted', `${x.level} · ${Math.round(x.conf * 100)}%`)}</div>
-          ${bar(x)}<p class="small muted">${x.n ? `${x.n} day${x.n === 1 ? '' : 's'} of data. Your estimate ${fmt(x.mu, x.dp)}${esc(x.unit ? ` ${x.unit}` : '')}${x.own ? `; your days usually run ${fmt(x.own.m - x.own.sd, x.dp)}–${fmt(x.own.m + x.own.sd, x.dp)}` : ''}.` : `No data yet: Myo uses ${fmt(x.mu0, x.dp)}${esc(x.unit ? ` ${x.unit}` : '')} from people like you.`}</p></li>`).join('')}</ul>
-        <p class="fine">Each estimate blends the population’s value with your days, weighted by how noisy that signal is from day to day; the percentage also needs about two weeks of days to know your usual spread. Over 80%, Myo judges your days against your own normal.</p></section>
+          ${bar(x)}<p class="small muted">${x.n ? `${x.n} ${x.test ? 'result' : 'day'}${x.n === 1 ? '' : 's'}${x.test ? ' so far' : ' of data'}. Your estimate ${fmt(x.mu, x.dp)}${esc(x.unit ? ` ${x.unit}` : '')}${x.own ? `; your ${x.test ? 'results' : 'days'} usually run ${fmt(x.own.m - x.own.sd, x.dp)}–${fmt(x.own.m + x.own.sd, x.dp)}` : ''}.` : `No data yet: Myo uses ${fmt(x.mu0, x.dp)}${esc(x.unit ? ` ${x.unit}` : '')} from people like you.`}</p></li>`).join('')}</ul>
+        <p class="fine">Each estimate blends the population’s value with your days, weighted by how noisy that signal is from day to day; the percentage also needs about two weeks of days (or 14 results for a test) to know your usual spread. Over 80%, Myo judges your days against your own normal.</p></section>
       <div class="grid g-2">
         <section class="card"><div class="card-h"><h2>How fast Myo learns you</h2><span class="muted small">Confidence in your own normal, by days of data</span></div>
           <div class="lm-curves">${m.sig.filter((x) => ['hrv', 'sleepH', 'mood'].includes(x.k)).map((x) => `<figure><figcaption class="small"><b>${esc(x.label)}</b> · ${Math.round(x.conf * 100)}% now</figcaption>${curve(x)}</figure>`).join('')}</div>

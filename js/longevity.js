@@ -98,6 +98,9 @@
     const G = ensure(s), b = s.athlete && s.athlete.bench && s.athlete.bench.runner && parseFloat(s.athlete.bench.runner.vo2);
     if (G.vo2) return { v: +G.vo2, src: 'Measured' };
     if (b) return { v: b, src: 'Runner benchmark' };
+    // a phone step test (Full body check) from the last year is closer than an estimate from resting heart rate
+    const st = OS.bodycheck && OS.bodycheck.latest ? OS.bodycheck.latest(s).step : null;
+    if (st && st.v > 0 && st.d >= OS.dayKey(OS.addDays(new Date(), -365))) return { v: st.v, src: 'Phone step test (estimate)', d: st.d };
     if (!s.vitals.rhr) return { v: null, src: 'Needs a resting heart rate or a VO2max test' };
     return { v: 15.3 * (208 - 0.7 * s.profile.age) / s.vitals.rhr, src: 'Estimated from resting HR' };
   }

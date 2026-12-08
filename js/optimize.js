@@ -1,6 +1,6 @@
 /* ═══ MYO — OPTIMIZE: a personal optimization process for each goal ═══
    Pick up to three goals. Myo reads every input it has (labs, body, sleep, training, food, history, exposome), then:
-   1. checks safety gates (red flags, underweight, pregnancy, eating disorder, heart conditions) before anything else
+   1. checks safety gates (red flags, underweight, pregnancy, eating disorder, heart conditions, surgical recovery) before anything else
    2. scores every lever in its library for these goals: goal fit × evidence × how much this member's own data says
       it matters (a personal reason is shown for each)
    3. stages them into a 12-week process: Foundations (weeks 1–4), Build (5–8), Refine (9–12), then Retest
@@ -111,7 +111,13 @@
       sex: s.profile.sex, age: +s.profile.age || null, w, bmi: w && ht ? w / ((ht / 100) ** 2) : null, E, I, conds, meds: (h.meds || []).length,
       has: (re) => conds.some((c) => re.test(c)), preg: I.stage === 'preg' || !!(s.pregnancy && (s.pregnancy.lmp || s.pregnancy.edd || s.pregnancy.dating)),
       flags: sc.redFlags || [], sleepH: KPI.sleepH[2](s), protein: KPI.protein[2](s), steps: KPI.steps[2](s), sessions: KPI.sessions[2](s),
-      apob: mk(s, 'apob'), a1c: mk(s, 'a1c'), crp: mk(s, 'crp'), vitd: mk(s, 'vitd'), ferr: mk(s, 'ferr'), o3: mk(s, 'o3'), sbp: KPI.sbp[2](s), stress: KPI.stress[2](s), mood: KPI.mood[2](s)
+      apob: mk(s, 'apob'), a1c: mk(s, 'a1c'), crp: mk(s, 'crp'), vitd: mk(s, 'vitd'), ferr: mk(s, 'ferr'), o3: mk(s, 'o3'), sbp: KPI.sbp[2](s), stress: KPI.stress[2](s), mood: KPI.mood[2](s),
+      // the rest of the record: phone tests, today's nervous-system check, the procedure, the next appointment, supplements
+      bk: OS.bodycheck && OS.bodycheck.latest ? OS.bodycheck.latest(s) : {},
+      cns: s.neuromotor && OS.neuromotor && OS.neuromotor.readiness ? OS.neuromotor.readiness(s) : null,
+      rec: OS.surgery && OS.surgery.recovery ? OS.surgery.recovery(s) : null,
+      appt: OS.care && OS.care.nextAppts ? OS.care.nextAppts(s, 1)[0] || null : null,
+      supps: OS.kitchen && OS.kitchen.taken ? OS.kitchen.taken(s) : []
     };
   }
 
@@ -185,6 +191,35 @@
   ];
   const EV = { A: ['good', 'Strong evidence', 1], B: ['warn', 'Moderate evidence', 0.8], C: ['muted', 'Emerging evidence', 0.55] };
 
+  /* ── reasons from the rest of the record: Full body check, Neuromotor lab, Kitchen, Care and Surgery ──
+     Each returns [boost, text, replace?] or null; it replaces the lever's own reason when it is stronger. */
+  const recent = (x, n) => !!(x && x.d && x.d >= dayKey(addDays(new Date(), -n)));
+  function vo2Why(c, b) {
+    const t = c.bk.step; if (!recent(t, 365) || c.age == null || !OS.longevity || !OS.longevity.fitnessAge) return null;
+    const fa = OS.longevity.fitnessAge(c.sex, t.v); return fa != null && fa > c.age + 5 ? [b, `Your step-test VO₂max estimate (${Math.round(t.v)} mL/kg/min) gives a fitness age of about ${Math.round(fa)}.`] : null;
+  }
+  const MORE = {
+    lift: (c) => { const t = c.bk.sts; return recent(t, 365) && t.v >= 12 ? [1.5, `Your five-times sit-to-stand took ${t.v} s; 12 s or more points to weaker legs.`] : null; },
+    zone2: (c) => vo2Why(c, 1),
+    intervals: (c) => vo2Why(c, 1),
+    steps: (c) => { const t = c.bk.walk; return recent(t, 365) && t.v < 1 ? [1.5, `Your walk speed is ${t.v.toFixed(2)} m/s. Under 1.0 m/s is linked with higher health risks, and walking more raises it.`] : null; },
+    readiness: (c) => (c.cns && c.cns.state === 'rest' ? [1, 'Your nervous-system check today says recover and keep it light (Neuromotor lab).'] : c.cns && c.cns.state === 'steady' ? [0.5, 'Your nervous-system check today says practise, don’t max (Neuromotor lab).'] : null),
+    rehab: (c) => (c.rec && c.rec.phase === 'recovering' ? [1.5, `You are ${c.rec.daysSince} day${c.rec.daysSince === 1 ? '' : 's'} after surgery: follow the rehab your surgical team or physiotherapist sets.`] : null),
+    creatine: (c) => { const x = c.supps.find((q) => /creatine/i.test(q.name)); if (!x) return null; const n = x.days.filter((d) => d >= dayKey(addDays(new Date(), -13))).length; return [-0.5, `Already on your Kitchen list: ticked on ${n} of the last 14 days.`, true]; }
+  };
+  // levers that send the member to a clinician: point them at the next appointment on their Care list
+  const CLIN = new Set(['bp', 'vitd', 'iron', 'horm-test', 'meno-talk']);
+  // after a procedure: hard training and calorie deficits pause from surgery day until the member records that their
+  // own surgical team has cleared them, or the recovery window passes. Myo never clears anyone to train.
+  const HARD = new Set(['lift', 'overload', 'heavy', 'intervals', 'bone']);
+  function surgeryGate(id, c) {
+    const R = c.rec; if (!R || R.phase !== 'recovering') return null;
+    if (HARD.has(id)) return [1, `Paused while you recover from surgery (day ${R.daysSince}). Your surgical team decides when you return to it; record their go-ahead on the Surgery page.`];
+    if (id === 'deficit') return [1, 'Paused while you recover from surgery: healing needs enough energy and protein.'];
+    if (id === 'zone2') return [0, 'After surgery, start with easy walking and build up only as your surgical team allows.'];
+    return null;
+  }
+
   /* ── the plan ── */
   const ensure = (s) => { if (!s.optimize) s.optimize = { goals: [], primary: '', start: '', base: {}, added: {} }; const o = s.optimize; o.base = o.base || {}; o.added = o.added || {}; o.goals = o.goals || []; return o; };
   function plan(s) {
@@ -193,15 +228,20 @@
     const gw = (g) => (g === O.primary ? 1.5 : 1);
     const scored = L.map(([id, dom, t, x, ev, gws, why, gate, cat, time, route]) => {
       const fit = goals.reduce((a, g) => a + (gws[g] || 0) * gw(g), 0); if (!fit) return null;
-      const [boost, reason] = why(c) || [0, '']; if (boost <= -5) return null;
+      let [boost, reason] = why(c) || [0, '']; if (boost <= -5) return null;
+      const ex = MORE[id] ? MORE[id](c) : null; if (ex && (ex[2] || ex[0] > boost || !reason)) [boost, reason] = ex;
+      const sg = surgeryGate(id, c); if (sg && sg[0]) return { id, blocked: sg[1], t };
       const gt = gate ? gate(c) : null; if (gt && gt[0]) return { id, blocked: gt[1], t };
-      return { id, dom, t, x, ev, cat, time, route, reason, caution: gt ? gt[1] : '', score: fit * EV[ev][2] * (1 + Math.max(-0.5, boost) * 0.6) };
+      if (CLIN.has(id) && c.appt) reason = `${reason ? `${reason} ` : ''}You have an appointment on ${fmtDate(c.appt.d)}: raise it then.`;
+      return { id, dom, t, x, ev, cat, time, route, reason, caution: [sg && sg[1], gt && gt[1]].filter(Boolean).join(' '), score: fit * EV[ev][2] * (1 + Math.max(-0.5, boost) * 0.6) };
     }).filter(Boolean);
     const blocked = scored.filter((x) => x.blocked), acts = scored.filter((x) => !x.blocked).sort((a, b) => b.score - a.score).slice(0, 10);
     const phases = [['Foundations', 'Weeks 1–4', acts.slice(0, 3)], ['Build', 'Weeks 5–8', acts.slice(3, 6)], ['Refine', 'Weeks 9–12', acts.slice(6, 10)], ['Retest and reset', 'Week 12', []]];
     const notes = [];
     if (c.g.has('fatloss') && c.g.has('muscle')) notes.push('Losing fat and building muscle together: recomposition. A small deficit, high protein and progressive lifting; the scale moves slowly while the waist and strength improve.');
     if (c.g.has('endurance') && (c.g.has('strength') || c.g.has('muscle'))) notes.push('Endurance and strength compete a little: separate hard cardio and lifting by at least 6 hours, or put them on different days.');
+    if (c.rec && c.rec.phase === 'recovering') notes.unshift(`Recovering from surgery (day ${c.rec.daysSince}): hard training and calorie deficits are paused for ${Math.round(((OS.surgery && OS.surgery.RECOVER_DAYS) || 42) / 7)} weeks after surgery, or until your surgical team clears you.`);
+    else if (c.rec && c.rec.phase === 'before' && c.rec.daysTo <= 42) notes.push(`Surgery in ${c.rec.daysTo} day${c.rec.daysTo === 1 ? '' : 's'}: the Surgery page has a prehab checklist for the weeks before. Agree any training changes with your surgical team.`);
     if (c.flags.length) notes.unshift(`Optimisation is paused: ${c.flags.map((f) => f.name).join(', ')} needs medical attention first.`);
     if (c.age != null && c.age < 18) notes.push('Under 18: plan training and nutrition with a parent, coach or clinician.');
     const need = [...new Set(goals.flatMap((g) => G(g)[3]))].map((k) => ({ k, label: INPUT[k][0], ok: INPUT[k][1](s), route: INPUT[k][2] }));

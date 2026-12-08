@@ -39,9 +39,37 @@
     const p = (OS.state.env || {}).place; if (!p || EN.busy) return;
     if (!force && EN.data && EN.data.key === `${p.lat},${p.lon}` && Date.now() - EN.at < 30 * 60000) return;
     EN.busy = true; EN.err = ''; if (OS.current === 'env') OS.render();
-    try { const d = await fetchAll(p); EN.data = { ...d, key: `${p.lat},${p.lon}` }; EN.at = Date.now(); } catch { EN.err = "Couldn't reach Open-Meteo. Check your connection and try again."; }
+    try { const d = await fetchAll(p); EN.data = { ...d, key: `${p.lat},${p.lon}` }; EN.at = Date.now(); remember(); } catch { EN.err = "Couldn't reach Open-Meteo. Check your connection and try again."; }
     EN.busy = false; if (OS.current === 'env') OS.render(); else OS.emit('header');
   }
+  // one line a day for the engines (Insights, Myo AI): the day's peak US AQI, heat index (°C), UV and pollen
+  // (grains/m³) at the saved place, from the forecast loaded for it. The line keeps no place name or coordinates.
+  function summarise(D) {
+    if (!D || !D.w || !D.w.hourly || !D.w.current) return null;
+    const day = String(D.w.current.time || '').slice(0, 10); if (!day) return null;
+    const H = D.w.hourly, A = D.a && D.a.hourly, hi = [], uvs = [], aq = [], pol = [];
+    const top = (a) => { const v = a.filter((x) => x != null && Number.isFinite(+x)).map(Number); return v.length ? Math.max(...v) : null; };
+    const r = (v, n = 0) => (v == null ? null : Math.round(v * 10 ** n) / 10 ** n);
+    H.time.forEach((t, i) => { if (t.slice(0, 10) !== day) return; if (H.temperature_2m[i] != null && H.relative_humidity_2m[i] != null) hi.push(heatIndexC(H.temperature_2m[i], H.relative_humidity_2m[i])); uvs.push(H.uv_index[i]); });
+    if (A && A.time) A.time.forEach((t, i) => { if (t.slice(0, 10) !== day) return; if (A.us_aqi) aq.push(A.us_aqi[i]); POLLEN.forEach(([k]) => { if (A[k]) pol.push(A[k][i]); }); });
+    const dv = D.w.daily && D.w.daily.uv_index_max && D.w.daily.time ? D.w.daily.uv_index_max[D.w.daily.time.indexOf(day)] : null;
+    const x = { d: day, aqi: r(top(aq)), hi: r(top(hi), 1), uv: r(dv != null ? dv : top(uvs), 1), pol: r(top(pol)) };
+    return [x.aqi, x.hi, x.uv, x.pol].some((v) => v != null) ? x : null;
+  }
+  const DAYS_KEPT = 90;
+  function remember() {
+    const x = summarise(EN.data), E = OS.state.env || {}; if (!x || !E.place) return;
+    const old = E.days && E.days[x.d]; if (old && ['aqi', 'hi', 'uv', 'pol'].every((k) => old[k] === x[k])) return;
+    OS.update((s) => { s.env = s.env || {}; const days = { ...(s.env.days || {}) }, { d, ...v } = x; days[d] = v; s.env.days = Object.fromEntries(Object.entries(days).sort((a, b) => a[0].localeCompare(b[0])).slice(-DAYS_KEPT)); }, { render: false, keepSample: true });
+  }
+  // the daily lines, oldest first
+  const days = (s) => Object.entries((s.env && s.env.days) || {}).map(([d, v]) => ({ d, ...v })).sort((a, b) => a.d.localeCompare(b.d));
+  // opt-in: load the conditions once a day when Myo opens, so the daily line builds without visiting this page
+  OS.on('route', () => {
+    if (EN.auto) return; EN.auto = true;
+    const E = OS.state.env || {}; if (E.daily && E.place && !(E.days && E.days[OS.dayKey()])) setTimeout(() => refresh(false), 3000);
+  });
+
   // the current hour and the next 24, aligned across the two feeds
   function hours() {
     const D = EN.data; if (!D || !D.w || !D.w.hourly) return null;
@@ -69,7 +97,8 @@
     const placeCard = `<section class="card"><div class="card-h"><h2>Place</h2>${p ? `<span class="muted small">${esc(p.name)}</span>` : ''}</div>
         <form class="row" data-submit="env-search"><label class="sr" for="env-q">Town or city</label><input id="env-q" name="q" maxlength="60" placeholder="Town or city" value="${esc(EN.q)}"><button class="btn ghost">Search</button><button type="button" class="btn ghost" data-act="env-geo">${icon('home', 14)} Use my location</button></form>
         ${EN.hits ? (EN.hits.length ? `<ul class="fd-pan">${EN.hits.map((h, i) => `<li><button class="link" data-act="env-pick" data-i="${i}">${esc([h.name, h.admin1, h.country].filter(Boolean).join(', '))}</button></li>`).join('')}</ul>` : '<p class="small muted">No places found.</p>') : ''}
-        <p class="fine">Only the place name you search, or your location rounded to about 1 km, goes to Open-Meteo. Nothing about you is sent.</p></section>`;
+        ${p ? `<label class="pf-chk env-daily"><input type="checkbox" data-change="env-daily" ${(s.env || {}).daily ? 'checked' : ''}> Keep a daily line for Insights: load the day's air, heat, UV and pollen once a day when Myo opens</label>` : ''}
+        <p class="fine">Only the place name you search, or your location rounded to about 1 km, goes to Open-Meteo. Nothing about you is sent. Each day you load conditions, Myo keeps that day's peak air quality, heat index, UV and pollen (no place or coordinates) for ${DAYS_KEPT} days, so Insights can look for links with your sleep, heart and mood.</p></section>`;
     if (!p) return `${head()}${placeCard}`;
     if (!D) return `${head()}${EN.busy ? '<p class="small muted">Loading…</p>' : EN.err ? `<p class="small" role="alert">${esc(EN.err)} <button class="link" data-act="env-refresh">Try again</button></p>` : ''}${placeCard}`;
     const hi = heatIndexC(cur.temperature_2m, cur.relative_humidity_2m), heat = HEAT(hi), wc = windChillC(cur.temperature_2m, cur.wind_speed_10m), aq = AQI(h0 && h0.aqi), uv = UV(h0 && h0.uv), best = hs && bestWindow(hs);
@@ -106,6 +135,7 @@
       () => { EN.err = 'Location permission was not given. Search for your town instead.'; OS.render(); }, { timeout: 15000, maximumAge: 600000 });
   });
   OS.act('env-refresh', () => refresh(true));
-  OS.env = { heatIndexC, windChillC, AQI, UV, HEAT, bestWindow, hours, refresh, state: EN,
+  OS.change('env-daily', (el) => OS.update((s) => { s.env = { ...(s.env || {}), daily: !!el.checked }; }, { keepSample: true }));
+  OS.env = { heatIndexC, windChillC, AQI, UV, HEAT, bestWindow, hours, refresh, state: EN, summarise, days,
     status(s) { const h = hours(); if (!(s.env && s.env.place)) return null; if (!h) return ['Tap to load conditions', 'muted']; const a = AQI(h[0].aqi), u = UV(h[0].uv); return [`${Math.round(h[0].temp)}°C${h[0].aqi != null ? ` · AQI ${Math.round(h[0].aqi)}` : ''}${h[0].uv != null ? ` · UV ${h[0].uv.toFixed(0)}` : ''}`, a && a[0] === 'bad' ? 'bad' : a && a[0] === 'warn' ? 'warn' : u && u[0] === 'bad' ? 'warn' : 'good']; } };
 })();

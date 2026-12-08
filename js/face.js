@@ -294,6 +294,10 @@
     if (d) { d.onFinal(({ text }) => { FV.noteText = `${FV.noteText || ''} ${text}`.trim(); const el = document.getElementById('fv-note-txt'); if (el) el.textContent = FV.noteText; }); try { await d.start(); FV.rec = d; } catch { FV.noting = false; OS.render(); } return; }
     const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)(); R.continuous = true; R.interimResults = false; R.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) FV.noteText = `${FV.noteText || ''} ${e.results[i][0].transcript}`.trim(); const el = document.getElementById('fv-note-txt'); if (el) el.textContent = FV.noteText; }; R.onerror = () => { FV.noting = false; OS.render(); }; R.start(); FV.rec = R;
   });
-  OS.face = { features, dtw, classify, pos, pulseRate, resample, enhance, snr, demoFrame, state: FV, CMDS,
+  // saved face-scan pulses the engines may use: real scans only (never demo), at least 20 seconds, a plausible rate,
+  // and a clear spectral peak (q is the share of pulse-band power at the peak; noise alone gives about 6%)
+  const pulses = (s) => ((s.face && s.face.log) || []).filter((x) => x && x.src === 'face' && x.at && Number.isFinite(+x.hr) && x.hr >= 40 && x.hr <= 180 && (+x.dur || 0) >= 20 && (+x.q || 0) >= 30)
+    .map((x) => ({ d: String(x.at).slice(0, 10), hr: +x.hr, q: +x.q }));
+  OS.face = { features, dtw, classify, pos, pulseRate, resample, enhance, snr, demoFrame, state: FV, CMDS, pulses,
     status(s) { const T = loadT(), n = CMDS.filter(([k]) => (T[k] || []).length >= 2).length, L = ((s.face && s.face.log) || []).slice(-1)[0]; return FV.cmd.live ? ['Silent commands on', 'good'] : L && L.hr ? [`Last face scan ${L.hr} bpm`, 'good'] : n ? [`${n} silent commands taught`, 'muted'] : null; } };
 })();

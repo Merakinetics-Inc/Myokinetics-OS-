@@ -1,6 +1,6 @@
-# Myo 1.35.0 (build 69) — release notes · DNA plan
+# Myo 1.36.0 (build 70) — release notes · Connected record
 
-Released 7 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 8 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -22,6 +22,20 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.36 (build 70): Connected record
+
+Eight parts of the member's record that only their own page used before now feed Myo's engines: Insights, the learning model, Optimize, Aging and Myo AI. The Myo Score's weights are unchanged.
+
+- **Full body check → Aging, Optimize, learning model, Myo AI.** A phone step test from the last year now gives the Aging page its VO₂max when there is no lab or watch value, labelled "Phone step test (estimate)", ahead of the estimate from resting heart rate. Optimize gives personal reasons from your tests: a five-times sit-to-stand of 12 s or more on resistance training, a walk speed under 1.0 m/s on daily steps, and a step-test fitness age more than 5 years over your age on Zone 2 and intervals. The learning model learns your walk speed, sit-to-stand and step-test VO₂max like it learns HRV, starting from published adult norms for your age and sex.
+- **Face and voice → Insights.** Face-scan pulses count towards a new daily "Spot pulse (camera or strap)" measure, together with Live sensors. Only real scans of at least 20 seconds with a clear pulse signal count, and demo scans never do. Face readings are not sent to Myo AI.
+- **Neuromotor lab → Insights, Optimize, learning model, Myo AI.** Jump height (force-plate files and Motion lab jumps) and bar speed for your most-captured lift are new daily measures, and jump height is a learned personal signal. A "recover" or "practise, don't max" call from today's nervous-system check gives a reason on Optimize's train-by-readiness lever. Demo data never counts.
+- **Kitchen → Does it work?, Optimize, Myo AI.** Supplements you tick in the Kitchen show up under "Found in your logs" in Does it work?, and tracking one links it. A linked protocol shows how many days you actually took it and, once there are 5 taken and 5 missed days, compares your measures on taken against missed days, labelled as a pattern and not proof. Optimize's creatine lever says when it's already on your list.
+- **Food system → Insights, Myo AI.** A new daily count of scanned foods that contain an additive on your avoid list, counted only on days you scanned something. Myo AI gets the avoid list and never suggests foods containing those additives.
+- **Environment → Insights, Myo AI.** Each day the Environment page loads conditions, Myo keeps that day's peak US AQI, heat index, UV and pollen for 90 days, with no place or coordinates. A new opt-in loads them once a day when Myo opens. Insights can then find links such as "When US AQI is higher, HRV is lower". Exposures are never paired with each other or treated as next-day outcomes. Myo AI gets today's conditions for outdoor timing, never your location.
+- **Care and calendar → Optimize, Myo AI.** Levers that send you to a clinician (blood pressure, vitamin D, iron, hormone tests, menopause) say "raise it at your appointment on …" when one is booked. Myo AI gets the next three appointments by date, time and reason, never who or where.
+- **Surgery → Optimize, Insights, Myo AI.** From surgery day, Optimize pauses hard training (resistance, overload, heavy lifts, intervals, impact) and calorie deficits for 6 weeks, or until you record on the Surgery page's Recovery tab that your surgical team has cleared you. Zone 2 says to start with easy walking, and the rehab lever moves up. In the weeks before surgery, Optimize points to the prehab checklist. Recovery pain joins rehab pain as a daily Insights measure. Myo AI knows the procedure, the day and your latest pain, and is told never to say you are cleared to train. Myo never clears anyone.
+- **Privacy.** The engines get summaries, not raw logs. No camera images, place, coordinates or clinician names and addresses go to Myo AI, and the device-only stores (DNA, Mind, Life manager, Goals, Brain chemistry and the body and life areas) are not read by any of this. The hosted Myo AI prompt (supabase/functions/myo-ai/prompt.ts) has the same new rules, and takes effect when that function is deployed.
 
 ## New in 1.35 (build 69): DNA plan
 

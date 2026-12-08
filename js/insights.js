@@ -14,7 +14,12 @@
   const M = [['ready', 'Readiness', '', 'up', 0], ['hrv', 'HRV', 'ms', 'up', 0], ['rhr', 'Resting heart rate', 'bpm', 'down', 0], ['sleepH', 'Sleep', 'h', 'up', 1], ['sleepQ', 'Sleep quality', '/5', 'up', 1],
     ['steps', 'Steps', '', 'up', 0], ['strain', 'Strain', '', null, 1], ['vol', 'Training volume', 'kg', null, 0], ['kcal', 'Calories', 'kcal', null, 0], ['prot', 'Protein', 'g', null, 0],
     ['heat', 'Heat exposure', 'min', null, 0], ['cold', 'Cold exposure', 'min', null, 0], ['mood', 'Mood', '/5', 'up', 1], ['energy', 'Energy', '/5', 'up', 1], ['stress', 'Stress', '/5', 'down', 1],
-    ['sym', 'Symptoms logged', '', 'down', 0], ['score', 'Myo Score', '', 'up', 0], ['upf', 'Ultra-processed items', '', 'down', 0]];
+    ['sym', 'Symptoms logged', '', 'down', 0], ['score', 'Myo Score', '', 'up', 0], ['upf', 'Ultra-processed items', '', 'down', 0],
+    ['pulse', 'Spot pulse (camera or strap)', 'bpm', 'down', 0], ['jump', 'Jump height', 'cm', 'up', 1], ['barv', 'Bar speed', 'm/s', 'up', 2], ['pain', 'Pain', '/10', 'down', 1],
+    ['avoidAdd', 'Foods with avoid-list additives', '', 'down', 0], ['aqi', 'US AQI (air pollution, daily peak)', '', null, 0], ['hiC', 'Outdoor heat index (daily peak)', '°C', null, 1],
+    ['pollen', 'Pollen (daily peak)', 'grains/m³', null, 0]];
+  // exposures from the place, not from the member: never paired with each other, and never as next-day outcomes
+  const ENVK = new Set(['aqi', 'hiC', 'pollen']);
   const lc = (t) => (/^Myo|^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
   const meta = (k) => M.find((m) => m[0] === k) || [k, k, '', null, 1];
 
@@ -32,6 +37,17 @@
     ((s.recovery && s.recovery.logs) || []).forEach((r) => { const k = kinds[r.k] || (/sauna|bath|heat|infrared|hot/.test(r.k) ? 'heat' : /cold|plunge|cryo|shower|ice/.test(r.k) ? 'cold' : null); if (k === 'heat' || k === 'cold') put(r.d, k, r.min, true); });
     (s.symptoms || []).forEach((r) => put(r.at, 'sym', 1, true));
     (s.scoreLog || []).forEach((r) => put(r[0], 'score', r[1]));
+    // spot readings averaged within a day: camera pulse (good-quality face scans only) and live-sensor pulse, pain
+    // from the surgery recovery and rehab logs
+    const sums = {}, avg = (d, k, v) => { if (!d || v == null || !Number.isFinite(+v)) return; const key = `${String(d).slice(0, 10)}|${k}`, x = (sums[key] = sums[key] || [0, 0]); x[0] += +v; x[1] += 1; put(d, k, x[0] / x[1]); };
+    if (OS.face && OS.face.pulses) OS.face.pulses(s).forEach((x) => avg(x.d, 'pulse', x.hr));
+    ((s.sensors && s.sensors.log) || []).forEach((r) => { if (r && !r.demo) avg(r.at, 'pulse', r.hr); });
+    ((s.procedure && s.procedure.pain) || []).forEach((r) => { if (r) avg(r.d, 'pain', r.v); });
+    ((s.pt && s.pt.logs) || []).forEach((r) => { if (r) avg(r.d, 'pain', r.pain); });
+    if (OS.neuromotor && OS.neuromotor.jumps) OS.neuromotor.jumps(s).forEach((x) => avg(x.d, 'jump', x.v));
+    const bar = OS.neuromotor && OS.neuromotor.barSpeeds ? OS.neuromotor.barSpeeds(s) : null; if (bar) bar.list.forEach((x) => avg(x.d, 'barv', x.v));
+    if (OS.food && OS.food.avoidHits) Object.entries(OS.food.avoidHits(s)).forEach(([d, n]) => put(d, 'avoidAdd', n));
+    if (OS.env && OS.env.days) OS.env.days(s).forEach((x) => { put(x.d, 'aqi', x.aqi); put(x.d, 'hiC', x.hi); put(x.d, 'pollen', x.pol); });
     return D;
   }
   // 60 example days with known links: hard training lowers next-day HRV, more sleep lifts mood, stress costs sleep quality
@@ -62,11 +78,13 @@
       if (a === b) return;
       [0, 1].forEach((lag) => {
         if (lag === 0 && j <= i) return;
+        if ((ENVK.has(a) && ENVK.has(b)) || (lag && ENVK.has(b))) return;
         const xs = [], ys = [];
         days.forEach((d) => { const d2 = lag ? dayKey(addDays(new Date(`${d}T12:00:00`), 1)) : d; if (D[d][a] != null && D[d2] && D[d2][b] != null) { xs.push(D[d][a]); ys.push(D[d2][b]); } });
         if (xs.length < 14 || sd(xs) === 0 || sd(ys) === 0) return;
         const r = spearman(xs, ys), p = pval(r, xs.length);
-        if (Math.abs(r) >= 0.3 && p < 0.05) out.push({ a, b, lag, r, p, n: xs.length, xs, ys });
+        // an exposure reads first: "when the air is worse, HRV is lower"
+        if (Math.abs(r) >= 0.3 && p < 0.05) out.push(!lag && ENVK.has(b) && !ENVK.has(a) ? { a: b, b: a, lag, r, p, n: xs.length, xs: ys, ys: xs } : { a, b, lag, r, p, n: xs.length, xs, ys });
       });
     }));
     // keep the stronger of same-day or next-day for the same ordered pair

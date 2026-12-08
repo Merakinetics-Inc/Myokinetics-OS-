@@ -181,6 +181,9 @@
       <h2>My questions</h2><ol>${Q.map((q) => `<li>${esc(q)}</li>`).join('') || '<li></li><li></li><li></li>'}</ol><h2>Notes</h2><p style="border-top:1px solid #ccc;height:160px"></p><p style="color:#777;font-size:11px">Prepared with Myo. Wellness information for discussion with a clinician; not a diagnosis.</p>`);
     w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch { /* */ } }, 300);
   });
-  OS.care = { upcoming, ics, vevent, prepItems, screeningsDue, state: CA,
+  // read-only for the engines (Optimize, Myo AI): the next appointments from the Appointments list, date and reason
+  // only; who and where stay out
+  const nextAppts = (s, n = 3) => { const t = dayKey(new Date()); return (K(s).appts || []).filter((a) => a && a.d && a.d >= t).sort((a, b) => (a.d + (a.time || '')).localeCompare(b.d + (b.time || ''))).slice(0, n).map((a) => ({ d: a.d, time: a.time || '', why: String(a.why || 'Appointment').slice(0, 80) })); };
+  OS.care = { upcoming, ics, vevent, prepItems, screeningsDue, nextAppts, state: CA,
     status(s) { const n = upcoming(s, 14).filter((e) => !e.routine).length, a = (K(s).appts || []).filter((x) => x.d >= dayKey(new Date())).sort((p, q) => p.d.localeCompare(q.d))[0]; return a ? [`Next visit ${fmtDate(a.d)}`, 'good'] : n ? [`${n} item${n > 1 ? 's' : ''} in the next 2 weeks`, 'muted'] : null; } };
 })();

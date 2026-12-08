@@ -255,5 +255,11 @@
   OS.act('kit-supp-add', (f) => OS.update((s) => { const e = f.elements; ensure(s).supps.push({ id: 'u-' + uid(), name: e.n.value.trim().slice(0, 60), dose: e.d.value.trim().slice(0, 40), time: e.t.value.trim().slice(0, 20) }); }));
   OS.act('kit-supp-del', (el) => OS.update((s) => { const k = ensure(s); k.supps = k.supps.filter((x) => x.id !== el.dataset.id); }));
   OS.act('kit-api', () => { if (OS.connect && OS.connect.open) OS.connect.open('api'); else OS.go('connect'); });
-  OS.kitchen = { RECIPES, sum };
+  // read-only for the engines (Insights' "Does it work?", Optimize, Myo AI): each supplement on the Kitchen list with
+  // the days it was ticked as taken, oldest first
+  function taken(s) {
+    const k = s.kitchen || {}, L = k.suppLog || {};
+    return (k.supps || []).filter((x) => x && x.id).map((x) => ({ id: x.id, name: x.name || 'Supplement', dose: x.dose || '', days: Object.keys(L).filter((d) => L[d] && L[d][x.id]).sort() }));
+  }
+  OS.kitchen = { RECIPES, sum, taken };
 })();

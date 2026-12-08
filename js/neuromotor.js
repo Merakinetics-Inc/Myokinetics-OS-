@@ -948,6 +948,21 @@
   OS.neuromotor = {
     analyse, demoSamples, readiness, liftPhases, stage, fitCurve, retention, plan, twoState, schedule, keptAfter, triesTo, fitOneRate,
     parseTable, inspect, emg: emgAnalyse, coContraction, cmj: cmjForce, demoEmg, demoForce, runSignals, state: NX,
+    // read-only views for the engines (Insights, Optimize, the learning model, Myo AI); demo data never counts.
+    // Jump height in cm from force-plate files on this page and countermovement jumps in Motion lab, oldest first.
+    jumps(s) {
+      const N = s.neuromotor || {}, out = [];
+      (N.signals || []).forEach((x) => { if (x && !x.demo && x.d && num(x.jump) && x.jump > 0) out.push({ d: x.d, v: r2(x.jump * 100), src: 'force file' }); });
+      ((s.motion && s.motion.log) || []).forEach((l) => { if (l && l.test === 'cmj' && l.src !== 'demo' && l.d && l.data && l.data.best && num(l.data.best.h)) out.push({ d: String(l.d).slice(0, 10), v: r2(l.data.best.h * 100), src: 'Motion lab' }); });
+      return out.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+    },
+    // the best bar speed of each captured set, for the lift captured most often (speeds of different lifts don't compare)
+    barSpeeds(s) {
+      const sets = ((s.neuromotor && s.neuromotor.sets) || []).filter((x) => x && x.src !== 'demo' && x.d && num(x.best)), n = {};
+      sets.forEach((x) => { n[x.name] = (n[x.name] || 0) + 1; });
+      const name = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+      return name ? { name, list: sets.filter((x) => x.name === name).map((x) => ({ d: x.d, v: +x.best })).sort((a, b) => (a.d < b.d ? -1 : 1)) } : null;
+    },
     status(s) {
       const RD = readiness(s), N = ensure(s);
       if (RD.state) return [`${STATE[RD.state][1]} · ${RD.n} sign${RD.n === 1 ? '' : 's'} today`, RD.state === 'go' ? 'good' : 'warn'];

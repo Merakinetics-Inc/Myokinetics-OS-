@@ -2,7 +2,8 @@
    Lives as the fourth tab of Insights (js/insights.js) and reuses its daily table and bootstrap interval.
    Protocol  · anything the member runs: a medicine or supplement, a training block, red light, StemWave, recovery,
                sleep, diet or a custom change. Start date, optional end date, baseline length, measures to watch,
-               and an optional 1–10 "how I feel" rating. Saved with the record (s.insights.protocols).
+               and an optional 1–10 "how I feel" rating. Saved with the record (s.insights.protocols). A supplement on
+               the Kitchen list can be linked: its ticked days give adherence and a taken-versus-missed comparison.
    Measures  · internal: HRV, resting heart rate, camera or strap pulse, sleep, readiness, body fat, Doppler peak
                velocity, lab results (before and after pairs). External: training volume, steps, weight, pain,
                mood, energy, stress, symptoms, the member's own rating.
@@ -49,15 +50,14 @@
   function daily(s) {
     const D = JSON.parse(JSON.stringify(OS.insights ? OS.insights.daily(s) : {}));
     const put = (d, k, v, avg) => { if (!d || v == null || !Number.isFinite(+v)) return; const key = String(d).slice(0, 10), r = (D[key] = D[key] || {}); if (avg && r[k] != null) { r['_' + k] = (r['_' + k] || 1) + 1; r[k] += (+v - r[k]) / r['_' + k]; } else r[k] = +v; };
-    ((s.sensors && s.sensors.log) || []).forEach((r) => put(r.at, 'pulse', r.hr, true));
+    // pulse (camera and live sensors) and pain (surgery recovery and rehab logs) now come from Insights' table
     ((s.flow && s.flow.log) || []).forEach((r) => put(r.at, 'psv', r.psv, true));
     ((s.bodycomp && s.bodycomp.scans) || []).forEach((x) => { put(x.d, 'weight', x.w); put(x.d, 'bf', x.bf); });
-    ((s.pt && s.pt.logs) || []).forEach((r) => put(r.d, 'pain', r.pain, true));
     ((s.wave && s.wave.sessions) || []).forEach((r) => { put(r.d, 'pain', r.before, true); if (r.after != null && r.d) put(plus(String(r.d).slice(0, 10), 1), 'pain', r.after, true); });
     return D;
   }
   function ctxOf(s) {
-    return { D: daily(s), protocols: (s.insights && s.insights.protocols) || [], exps: (s.insights && s.insights.exps) || [], symptoms: s.symptoms || [], events: s.events || [], markers: s.markers || [], today: dk(new Date()), demo: false };
+    return { D: daily(s), protocols: (s.insights && s.insights.protocols) || [], exps: (s.insights && s.insights.exps) || [], symptoms: s.symptoms || [], events: s.events || [], markers: s.markers || [], supps: OS.kitchen && OS.kitchen.taken ? OS.kitchen.taken(s) : [], today: dk(new Date()), demo: false };
   }
 
   /* ── analysis ── */
@@ -86,6 +86,19 @@
       const before = h.filter(([d]) => d < p.start).pop(), after = h.filter(([d]) => d >= plus(p.start, 21)).pop();
       return before && after ? { m, before, after, pct: ((after[1] - before[1]) / (Math.abs(before[1]) || 1)) * 100 } : null; }).filter(Boolean).slice(0, 8);
   }
+  // a protocol linked to a supplement on the Kitchen list: the days it was ticked as taken, from the start
+  function adherence(C, p, BL) {
+    const x = p.supp && (C.supps || []).find((q) => q.id === p.supp); if (!x) return null;
+    const on = new Set(x.days.filter((d) => d >= BL.B[0] && d <= BL.B[1])), n = Math.max(1, span(BL.B[0], BL.B[1]) + 1);
+    return { name: x.name, on, n, pct: on.size / n };
+  }
+  // during the block: days it was taken against days it wasn't, per measure (needs 5 of each). A pattern, not proof:
+  // the days someone skips a supplement are not random (travel, illness, busy days).
+  function onOff(C, p, BL, rows, AD) {
+    if (!AD) return [];
+    return rows.map((r) => { const on = r.B.filter(([d]) => AD.on.has(d)).map((x) => x[1]), off = r.B.filter(([d]) => !AD.on.has(d)).map((x) => x[1]);
+      return on.length >= 5 && off.length >= 5 ? { k: r.k, on: mean(on), off: mean(off), nOn: on.length, nOff: off.length } : null; }).filter(Boolean);
+  }
   function confounders(C, p, BL, rows) {
     const out = [], lo = plus(p.start, -14), hi = plus(p.start, 14), inWin = (d) => d && d >= lo && d <= hi, during = (d) => d >= BL.A[0] && d <= BL.B[1];
     C.protocols.filter((q) => q.id !== p.id).forEach((q) => {
@@ -100,7 +113,9 @@
     if (p.kind !== 'training') { const v = rows.find((r) => r.k === 'vol') || metric(C, p, 'vol', BL); if (v.ready && Math.abs(v.diff) / (v.base || 1) > 0.3) out.push(['load', `Training volume ${v.diff > 0 ? 'rose' : 'fell'} by about ${Math.round((Math.abs(v.diff) / v.base) * 100)}% at the same time.`]); }
     const thin = rows.filter((r) => r.A.length + r.B.length > 0 && (r.covA < 0.6 || r.covB < 0.6)).map((r) => mx(r.k)[1]);
     if (thin.length) out.push(['missing', `Data is missing on many days for ${thin.slice(0, 3).join(', ').toLowerCase()}${thin.length > 3 ? ' and more' : ''}.`]);
-    if (p.kind === 'med' || p.kind === 'supp') out.push(['dose', 'Dose changes and missed doses are not tracked here. Note them in the log book so they show up.']);
+    const AD = adherence(C, p, BL);
+    if (AD) out.push(['dose', AD.pct >= 0.8 ? `Taken on ${AD.on.size} of ${AD.n} days since the start, from your Kitchen log.` : `Taken on only ${AD.on.size} of ${AD.n} days since the start (Kitchen log). Missed days weaken the comparison.`]);
+    else if (p.kind === 'med' || p.kind === 'supp') out.push(['dose', 'Dose changes and missed doses are not tracked here. Note them in the log book so they show up.']);
     return out;
   }
   function verdict(p, rows, conf, BL) {
@@ -126,8 +141,8 @@
   }
   function analyse(C, p) {
     const BL = blocks(p, C.today), keys = (p.metrics && p.metrics.length ? p.metrics : KINDS[p.kind][1]).concat(p.rate ? ['feel'] : []);
-    const rows = [...new Set(keys)].map((k) => metric(C, p, k, BL)), conf = confounders(C, p, BL, rows);
-    return { BL, rows, conf, labs: labs(C, p), v: verdict(p, rows, conf, BL) };
+    const rows = [...new Set(keys)].map((k) => metric(C, p, k, BL)), conf = confounders(C, p, BL, rows), AD = adherence(C, p, BL);
+    return { BL, rows, conf, labs: labs(C, p), v: verdict(p, rows, conf, BL), ad: AD, onoff: onOff(C, p, BL, rows, AD) };
   }
 
   /* ── pictures ── */
@@ -182,6 +197,8 @@
         ${R.labs.length ? `<h3 class="pf-h3">Lab results before and after</h3><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Lab results before and after the start</caption><thead><tr><th scope="col">Marker</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead><tbody>
           ${R.labs.map((x) => { const e = OS.markerEval ? OS.markerEval({ ...x.m, value: x.after[1] }) : null; return `<tr><th scope="row">${esc(x.m.name)}</th><td class="num">${esc(String(x.before[1]))} <span class="muted small">${esc(fmtDate(x.before[0]))}</span></td><td class="num">${esc(String(x.after[1]))} <span class="muted small">${esc(fmtDate(x.after[0]))}</span></td><td><span class="num">${x.pct > 0 ? '+' : ''}${x.pct.toFixed(0)}%</span> ${e ? pill(e.status, e.label) : ''}</td></tr>`; }).join('')}</tbody></table></div>
           <p class="fine">One result before and one after. Lab values vary from test to test, so small changes can be noise; a repeat test confirms a change.</p>` : ''}
+        ${R.onoff.length ? `<h3 class="pf-h3">Days taken and days missed</h3><ul class="pf-rows pf-onoff">${R.onoff.map((x) => { const u = mx(x.k)[2] ? ` ${esc(mx(x.k)[2])}` : ''; return `<li><span>${esc(mx(x.k)[1])}</span><span class="num">${fmt(x.k, x.on)}${u} taken · ${fmt(x.k, x.off)}${u} missed</span><span class="muted small">${x.nOn} days taken, ${x.nOff} missed</span></li>`; }).join('')}</ul>
+          <p class="fine">From your Kitchen log, during the "during" block. A pattern, not proof: days you skip a supplement often differ in other ways too (travel, illness, busy days).</p>` : ''}
         <h3 class="pf-h3">Other things that could explain it</h3>
         ${R.conf.length ? `<ul class="pf-conf">${R.conf.map(([t, x]) => `<li class="pf-c-${t}">${esc(x)}</li>`).join('')}</ul>` : '<p class="small">Nothing else obvious changed around the start. Things Myo can\'t see, such as stress at work or the season, can still play a part.</p>'}
         <h3 class="pf-h3">What would make it stronger</h3><ul class="pf-tips">${V.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
@@ -211,7 +228,9 @@
     const by = {}; ((s.recovery && s.recovery.logs) || []).forEach((r) => { (by[r.k] = by[r.k] || []).push(String(r.d).slice(0, 10)); });
     Object.entries(by).forEach(([k, ds]) => { if (ds.length < 3) return; const m = ((OS.recovery && OS.recovery.MODS) || []).find((x) => x.k === k), name = m ? m.name : k; ds.sort(); out.push({ name, kind: k === 'redlight' ? 'redlight' : 'recovery', start: ds[0] }); });
     const ws = ((s.wave && s.wave.sessions) || []).map((r) => String(r.d).slice(0, 10)).sort(); if (ws.length >= 2) out.push({ name: 'Wave therapy course', kind: 'wave', start: ws[0] });
-    return out.filter((x) => !have.has(x.name.toLowerCase())).slice(0, 4);
+    const linked = new Set(((s.insights && s.insights.protocols) || []).map((p) => p.supp).filter(Boolean));
+    (OS.kitchen && OS.kitchen.taken ? OS.kitchen.taken(s) : []).forEach((x) => { if (x.days.length >= 3 && !linked.has(x.id)) out.push({ name: x.name, kind: 'supp', start: x.days[0], supp: x.id }); });
+    return out.filter((x) => !have.has(x.name.toLowerCase())).slice(0, 5);
   }
 
   /* ── example: 56 days, red light from day 29, with a known effect on pain and sleep quality, and a trip ── */
@@ -249,6 +268,7 @@
     if (!E.name.value.trim() || !start) return;
     if (end && end < start) { OS.toast('The end date is before the start'); return; }
     const p = { id: uid(), name: E.name.value.trim().slice(0, 80), kind: KINDS[E.kind.value] ? E.kind.value : 'custom', start: start > today ? today : start, end, base: clamp(+E.base.value || 21, 7, 90), metrics: [...f.querySelectorAll('input[name="m"]:checked')].map((x) => x.value), rate: E.rate.checked, ratings: {} };
+    if (PR.pre && PR.pre.supp && p.kind === 'supp') p.supp = PR.pre.supp;   // linked to the Kitchen list, so taken days count
     PR.form = false; PR.pre = null; PR.sel = p.id; PR.demo = false; PR.metric = null;
     save((X) => { X.protocols.push(p); });
     OS.logEvent('note', `Tracking started: ${p.name}`, `${KINDS[p.kind][0]} from ${p.start}`, { go: 'insights', src: 'manual' });

@@ -354,7 +354,15 @@
     const x = { id: uid(), pid: E.pid.value, prod: E.prod.value.trim(), act: E.act.value.trim(), d: E.d.value, phi: clamp(+E.phi.value || 0, 0, 365), rei: E.rei.value ? clamp(+E.rei.value, 0, 240) : null };
     save((F2) => { F2.sprays.push(x); }); OS.logEvent('food', `Garden spray · ${x.prod}`, `pre-harvest interval ${x.phi} days`, { go: 'food', src: 'manual' });
   });
-  OS.food = { CROPS, ADD, HIGHER, LOWER, PLATE, windows, checkText, lookup, state: FD,
+  // read-only for the engines (Insights, Myo AI): the avoid list with names, and per day the scanned foods logged that
+  // contain an additive on it. Only days with at least one scanned food count: unscanned foods have no additive list.
+  const avoidList = (s) => (F(s).avoid || []).map((k) => { const a = addOf(k); return { code: k.toUpperCase(), name: a ? a[1] : '' }; });
+  function avoidHits(s) {
+    const av = F(s).avoid || [], out = {}; if (!av.length) return out;
+    Object.entries((s.nutrition && s.nutrition.meals) || {}).forEach(([d, ms]) => { const sc = (ms || []).filter((m) => m && Array.isArray(m.add)); if (sc.length) out[d] = sc.filter((m) => m.add.some((k) => av.includes(k))).length; });
+    return out;
+  }
+  OS.food = { CROPS, ADD, HIGHER, LOWER, PLATE, windows, checkText, lookup, state: FD, avoidList, avoidHits,
     status(s) { const f = F(s), ready = (f.plantings || []).filter((p) => { const c = crop(p.crop); return c && Date.now() >= new Date(`${p.d}T12:00:00`).getTime() + (p.crop === 'garlic' ? 260 : c[4]) * DAY; }).length, soon = dayKey(addDays(new Date(), 3)), exp = (f.pantry || []).filter((x) => x.useBy && x.useBy <= soon).length;
       if (exp) return [`${exp} pantry item${exp > 1 ? 's' : ''} to use soon`, 'warn']; if (ready) return [`${ready} planting${ready > 1 ? 's' : ''} ready to harvest`, 'good']; return (f.plantings || []).length ? [`${f.plantings.length} planting${f.plantings.length > 1 ? 's' : ''} growing`, 'muted'] : null; } };
 })();

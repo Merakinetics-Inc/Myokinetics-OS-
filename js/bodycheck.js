@@ -597,7 +597,11 @@
   });
 
   OS.bodycheck = {
-    gather, body: bodyOf, domains, msOf, vo2Step, bmiBand, bfBand, state: BK,
+    gather, body: bodyOf, domains, msOf, vo2Step, bmiBand, bfBand, state: BK, TEST,
+    // read-only views for the engines (Aging, Optimize, the learning model, Myo AI): the newest phone result of each
+    // test, and one test's dated results, oldest first
+    latest(s) { return Object.fromEntries(Object.keys(TEST).map((t) => { const x = lastTest(s, t); return [t, x ? { v: +x.v, d: x.d, name: TEST[t][0], unit: TEST[t][1] } : null]; })); },
+    series: (s, t) => tests(s, t).map((x) => ({ d: x.d, v: +x.v })),
     status(s) {
       const G = gather(s), B = bodyOf(G), D = domains(G).out.flatMap((x) => x.items).filter((x) => !x.miss), watch = D.filter((x) => x.st === 'warn' || x.st === 'bad').length;
       return B.bmi ? [`BMI ${f1(B.bmi)} · ${watch ? `${watch} to watch` : 'nothing flagged'}`, watch ? 'warn' : 'good'] : ['Add height and weight for your BMI', 'muted'];

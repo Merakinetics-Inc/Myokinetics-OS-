@@ -4,6 +4,26 @@
   const { esc, dayKey, targets, protocol, icon } = OS;
   let busy = false, ctrl = null;
 
+  // the rest of the record, as summaries only: no camera readings or images, no place or coordinates, no clinician
+  // names or addresses, and nothing from the device-only stores (DNA, Mind, Life manager, Goals, Brain chemistry, areas)
+  function recordContext(s) {
+    const out = {}, since = (n) => OS.dayKey(OS.addDays(new Date(), -n)), r1 = (x) => Math.round(x * 10) / 10;
+    try {
+      if (OS.bodycheck && OS.bodycheck.latest) { const L = Object.values(OS.bodycheck.latest(s)).filter(Boolean); if (L.length) out.phoneTests = L.map((x) => ({ test: x.name, value: x.v, unit: x.unit, date: x.d })); }
+      if (s.neuromotor && OS.neuromotor) {
+        const R = OS.neuromotor.readiness(s), J = OS.neuromotor.jumps(s).filter((x) => x.d >= since(6)), B = OS.neuromotor.barSpeeds(s);
+        if (R.state) out.nervousSystemToday = { state: { go: 'ready for fast or new skills', steady: 'practise, do not max', rest: 'recover, keep it light' }[R.state], signs: R.n };
+        if (J.length) out.jumpHeightCmLast7Days = J.map((x) => ({ date: x.d, cm: r1(x.v) }));
+        if (B) { const b = B.list.filter((x) => x.d >= since(6)); if (b.length) out.barSpeedLast7Days = { lift: B.name, sets: b.map((x) => ({ date: x.d, bestMs: x.v })) }; }
+      }
+      if (OS.kitchen && OS.kitchen.taken) { const K = OS.kitchen.taken(s); if (K.length) out.supplements = K.map((x) => ({ name: x.name, dose: x.dose || null, takenDaysOfLast7: x.days.filter((d) => d >= since(6)).length })); }
+      if (OS.food && OS.food.avoidList) { const A = OS.food.avoidList(s); if (A.length) out.avoidAdditives = A.map((x) => `${x.code}${x.name ? ` ${x.name}` : ''}`); }
+      if (OS.env && OS.env.days) { const e = OS.env.days(s).filter((x) => x.d >= since(1)).pop(); if (e) out.environmentToday = { date: e.d, usAqiPeak: e.aqi, heatIndexPeakC: e.hi, uvPeak: e.uv, pollenPeak: e.pol }; }
+      if (OS.care && OS.care.nextAppts) { const N = OS.care.nextAppts(s, 3); if (N.length) out.nextAppointments = N.map((x) => ({ date: x.d, time: x.time || null, reason: x.why })); }
+      if (OS.surgery && OS.surgery.recovery) { const R = OS.surgery.recovery(s); if (R) out.surgery = { procedure: R.name, date: R.date, phase: R.phase, daysUntil: R.phase === 'before' ? R.daysTo : null, daysSince: R.daysSince, latestPain: R.pain ? { outOf10: R.pain.v, date: R.pain.d } : null, clearedByTeam: R.cleared || null }; }
+    } catch { /* the snapshot never fails because of one part */ }
+    return out;
+  }
   function snapshot() {
     const s = OS.state, sc = OS.scores(s), tg = targets(s.profile), k = dayKey();
     const meals = s.nutrition.meals[k] || [];
@@ -24,7 +44,8 @@
       nutritionToday: { targets: tg, eaten: meals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.p }), { kcal: 0, p: 0 }), waterMl: s.nutrition.water[k] || 0 },
       dayPlan: [...s.life.blocks].sort((a, b) => a.t.localeCompare(b.t)).map((b) => `${b.t} ${b.title} (${b.dur} min)`),
       habits: s.life.habits.map((h) => h.name), goals: s.life.goals.map((g) => `${g.name}: ${g.progress}/${g.target} ${g.unit}`),
-      machines: s.machines.map((m) => `${m.name} (${m.status})`)
+      machines: s.machines.map((m) => `${m.name} (${m.status})`),
+      ...recordContext(s)
     };
   }
 
@@ -36,6 +57,8 @@ Boundaries of the OS: you optimise physiology; you do not diagnose or treat dise
 Red flags: if the snapshot's redFlags list is not empty, open every answer with it. Name each value and tell the member to get in-person care today. Do not optimise those markers until it is cleared.
 PED monitoring: if pedMonitoring is present, watch those labs and trends and say plainly when something needs a prescriber this week. Never give drug or hormone cycles, doses or sourcing. If testedAthlete is true, recommend only batch-tested supplements and nothing on the WADA list.
 Augmentation: you integrate exoskeletons, non-invasive EEG, prosthetics and implants that clinical teams or makers fit. Never give surgical, implant-insertion or DIY body-modification steps; investigational brain implants (Neuralink, Synchron and others) are only available through clinical trials; elective amputation of healthy limbs is never supported.
+Surgery: if surgery is present and its phase is "recovering", do not prescribe hard training, maximal lifts, intervals or a calorie deficit. Defer to their surgical team and rehab plan, never say they are cleared to train, and send pain or wound worries to their surgical team.
+Food: never suggest a food that contains an additive on avoidAdditives. phoneTests are phone estimates: say so when you cite them. environmentToday is today's air, heat, UV and pollen where they are: use it for outdoor timing. When something needs a clinician and nextAppointments has one, tell them to raise it then.
 Mind: if the member mentions suicide, self-harm or a crisis, respond with care, give the 988 Suicide & Crisis Lifeline (call or text 988 in the US) or local emergency services, and set aside optimisation.`;
 
   const tools = () => [
