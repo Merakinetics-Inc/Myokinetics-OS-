@@ -171,10 +171,10 @@
 
   /* ── tabs ── */
   const NODES = [
-    ['Body', 'biology', ['Heart: ECG', 'Skin and tissue: temperature, bio-impedance', 'Movement: accelerometer', 'Later: interstitial glucose; neural channels through the BCI lab']],
+    ['Body', 'biology', ['Heart: ECG', 'Skin and tissue: temperature, bio-impedance', 'Movement: accelerometer', 'Being explored: local muscle activity (EMG) from the electrodes, for the Neuromotor lab', 'Later: interstitial glucose; neural channels through the BCI lab']],
     ['Myo chip', 'chip', ['Analogue front end and microcontroller', 'Neuromorphic option: an event-driven front end that reports only changes', 'Secure element with the device identity key', 'Bluetooth LE 5.3 and NFC', 'Rechargeable cell, wireless charging', '14 days of on-chip storage']],
     ['Relay', 'phone', ['Phone or Myo band', 'Forwards encrypted frames it cannot read', 'Store and forward when offline']],
-    ['Myo app', 'myo', ['Pairs by NFC tap and holds the data key', 'Decrypts, checks and decodes frames', 'Feeds Live sensors, the digital twin and red flags']],
+    ['Myo app', 'myo', ['Pairs by NFC tap and holds the data key', 'Decrypts, checks and decodes frames', 'Feeds Live sensors, the Neuromotor lab, the digital twin and red flags']],
     ['Myo cloud', 'stream', ['Device registry and pairing records', 'Signed firmware and staged rollouts', 'Daily summaries the member chooses to sync', 'Audit log of every access']]
   ];
   const LINKS = ['Electrodes and sensors in contact with tissue', 'BLE LE Secure Connections + app-layer AES-GCM', 'Same frames, still encrypted', 'HTTPS with the member\'s sign-in; row-level security'];
@@ -254,7 +254,7 @@
     title: 'Myo chip', icon: 'chip',
     render(s) {
       const body = { arch: archTab, hw: hwTab, neuro: neuroTab, proto: protoTab, server: serverTab, safety: safetyTab }[CH.tab](s);
-      return `${OS.ui.head('Concept · engineering', 'Myo chip', 'The architecture for an implantable Myo sensor and how it connects the body, the Myo app and Myo\'s servers. A design for engineers and partners: not a product, and not for implantation.')}
+      return `${OS.ui.head('Concept · engineering', 'Myo chip', 'The architecture for an implantable Myo sensor, planned as a core Myo product, and how it connects the body, the Myo app and Myo\'s servers. A design for engineers and partners: in design, not a product yet, and not for implantation.')}
         <div class="ch bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Myo chip">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${CH.tab === k}" data-act="ch-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
     },
     mount() { paint(); return () => { if (location.hash.slice(1) !== 'chip') simStop(); }; }
