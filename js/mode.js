@@ -37,6 +37,27 @@
   }
   const panel = (x, i) => `<section class="mm-sys ${MM.step === i ? 'scan' : ''} ${MM.step > i || MM.done ? 'done' : ''}" data-k="${x.k}"><header><i class="mm-dot st-${x.status}" aria-hidden="true"></i><b>${esc(x.name)}</b><a href="#${x.go}" class="mm-go" aria-label="Open ${esc(x.name)}">${icon('link', 13)}</a></header><ul>${x.lines.map(([t, st]) => `<li class="st-${st}">${esc(t)}</li>`).join('')}</ul></section>`;
 
+  /* ── where the member stands around their procedure, for the engines (Optimize, Myo AI) ──
+     It lives here, not on the Surgery page, because the phone-app builds leave that page out but keep this panel.
+     Myo never clears anyone to train: hard training stays paused for RECOVER_DAYS after surgery unless the member
+     records that their own surgical team has cleared them. */
+  const RECOVER_DAYS = 42;
+  const daysTo = (d) => (d ? Math.round((Date.parse(d + 'T12:00:00') - Date.parse(dayKey() + 'T12:00:00')) / 864e5) : null);
+  function recovery(s) {
+    const P = s.procedure || {}; if (!P.date) return null;
+    const dt = daysTo(P.date), since = dt != null && dt <= 0 ? -dt : null, pain = (P.pain || []).filter((x) => x && typeof x.d === 'string' && Number.isFinite(+x.v)).slice().sort((a, b) => a.d.localeCompare(b.d));
+    const last = pain[pain.length - 1] || null, cleared = P.cleared && P.cleared >= P.date ? P.cleared : null;
+    const phase = dt > 0 ? 'before' : cleared ? 'cleared' : since <= RECOVER_DAYS ? 'recovering' : 'after';
+    return { name: P.name || 'Procedure', date: P.date, daysTo: dt > 0 ? dt : 0, daysSince: since, phase, cleared, pain: last ? { v: +last.v, d: last.d } : null, painLog: pain.map((x) => ({ d: x.d, v: +x.v })) };
+  }
+  // where the member records their team's go-ahead in this build
+  const where = () => (OS.views && OS.views.surgery ? 'on the Surgery page' : 'in Procedure care on Myo Mode');
+  // the clearance line, shown after the procedure date on the Surgery page and in Procedure care
+  function clearLine(s) {
+    const P = s.procedure || {}, dt = daysTo(P.date); if (dt == null || dt > 0) return '';
+    return `<p class="small proc-clear">${P.cleared && P.cleared >= P.date ? `You recorded that your surgical team cleared you to train on ${esc(OS.fmtDate(P.cleared))}, so Myo's plan includes training again. <button class="link small" data-act="proc-clear" data-v="0">Undo</button>` : `Myo's plan pauses hard training for ${RECOVER_DAYS / 7} weeks after surgery, or until your surgical team clears you. <button class="btn ghost sm" data-act="proc-clear" data-v="1">My team has cleared me to train</button>`}</p>`;
+  }
+
   function procedure(s) {
     const P = s.procedure || {}, pain = (P.pain || []).slice(-7);
     const PRE = [['ask', 'Questions written down for your surgeon: risks, recovery time, activity limits'], ['meds', 'Medicine and supplement list given to your surgical team (they decide what to pause)'], ['prehab', 'Prehab plan from your physical therapist'], ['protein', 'Protein target met for the two weeks before'], ['smoke', 'No smoking or vaping'], ['help', 'Ride home and help for the first days arranged'], ['sleep', 'Sleep window protected the week before']];
@@ -46,8 +67,9 @@
       <div class="grid g-2"><div><h3>Before</h3><ul class="mm-checks">${PRE.map(([k, t]) => `<li><label><input type="checkbox" data-change="mm-check" data-k="${k}" ${(P.checks || {})[k] ? 'checked' : ''}> ${esc(t)}</label></li>`).join('')}</ul></div>
         <div><h3>After: pain log</h3>${pain.length ? `<ul class="mm-pain">${pain.map((x) => `<li><span class="num">${OS.fmtDate(x.d)}</span><b class="num">${x.v}/10</b><span class="muted small">${esc(x.note || '')}</span></li>`).join('')}</ul>` : '<p class="muted small">Log pain once a day after the procedure.</p>'}
           <form data-submit="mm-pain" class="row"><label class="sr" for="mp-p">Pain 0 to 10</label><input id="mp-p" name="v" type="number" min="0" max="10" required placeholder="0–10" style="width:80px"><label class="sr" for="mp-note">Note</label><input id="mp-note" name="note" maxlength="80" placeholder="Note (optional)"><button class="btn sm">Log</button></form>
+          ${clearLine(s)}
           <p class="fine">Call your surgical team or emergency services for fever, spreading redness, calf pain or swelling, chest pain, shortness of breath, or pain that suddenly gets worse.</p>
-          <div class="row"><a class="btn ghost sm" href="#surgery">Full surgery companion</a><a class="btn ghost sm" href="#pt">Rehab plans</a><a class="btn ghost sm" href="#imaging">Your scans</a></div></div></div></section>`;
+          <div class="row">${[['surgery', 'Full surgery companion'], ['pt', 'Rehab plans'], ['imaging', 'Your scans']].filter(([r]) => OS.views[r]).map(([r, l]) => `<a class="btn ghost sm" href="#${r}">${l}</a>`).join('')}</div></div></div></section>`;
   }
 
   OS.register('mode', {
@@ -114,5 +136,11 @@
   OS.act('mm-proc-save', (f) => OS.update((s) => { s.procedure = s.procedure || {}; s.procedure.name = f.elements.n.value.trim().slice(0, 60); s.procedure.date = f.elements.d.value || ''; }, { keepSample: true }));
   OS.change('mm-check', (el) => OS.update((s) => { s.procedure = s.procedure || {}; (s.procedure.checks = s.procedure.checks || {})[el.dataset.k] = el.checked; }, { keepSample: true }));
   OS.act('mm-pain', (f) => OS.update((s) => { s.procedure = s.procedure || {}; (s.procedure.pain = s.procedure.pain || []).push({ d: dayKey(), v: Math.max(0, Math.min(10, +f.elements.v.value || 0)), note: f.elements.note.value.trim().slice(0, 80) }); s.procedure.pain = s.procedure.pain.slice(-60); }, { keepSample: true }));
+  OS.act('proc-clear', (el) => {
+    const on = el.dataset.v === '1';
+    OS.update((s) => { s.procedure = s.procedure || {}; if (on) s.procedure.cleared = dayKey(); else delete s.procedure.cleared; }, { keepSample: true });
+    if (on) OS.logEvent('note', 'Cleared to train by surgical team', 'Recorded by the member', { go: OS.views && OS.views.surgery ? 'surgery' : 'mode', src: 'manual' });
+  });
   OS.mode = { systems };
+  OS.procedure = { recovery, RECOVER_DAYS, where, clearLine };
 })();

@@ -115,7 +115,7 @@
       // the rest of the record: phone tests, today's nervous-system check, the procedure, the next appointment, supplements
       bk: OS.bodycheck && OS.bodycheck.latest ? OS.bodycheck.latest(s) : {},
       cns: s.neuromotor && OS.neuromotor && OS.neuromotor.readiness ? OS.neuromotor.readiness(s) : null,
-      rec: OS.surgery && OS.surgery.recovery ? OS.surgery.recovery(s) : null,
+      rec: OS.procedure ? OS.procedure.recovery(s) : null,
       appt: OS.care && OS.care.nextAppts ? OS.care.nextAppts(s, 1)[0] || null : null,
       supps: OS.kitchen && OS.kitchen.taken ? OS.kitchen.taken(s) : []
     };
@@ -214,7 +214,7 @@
   const HARD = new Set(['lift', 'overload', 'heavy', 'intervals', 'bone']);
   function surgeryGate(id, c) {
     const R = c.rec; if (!R || R.phase !== 'recovering') return null;
-    if (HARD.has(id)) return [1, `Paused while you recover from surgery (day ${R.daysSince}). Your surgical team decides when you return to it; record their go-ahead on the Surgery page.`];
+    if (HARD.has(id)) return [1, `Paused while you recover from surgery (day ${R.daysSince}). Your surgical team decides when you return to it; record their go-ahead ${OS.procedure.where()}.`];
     if (id === 'deficit') return [1, 'Paused while you recover from surgery: healing needs enough energy and protein.'];
     if (id === 'zone2') return [0, 'After surgery, start with easy walking and build up only as your surgical team allows.'];
     return null;
@@ -240,8 +240,8 @@
     const notes = [];
     if (c.g.has('fatloss') && c.g.has('muscle')) notes.push('Losing fat and building muscle together: recomposition. A small deficit, high protein and progressive lifting; the scale moves slowly while the waist and strength improve.');
     if (c.g.has('endurance') && (c.g.has('strength') || c.g.has('muscle'))) notes.push('Endurance and strength compete a little: separate hard cardio and lifting by at least 6 hours, or put them on different days.');
-    if (c.rec && c.rec.phase === 'recovering') notes.unshift(`Recovering from surgery (day ${c.rec.daysSince}): hard training and calorie deficits are paused for ${Math.round(((OS.surgery && OS.surgery.RECOVER_DAYS) || 42) / 7)} weeks after surgery, or until your surgical team clears you.`);
-    else if (c.rec && c.rec.phase === 'before' && c.rec.daysTo <= 42) notes.push(`Surgery in ${c.rec.daysTo} day${c.rec.daysTo === 1 ? '' : 's'}: the Surgery page has a prehab checklist for the weeks before. Agree any training changes with your surgical team.`);
+    if (c.rec && c.rec.phase === 'recovering') notes.unshift(`Recovering from surgery (day ${c.rec.daysSince}): hard training and calorie deficits are paused for ${Math.round(OS.procedure.RECOVER_DAYS / 7)} weeks after surgery, or until your surgical team clears you.`);
+    else if (c.rec && c.rec.phase === 'before' && c.rec.daysTo <= 42) notes.push(`Surgery in ${c.rec.daysTo} day${c.rec.daysTo === 1 ? '' : 's'}: ${OS.views.surgery ? 'the Surgery page has a prehab checklist' : 'Procedure care on Myo Mode has a checklist'} for the weeks before. Agree any training changes with your surgical team.`);
     if (c.flags.length) notes.unshift(`Optimisation is paused: ${c.flags.map((f) => f.name).join(', ')} needs medical attention first.`);
     if (c.age != null && c.age < 18) notes.push('Under 18: plan training and nutrition with a parent, coach or clinician.');
     const need = [...new Set(goals.flatMap((g) => G(g)[3]))].map((k) => ({ k, label: INPUT[k][0], ok: INPUT[k][1](s), route: INPUT[k][2] }));

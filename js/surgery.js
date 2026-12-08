@@ -28,18 +28,6 @@
   const daysTo = (d) => (d ? Math.round((Date.parse(d + 'T12:00:00') - Date.parse(dayKey() + 'T12:00:00')) / 864e5) : null);
   const tm = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '');
 
-  // where the member stands around their procedure, for the engines (Optimize, Insights, Myo AI). Myo never clears
-  // anyone to train: hard training stays paused for RECOVER_DAYS after surgery unless the member records that their
-  // own surgical team has cleared them.
-  const RECOVER_DAYS = 42;
-  function recovery(s) {
-    const P = s.procedure || {}; if (!P.date) return null;
-    const dt = daysTo(P.date), since = dt != null && dt <= 0 ? -dt : null, pain = (P.pain || []).filter((x) => x && x.d && Number.isFinite(+x.v)).slice().sort((a, b) => a.d.localeCompare(b.d));
-    const last = pain[pain.length - 1] || null, cleared = P.cleared && (!P.date || P.cleared >= P.date) ? P.cleared : null;
-    const phase = dt > 0 ? 'before' : cleared ? 'cleared' : since <= RECOVER_DAYS ? 'recovering' : 'after';
-    return { name: P.name || 'Procedure', date: P.date, daysTo: dt > 0 ? dt : 0, daysSince: since, phase, cleared, pain: last ? { v: +last.v, d: last.d } : null, painLog: pain.map((x) => ({ d: x.d, v: +x.v })) };
-  }
-
   /* ── member: plan, prep, prehab ── */
   function prehab(s) {
     const sc = OS.scores(s), log = (s.training && s.training.log) || [], since = dayKey(addDays(new Date(), -28));
@@ -133,7 +121,7 @@
           <div class="lb-wide"><button class="btn sm">${icon('plus', 14)} Save check-in</button></div></form>
         ${red ? `<div class="banner bad sg-red" role="alert"><b>${red.lvl === 'now' ? 'Emergency' : 'Call your surgical team today'}:</b> ${esc(red.why.join(', '))}. ${RED[red.lvl]}${P.call && red.lvl === 'team' ? ` Your team: <a href="tel:${esc(P.call.replace(/[^\d+]/g, ''))}">${esc(P.call)}</a>.` : ''}</div>` : ''}
         <p class="fine">For tracking, not diagnosis. Your surgical team's instructions come first; if something worries you, call them.</p>
-        ${dt != null && dt <= 0 ? `<p class="small sg-clear">${P.cleared && P.cleared >= P.date ? `You recorded that your surgical team cleared you to train on ${esc(fmtDate(P.cleared))}, so Myo's plan includes training again. <button class="link small" data-act="sg-clear" data-v="0">Undo</button>` : `Myo's plan pauses hard training for ${RECOVER_DAYS / 7} weeks after surgery, or until your surgical team clears you. <button class="btn ghost sm" data-act="sg-clear" data-v="1">My team has cleared me to train</button>`}</p>` : ''}</section>
+        ${OS.procedure ? OS.procedure.clearLine(s) : ''}</section>
       <div class="grid g-2">
         <section class="card"><div class="card-h"><h2>Pain trend</h2></div>${chart}${rhr}<div class="st-go"><a class="btn ghost sm" href="#pt">Rehab plans</a><a class="btn ghost sm" href="#logbook">Log book</a></div></section>
         <section class="card"><div class="card-h"><h2>Check-ins</h2><span class="muted small">${ci.length}</span></div>
@@ -271,6 +259,5 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `or-board-${O.day}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   });
 
-  OS.act('sg-clear', (el) => { const on = el.dataset.v === '1'; upd((P) => { if (on) P.cleared = dayKey(); else delete P.cleared; }); if (on) OS.logEvent('note', 'Cleared to train by surgical team', 'Recorded by the member', { go: 'surgery', src: 'manual' }); });
-  OS.surgery = { redOf, statusText, kpis, phaseDone, countOk, sampleDay, recovery, RECOVER_DAYS, STAGES, CHECK, state: SG };
+  OS.surgery = { redOf, statusText, kpis, phaseDone, countOk, sampleDay, STAGES, CHECK, state: SG };
 })();

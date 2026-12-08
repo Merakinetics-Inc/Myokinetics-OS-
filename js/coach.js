@@ -20,7 +20,7 @@
       if (OS.food && OS.food.avoidList) { const A = OS.food.avoidList(s); if (A.length) out.avoidAdditives = A.map((x) => `${x.code}${x.name ? ` ${x.name}` : ''}`); }
       if (OS.env && OS.env.days) { const e = OS.env.days(s).filter((x) => x.d >= since(1)).pop(); if (e) out.environmentToday = { date: e.d, usAqiPeak: e.aqi, heatIndexPeakC: e.hi, uvPeak: e.uv, pollenPeak: e.pol }; }
       if (OS.care && OS.care.nextAppts) { const N = OS.care.nextAppts(s, 3); if (N.length) out.nextAppointments = N.map((x) => ({ date: x.d, time: x.time || null, reason: x.why })); }
-      if (OS.surgery && OS.surgery.recovery) { const R = OS.surgery.recovery(s); if (R) out.surgery = { procedure: R.name, date: R.date, phase: R.phase, daysUntil: R.phase === 'before' ? R.daysTo : null, daysSince: R.daysSince, latestPain: R.pain ? { outOf10: R.pain.v, date: R.pain.d } : null, clearedByTeam: R.cleared || null }; }
+      if (OS.procedure) { const R = OS.procedure.recovery(s); if (R) out.surgery = { procedure: R.name, date: R.date, phase: R.phase, daysUntil: R.phase === 'before' ? R.daysTo : null, daysSince: R.daysSince, latestPain: R.pain ? { outOf10: R.pain.v, date: R.pain.d } : null, clearedByTeam: R.cleared || null }; }
     } catch { /* the snapshot never fails because of one part */ }
     return out;
   }

@@ -1,4 +1,4 @@
-# Myo 1.36.0 (build 70) — release notes · Connected record
+# Myo 1.36.1 (build 71) — release notes · Connected record
 
 Released 8 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -22,6 +22,13 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## Fixed in 1.36.1 (build 71)
+
+- **Surgery pause in the phone apps.** The phone-app builds leave out the Surgery page, so in 1.36.0 a procedure recorded in Myo Mode's Procedure care did not pause hard training in Optimize, and Myo AI did not see it. The recovery check now lives in Myo Mode, which every build has, so the pause works the same on the website and in the apps.
+- **"My team has cleared me to train" in Procedure care.** After the procedure date, Procedure care shows the same line and button as the Surgery page's Recovery tab. Myo still never clears anyone itself: hard training stays paused for 6 weeks after surgery unless you record that your own surgical team has cleared you. Undo puts the pause back.
+- Optimize's pause and prehab notes point to wherever the button is in that build: the Surgery page on the website, Procedure care on Myo Mode in the apps.
+- Procedure care's links show only the pages that are in the build, so the apps no longer link to the missing Surgery page.
 
 ## New in 1.36 (build 70): Connected record
 
@@ -314,6 +321,10 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 65 | 1.31 | 7 Dec | Life manager: a personal secretary for tasks, bills, renewals, money and habits |
 | 66 | 1.32 | 7 Dec | 3D body scan from two photos, a 3D scan file or a tape; the digital twin is fitted to your measured shape |
 | 67 | 1.33 | 7 Dec | Full body check: BMI, body fat, lean mass and every vital, fitness, blood and mind reading against published cut-offs; phone tests; 3D body scan edges easier on a phone |
+| 68 | 1.34 | 7 Dec | Neuromotor lab: nervous-system readiness, phone rep capture, skill learning, EMG and force files |
+| 69 | 1.35 | 7 Dec | DNA plan: a raw DNA file read on the device, checked against blood results, with a plan and tests |
+| 70 | 1.36 | 8 Dec | Connected record: body check, face pulse, neuromotor, kitchen, food, environment, care and procedure data feed Insights, learning, Optimize, pace of aging and Myo AI |
+| 71 | 1.36.1 | 8 Dec | Surgery pause works in the phone apps; clearance button in Procedure care on Myo Mode |
 
 ## Verified for this release
 
