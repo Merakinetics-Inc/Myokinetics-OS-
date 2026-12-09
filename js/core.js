@@ -480,7 +480,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.39.0', BUILD: 74, errors, logError,
+    VERSION: '1.40.0', BUILD: 75, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

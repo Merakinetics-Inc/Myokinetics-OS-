@@ -1,6 +1,6 @@
-# Myo 1.39.0 (build 74) — release notes · Doctor mode
+# Myo 1.40.0 (build 75) — release notes · Beta 1 · Mind-body practice
 
-Released 8 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 9 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,19 +9,43 @@ member to care.
 
 ## What is in this release
 
-91 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 92nd, stays out of the public site until its author grants permission.)
+93 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 94th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
 | Body | Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer |
-| Life | connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
+| Life | mind-body practice (meditation, yoga, breath, sound and consciousness), connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
 | Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence |
 | Sensors and devices | live sensors, face and voice, BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
-| Account | intro and setup, profile and access, data rights, evidence review, system |
+| Account | intro and setup, profile and access, data rights, evidence review, system, beta program (missions and feedback) |
+
+## Beta 1
+
+This is the first beta build. It goes to the beta group with twelve test missions and a feedback form inside the app.
+
+- **The Beta chip** next to the Myo logo opens the Beta program page. The System page has a Send feedback button too, and Find knows "feedback", "bug" and "report".
+- **Feedback and bug reports.** Pick the kind (something broke, a number looks wrong, confusing, idea, something I liked), the page (the page you came from is already picked), what happened, what you expected and how much it gets in the way (Blocks me, Gets in the way, Minor). App diagnostics (version, build, browser, screen size and this session's error messages, never health data) are added only if the box stays ticked. The report opens in the tester's own email app, addressed to the inbox set as feedbackEmail in js/config.js; while that is empty, the report is copied for the tester to paste. Myo itself sends nothing.
+- **Missions.** Twelve things to try over three weeks (four a week), each linked to its page with its own Report a problem button, ticked on the device.
+- **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
+- **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
+- **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.40 (build 75): Mind-body practice
+
+- **Mind-body practice** (Life menu, after Mind). Meditation, yoga, breath and sound in one daily practice, plus how consciousness works, with 35 sources, each linked to PubMed.
+- **Today.** Pick a goal (calm, sleep, focus, energy, mobility, kindness or awareness) and 5 to 45 minutes. Myo builds the session: a breath practice, yoga poses, a sound practice, a meditation and a close. It adjusts for today's stress (Mind check-in), readiness, the time of day, pregnancy, recovery after surgery (yoga pauses until the surgical team's go-ahead is recorded) and a ten-item safety check (glaucoma, blood pressure, heart, pregnancy, back or bone problems, joint replacements, dizziness, wrist or shoulder pain, trauma, psychosis or bipolar disorder). Poses and breath holds that don't suit are swapped or left out, and the page says why.
+- **The player.** A breath pacer that grows and shrinks with each breath, a stick figure for each pose (all non-binary), cues on screen and, if switched on, read aloud, singing-bowl bells, an optional soft drone, pause, skip and end, and the screen kept awake. During meditation, a soft chime asks where your attention was (on the practice, mind wandered or drowsy). Calm is rated from 1 to 10 before and after.
+- **Meditation.** Nine techniques (breath focus, body scan, yoga nidra, open awareness, noting, loving-kindness, walking, awareness of awareness, silent sitting), four breath patterns (cyclic sighing, slow breathing at six a minute, long breath out, box breathing) and an eight-week course built on the structure of the courses studied in trials. What the trials found is on the page, including that about 8 in 100 people in meditation studies reported an unwanted effect.
+- **Yoga.** 24 poses with cues, easier options and who should skip them, and six sequences (morning, desk, evening, kind to the back, balance, gentle and pregnancy-friendly).
+- **Sound.** Humming and toning practices, a bell timer, singing bowls (the Sonosphere on Recovery), music and binaural beats, each graded by its evidence. Claims that particular frequencies heal are marked as unsupported.
+- **Consciousness.** Level and content of consciousness, a day of states, the wandering mind, two kinds of attention practice, the global workspace and integrated information theories and what the 2025 adversarial test of both found, your own attention-check results, and what Myo won't do (no drugs to change consciousness, no fast breathing with breath holds, no healing-frequency claims, no diagnosis).
+- **Progress.** Minutes this week against a weekly goal, sessions, streak, average change in calm, attention, the last 14 days and a link to "Does it work?" in Insights, where practice can be tested against stress, mood, sleep quality, HRV and resting heart rate.
+- **Connected.** Practice minutes appear in Insights, fill in Brain chemistry's slow breathing and meditation input when it is left blank, and reach Myo AI as numbers only. Sessions, ratings, notes and the safety check stay on this device and are in Download my data; the safety check's trauma and psychosis items never leave the device.
+- In the phone-app builds too.
 
 ## New in 1.39 (build 74): Doctor mode
 
@@ -362,6 +386,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 72 | 1.37 | 8 Dec | Form check for 46 exercises with rep-by-rep feedback, tracked inputs and saving into the session; exercise directory of 71 with recommendations; form gates progression |
 | 73 | 1.38 | 8 Dec | Symmetry lab: left-right tests on the phone and typed, dominance profile, symmetry score, weaker-side plan, non-dominant retraining, 32 PubMed sources |
 | 74 | 1.39 | 8 Dec | Doctor mode: twelve body systems in clinical depth from cell to after death, cell-to-corpse timeline, clinician-style chart of your record, atlas clinical cards, 28 PubMed sources |
+| 75 | 1.40 | 9 Dec | Beta 1. Mind-body practice: meditation, yoga, breath and sound in one daily protocol fitted to stress, readiness, pregnancy, surgery and a safety check, eight-week course, consciousness explained, 35 PubMed sources. Beta program: missions, in-app feedback and bug reports, what is not live |
 
 ## Verified for this release
 

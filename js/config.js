@@ -13,5 +13,6 @@ window.MYO_CONFIG = window.MYO_CONFIG || {
   posthogKey: 'phc_sJofVGHhqWgySh2qVESzbsaQdkWFed4WgoZAMV3xVkjP',  // PostHog project token: public by design, write-only (js/analytics.js, opt-in)
   posthogHost: 'https://us.i.posthog.com',                       // PostHog US cloud ingestion
   analyticsHost: 'merakinetics-inc.github.io',                   // analytics run only on this host, never inside Claude or locally
+  feedbackEmail: '',   // where beta feedback goes (js/beta.js): a support or beta inbox. Empty = the form copies the report instead of opening email
   oauthProviders: []                                                              // add 'google' and/or 'apple' once they are enabled in Supabase Auth
 };

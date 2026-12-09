@@ -25,6 +25,7 @@
     redlight: ['Red light therapy', ['pain', 'sleepQ', 'hrv', 'energy', 'mood'], false],
     wave: ['StemWave or shockwave', ['pain', 'steps', 'mood'], false],
     recovery: ['Recovery (sauna, cold, massage…)', ['hrv', 'rhr', 'sleepQ', 'pain', 'energy'], false],
+    practice: ['Mind-body practice (meditation, yoga, breath)', ['stress', 'mood', 'sleepQ', 'hrv', 'rhr'], false],
     sleep: ['Sleep change', ['sleepH', 'sleepQ', 'hrv', 'mood', 'energy'], false],
     diet: ['Diet change', ['weight', 'bf', 'energy', 'mood'], true],
     custom: ['Something else', ['hrv', 'sleepQ', 'mood', 'energy'], false]

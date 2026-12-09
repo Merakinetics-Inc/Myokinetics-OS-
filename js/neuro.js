@@ -88,7 +88,7 @@
       meals: meals.length,
       people: num(D.people) != null || people ? (num(D.people) || 0) + people : null,
       nature: num(D.nature) != null || nature ? (num(D.nature) || 0) + nature : null,
-      light: num(D.light), screen: num(D.screen), calm: num(D.calm), focus: num(D.focus), pain: num(D.pain),
+      light: num(D.light), screen: num(D.screen), calm: num(D.calm) != null ? num(D.calm) : (OS.practice && OS.practice.minutesOn ? OS.practice.minutesOn(today) : null), focus: num(D.focus), pain: num(D.pain),
       cold: !!D.cold, music: !!D.music, touch: !!D.touch, win: !!D.win, lonely: !!D.lonely, hungry: !!D.hungry, bet: !!D.bet,
       logged: Object.keys(D).length > 0
     };

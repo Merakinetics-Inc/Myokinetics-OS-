@@ -100,26 +100,29 @@
     ['Wearables', 'partial', 'File import live today; the proxy, webhooks and live sync are built and the database is ready. Waiting on Oura and WHOOP developer agreements, then run supabase/deploy.ps1 with their keys', 'wearables'],
     ['Accounts and sync', 'live', 'Supabase sign-in and cloud sync; device-only data (Mind, body and life areas, private history) never leaves the device', 'profile'],
     ['Machines', 'sim', 'APS, ISO Flow and Hangers run on sample telemetry until BLE hardware pairs', 'machines'],
+    ['Mind-body practice', 'live', 'Meditation, yoga, breath and sound in one daily protocol fitted to stress, readiness, pregnancy, surgery and a safety check, an eight-week course, and consciousness explained with sources; sessions stay on the device', 'practice'],
+    ['Beta program', 'live', 'Twelve test missions, a feedback and bug report with optional diagnostics, and the list of what is not live yet', 'beta'],
     ['Membership and payments', 'planned', 'Not built: needs a billing provider and plans', null],
     ['Clinician review', 'planned', 'Not built: needs licensed partners for any medical service', null],
     ['Installable and offline', 'live', 'Web app manifest and service worker: install from the browser, open offline', null],
     ['Privacy policy and terms', 'live', 'privacy.html and terms.html, linked from sign-in, Profile and here. Counsel review before launch', null],
-    ['App store release', 'planned', 'Native shell, privacy labels and store review after the web launch', null]
+    ['App store release', 'partial', 'The iPhone and Android apps build from the Myo Native project. Waiting on the Apple and Google developer accounts, then TestFlight and Play internal testing for beta members, then store review', null]
   ];
+  OS.systemMvp = () => MVP.map((r) => r.slice());
   const MVP_ST = { live: ['good', 'In this build'], partial: ['warn', 'Needs backend config'], sim: ['warn', 'Sample feed'], planned: ['muted', 'Planned'] };
 
   function appCard() {
     const errs = OS.errors || [], sw = (OS.sw && OS.sw.state) || 'off', mode = OS.Persist.mode;
     const swTxt = { ready: 'Ready: Myo opens without a connection', installing: 'Getting ready', starting: 'Starting', failed: "Couldn't start", off: 'Not used in this view' }[sw] || sw;
     const saved = mode === 'cloud' ? 'This device and your Myo account' : mode === 'account' ? 'Your Claude account' : mode === 'device' ? 'This device' : 'Memory only';
-    return `<section class="card app-card"><div class="card-h"><h2>This app</h2><span class="muted small">Myo ${esc(OS.VERSION)} · build ${OS.BUILD}</span></div>
+    return `<section class="card app-card"><div class="card-h"><h2>This app</h2><span class="muted small">Myo ${esc(OS.VERSION)} · build ${OS.BUILD}${OS.CHANNEL === 'beta' ? ' · beta' : ''}</span></div>
       <dl class="dl"><dt>Offline</dt><dd>${swTxt}</dd><dt>Saved to</dt><dd>${saved}</dd><dt>Storage used</dt><dd id="app-store">Checking…</dd><dt>Errors this session</dt><dd>${errs.length}</dd></dl>
-      <div class="row">${OS.installPrompt ? '<button class="btn" data-act="install">Install Myo</button>' : ''}<button class="btn ghost" data-act="diag-copy">Copy diagnostics</button><a class="btn ghost" href="privacy.html">Privacy policy</a><a class="btn ghost" href="terms.html">Terms</a></div>
+      <div class="row">${OS.installPrompt ? '<button class="btn" data-act="install">Install Myo</button>' : ''}${OS.views.beta ? '<a class="btn" href="#beta">Send feedback</a>' : ''}<button class="btn ghost" data-act="diag-copy">Copy diagnostics</button><a class="btn ghost" href="privacy.html">Privacy policy</a><a class="btn ghost" href="terms.html">Terms</a></div>
       ${errs.length ? `<details class="diag"><summary class="small">Recent errors</summary><ul>${errs.slice(-8).reverse().map((e) => `<li><span class="mono small">${esc(String(e.at).slice(11, 19))}</span> ${esc(e.kind)}: ${esc(e.msg)} <span class="muted small">${esc(e.where)}</span></li>`).join('')}</ul></details>` : ''}
       <p class="fine">Diagnostics hold the app version, browser and error messages, never your health data.</p></section>`;
   }
   OS.act('diag-copy', async () => {
-    const d = { app: 'Myo', version: OS.VERSION, build: OS.BUILD, at: new Date().toISOString(), ua: navigator.userAgent, online: navigator.onLine, sw: OS.sw && OS.sw.state, saved: OS.Persist.mode, page: OS.current, errors: OS.errors || [] };
+    const d = { app: 'Myo', version: OS.VERSION, build: OS.BUILD, channel: OS.CHANNEL || 'release', at: new Date().toISOString(), ua: navigator.userAgent, online: navigator.onLine, sw: OS.sw && OS.sw.state, saved: OS.Persist.mode, page: OS.current, errors: OS.errors || [] };
     try { await navigator.clipboard.writeText(JSON.stringify(d, null, 2)); OS.toast('Diagnostics copied'); } catch { OS.toast("Couldn't copy here. Open Recent errors instead."); }
   });
   OS.on('install', () => { if (OS.current === 'system') OS.render(); });
