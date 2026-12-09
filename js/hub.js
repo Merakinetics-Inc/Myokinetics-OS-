@@ -9,7 +9,7 @@
   const { esc, icon, dayKey, targets, protocol } = OS;
 
   const CLUSTERS = [
-    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'dna', 'scorecard', 'twin', 'body', 'atlas', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
+    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'dna', 'scorecard', 'twin', 'body', 'atlas', 'doctor', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'compass', 'secretary', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
@@ -51,6 +51,7 @@
       case 'stream': { const L = s.sensors && s.sensors.log && s.sensors.log[s.sensors.log.length - 1]; return L ? [`Last: ${L.hr ? L.hr + ' bpm' : L.br + ' breaths/min'} · quality ${L.q}`, L.q >= 60 ? 'good' : 'warn'] : ['Pulse, heart sounds, breathing', 'muted']; }
       case 'twin': { if (!OS.twin) return ['A 3D model of you', 'muted']; const C = OS.twin.completeness(s, OS.twin.baseline(s)); return [`Twin ${C.pct}% built${C.live ? ' · live' : ''}`, C.pct >= 60 ? 'good' : 'warn']; }
       case 'surgery': { const P = s.procedure || {}; if (!P.date) return ['Prepare, day-of updates, recovery', 'muted']; const d = Math.round((Date.parse(P.date + 'T12:00:00') - Date.parse(dayKey() + 'T12:00:00')) / 864e5); return [d > 0 ? `${P.name || 'Surgery'} in ${d} day${d === 1 ? '' : 's'}` : d === 0 ? 'Surgery today' : `Day ${-d} of recovery`, d > 0 ? 'warn' : 'good']; }
+      case 'doctor': { try { return OS.doctor ? OS.doctor.status(s) : null; } catch { return ['Every system in clinical depth', 'muted']; } }
       case 'atlas': return ['Every system, embryo to end of life', 'muted'];
       case 'aibio': return (OS.aibio && OS.aibio.status()) || ['Proteins, medicines and cell models', 'muted'];
       case 'explorer': return (OS.explorer && OS.explorer.status()) || ['Real human brain tissue in 3D', 'muted'];

@@ -179,7 +179,7 @@
   function sysTab(s) {
     const x = BY[AT.sys] || SYS[0], tw = OS.twin && x.twin ? (() => { try { const B = OS.twin.baseline(s); return OS.twin.systems(s, B).find((y) => y.k === x.twin); } catch { return null; } })() : null;
     return `<div class="at-pick" role="group" aria-label="Body systems">${SYS.map((y) => `<button class="chip-btn ${y.k === x.k ? 'on' : ''}" data-act="at-sys" data-k="${y.k}" aria-pressed="${y.k === x.k}">${esc(y.n)}</button>`).join('')}</div>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>${esc(x.n)} system</h2>${pill('muted', LAYERS[x.layer] ? LAYERS[x.layer][0] : 'All three layers')}</div>
+      ${OS.doctor && OS.doctor.on() ? OS.doctor.atlasCard(x.k) : ''}<div class="grid g-2"><section class="card"><div class="card-h"><h2>${esc(x.n)} system</h2>${pill('muted', LAYERS[x.layer] ? LAYERS[x.layer][0] : 'All three layers')}</div>
           <p>${esc(x.job)}</p><p class="small"><b>Parts:</b> ${esc(x.parts)}</p>
           <ul class="at-facts">${x.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
           <div class="st-go"><a class="btn ghost sm" href="#${x.go}">${icon('link', 14)} Explore in Myo</a></div></section>

@@ -1,4 +1,4 @@
-# Myo 1.38.0 (build 73) — release notes · Symmetry lab
+# Myo 1.39.0 (build 74) — release notes · Doctor mode
 
 Released 8 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,12 +9,12 @@ member to care.
 
 ## What is in this release
 
-90 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 91st, stays out of the public site until its author grants permission.)
+91 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 92nd, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
-| Body | lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
+| Body | Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, live ultrasound, function, longevity, wearables |
 | Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer |
 | Life | connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
 | Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence |
@@ -22,6 +22,16 @@ member to care.
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, data rights, evidence review, system |
+
+## New in 1.39 (build 74): Doctor mode
+
+- **Doctor mode** (Body menu, after the Body atlas). Every one of the twelve body systems the way a doctor learns it, from its cells to what happens to it after death, and your own record laid out the way a clinician reads a chart. 28 sources, each linked to PubMed (StatPearls clinical chapters and the original studies).
+- **Systems.** For each system: cell types and what they do, tissue, organs and the system's job; typical adult values (for example GFR, cardiac output, oxygen saturation, TSH); what a clinician asks (review of systems), examines and tests; your own results for that system against their reference ranges; red flags; and the system from before birth to after death (the first four stages come from the Body atlas).
+- **Cell to corpse.** The levels of the body from atoms to a person (about 30 trillion of the body's own cells, 84% of them red cells; about 330 billion replaced a day), dying (the signs that mostly appear in the last 3 days), how death is determined by circulatory or neurologic criteria, the body after death hour by hour (livor, algor and rigor mortis, putrefaction, decomposition stages, with a clear note that timings vary a lot), autopsy and donation, with links to the atlas's End of life tab.
+- **Your chart.** Alerts (red flags, allergies, recovery after surgery), problem list, medicines as you take them, procedures, family history, vitals, lifestyle, and results and symptoms by body system, each result once under its home system with in range or out of range. Print it or save it as a PDF for an appointment.
+- **Doctor mode switch.** When on (a setting kept on this device), the Body atlas shows a clinical card for every system and Myo AI answers in clinical language, still with no diagnosis, no doses and never starting, stopping or suggesting a medicine.
+- **Safety.** Every tab carries an emergency line. The page says it is education and a summary of your own data, not a diagnosis, and that estimating the time since death is a job for forensic experts. If you find someone unresponsive, it says to call emergency services and follow the call handler, not to judge death yourself.
+- Find (Ctrl K: "doctor", "review of systems", "autopsy", "rigor mortis"), the hub and the Body menu know the page. In the phone-app builds too.
 
 ## New in 1.38 (build 73): Symmetry lab
 
@@ -351,6 +361,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 71 | 1.36.1 | 8 Dec | Surgery pause works in the phone apps; clearance button in Procedure care on Myo Mode |
 | 72 | 1.37 | 8 Dec | Form check for 46 exercises with rep-by-rep feedback, tracked inputs and saving into the session; exercise directory of 71 with recommendations; form gates progression |
 | 73 | 1.38 | 8 Dec | Symmetry lab: left-right tests on the phone and typed, dominance profile, symmetry score, weaker-side plan, non-dominant retraining, 32 PubMed sources |
+| 74 | 1.39 | 8 Dec | Doctor mode: twelve body systems in clinical depth from cell to after death, cell-to-corpse timeline, clinician-style chart of your record, atlas clinical cards, 28 PubMed sources |
 
 ## Verified for this release
 

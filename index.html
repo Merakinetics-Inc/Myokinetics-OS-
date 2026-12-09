@@ -404,6 +404,23 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .fc-reps td, .fc-reps th { white-space: nowrap; }
 .tr-fs { display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 3px; font: 700 8.5px var(--f-mono); vertical-align: 2px; color: var(--bg); background: var(--good); }
 .tr-fs.warn { background: var(--warn); } .tr-fs.bad { background: var(--bad); }
+/* doctor mode (js/doctor.js) */
+.dm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.dm-cite { font-size: 11.5px; } .dm-cite a { color: var(--muted); }
+.dm-list { padding-left: 18px; margin: 4px 0 8px; } .dm-list li + li { margin-top: 3px; }
+.dm-ladder { list-style: none; padding: 0; margin: 4px 0 10px; border-left: 2px solid var(--line, #dde); }
+.dm-ladder > li { position: relative; padding: 0 0 8px 14px; } .dm-ladder > li::before { content: ''; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent, #2a78d6); }
+.dm-ladder .bc-h3 { margin: 0 0 2px; }
+.dm-arc li.dm-after { opacity: .95; } .dm-arc li.dm-after .bc-h3 { color: var(--muted); }
+.dm-flags h2 { display: flex; align-items: center; gap: 6px; }
+.dm-time { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 6px; }
+.dm-time li { display: grid; grid-template-columns: minmax(110px, 170px) 1fr; gap: 10px; border-top: 1px solid var(--line, #e3e7ef); padding-top: 6px; }
+@media (max-width: 560px) { .dm-time li { grid-template-columns: 1fr; gap: 2px; } }
+.dm-chart .dm-sysrow th { text-align: left; padding-top: 12px; font-size: 13px; }
+.dm-alerts { border-color: var(--warn, #c77700); }
+.dm-sos { margin-top: 14px; }
+.dm-atlas { margin-bottom: 14px; }
+@media print { .dm-noprint, .dm-bar, .dm-sos, .at-pick { display: none !important; } .dm-sec, .dm-head, .dm-alerts { break-inside: avoid; } }
 /* symmetry lab */
 .sy-bf, .sy-wk, .sy-prog { --sy-l: #2a78d6; --sy-r: #eb6834; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sy-bf, :root:not([data-theme="light"]) .sy-wk, :root:not([data-theme="light"]) .sy-prog { --sy-l: #3987e5; --sy-r: #d95926; } }
@@ -3726,6 +3743,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/bodycheck.js"></script>
 <script src="js/neuromotor.js"></script>
 <script src="js/symmetry.js"></script>
+<script src="js/doctor.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
