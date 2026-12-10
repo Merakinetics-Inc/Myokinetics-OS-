@@ -10,10 +10,10 @@
 
   const CLUSTERS = [
     { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'dna', 'scorecard', 'twin', 'body', 'atlas', 'doctor', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'ultrasound', 'mirror'] },
-    { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'practice', 'neuro', 'journal', 'logbook'] },
-    { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system', 'beta'] },
+    { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'practice', 'mindset', 'neuro', 'journal', 'logbook'] },
+    { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'graph', 'wearables', 'stream', 'face', 'brainrec', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'evidence', 'profile', 'system', 'beta'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'compass', 'secretary', 'care', 'meds', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
-    { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'exercises', 'ar', 'motion', 'neuromotor', 'symmetry', 'athlete', 'machines', 'gym'] },
+    { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'exercises', 'ar', 'moveanat', 'motion', 'neuromotor', 'symmetry', 'athlete', 'machines', 'gym'] },
     { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'env', 'life', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'enhance', 'market', 'looks', 'augment'] }
   ];
   // the five Myo Score systems; colours match the flyer and stay the same in every scheme
@@ -96,6 +96,9 @@
       case 'profile': return OS.auth && OS.auth.user ? ['Signed in · synced', 'good'] : ['Sign in to sync your devices', 'muted'];
       case 'system': return [`Myo ${OS.VERSION} · build ${OS.BUILD}`, 'muted'];
       case 'practice': return OS.practice ? OS.practice.status() : ['Meditation, yoga, breath and sound', 'muted'];
+      case 'brainrec': return OS.brainrec ? OS.brainrec.status() : ['EEG, MEG, fMRI and fNIRS explained', 'muted'];
+      case 'moveanat': return OS.moveanat ? OS.moveanat.status() : ['Levers inside five lifts', 'muted'];
+      case 'mindset': return OS.mindset ? OS.mindset.status() : ['Beliefs, habits and real steps', 'muted'];
       case 'beta': return OS.beta ? OS.beta.status() : ['Missions and feedback', 'muted'];
       case 'training': {
         const ex = s.training.session.exercises || [];
