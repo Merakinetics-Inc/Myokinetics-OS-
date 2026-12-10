@@ -27,6 +27,7 @@
     recovery: ['Recovery (sauna, cold, massage…)', ['hrv', 'rhr', 'sleepQ', 'pain', 'energy'], false],
     practice: ['Mind-body practice (meditation, yoga, breath)', ['stress', 'mood', 'sleepQ', 'hrv', 'rhr'], false],
     mindset: ['Mindset training (belief tests, if-then plans)', ['stress', 'mood', 'energy', 'feel'], false],
+    gut: ['Lower-FODMAP eating or a food challenge', ['gut', 'mood', 'energy', 'sleepQ'], false],
     sleep: ['Sleep change', ['sleepH', 'sleepQ', 'hrv', 'mood', 'energy'], false],
     diet: ['Diet change', ['weight', 'bf', 'energy', 'mood'], true],
     custom: ['Something else', ['hrv', 'sleepQ', 'mood', 'energy'], false]

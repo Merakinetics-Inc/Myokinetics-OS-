@@ -191,7 +191,7 @@
       sources: [['NHS: Bowel cancer symptoms', 'https://www.nhs.uk/conditions/bowel-cancer/symptoms/'], ['USPSTF: colorectal cancer screening', 'https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening'], ['McDonald et al. 2018, American Gut (mSystems)', 'https://doi.org/10.1128/mSystems.00031-18'], ['American Dental Association: MouthHealthy', 'https://www.mouthhealthy.org/']],
       help: { urgent: ['Vomiting blood, or something that looks like coffee grounds', 'Black, tarry stools or heavy bleeding from the bottom', 'Sudden, severe belly pain, or a hard, swollen belly', 'Signs of dehydration: no urine for 12 hours, dizziness or confusion'],
         soon: ['Blood in your stool', 'A change in your bowel habit lasting 3 weeks or more', 'Trouble swallowing, or food sticking', 'Losing weight without trying', 'Heartburn most days for 3 weeks or more', 'Diarrhoea for more than 7 days'], lines: [] },
-      links: ['fuel', 'kitchen', 'food', 'cancer', 'record'] },
+      links: ['digest', 'eatout', 'fuel', 'kitchen', 'food', 'cancer', 'record'] },
 
     kidneys: { group: 'body', sys: 'urinary', title: 'Kidneys and hydration', icon: 'kidney', eyebrow: 'Kidneys and urinary system', hint: 'Kidney labs, hydration, symptoms',
       sub: 'Kidney function, hydration and urinary symptoms. Your kidneys filter about 180 litres of fluid from your blood every day.',

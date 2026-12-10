@@ -174,7 +174,7 @@
     render(s) {
       return `${OS.ui.head('Population → personal → adaptive', 'Learning model', 'How Myo OS learns you over time: what it knows about you now, how sure it is, and what would teach it most.')}
         <div class="lm bc fl"><div class="row lm-top"><div class="seg kt-tabs" role="tablist" aria-label="Learning model">${[['model', 'Your model'], ['arch', 'Architecture']].map(([k, l]) => `<button role="tab" aria-selected="${LM.tab === k}" data-act="lm-tab" data-t="${k}">${l}</button>`).join('')}</div>
-          ${LM.tab === 'model' ? `<button class="btn ghost sm" data-act="lm-example">${LM.example ? 'Back to your data' : 'See a member with 60 days of data'}</button>` : ''}</div>
+          <a class="btn ghost sm" href="#engine">Self-learning engine</a>${LM.tab === 'model' ? `<button class="btn ghost sm" data-act="lm-example">${LM.example ? 'Back to your data' : 'See a member with 60 days of data'}</button>` : ''}</div>
           ${LM.example && LM.tab === 'model' ? '<p class="small muted">Example daily data, not saved and not yours.</p>' : ''}
           ${LM.tab === 'arch' ? archTab() : modelTab(s)}</div>`;
     }

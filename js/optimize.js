@@ -220,6 +220,19 @@
     return null;
   }
 
+  // for the self-learning engine: which levers fit the member's goals and which a safety gate blocks. Changes nothing.
+  function gates(s) {
+    const O = s.optimize || {}, goals = Array.isArray(O.goals) ? O.goals.slice() : [], c = ctxOf(s);
+    c.g = new Set(goals); c.labsN = (s.markers || []).filter((m) => OS.hasValue(m)).length;
+    const out = {};
+    L.forEach(([id, , , , , gws, why, gate]) => {
+      let w = null, gt = null; try { w = why(c); } catch { w = null; } try { gt = gate ? gate(c) : null; } catch { gt = null; }
+      const sg = surgeryGate(id, c);
+      out[id] = { W: gws || {}, blocked: (sg && sg[0] && sg[1]) || (gt && gt[0] && gt[1]) || (w && w[0] <= -5 ? 'Not needed now' : '') || '' };
+    });
+    return { goals, paused: (c.flags || []).map((f) => f.name), L: out };
+  }
+
   /* ── the plan ── */
   const ensure = (s) => { if (!s.optimize) s.optimize = { goals: [], primary: '', start: '', base: {}, added: {} }; const o = s.optimize; o.base = o.base || {}; o.added = o.added || {}; o.goals = o.goals || []; return o; };
   function plan(s) {
@@ -311,6 +324,6 @@
   OS.act('op-remove', (el) => save((O, s) => { s.customProtocol = (s.customProtocol || []).filter((x) => x.id !== `opt-${el.dataset.id}`); delete O.added[el.dataset.id]; }));
   OS.act('op-addphase', (el) => { const P = plan(OS.state), acts = (P.phases[+el.dataset.i] || [])[2] || []; save((O, s) => { acts.forEach((a) => { if (!(s.customProtocol || []).some((x) => x.id === `opt-${a.id}`)) { s.customProtocol = (s.customProtocol || []).concat([item(a)]); O.added[a.id] = dayKey(); } }); }); OS.toast(`${acts.length} actions on Today`); });
 
-  OS.optimize = { GOALS, L, KPI, INPUT, plan, ctxOf, ensure,
+  OS.optimize = { GOALS, L, KPI, INPUT, plan, ctxOf, ensure, gates,
     status(s) { const O = s.optimize; if (!O || !O.goals || !O.goals.length) return ['Pick a goal to start', 'muted']; const P = plan(s); return O.start ? [`Week ${Math.min(P.week, 13)} · ${O.goals.map((g) => G(g)[1]).join(', ')}`.slice(0, 60), 'good'] : [`${O.goals.length} goal${O.goals.length > 1 ? 's' : ''} chosen`, 'warn']; } };
 })();
