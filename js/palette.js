@@ -9,6 +9,7 @@
     { t: 'Start a practice session', d: 'Meditation, yoga, breath and sound', ic: 'mind', go: 'practice', kw: 'meditate meditation yoga breathe breathing calm relax sound bowls' },
     { t: 'Ask the research', d: 'Search graded studies', ic: 'search', go: 'engine', kw: 'research search studies papers evidence pubmed europe pmc ask science question' },
     { t: 'Log a meal for your gut', d: 'Digestion lab: food, symptoms, breath', ic: 'gut', go: 'digest', kw: 'gut digestion bloating ibs fodmap breath test hydrogen methane sibo food intolerance lactose stool' },
+    { t: 'Scan my body live', d: 'Live body scan: camera, sensors and devices read your body systems', ic: 'bodyscan', go: 'livescan', kw: 'scan body scan live scanner camera vitals heart rate breathing pulse balance tremor reaction voice skin mole spots bluetooth blood pressure oxygen' },
     { t: 'Connect my health record', d: 'Myo for organizations: SMART on FHIR sign-in at your health system', ic: 'link', go: 'adopt', kw: 'connect health record hospital ehr epic mychart patient portal fhir smart import records doctor' },
     { t: 'Any recalls on my medicines?', d: 'Live learning: recalls matched on this device', ic: 'alert', go: 'watch', kw: 'recall recalls fda medicine supplement device safety alert lot' },
     { t: 'What\'s new in research', d: 'Live learning: new studies, trials and clearances', ic: 'stream', go: 'watch', kw: 'new research latest studies news updates trials clinical trials industry companies fda clearance retraction' },
@@ -33,6 +34,7 @@
   // extra words people search with, per page
   const KW = {
     whole: 'whole you coverage every body system every part of life wheel of life life areas rate satisfaction balance map what is missing start here gaps',
+    livescan: 'live body scan scanner scan my body full body scan health scan check up checkup camera face pulse heart rate breathing rate respiratory rate vitals vital signs balance sway tremor shaking hand steadiness reaction time tapping finger taps voice ahh phonation breath support skin mole moles spots mole mapping skin check abcde bluetooth blood pressure cuff oximeter oxygen spo2 scale weight thermometer temperature hrv strap input sensors devices',
     lungs: 'lungs breathing respiratory oxygen spo2 saturation breathlessness shortness of breath dyspnea mmrc cough wheeze asthma copd peak flow phlegm spirometry lung cancer screening',
     immune: 'immune immunity illness sick cold flu fever temperature infection rash allergy allergies vaccines vaccination crp inflammation white blood cells lymph nodes',
     gut: 'gut digestion digestive stomach bowel stool poop bristol constipation diarrhea diarrhoea bloating reflux heartburn ibs fibre fiber microbiome teeth gums dental dentist oral health colon',

@@ -9,7 +9,7 @@
   const { esc, icon, dayKey, targets, protocol } = OS;
 
   const CLUSTERS = [
-    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'dna', 'scorecard', 'twin', 'body', 'atlas', 'doctor', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'wbscan', 'ultrasound', 'mirror'] },
+    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'dna', 'scorecard', 'twin', 'body', 'atlas', 'doctor', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'livescan', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'wbscan', 'ultrasound', 'mirror'] },
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'practice', 'mindset', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'engine', 'watch', 'graph', 'wearables', 'stream', 'face', 'brainrec', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'adopt', 'evidence', 'profile', 'system', 'beta'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'whole', 'optimize', 'compass', 'secretary', 'care', 'meds', 'glp', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
@@ -73,6 +73,7 @@
       case 'dna': { try { return OS.dna ? OS.dna.status(s) : null; } catch { return ['DNA, blood and plan', 'muted']; } }
       case 'symmetry': { try { return OS.symmetry ? OS.symmetry.status(s) : null; } catch { return ['Left and right sides', 'muted']; } }
       case 'neuromotor': { try { return OS.neuromotor ? OS.neuromotor.status(s) : null; } catch { return ['Nervous system and movement', 'muted']; } }
+      case 'livescan': return OS.livescan ? OS.livescan.status(s) : null;
       case 'bodycheck': { try { return OS.bodycheck ? OS.bodycheck.status(s) : null; } catch { return ['Your BMI and full body check', 'muted']; } }
       case 'bodyscan': { const st = OS.bodyscan && OS.bodyscan.status(s); return st || ['Measure your shape for your twin', 'muted']; }
       case 'secretary': { const st = OS.secretary && OS.secretary.status(s); return st || ['Tasks, bills and life admin', 'muted']; }

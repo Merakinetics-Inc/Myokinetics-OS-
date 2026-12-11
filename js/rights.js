@@ -8,7 +8,7 @@
   const { esc, icon } = OS;
   let step = null, pending = null, msg = '', busy = false;
   const LS_PREFIX = /^(myo|myokinetics)/, KEEP = new Set(['myo-look']);
-  const IDB = ['mk-imaging', 'mk-scan'];
+  const IDB = ['mk-imaging', 'mk-scan', 'myo-skin'];
 
   function exportJSON() {
     const u = OS.auth && OS.auth.user;

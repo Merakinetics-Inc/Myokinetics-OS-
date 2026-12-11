@@ -1,6 +1,6 @@
-# Myo 1.43.0 (build 78) — release notes · Beta 1 · Live learning, Myo for organizations
+# Myo 1.44.0 (build 79) — release notes · Beta 1 · Live body scan
 
-Built 10 December 2026, release pending · the live site at https://merakinetics-inc.github.io/Myokinetics-OS-/ runs 1.42.0 until then
+Built 10 December 2026, release pending · the live site at https://merakinetics-inc.github.io/Myokinetics-OS-/ runs 1.43.0 until then
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,7 +9,7 @@ member to care.
 
 ## What is in this release
 
-103 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 104th, stays out of the public site until its author grants permission.)
+104 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 105th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,21 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.44 (build 79): Live body scan
+
+- **Live body scan** (Body menu, after Full body check; web only). Myo finds every input the device has (camera, microphone, motion sensors, Bluetooth, touch and your record) and runs a guided live scan of about eight minutes, one station at a time, all on the device.
+- **Face (camera, 45 s).** Heart rate from the tiny colour changes the pulse makes in facial skin (the POS method), and breathing rate from the slow rise and fall of the same signal, with a live signal-quality meter. A reading only counts once the signal is clean enough.
+- **Stand still and Hand out (motion sensors).** Body sway with the phone held to the chest, and hand steadiness with the arm held out: tremor size and its rhythm in hertz.
+- **Taps and reaction (touch).** Alternating taps in 10 seconds, then five reaction trials (the middle one counts; tapping early restarts the trial).
+- **Voice (microphone).** How long a steady "ahh" lasts after a deep breath (maximum phonation time) and how steady it is.
+- **Devices (Bluetooth).** Blood pressure, blood oxygen, weight, temperature, heart rate and HRV from standard Bluetooth health devices; saved device readings also go into your vitals.
+- **Skin (camera).** Photos of skin spots by body region, with width and a five-question ABCDE self-check, kept only on this device to compare the same spot over time. Myo never judges a photo; a spot you mark as changing gets a note to see a dermatologist.
+- **Body systems, live.** Eight systems (heart and circulation, breathing, brain and nerves, muscles and balance, skin, blood and metabolism, body composition, temperature) fill in as readings arrive, with published adult ranges where they exist, readings from your record, and what only a clinic can check. Very low oxygen, very high blood pressure and high fever show what to do and link to Emergency.
+- **History.** Saved scans in a table with the last and previous reading, a trend line and the reference for each.
+- **Demo signal.** Runs the same pipeline on a synthetic face, motion and voice signal; it is never saved.
+- **Limits.** No phone can read every function of the body. Camera and motion readings are wellness estimates, not diagnoses; Myo doesn't detect heart rhythm problems. Video and sound are processed in memory and never stored or sent; numbers are saved only when you press Save. Left out of the app-store builds, like the face scan.
+- **Fixed.** Two rows added to the privacy page in 1.43 were missing their "Why" column.
 
 ## New in 1.43 (build 78): Live learning, Myo for organizations
 
@@ -427,6 +442,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 74 | 1.39 | 8 Dec | Doctor mode: twelve body systems in clinical depth from cell to after death, cell-to-corpse timeline, clinician-style chart of your record, atlas clinical cards, 28 PubMed sources |
 | 76 | 1.41 | 10 Dec | Brain recordings (EEG, MEG, fMRI and fNIRS explained, how a brain foundation model learns, your own EDF or BDF file read on the device, 18 sources); Movement anatomy (levers, torque and force inside five lifts, camera follows your joint, 15 sources); Mindset training (daily belief reps with eleven graded methods, next-day step check, start check, eight-week course, 21 sources) |
 | 75 | 1.40 | 9 Dec | Beta 1. Mind-body practice: meditation, yoga, breath and sound in one daily protocol fitted to stress, readiness, pregnancy, surgery and a safety check, eight-week course, consciousness explained, 35 PubMed sources. Beta program: missions, in-app feedback and bug reports, what is not live |
+| 79 | 1.44 | 10 Dec | Live body scan (input detection; guided stations for face-camera heart and breathing rate, sway, tremor, taps, reaction time, voice, Bluetooth health devices and skin-spot photos kept on the device; eight body systems filled in live with published ranges, record readings and what needs a clinic; urgent-reading cards; scan history; demo signal; web only) |
 | 78 | 1.43 | 10 Dec | Live learning (daily research, weekly retraction checks of the library and of 189 cited studies, trials with sponsors, recalls matched on the device to medicines and devices, device clearances, rule review flags) and Myo for organizations (11 markets with gates, standards readiness, SMART on FHIR health-record connect, FHIR R4 export, pilot kit) |
 | 77 | 1.42 | 10 Dec | Self-learning engine (seven forecasters re-weighted daily and scored against a population guess, Thompson-sampled next tests inside Optimize's safety gates, a graded Europe PMC research library and search, open model card); Digestion lab (FODMAP-spotting meal log, symptoms, breath readings, safety check, phases, one-a-day food challenges, tolerance map); Eating out (16 cuisines, on-device menu checker); Weight-loss medicine support for a prescribed GLP-1 medicine (web only); Whole-body scans (guidance that puts due screening first, outcome chart per 100 scanned, scan and provider comparison, results log with follow-ups) |
 
