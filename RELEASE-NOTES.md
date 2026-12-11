@@ -1,6 +1,6 @@
-# Myo 1.45.0 (build 80) — release notes · Beta 1 · Microsoft 365 files, partners and marketplaces
+# Myo 1.46.0 (build 81) — release notes · Beta 1 · Life OS, teeth and mouth
 
-Built 11 December 2026, release pending · the live site at https://merakinetics-inc.github.io/Myokinetics-OS-/ runs 1.44.0 until then
+Built 11 December 2026, release pending · the live site at https://merakinetics-inc.github.io/Myokinetics-OS-/ runs 1.45.0 until then
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,12 +9,12 @@ member to care.
 
 ## What is in this release
 
-106 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 107th, stays out of the public site until its author grants permission.)
+108 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 109th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
-| Today and Myo | Today command center, Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Self-learning engine (graded research, scored forecasts and the best next test), Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
-| Body | Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, whole-body scans (decide, compare scans and providers, follow up), live ultrasound, function, longevity, wearables |
+| Today and Myo | Today command center, Life OS (cell to corpse: your stage of life, every system, the wellness industry and how Myo learns), Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Self-learning engine (graded research, scored forecasts and the best next test), Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
+| Body | Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, teeth and mouth, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, whole-body scans (decide, compare scans and providers, follow up), live ultrasound, function, longevity, wearables |
 | Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Movement anatomy (the levers inside five lifts), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer |
 | Life | mind-body practice (meditation, yoga, breath, sound and consciousness), mindset training (beliefs, habits and real steps), connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, Digestion lab (breath, food and symptoms, then bringing foods back), Eating out (good orders in 16 cuisines and a menu checker), life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
 | Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence; partners and marketplaces (where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan) |
@@ -33,6 +33,20 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.46 (build 81): Life OS, teeth and mouth
+
+- **Life OS** (Myo menu, right after the Myo hub; in the phone apps too). One view of everything Myo looks after, built on the pages that already exist. It stores nothing of its own.
+  - **Your OS.** The loop Myo runs every day: inputs (sensors, wearables, scans, results, logs), your record, learning (the self-learning engine and live learning), the safety rules, plans and care, and what you do, which becomes the next input. Each part shows its live status and links to its pages. The next best step is the most important system with no data yet.
+  - **Cell to corpse.** Every stage of life from fertilisation to after death, from the Atlas: what the body does at each stage, what Myo manages at that stage with links, and a "You are here" marker from your age. End of life shows your planning-ahead checklist from the Atlas; after death links to Doctor mode and to exporting or deleting your data.
+  - **Every system.** 13 body systems (the Atlas's 12 plus teeth and mouth) and 16 parts of life, each with your own status. Then the 11 sectors the Global Wellness Institute uses to measure the wellness economy, each mapped to Myo honestly: 6 are in Myo, 3 partly, and 2 (thermal springs, wellness tourism) would only come through partners.
+  - **How it learns.** The three ways Myo learns (from you each day, from new research, from your own experiments), the blind spots ranked by Myo's own judgement of how much each matters, and what "self-learning" does and doesn't mean: no learning from other members yet, no claim to be the best, safety rules it cannot change, and no diagnosis.
+- **Teeth and mouth** (Body menu, after Kidneys; also linked from the digestive card on Whole you). The one body area that had no page.
+  - Dental check-ups with the next due date from the interval your dentist sets (3 to 24 months), cleanings, and a daily routine log (brushed twice, cleaned between teeth, fluoride toothpaste, sugar at mealtimes).
+  - Symptoms with what to do: bleeding gums, toothache, sensitive teeth, dry mouth, mouth ulcers, a loose tooth, facial swelling and a knocked-out tooth. Swelling that spreads or affects breathing and a knocked-out adult tooth show urgent steps.
+  - Guides on gum disease, decay, dry mouth, mouth cancer signs and check-up intervals, with sources from the WHO, NIDCR, the NHS and NICE.
+  - Like the other body and life areas, it stays on this device and is never sent to Myo AI.
+- **Myo AI** gets the Life OS summary only: stage of life, how many systems have data, the names of the top three blind spots and how many planning-ahead items are ticked.
 
 ## New in 1.45 (build 80): Microsoft 365 files, partners and marketplaces
 

@@ -691,6 +691,39 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .of-tbl tr.of-no td:last-child { color: var(--warn, #b45309); white-space: normal; }
 .of-pick { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; max-height: 360px; overflow: auto; }
 .of-pick label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+/* life os (js/lifeos.js) */
+.lo-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px 18px; align-items: end; }
+.lo-top b { font-size: 20px; }
+.lo-top .fine { grid-column: 1 / -1; margin: 0; }
+.lo-loop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; counter-reset: none; }
+.lo-loop li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.lo-loop li .block { margin-top: 4px; }
+.lo-loop .pill, .lo-sec .pill, .lo-sys .pill { white-space: normal; height: auto; max-width: 100%; line-height: 1.35; padding-top: 3px; padding-bottom: 3px; text-align: left; }
+.lo-sec .pill, .lo-sys .pill { flex: 0 0 auto; }
+.lo-loop .ar-links { margin-top: 8px; }
+.lo-n { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; background: var(--pill-tint, rgba(47, 111, 235, .1)); color: var(--accent, #2f6feb); }
+.lo-span { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 0; }
+.lo-stage { display: grid; grid-template-columns: 92px 1fr; gap: 14px; position: relative; }
+.lo-stage + .lo-stage .lo-body { border-top: 1px solid var(--line); }
+.lo-age { padding-top: 14px; color: var(--muted); font-size: 13px; text-align: right; }
+.lo-body { padding: 12px 0 14px; min-width: 0; }
+.lo-body .ar-links .btn, .lo-loop .ar-links .btn, .lo-sec .ar-links .btn { max-width: 100%; white-space: normal; text-align: left; }
+.lo-loop li > div, .lo-sec li > div, .lo-blind li > div { min-width: 0; }
+.lo-body h3 { margin: 0; font-size: 15px; }
+.lo-body p { margin: 6px 0 0; }
+.lo-body .ar-links { margin-top: 8px; }
+.lo-here .lo-body { background: var(--pill-tint, rgba(47, 111, 235, .08)); border-radius: 12px; padding-left: 12px; padding-right: 12px; }
+.lo-here .lo-age { color: var(--accent, #2f6feb); font-weight: 700; }
+.lo-pre { margin: 8px 0 0; padding-left: 18px; font-size: 13px; display: grid; gap: 4px; }
+.lo-sys, .lo-sec, .lo-blind { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lo-sys li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.lo-sys li:last-child { border-bottom: 0; }
+.lo-sec li, .lo-blind li { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.lo-sec .ar-links { margin-top: 6px; }
+.lo-blind { counter-reset: lo; }
+.lo-blind li { counter-increment: lo; }
+.lo-blind li > div::before { content: counter(lo) ". "; font-weight: 700; color: var(--muted); }
+@media (max-width: 560px) { .lo-stage { grid-template-columns: 64px 1fr; gap: 10px; } .lo-sys li { grid-template-columns: 1fr auto; } .lo-sys li > a, .lo-sys li > span:last-child { grid-column: 2; } }
 /* partners and marketplaces (js/partners.js) */
 .pt-filter { flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
@@ -4170,6 +4203,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/livescan.js"></script>
 <script src="js/office.js"></script>
 <script src="js/partners.js"></script>
+<script src="js/lifeos.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>

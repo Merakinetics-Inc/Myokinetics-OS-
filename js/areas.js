@@ -1,5 +1,5 @@
 /* ═══ MYO — BODY AND LIFE AREAS: the body systems and parts of life that had no page of their own ═══
-   One engine, ten pages. Body systems: Lungs, Immunity, Gut, Kidneys, Senses, Sexual and reproductive health.
+   One engine, eleven pages. Body systems: Lungs, Immunity, Gut, Kidneys, Teeth and mouth, Senses, Sexual and reproductive health.
    Life: Connection and meaning, Substances, Work and money, Family and caregiving. Each page has an overview of
    what Myo tracks with your own values, free check-ins, a log, plain-language guides with sources, and when to
    get help. Original text throughout; no third-party content is copied.
@@ -97,7 +97,7 @@
   const URINE = [['1', 'Clear', '#f3f6f4'], ['2', 'Pale straw', '#f6efb4'], ['3', 'Light yellow', '#f2e27a'], ['4', 'Yellow', '#e9cf3f'], ['5', 'Dark yellow', '#d9b21e'], ['6', 'Amber or honey', '#c38a12'], ['7', 'Brown or cola-coloured', '#7a4a1c'], ['8', 'Red or pink', '#c9505f']];
   const ckTxt = (t, s) => { const c = lastCheck(t); return c ? `${bandOf(c, s)[0]} · ${when(atDay(c.at))}` : null; };
 
-  /* ── the ten areas ── */
+  /* ── the eleven areas ── */
   const AREAS = {
     lungs: { group: 'body', sys: 'resp', title: 'Lungs and breathing', icon: 'lungs', eyebrow: 'Respiratory system', hint: 'Oxygen, breathlessness, cough',
       sub: 'Oxygen, breathing rate, breathlessness and cough, with air quality and smoking alongside.',
@@ -162,7 +162,7 @@
         soon: ['A fever of 39.4 °C (103 °F) or higher, or lasting more than 3 days', 'Getting ill very often, or infections that keep coming back', 'Swollen glands for more than 2 weeks without a cold', 'Night sweats or weight loss you can’t explain'], lines: [] },
       links: ['record', 'biology', 'sleep', 'emergency'] },
 
-    gut: { group: 'body', sys: 'digestive', title: 'Gut and digestion', icon: 'gut', eyebrow: 'Digestive system', hint: 'Stool, symptoms, teeth and gums',
+    gut: { group: 'body', sys: 'digestive', title: 'Gut and digestion', icon: 'gut', eyebrow: 'Digestive system', hint: 'Stool, symptoms, fibre',
       sub: 'Stool, symptoms, liver markers, fibre and your mouth: the whole tract from teeth to colon.',
       tools: [],
       track: (s) => {
@@ -191,7 +191,7 @@
       sources: [['NHS: Bowel cancer symptoms', 'https://www.nhs.uk/conditions/bowel-cancer/symptoms/'], ['USPSTF: colorectal cancer screening', 'https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening'], ['McDonald et al. 2018, American Gut (mSystems)', 'https://doi.org/10.1128/mSystems.00031-18'], ['American Dental Association: MouthHealthy', 'https://www.mouthhealthy.org/']],
       help: { urgent: ['Vomiting blood, or something that looks like coffee grounds', 'Black, tarry stools or heavy bleeding from the bottom', 'Sudden, severe belly pain, or a hard, swollen belly', 'Signs of dehydration: no urine for 12 hours, dizziness or confusion'],
         soon: ['Blood in your stool', 'A change in your bowel habit lasting 3 weeks or more', 'Trouble swallowing, or food sticking', 'Losing weight without trying', 'Heartburn most days for 3 weeks or more', 'Diarrhoea for more than 7 days'], lines: [] },
-      links: ['digest', 'eatout', 'fuel', 'kitchen', 'food', 'cancer', 'record'] },
+      links: ['digest', 'oral', 'eatout', 'fuel', 'kitchen', 'food', 'cancer', 'record'] },
 
     kidneys: { group: 'body', sys: 'urinary', title: 'Kidneys and hydration', icon: 'kidney', eyebrow: 'Kidneys and urinary system', hint: 'Kidney labs, hydration, symptoms',
       sub: 'Kidney function, hydration and urinary symptoms. Your kidneys filter about 180 litres of fluid from your blood every day.',
@@ -223,6 +223,43 @@
       help: { urgent: ['No urine for 12 hours or more', 'Severe pain in the side, back or groin that comes in waves, with vomiting or fever', 'Confusion, fast breathing or feeling very unwell with a urinary infection'],
         soon: ['Blood in your urine, even once', 'Pain when peeing with fever or back pain (see a doctor the same day)', 'Urine infections that keep coming back', 'Swollen ankles or face, or very foamy urine', 'eGFR under 60, or urine albumin over 30 mg/g'], lines: [] },
       links: ['record', 'fuel', 'heart', 'biology'] },
+
+    oral: { group: 'body', sys: 'digestive', title: 'Teeth and mouth', icon: 'tooth', eyebrow: 'Oral health', hint: 'Check-ups, gums, daily routine',
+      sub: 'Dental check-ups, gums and your daily routine, with the signs that need a dentist. The mouth is where digestion starts, and gum health is linked with diabetes and the heart.',
+      tools: [],
+      track: () => {
+        const of = (t) => logs('oral').filter((e) => e.type === t).slice(-1)[0], ck = of('Dental check-up'), cl = of('Cleaning (hygienist)'), bl = of('Bleeding gums');
+        const days = new Set(week('oral').filter((e) => Array.isArray(e.routine) && e.routine.includes('Brushed twice')).map((e) => e.d)).size;
+        return [['Last dental check-up', ck ? when(ck.d) : null, 'care'], ['Next check-up due', nextOral(), null], ['Last cleaning', cl ? when(cl.d) : null, null], ['Days brushed twice, last 7', days ? `${days} of 7` : null, null], ['Last bleeding gums', bl ? when(bl.d) : null, null]];
+      },
+      todo: ['Brush for two minutes twice a day with fluoride toothpaste, last thing at night and one other time; spit, don’t rinse', 'Clean between your teeth once a day with floss or interdental brushes', 'Keep sugary food and drinks to mealtimes rather than between them', 'See your dentist as often as they advise'],
+      extra: () => { const v = ((read().settings || {}).oral || {}).every || 12; return `<label class="field ar-set" for="ar-or-every"><span>How often does your dentist want to see you? They set this from your own risk.</span><select id="ar-or-every" data-change="ar-set" data-r="oral" data-k="every">${[[3, 'Every 3 months'], [6, 'Every 6 months'], [12, 'Every year'], [18, 'Every 18 months'], [24, 'Every 2 years']].map(([m, l]) => `<option value="${m}"${+v === m ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`; },
+      log: { fields: [F.d, { k: 'type', label: 'What happened?', type: 'select', opts: ['Daily routine', 'Dental check-up', 'Cleaning (hygienist)', 'Filling or other treatment', 'Bleeding gums', 'Toothache', 'Sensitive teeth', 'Dry mouth', 'Mouth ulcer', 'Loose tooth', 'Swelling in the face or jaw', 'Knocked-out tooth'] },
+        { k: 'routine', label: 'Today I…', type: 'checks', opts: ['Brushed twice', 'Cleaned between teeth', 'Used fluoride toothpaste', 'Kept sugar to mealtimes'] }, F.note],
+        sum: (e) => [e.type, list(e, 'routine'), e.note].filter(Boolean).join(' · '),
+        flag: (e) => {
+          if (e.type === 'Swelling in the face or jaw') return [['bad', 'Swelling that spreads to your eye or neck, or makes it hard to breathe, swallow or open your mouth: call your emergency number or go to an emergency department now. Any other swelling from a tooth needs a dentist today.']];
+          if (e.type === 'Knocked-out tooth') return [['bad', 'For an adult tooth: hold it by the crown, not the root, rinse it briefly if it is dirty, and push it back into the socket if you can, or keep it in milk. See a dentist or urgent dental service straight away: the sooner, the better the chance it can be saved. Don’t put a baby tooth back.']];
+          if (e.type === 'Mouth ulcer') return [['warn', 'Most mouth ulcers heal within two weeks. One that lasts more than three weeks, or a red or white patch or a lump, needs a dentist or doctor to check it.']];
+          if (e.type === 'Bleeding gums') return [['warn', 'Gums that bleed when you brush are usually the first sign of gum disease, which can be reversed at this stage. Keep brushing gently, clean between your teeth every day, and book a check-up if it lasts more than a week or two.']];
+          if (e.type === 'Toothache') return [['warn', 'A toothache that lasts more than two days, or comes with a fever or swelling, needs a dentist soon.']];
+          if (e.type === 'Loose tooth') return [['warn', 'An adult tooth that becomes loose can mean advanced gum disease or an injury: see a dentist.']];
+          if (e.type === 'Dry mouth') return [['muted', 'A dry mouth raises the risk of tooth decay, and many medicines cause it: ask your pharmacist. Sipping water and sugar-free gum can help.']];
+          if (e.type === 'Sensitive teeth') return [['muted', 'A toothpaste for sensitive teeth often helps within a few weeks. Sudden sensitivity in one tooth is worth a check.']];
+          return [];
+        } },
+      learn: [
+        ['Why the mouth matters', 'Tooth decay and gum disease are among the most common diseases in the world: the WHO estimates that oral diseases affect close to 3.5 billion people. Both are largely preventable.'],
+        ['Gum disease', 'It starts as gingivitis: red, swollen gums that bleed when you brush. Removing the plaque reverses it. Left alone it can become periodontitis, which destroys the bone that holds teeth and is a major cause of tooth loss in adults. Smoking is a major cause, and diabetes and gum disease make each other worse.'],
+        ['Tooth decay', 'Bacteria in plaque turn sugar into acid that dissolves enamel. How often you have sugar matters as much as how much, so keep sweet food and drinks to mealtimes. Fluoride hardens enamel, and spitting out toothpaste instead of rinsing leaves more of it on your teeth.'],
+        ['Dry mouth', 'Saliva protects teeth. Hundreds of medicines can reduce it, as can some conditions and radiotherapy to the head and neck. Tell your dentist about the medicines you take.'],
+        ['Mouth cancer', 'Tobacco and alcohol, especially together, are the main causes, and HPV causes many cancers at the back of the throat. An ulcer, a red or white patch or a lump that lasts more than three weeks needs checking. Dentists look for these at check-ups.'],
+        ['How often to see a dentist', 'There is no single rule: your dentist sets the interval from your own risk. UK guidance (NICE) gives 3 to 24 months for adults and 3 to 12 months for children.']
+      ],
+      sources: [['WHO: Oral health fact sheet', 'https://www.who.int/news-room/fact-sheets/detail/oral-health'], ['NIDCR: Gum disease', 'https://www.nidcr.nih.gov/health-info/gum-disease'], ['NIDCR: Tooth decay', 'https://www.nidcr.nih.gov/health-info/tooth-decay'], ['NIDCR: Dry mouth', 'https://www.nidcr.nih.gov/health-info/dry-mouth'], ['NHS: How to keep your teeth clean', 'https://www.nhs.uk/live-well/healthy-teeth-and-gums/how-to-keep-your-teeth-clean/'], ['NHS: Mouth cancer', 'https://www.nhs.uk/conditions/mouth-cancer/'], ['NHS: Mouth ulcers', 'https://www.nhs.uk/conditions/mouth-ulcers/'], ['NHS: Dental abscess', 'https://www.nhs.uk/conditions/dental-abscess/'], ['NICE CG19: Dental checks, intervals between oral health reviews', 'https://www.nice.org.uk/guidance/cg19']],
+      help: { urgent: ['Swelling of the face, eye or neck from a tooth, especially with a fever or trouble breathing, swallowing or opening your mouth', 'A knocked-out adult tooth: see a dentist straight away', 'Bleeding after a tooth was taken out that doesn’t stop with firm pressure'],
+        soon: ['Toothache lasting more than two days', 'A mouth ulcer, a red or white patch, or a lump lasting more than three weeks', 'Gums that keep bleeding, or teeth that feel loose', 'A broken tooth or a lost filling'], lines: [] },
+      links: ['gut', 'care', 'meds', 'substances'] },
 
     senses: { group: 'body', sys: 'senses', title: 'Eyes, ears and senses', icon: 'eye', eyebrow: 'Senses', hint: 'Amsler grid, hearing check',
       sub: 'Check your vision and hearing at home to spot change over time, and know when to get them tested properly.',
@@ -399,6 +436,12 @@
       links: ['record', 'atlas', 'care', 'mind'] }
   };
 
+  function nextOral() {
+    const L = logs('oral').filter((e) => e.type === 'Dental check-up').slice(-1)[0];
+    if (!L) return null;
+    const every = +(((read().settings || {}).oral || {}).every) || 12, due = new Date(L.d + 'T12:00:00'); due.setMonth(due.getMonth() + every);
+    const k = dayKey(due); return k <= today() ? `Due now (${when(k)})` : when(k);
+  }
   function nextDue() {
     const xs = logs('sexual').filter((e) => e.type === 'STI test' || e.type === 'HIV test'), L = xs.slice(-1)[0];
     if (!L) return null;

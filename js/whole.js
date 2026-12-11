@@ -26,7 +26,7 @@
     ['cardio', 'Heart and blood vessels', ['heart', 'flow', 'biology'], (s) => { const sb = vital(s, 'sbp'), db = vital(s, 'dbp'); return [['Resting heart rate', s.vitals && s.vitals.rhr ? `${s.vitals.rhr} bpm` : null], ['Blood pressure', sb && db ? `${sb}/${db} mmHg` : null], ['ApoB', lab(s, 'apob')]]; }],
     ['resp', 'Respiratory', ['lungs', 'stream', 'env'], (s) => areaRows('lungs', s, [0, 1, 2])],
     ['immune', 'Immune and lymphatic', ['immune', 'record', 'biology'], (s) => areaRows('immune', s, [0, 1, 2])],
-    ['digestive', 'Digestive', ['gut', 'fuel', 'kitchen'], (s) => areaRows('gut', s, [0, 1, 2])],
+    ['digestive', 'Digestive', ['gut', 'oral', 'fuel', 'kitchen'], (s) => areaRows('gut', s, [0, 1, 2])],
     ['urinary', 'Kidneys and urinary', ['kidneys', 'record'], (s) => areaRows('kidneys', s, [0, 3, 4])],
     ['muscle', 'Muscular', ['training', 'bodycomp', 'motion'], (s) => [['Training sessions, last 7 days', sessions7(s) ? `${sessions7(s)}` : null], ['Creatine kinase', lab(s, 'ck')], ['Body composition scans', scans(s).length ? `${scans(s).length}` : null]]],
     ['skeletal', 'Skeletal', ['bodycomp', 'motion', 'imaging'], (s) => [['Bone density (DEXA)', scans(s, 'dexa').length ? `${scans(s, 'dexa').length} scan${scans(s, 'dexa').length > 1 ? 's' : ''}` : null], ['Vitamin D', lab(s, 'vitd')], ['Calcium', lab(s, 'ca')]]],
