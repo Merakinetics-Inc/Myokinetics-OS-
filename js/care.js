@@ -2,6 +2,8 @@
    Upcoming  · one calendar of dated items from across Myo (appointments, surgery, pregnancy milestones, period
                predictions, harvests, pantry use-by, experiments, sleep study) plus screenings due for your age, with
                a single .ics export for any phone or computer calendar
+   Check-ups · dental, eye and hearing exams: last done, next due (from the body areas, on this device), booked or not,
+               with Book it and Had it today; due and overdue exams also appear in the calendar
    Team      · clinicians, coaches and therapists with tap-to-call
    Visits    · appointments with reasons, prep and after-visit notes; each exports to a calendar with a reminder
    Prep      · a visit sheet built from your own data (red flags, out-of-range labs, recent symptoms, medicines and
@@ -35,6 +37,7 @@
     if (OS.bodyscan) { try { OS.bodyscan.calendar(s).forEach((x) => add(x.d, x.title, x.cat, 'bodyscan')); } catch { /* the scan never blocks the calendar */ } }
     if (OS.dna) { try { OS.dna.calendar(s).forEach((x) => add(x.d, x.title, x.cat, 'dna')); } catch { /* the DNA plan never blocks the calendar */ } }
     if (OS.secretary) { try { OS.secretary.calendar().forEach((x) => add(x.d, x.title, x.cat, 'secretary', x.time ? { time: x.time } : {})); } catch { /* tasks never block the calendar */ } }
+    if (OS.areas && OS.areas.calendar) { try { OS.areas.calendar(s).forEach((x) => add(x.d, x.title, x.cat, x.area)); } catch { /* check-ups never block the calendar */ } }
     (K(s).routines || []).forEach((r) => { for (let i = 0; i < 7; i++) { const d = addDays(new Date(), i), code = DOW[(d.getDay() + 6) % 7][0]; if (!r.days || !r.days.length || r.days.includes(code)) { add(dayKey(d), r.title, 'Routine', 'care', { time: r.time, routine: true }); } } });
     return out.sort((a, b) => (a.d + (a.time || '99')).localeCompare(b.d + (b.time || '99')));
   }
@@ -78,13 +81,29 @@
   }, 15000);
 
   /* ── views ── */
+  const whenY = (d) => (OS.areas && OS.areas.whenY ? OS.areas.whenY(d) : fmtDate(d));
+  function checkupsCard(s) {
+    let C = []; try { C = OS.areas && OS.areas.checkups ? OS.areas.checkups(s) : []; } catch { C = []; }
+    if (!C.length) return '';
+    const t = dayKey(new Date()), appts = (K(s).appts || []).filter((a) => a.d >= t).sort((p, q) => p.d.localeCompare(q.d));
+    return `<section class="card"><div class="card-h"><h2>Check-ups</h2></div>
+      <ul class="ca-chk">${C.map((c) => {
+        const bk = appts.find((a) => c.match.test(`${a.why || ''} ${a.who || ''} ${a.where || ''}`));
+        const st = bk ? pill('good', `Booked ${whenY(bk.d)}`) : c.due ? (c.overdue ? pill('warn', c.due >= t ? 'Due now' : `Due since ${whenY(c.due)}`) : pill('muted', `Due ${whenY(c.due)}`)) : pill('muted', 'Not logged yet');
+        return `<li><div class="ca-chk-h"><b>${esc(c.label)}</b>${st}</div>
+          <p class="small muted">${c.last ? `Last: ${esc(whenY(c.last))} · ` : ''}${esc(c.flag || `Suggested ${c.why}`)}</p>
+          <div class="row ca-chk-a">${bk ? '' : `<button class="btn ghost sm" data-act="ca-book" data-t="${esc(c.label)}">Book it</button>`}<button class="btn ghost sm" data-act="ca-exam" data-k="${esc(c.k)}">Had it today</button><a class="btn ghost sm" href="#${esc(c.area)}">${c.last ? 'History and settings' : 'Log a past one'}</a></div></li>`;
+      }).join('')}</ul>
+      <p class="fine">Suggested intervals: dental as your dentist sets (usually 3 to 24 months, NICE); eye exams every 2 years from 18 to 64 and every year from 65 (American Optometric Association), every year with diabetes (American Diabetes Association); hearing about every 10 years to 50, then every 3 years (American Speech-Language-Hearing Association). The US Preventive Services Task Force finds too little evidence for routine hearing screening without symptoms, so that one is a suggestion. Your own clinicians’ advice comes first. These dates stay on this device.</p></section>`;
+  }
   function upTab(s) {
     const U = upcoming(s), byDay = {}, scr = screeningsDue(s); U.filter((e) => !e.routine).forEach((e) => { (byDay[e.d] = byDay[e.d] || []).push(e); });
     const days = Object.keys(byDay).sort();
     return `<section class="card"><div class="card-h"><h2>Next 4 months</h2><button class="btn ghost sm" data-act="ca-ics-all" ${U.length ? '' : 'disabled'}>${icon('download', 14)} Add all to my calendar</button></div>
         ${days.length ? `<ol class="ca-days">${days.map((d) => `<li><h3>${esc(new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</h3><ul>${byDay[d].map((e) => `<li><span class="ca-cat">${esc(e.cat)}</span> ${e.time ? `<b class="num">${esc(e.time)}</b> ` : ''}<a href="#${e.go}">${esc(e.title)}</a></li>`).join('')}</ul></li>`).join('')}</ol>`
-        : '<p class="small muted">Nothing dated yet. Appointments, surgery, pregnancy, cycle, garden, pantry and experiments all appear here as you use them.</p>'}
+        : '<p class="small muted">Nothing dated yet. Appointments, surgery, pregnancy, cycle, dental, eye and hearing check-ups, garden, pantry and experiments all appear here as you use them.</p>'}
         <p class="fine">The calendar file works with Apple, Google and Outlook calendars. It includes routines as repeating events.</p></section>
+      ${checkupsCard(s)}
       ${scr.length ? `<section class="card"><div class="card-h"><h2>Screenings for your age</h2><a class="btn ghost sm" href="#longevity">Longevity</a></div><ul class="fd-pan">${scr.map((x) => `<li><b>${esc(x.t)}</b> <span class="muted small">${esc(x.how)}</span> <button class="link small" data-act="ca-book" data-t="${esc(x.t)}">Plan it</button></li>`).join('')}</ul>
         <p class="fine">General schedules; your clinician may advise differently based on your history.</p></section>` : ''}`;
   }
@@ -161,6 +180,7 @@
   });
   const put = (fn) => OS.update((s) => { s.care = s.care || {}; ['appts', 'team', 'routines', 'questions'].forEach((k) => { s.care[k] = s.care[k] || []; }); fn(s.care); });
   OS.act('ca-tab', (el) => { CA.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'up'; OS.render(); });
+  OS.act('ca-exam', (el) => { if (OS.areas && OS.areas.markExam && OS.areas.markExam(el.dataset.k)) { OS.render(); OS.toast('Saved on this device. The next one is now in your calendar.'); } });
   OS.act('ca-book', (el) => { CA.prefill = el.dataset.t; CA.tab = 'visits'; OS.render(); });
   OS.act('ca-appt', (f) => { const E = f.elements, a = { id: uid(), d: E.d.value, time: E.time.value || '', who: E.who.value.trim(), where: E.where.value.trim(), why: E.why.value.trim() }; if (!a.d) return; put((X) => { X.appts.push(a); }); CA.prefill = ''; OS.logEvent('note', `Appointment: ${a.why}`, [fmtDate(a.d), a.time, a.who].filter(Boolean).join(' · '), { go: 'care', src: 'manual' }); });
   OS.act('ca-after', (f) => { const id = f.dataset.id, t = f.elements.t.value.slice(0, 1500); put((X) => { const a = X.appts.find((x) => x.id === id); if (a) a.after = t; }); OS.toast('Notes saved'); });
@@ -185,5 +205,5 @@
   // only; who and where stay out
   const nextAppts = (s, n = 3) => { const t = dayKey(new Date()); return (K(s).appts || []).filter((a) => a && a.d && a.d >= t).sort((a, b) => (a.d + (a.time || '')).localeCompare(b.d + (b.time || ''))).slice(0, n).map((a) => ({ d: a.d, time: a.time || '', why: String(a.why || 'Appointment').slice(0, 80) })); };
   OS.care = { upcoming, ics, vevent, prepItems, screeningsDue, nextAppts, state: CA,
-    status(s) { const n = upcoming(s, 14).filter((e) => !e.routine).length, a = (K(s).appts || []).filter((x) => x.d >= dayKey(new Date())).sort((p, q) => p.d.localeCompare(q.d))[0]; return a ? [`Next visit ${fmtDate(a.d)}`, 'good'] : n ? [`${n} item${n > 1 ? 's' : ''} in the next 2 weeks`, 'muted'] : null; } };
+    status(s) { const n = upcoming(s, 14).filter((e) => !e.routine).length, a = (K(s).appts || []).filter((x) => x.d >= dayKey(new Date())).sort((p, q) => p.d.localeCompare(q.d))[0]; if (a) return [`Next visit ${fmtDate(a.d)}`, 'good']; let od = []; try { od = OS.areas && OS.areas.checkups ? OS.areas.checkups(s).filter((c) => c.overdue) : []; } catch { od = []; } if (od.length) return [od.length > 1 ? `${od.length} check-ups due` : `${od[0].label} due`, 'warn']; return n ? [`${n} item${n > 1 ? 's' : ''} in the next 2 weeks`, 'muted'] : null; } };
 })();

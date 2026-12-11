@@ -35,6 +35,7 @@
   const lastCheck = (t) => checksOf(t).slice(-1)[0] || null;
   const when = (d) => { try { return fmtDate(d); } catch { return d; } };
   const today = () => dayKey();
+  const whenY = (d) => { try { const x = new Date(`${d}T12:00:00`); return x.toLocaleDateString(undefined, x.getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return d; } };   // with the year when it isn't this year
   const atDay = (iso) => dayKey(new Date(iso));   // local calendar day of a saved timestamp
 
   /* ── check-ins ── */
@@ -268,8 +269,13 @@
         const d = read(), am = (d.amsler || []), hr = (d.hear || []).slice(-1)[0], eye = (k) => am.filter((x) => x.eye === k).slice(-1)[0];
         const ex = (t) => logs('senses').filter((e) => e.type === t).slice(-1)[0];
         const amT = eye('L') || eye('R') ? ['L', 'R'].map((k) => { const x = eye(k); return x ? `${k === 'L' ? 'Left' : 'Right'} ${x.ok ? 'clear' : 'changes'}` : null; }).filter(Boolean).join(' · ') : null;
-        return [['Amsler grid', amT, null], ['Hearing check', hr ? `${when(atDay(hr.at))}${hr.note ? ` · ${hr.note}` : ''}` : null, null], ['Last eye exam', ex('Eye exam') ? when(ex('Eye exam').d) : null, 'care'], ['Last hearing test', ex('Hearing test') ? when(ex('Hearing test').d) : null, 'care'], ['Balance', 'See Function tests', 'function']];
+        const C = checkups(s), nx = (k) => { const c = C.find((x) => x.k === k); return c && c.due ? (c.overdue ? `Due now (${whenY(c.due)})` : whenY(c.due)) : null; };
+        return [['Amsler grid', amT, null], ['Hearing check', hr ? `${when(atDay(hr.at))}${hr.note ? ` · ${hr.note}` : ''}` : null, null], ['Last eye exam', ex('Eye exam') ? when(ex('Eye exam').d) : null, 'care'], ['Next eye exam due', nx('eye'), 'care'], ['Last hearing test', ex('Hearing test') ? when(ex('Hearing test').d) : null, 'care'], ['Next hearing test due', nx('hear'), 'care'], ['Balance', 'See Function tests', 'function']];
       },
+      extra: (s) => { const S = (read().settings || {}).senses || {}, C = checkups(s), why = (k) => esc((C.find((x) => x.k === k) || {}).why || ''), sel = (id, k, cur, opts) => `<select id="${id}" data-change="ar-set" data-r="senses" data-k="${k}">${opts.map(([m, l]) => `<option value="${m}"${String(cur || '') === String(m) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+        return `<label class="field ar-set" for="ar-se-eye"><span>How often should you have an eye exam? Now: ${why('eye')}.</span>${sel('ar-se-eye', 'eyeEvery', S.eyeEvery, [['', 'As Myo suggests for my age'], [12, 'Every year'], [24, 'Every 2 years'], [36, 'Every 3 years']])}</label>
+          <label class="field ar-set" for="ar-se-hear"><span>How often should you have a hearing test? Now: ${why('hear')}.</span>${sel('ar-se-hear', 'hearEvery', S.hearEvery, [['', 'As Myo suggests for my age'], [12, 'Every year'], [36, 'Every 3 years'], [120, 'Every 10 years']])}</label>
+          <p class="fine">Due dates show in Care and calendar. Log each exam below with the date you had it.</p>`; },
       todo: ['At screens, every 20 minutes look at something 20 feet away for 20 seconds', 'Keep headphones under about 60% volume, and wear ear protection at loud events', 'Book an eye exam every 1–2 years, or as your eye doctor advises'],
       log: { fields: [F.d, { k: 'type', label: 'What happened?', type: 'select', opts: ['Eye exam', 'Hearing test', 'Eye strain or dry eyes', 'Ringing in the ears', 'Change in smell or taste', 'Dizziness or vertigo', 'Sudden change in vision', 'Sudden hearing loss'] }, F.note],
         sum: (e) => [e.type, e.note].filter(Boolean).join(' · '),
@@ -440,13 +446,47 @@
     const L = logs('oral').filter((e) => e.type === 'Dental check-up').slice(-1)[0];
     if (!L) return null;
     const every = +(((read().settings || {}).oral || {}).every) || 12, due = new Date(L.d + 'T12:00:00'); due.setMonth(due.getMonth() + every);
-    const k = dayKey(due); return k <= today() ? `Due now (${when(k)})` : when(k);
+    const k = dayKey(due); return k <= today() ? `Due now (${whenY(k)})` : whenY(k);
   }
   function nextDue() {
     const xs = logs('sexual').filter((e) => e.type === 'STI test' || e.type === 'HIV test'), L = xs.slice(-1)[0];
     if (!L) return null;
     const every = +(((read().settings || {}).sexual || {}).every) || 12, due = new Date(L.d + 'T12:00:00'); due.setMonth(due.getMonth() + every);
     const k = dayKey(due); return k <= today() ? `Due now (${when(k)})` : when(k);
+  }
+
+  /* ── check-up reminders for Care and calendar: dental, eye and hearing ──
+     Intervals: dental as the member's dentist sets (NICE CG19: 3 to 24 months; 12 until set); eye exams every 2 years
+     from 18 to 64 and yearly from 65 (American Optometric Association), yearly with diabetes (American Diabetes
+     Association); hearing screening about every 10 years to 50, then every 3 years (ASHA). The USPSTF finds too little
+     evidence for routine hearing screening without symptoms, so that one is labelled a suggestion. A home hearing check
+     that found a change makes a hearing test due now. Worked out on the device; nothing here is sent to Myo AI. */
+  const plusMonths = (d, m) => { const x = new Date(`${d}T12:00:00`); x.setMonth(x.getMonth() + m); return dayKey(x); };
+  const hasDiabetes = (s) => ((((s && s.record) || {}).hist || {}).conditions || []).some((c) => c && /diabetes/i.test(c.name || '') && !/pre-?diabetes/i.test(c.name || '') && c.status !== 'resolved');
+  const span = (m) => (m === 12 ? 'every year' : m % 12 === 0 ? `every ${m / 12} years` : `every ${m} months`);
+  const EXAMS = [['dental', 'Dental check-up', 'oral', 'Dental check-up', /dent|teeth|tooth|hygien|oral/i], ['eye', 'Eye exam', 'senses', 'Eye exam', /eye|optom|ophthalm|vision|optician/i], ['hear', 'Hearing test', 'senses', 'Hearing test', /hear|audiol|ear\b/i]];
+  function examEvery(s, k) {
+    const set = read().settings || {}, age = +(s && s.profile && s.profile.age) || 0;
+    if (k === 'dental') { const v = +((set.oral || {}).every); return v ? { m: v, why: `${span(v)}, as you set` } : { m: 12, why: 'every year until you set your dentist’s interval' }; }
+    if (k === 'eye') { const v = +((set.senses || {}).eyeEvery); if (v) return { m: v, why: `${span(v)}, as you set` }; if (hasDiabetes(s)) return { m: 12, why: 'every year with diabetes' }; return age >= 65 ? { m: 12, why: 'every year from 65' } : { m: 24, why: 'every 2 years for adults under 65' }; }
+    const v = +((set.senses || {}).hearEvery); if (v) return { m: v, why: `${span(v)}, as you set` };
+    return age >= 50 ? { m: 36, why: 'every 3 years from 50' } : { m: 120, why: 'about every 10 years before 50' };
+  }
+  function checkups(s) {
+    const t = today(), D = read();
+    return EXAMS.map(([k, label, r, type, match]) => {
+      const last = logs(r).filter((e) => e.type === type).slice(-1)[0] || null, E = examEvery(s, k);
+      let due = last ? plusMonths(last.d, E.m) : null, flag = null;
+      if (k === 'hear') { const h = (D.hear || []).slice(-1)[0], hd = h && h.at ? atDay(h.at) : null; if (hd && /differ|Softer/.test(h.note || '') && (!last || last.d < hd)) { due = t; flag = 'Your last home hearing check found a change'; } }
+      return { k, label, area: r, type, match, last: last ? last.d : null, every: E.m, why: E.why, due, overdue: !!due && due <= t, flag };
+    });
+  }
+  function calendar(s) { const t = today(); return checkups(s).filter((c) => c.due).map((c) => ({ d: c.due < t ? t : c.due, title: c.due < t ? `${c.label} overdue (was due ${whenY(c.due)})` : (c.flag ? `${c.label}: ${c.flag.toLowerCase()}` : `${c.label} due`), cat: 'Check-up', area: c.area, k: c.k })); }
+  function markExam(k, d) {
+    const x = EXAMS.find((e) => e[0] === k); if (!x) return false;
+    const dd = /^\d{4}-\d{2}-\d{2}$/.test(d || '') && d <= today() ? d : today(), D = read(); D.logs = D.logs || {};
+    (D.logs[x[2]] = D.logs[x[2]] || []).push({ id: uid(), at: new Date().toISOString(), d: dd, type: x[3], note: 'Marked done in Care' });
+    D.logs[x[2]].sort((p, q) => (p.d < q.d ? -1 : p.d > q.d ? 1 : p.at < q.at ? -1 : 1)); D.logs[x[2]] = D.logs[x[2]].slice(-500); write(D); return true;
   }
 
   /* ── page state ── */
@@ -647,5 +687,5 @@
   OS.act('ar-hear-yes', () => { const H = A.hear; if (!H || !H.on || !H.played) return; H.res[H.ear][HZ[H.fi]] = H.lv; nextTone(); const st = document.getElementById('ar-hear-st'); if (st && A.hear) st.textContent = hearText(); });
   OS.act('ar-hear-stop', () => { hearStop(); OS.render(); OS.toast('Hearing check stopped; nothing saved'); });
 
-  OS.areas = { read, write, AREAS, TOOLS, status, trackCount, lastCheck, lastLog, logs, week, sum, bandOf, ONS_BAND };
+  OS.areas = { read, write, AREAS, TOOLS, status, trackCount, lastCheck, lastLog, logs, week, sum, bandOf, ONS_BAND, checkups, calendar, markExam, EXAMS, whenY };
 })();

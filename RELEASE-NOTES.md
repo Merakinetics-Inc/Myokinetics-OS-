@@ -1,4 +1,4 @@
-# Myo 1.47.0 (build 82) — release notes · Beta 1 · Performance tech
+# Myo 1.48.0 (build 83) — release notes · Beta 1 · Check-up reminders
 
 Released 11 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,15 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.48 (build 83): check-up reminders
+
+- **Check-ups in Care and calendar.** A new card on the Upcoming tab for dental check-ups, eye exams and hearing tests: when you last had each, when the next is due, and whether it's booked. **Book it** opens a new appointment with the reason filled in; once a future appointment mentions it (dentist, optician, audiologist and so on) the card shows "Booked" with the date. **Had it today** logs the exam on its body page and moves the next due date.
+  - Due and overdue exams appear in the Next 4 months calendar and in "Add all to my calendar", so a phone calendar reminds you. Overdue ones show on today's date. The Care status on the hub says when a check-up is due.
+  - **Intervals.** Dental: what your dentist sets on Teeth and mouth (every year until you set it). Eye exams: every 2 years from 18 to 64 and every year from 65 (American Optometric Association), every year with diabetes in your record (American Diabetes Association). Hearing: about every 10 years to 50, then every 3 years (American Speech-Language-Hearing Association), labelled a suggestion because the US Preventive Services Task Force finds too little evidence for routine screening without symptoms. A home hearing check that finds a change makes a hearing test due now.
+  - **Eyes, ears and senses** now shows the next eye exam and hearing test due, with settings to use your own clinician's interval.
+  - Dates from another year now show the year.
+  - These dates are worked out on this device from the body areas and are never sent to Myo AI.
 
 ## New in 1.47 (build 82): Performance tech
 
