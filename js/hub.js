@@ -13,7 +13,7 @@
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'practice', 'mindset', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'engine', 'watch', 'graph', 'wearables', 'stream', 'face', 'brainrec', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'office', 'adopt', 'partners', 'evidence', 'profile', 'system', 'beta'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'lifeos', 'whole', 'optimize', 'compass', 'secretary', 'care', 'meds', 'glp', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
-    { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'exercises', 'ar', 'moveanat', 'motion', 'neuromotor', 'symmetry', 'athlete', 'machines', 'gym'] },
+    { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'exercises', 'ar', 'moveanat', 'motion', 'neuromotor', 'symmetry', 'athlete', 'machines', 'gym', 'techlab'] },
     { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'digest', 'eatout', 'env', 'life', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'enhance', 'market', 'looks', 'augment'] }
   ];
   // the five Myo Score systems; colours match the flyer and stay the same in every scheme
@@ -122,6 +122,7 @@
       case 'life': { const h = s.life.habits || []; if (!h.length) return ['Add habits and goals', 'muted']; const d = h.filter((x) => x.log && x.log[k]).length; return [`${d} of ${h.length} habits today`, d >= h.length ? 'good' : 'muted']; }
       case 'augment': { try { return [`Tier: ${OS.augment.tier(s).name}`, 'muted']; } catch { return [desc(n), 'muted']; } }
       case 'whole': { try { return OS.whole.status(s, sc); } catch { return [desc(n), 'muted']; } }
+      case 'techlab': return OS.techlab ? OS.techlab.status() : ['Which tech is worth your time', 'muted'];
       case 'lifeos': { try { return OS.lifeos.status(s, sc); } catch { return [desc(n), 'muted']; } }
       default: return (OS.areas && OS.areas.AREAS[n] && OS.areas.status(n, s)) || [desc(n), 'muted'];
     }

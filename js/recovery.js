@@ -190,6 +190,7 @@
       return `${OS.ui.head('Body · recovery protocols', 'Recovery', 'Sound, heat, cold and light, dosed to your readiness and today\'s training.',
         `<div class="hstat"><span>Readiness</span><b class="num">${OS.dash(sc.readiness)}</b></div><div class="hstat"><span>Heat this week</span><b class="num">${wk.heat} min</b></div><div class="hstat"><span>Cold this week</span><b class="num">${wk.cold} min</b></div>`)}
       ${OS.proof ? '<p class="small pf-link"><button class="link" data-act="pf-open" data-k="recovery">Is a recovery protocol working for you? Check it in Insights</button></p>' : ''}
+      ${OS.views.techlab ? '<p class="small pf-link"><a href="#techlab">Choosing between recovery and performance technologies, or a center? Performance tech ranks them for you</a></p>' : ''}
       ${flag ? '<div class="banner warn" role="note"><strong>Heat and cold are off your plan.</strong> You ticked a health condition below. Talk to your doctor before sauna, cold plunges or cryotherapy; sound, breathing and light remain.</div>' : ''}
       <div class="grid g-2-1">
         <section class="card rc-rx"><div class="card-h"><h2>Today: ${esc(rx.mode)}</h2><span class="muted small">From readiness, HRV and today's training</span></div>

@@ -69,13 +69,13 @@
   const SECTORS = [
     ['Personal care and beauty', 'in', 'Physique and skin measurements, sun safety and what actually works.', ['looks', 'env']],
     ['Healthy eating, nutrition and weight loss', 'in', 'Targets, meals and recipes, the Digestion lab, eating out, and support for a prescribed weight-loss medicine.', ['fuel', 'kitchen', 'food', 'digest', 'eatout', 'glp']],
-    ['Physical activity', 'in', 'Training plans, an exercise directory with form checks, motion and symmetry tests, and Myo machines.', ['training', 'exercises', 'motion', 'symmetry', 'gym']],
+    ['Physical activity', 'in', 'Training plans, an exercise directory with form checks, motion and symmetry tests, Myo machines, and which performance technologies are worth your time.', ['training', 'exercises', 'motion', 'symmetry', 'gym', 'techlab']],
     ['Mental wellness', 'in', 'Mind self-checks, mindset training, mind-body practice and brain chemistry.', ['mind', 'mindset', 'practice', 'neuro', 'journal']],
     ['Public health, prevention and personalised medicine', 'in', 'The Health record, screening for your age, the DNA plan, the biomarker scorecard and pace of aging.', ['record', 'care', 'cancer', 'dna', 'scorecard', 'longevity']],
     ['Workplace wellness', 'in', 'Work and money check-ins for you, and pilots for employers through Myo for organizations.', ['work', 'adopt']],
     ['Traditional and complementary medicine', 'part', 'Yoga, meditation, breathing and sound with the evidence graded. Other therapies appear only where research supports them.', ['practice', 'evidence']],
     ['Wellness real estate', 'part', 'Air quality, UV and heat where you live. Myo does not rate buildings.', ['env']],
-    ['Spas', 'part', 'Sauna, cold, massage and other recovery tools with what the evidence says; spas themselves are places, so they would come through partners.', ['recovery', 'partners']],
+    ['Spas', 'part', 'Sauna, cold, massage and other recovery tools with what the evidence says, and how to choose a recovery center; spas themselves are places, so they would come through partners.', ['recovery', 'techlab', 'partners']],
     ['Thermal and mineral springs', 'partner', 'Heat and cold exposure are covered in Recovery; springs are places, so they would come through partners.', ['recovery', 'partners']],
     ['Wellness tourism', 'partner', 'Sleep timing and recovery help when you travel. Retreats and travel would come through partners; none are listed yet.', ['sleep', 'partners']]
   ];
