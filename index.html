@@ -677,6 +677,46 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
   .wb-ask li { flex-wrap: wrap; } .wb-fu li { grid-template-columns: 1fr auto; } .wb-fu li > .pill { grid-column: 1; justify-self: start; }
 }
 
+/* microsoft 365 files (js/office.js) */
+.of-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
+.of-card { display: flex; flex-direction: column; gap: 8px; }
+.of-card .row { margin-top: 10px; flex-wrap: wrap; gap: 8px; }
+.of-badge { align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 24px; padding: 0 8px; border-radius: 6px; font: 700 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .04em; color: #fff; }
+.of-x { background: #1d6f42; } .of-w { background: #2b579a; } .of-p { background: #b7472a; } .of-o { background: #0f5ea8; }
+.of-file { position: relative; cursor: pointer; }
+.of-file:focus-within { outline: 2px solid var(--accent, #2f6feb); outline-offset: 2px; }
+.of-date { display: inline-flex; align-items: center; gap: 8px; }
+.of-tbl td, .of-tbl th { white-space: nowrap; }
+.of-tbl tr.of-no td { color: var(--muted); }
+.of-tbl tr.of-no td:last-child { color: var(--warn, #b45309); white-space: normal; }
+.of-pick { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; max-height: 360px; overflow: auto; }
+.of-pick label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+/* partners and marketplaces (js/partners.js) */
+.pt-filter { flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+.pt-card { display: flex; flex-direction: column; gap: 6px; }
+.pt-card p { margin: 0; }
+.pt-card > .row:last-child { margin-top: auto; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+.pt-ready { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.pt-meter, .pt-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; min-width: 60px; }
+.pt-meter span, .pt-bar span { display: block; height: 100%; background: var(--accent, #2f6feb); border-radius: 3px; }
+.pt-checks { list-style: none; margin: 2px 0; padding: 0; display: grid; gap: 3px; font-size: 13px; }
+.pt-checks li { display: flex; gap: 8px; align-items: flex-start; }
+.pt-ok { color: var(--good, #15803d); display: inline-flex; margin-top: 3px; }
+.pt-no { color: var(--muted); width: 12px; text-align: center; }
+.pt-need { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--pill-tint, rgba(47, 111, 235, .08)); }
+.pt-kit th { width: 34%; text-align: left; vertical-align: top; font-weight: 600; }
+.pt-kit td { white-space: pre-wrap; word-break: break-word; }
+.pt-h3 { font-size: 14px; margin: 14px 0 6px; }
+.pt-tiers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pt-tiers li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.pt-ws { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; }
+.pt-w { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 13px; }
+.pt-w input { grid-column: 1 / -1; width: 100%; }
+.pt-w b { grid-row: 1; grid-column: 2; }
+.pt-next { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.pt-rank td { vertical-align: middle; }
+.pt-rank td:last-child { display: flex; align-items: center; gap: 8px; min-width: 140px; }
 /* live body scan (js/livescan.js) */
 .lsc .kt-tabs { margin-bottom: 12px; }
 .lsc-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -4128,6 +4168,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/watch.js"></script>
 <script src="js/adopt.js"></script>
 <script src="js/livescan.js"></script>
+<script src="js/office.js"></script>
+<script src="js/partners.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>

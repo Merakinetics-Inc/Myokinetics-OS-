@@ -34,6 +34,8 @@
       if (OS.watch) { const v = OS.watch.summary(s); if (v) out.watch = v; }
       if (OS.adopt) out.adopt = OS.adopt.summary();
       if (OS.livescan) { const v = OS.livescan.summary(s); if (v) out.livescan = v; }
+      if (OS.office) out.office = OS.office.summary();
+      if (OS.partners) out.partners = OS.partners.summary();
       if (OS.doctor && OS.doctor.on()) out.doctorMode = true;
       if (OS.procedure) { const R = OS.procedure.recovery(s); if (R) out.surgery = { procedure: R.name, date: R.date, phase: R.phase, daysUntil: R.phase === 'before' ? R.daysTo : null, daysSince: R.daysSince, latestPain: R.pain ? { outOf10: R.pain.v, date: R.pain.d } : null, clearedByTeam: R.cleared || null }; }
     } catch { /* the snapshot never fails because of one part */ }

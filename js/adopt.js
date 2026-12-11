@@ -305,7 +305,7 @@
   OS.act('ad-pilot', askPilot);
 
   OS.adopt = {
-    KEY, read, data, MARKETS, standards, exportBundle, mapRecord, start, finish, state: A,
+    KEY, SCOPE, read, data, MARKETS, standards, exportBundle, mapRecord, start, finish, state: A,
     summary() { const d = data(), last = d.links[d.links.length - 1]; return { recordConnections: d.links.length, lastConnected: last ? day(last.at) : null, marketsReadyToPilot: MARKETS.filter((m) => m[5] === 'pilot').length }; }
   };
 })();

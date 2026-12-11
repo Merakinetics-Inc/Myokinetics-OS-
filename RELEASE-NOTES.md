@@ -1,6 +1,6 @@
-# Myo 1.44.0 (build 79) — release notes · Beta 1 · Live body scan
+# Myo 1.45.0 (build 80) — release notes · Beta 1 · Microsoft 365 files, partners and marketplaces
 
-Built 10 December 2026, release pending · the live site at https://merakinetics-inc.github.io/Myokinetics-OS-/ runs 1.43.0 until then
+Built 11 December 2026, release pending · the live site at https://merakinetics-inc.github.io/Myokinetics-OS-/ runs 1.44.0 until then
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,7 +9,7 @@ member to care.
 
 ## What is in this release
 
-104 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 105th, stays out of the public site until its author grants permission.)
+106 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 107th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
@@ -17,11 +17,11 @@ member to care.
 | Body | Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, whole-body scans (decide, compare scans and providers, follow up), live ultrasound, function, longevity, wearables |
 | Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Movement anatomy (the levers inside five lifts), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer |
 | Life | mind-body practice (meditation, yoga, breath, sound and consciousness), mindset training (beliefs, habits and real steps), connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, Digestion lab (breath, food and symptoms, then bringing foods back), Eating out (good orders in 16 cuisines and a menu checker), life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
-| Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence |
+| Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence; partners and marketplaces (where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan) |
 | Sensors and devices | live sensors, face and voice, brain recordings (EEG, MEG, fMRI and fNIRS, and your own EEG file), BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, weight-loss medicine support (for a GLP-1 medicine a clinician prescribed; web only), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
-| Account | intro and setup, profile and access, data rights, evidence review, system, beta program (missions and feedback) |
+| Account | intro and setup, profile and access, Microsoft 365 files (Excel, Word, PowerPoint and Outlook in and out), data rights, evidence review, system, beta program (missions and feedback) |
 
 ## Beta 1
 
@@ -33,6 +33,24 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.45 (build 80): Microsoft 365 files, partners and marketplaces
+
+- **Microsoft 365 files** (More menu, after Integrations; in the phone apps too). Myo writes Excel, Word, PowerPoint and Outlook files itself, on the device, in the open Office format.
+- **Excel workbook.** Every lab result with its date, normal range, optimal range and status, plus vital signs, training, sleep, meals, health history, appointments and the care team, one sheet each, with the header row frozen and filters on.
+- **Word health summary.** An editable summary for a clinician: scores, latest results with normal ranges, results to talk about, vital signs, medicines, conditions and allergies, today's plan, what's coming up, your questions and space for notes.
+- **PowerPoint deck.** Six slides in Myo's colours: title, scores, results to talk about, vital signs, today's plan, and questions and next steps.
+- **Outlook.** Upcoming appointments, screenings and follow-ups as a calendar file (.ics), and the care team as contacts (.vcf, or Outlook's own CSV layout).
+- **Import.** Lab results and vital signs from Excel (.xlsx), CSV and Word (.docx), in rows (date, test, value, unit) or columns (Date, Weight (kg), Resting HR). Every row shows where it goes, or why it can't: unknown name, wrong unit, an impossible value or a future date. Blood pressure written as 128/82 splits into two readings, and a date found in a Word letter is used for its results. Appointments come in from .ics files (Myo ticks the health ones from the last 30 days onward) and contacts from .vcf or Outlook CSV, without duplicates. Nothing is saved until you press Import.
+- **Privacy.** Files are made and read on the device and never uploaded. Mind entries, genetic data and brain recordings never go into a file.
+- **Not built yet.** Saving straight to OneDrive or reading an Outlook calendar needs Myo registered in Microsoft Entra, then each member's Microsoft sign-in. Old .xls and .doc files need saving as .xlsx or .docx first.
+- **Partners and marketplaces** (More menu, after Myo for organizations; web only).
+  - **Listings.** Eleven outside marketplaces and partner programs: Apple App Store, Google Play, Epic Showroom, the Oracle Health marketplace, athenahealth Marketplace, SMART App Gallery, Microsoft Marketplace, AWS Marketplace, Google Cloud Marketplace, Salesforce AppExchange and the Mindbody developer program. Each shows who buys there, the published cost, what it takes, what this build already has (checked live), and the next step.
+  - **Listing kit.** The facts a listing form asks for, filled in from the build (version, description, web addresses, privacy policy, for health-record galleries the FHIR version, sign-in return address and scopes, and the data-use statement), with what isn't ready. Copy it, or download it as Word.
+  - **Marketplaces.** Eight marketplaces Myo could run for partners (lab testing, devices, clinicians and coaches, gyms and recovery, food, workplace and health-plan programs, research, gear), each with the need it meets worked out from the member's own data on the device, how partners connect, a proposed money model and the standard a partner must meet.
+  - **Partner program.** Three tiers (Listed, Connected, Clinical), the rules every partner agrees to (the member chooses what is shared, no data selling, no paid placement, Myo sets the evidence grade, no prescription medicines), and an application that is copied, or emailed once a partner inbox is set.
+  - **Plan.** Every listing and marketplace ranked by reach, readiness, cost and speed, with weights you set, and the next three steps. No partnership or listing exists yet, and the page says so.
+- **Myo AI** gets counts only: files exported and imported, listings tracked and the top-ranked step.
 
 ## New in 1.44 (build 79): Live body scan
 
@@ -442,6 +460,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 74 | 1.39 | 8 Dec | Doctor mode: twelve body systems in clinical depth from cell to after death, cell-to-corpse timeline, clinician-style chart of your record, atlas clinical cards, 28 PubMed sources |
 | 76 | 1.41 | 10 Dec | Brain recordings (EEG, MEG, fMRI and fNIRS explained, how a brain foundation model learns, your own EDF or BDF file read on the device, 18 sources); Movement anatomy (levers, torque and force inside five lifts, camera follows your joint, 15 sources); Mindset training (daily belief reps with eleven graded methods, next-day step check, start check, eight-week course, 21 sources) |
 | 75 | 1.40 | 9 Dec | Beta 1. Mind-body practice: meditation, yoga, breath and sound in one daily protocol fitted to stress, readiness, pregnancy, surgery and a safety check, eight-week course, consciousness explained, 35 PubMed sources. Beta program: missions, in-app feedback and bug reports, what is not live |
+| 80 | 1.45 | 11 Dec | Microsoft 365 files (Excel workbook, Word health summary, PowerPoint deck, Outlook calendar and contacts written on the device; lab results and vitals in from Excel, CSV and Word with a checked preview; appointments from .ics and contacts from vCard or Outlook CSV) and Partners and marketplaces (11 outside marketplaces with published costs and readiness checked from the build, a listing kit to copy or download as Word, 8 proposed partner marketplaces with member need from on-device data, partner program and application, weighted ranking with next steps; web only) |
 | 79 | 1.44 | 10 Dec | Live body scan (input detection; guided stations for face-camera heart and breathing rate, sway, tremor, taps, reaction time, voice, Bluetooth health devices and skin-spot photos kept on the device; eight body systems filled in live with published ranges, record readings and what needs a clinic; urgent-reading cards; scan history; demo signal; web only) |
 | 78 | 1.43 | 10 Dec | Live learning (daily research, weekly retraction checks of the library and of 189 cited studies, trials with sponsors, recalls matched on the device to medicines and devices, device clearances, rule review flags) and Myo for organizations (11 markets with gates, standards readiness, SMART on FHIR health-record connect, FHIR R4 export, pilot kit) |
 | 77 | 1.42 | 10 Dec | Self-learning engine (seven forecasters re-weighted daily and scored against a population guess, Thompson-sampled next tests inside Optimize's safety gates, a graded Europe PMC research library and search, open model card); Digestion lab (FODMAP-spotting meal log, symptoms, breath readings, safety check, phases, one-a-day food challenges, tolerance map); Eating out (16 cuisines, on-device menu checker); Weight-loss medicine support for a prescribed GLP-1 medicine (web only); Whole-body scans (guidance that puts due screening first, outcome chart per 100 scanned, scan and provider comparison, results log with follow-ups) |
