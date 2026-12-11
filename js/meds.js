@@ -98,7 +98,7 @@
           <span class="muted small block">${[m.start && `since ${fmtY(m.start)}`, m.prescriber && `prescribed by ${m.prescriber}`].filter(Boolean).map(esc).join(' · ')}</span></div>
           <div class="md-acts">${r ? pill(r.st, esc(r.label)) : ''}${m.supply ? `<button class="btn ghost sm" data-act="md-refilled" data-id="${esc(m.id)}">Refilled today</button>` : ''}<button class="btn ghost sm" data-act="md-stop" data-id="${esc(m.id)}">Stopped taking it</button></div></div>
         <details class="md-edit"><summary class="small">Edit</summary>${form(m)}<button class="btn ghost sm md-rm" data-act="md-remove" data-id="${esc(m.id)}">Remove from my list</button></details></li>`; }).join('');
-      return `${OS.ui.head('Tracking only · no dosing advice', 'Medicines', 'What you take, as your prescriber or pharmacist set it. Tick each dose, watch refills coming, and keep a list ready for any visit.',
+      return `${OS.watch ? OS.watch.banner(s, 'meds') : ''}${OS.ui.head('Tracking only · no dosing advice', 'Medicines', 'What you take, as your prescriber or pharmacist set it. Tick each dose, watch refills coming, and keep a list ready for any visit.',
         `<div class="hstat"><span>Taking</span><b class="num">${A.length}</b></div><div class="hstat"><span>Refills ≤ 7 days</span><b class="num">${refills.filter(([, r]) => r.days <= 7).length}</b></div>`)}
       <div class="banner" role="note"><strong>Myo keeps the record; your prescriber makes the calls.</strong> It never suggests starting, stopping or changing a medicine or dose, and it doesn’t check interactions. Ask your pharmacist or prescriber about any of those.</div>
       <div class="grid g-2-1">${todayCard(s)}

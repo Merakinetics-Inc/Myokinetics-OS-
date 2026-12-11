@@ -184,7 +184,30 @@
     const w = words(`${r.title} ${abs}`), T = new Set(terms), rel = terms.length ? clamp(w.filter((x) => T.has(x)).length / (terms.length * 2), 0, 1) : 0.5;
     const q = GW[g] * Math.exp(-Math.max(0, THIS_YEAR - y) / 10) * (1 + Math.log10(1 + c) / 3) * (0.5 + rel) * (n && n >= 100 ? 1.1 : 1);
     return { id: r.pmid || r.doi || r.id, pmid: r.pmid || '', doi: r.doi || '', t: strip(r.title).slice(0, 300), j: strip((r.journalInfo && r.journalInfo.journal && (r.journalInfo.journal.isoabbreviation || r.journalInfo.journal.title)) || '').slice(0, 80),
-      y, g, c, n, topic, hi: highlights(abs, terms, 2).map((x) => x.slice(0, 360)), q: Math.round(q * 1000) / 1000, at: dayKey(new Date()) };
+      y, g, c, n, topic, hi: highlights(abs, terms, 2).map((x) => x.slice(0, 360)), q: Math.round(q * 1000) / 1000, at: dayKey(new Date()), pd: String(r.firstPublicationDate || '').slice(0, 10) };
+  }
+  const termsOf = (q) => [...new Set(words(String(q).replace(/[()"]/g, ' ').replace(/\b(AND|OR|NOT)\b/g, ' ')))];
+  // each topic keeps its 9 strongest studies plus its 3 newest, so the library turns over as the science moves
+  function compose(sorted) {
+    const by = {}; sorted.forEach((x) => { (by[x.topic] = by[x.topic] || []).push(x); });
+    const out = [];
+    Object.values(by).forEach((L) => { const rest = L.slice(9).sort((a, b) => (b.y - a.y) || String(b.pd || b.at || '').localeCompare(String(a.pd || a.at || '')) || b.q - a.q); out.push(...L.slice(0, 9), ...rest.slice(0, 3)); });
+    return out.sort((a, b) => b.q - a.q);
+  }
+  // new studies from Live learning (js/watch.js): remove duplicates, re-compose, keep the library's size
+  function absorb(items) {
+    const d = data(), old = new Set(d.kb.map((x) => x.id)), add = (items || []).filter((x) => x && x.id && x.t && !old.has(x.id));
+    if (!add.length) return { kept: [] };
+    const pool = add.concat(d.kb).sort((a, b) => b.q - a.q), uniq = [];
+    pool.forEach((x) => { if (!uniq.some((u) => (u.id && u.id === x.id) || jac(u.t, x.t) >= 0.8)) uniq.push(x); });
+    d.kb = compose(uniq).slice(0, 240); d.live = new Date().toISOString(); write(d);
+    return { kept: d.kb.filter((x) => !old.has(x.id)).map((x) => x.id) };
+  }
+  // retracted studies leave the library (the clean-up step already keeps them from coming back)
+  function remove(ids) {
+    const d = data(), S = new Set((ids || []).map(String)), gone = d.kb.filter((x) => S.has(String(x.pmid)) || S.has(String(x.id)));
+    if (gone.length) { d.kb = d.kb.filter((x) => !gone.includes(x)); d.removed = (d.removed || []).concat(gone.map((x) => ({ id: x.id, t: x.t, at: dayKey(new Date()), why: 'retracted' }))).slice(-100); write(d); }
+    return gone;
   }
   function clean(r) {
     const types = ((r.pubTypeList && r.pubTypeList.pubType) || []).map((x) => String(x).toLowerCase()), abs = strip(r.abstractText), mesh = ((r.meshHeadingList && r.meshHeadingList.meshHeading) || []).map((m) => m.descriptorName);
@@ -206,7 +229,7 @@
         const full = `(${q}) AND ${DESIGNQ} AND SRC:MED AND LANG:eng AND PUB_YEAR:[2010 TO ${THIS_YEAR + 1}]`;
         const [cited, newest] = await Promise.all([epmc(full, 15, 'CITED desc'), epmc(full, 15, '')]);
         const all = cited.concat(newest); run.fetched += all.length;
-        const terms = [...new Set(words(q.replace(/[()"]/g, ' ').replace(/\b(AND|OR|NOT)\b/g, ' ')))];
+        const terms = termsOf(q);
         all.forEach((r) => { const why = clean(r); if (why) { run.why[why] = (run.why[why] || 0) + 1; return; } run.clean++; fresh.push(calibrate(r, terms, key)); });
         done++; EN.busy = `${done} of ${T.length} topics`; if (!quiet && OS.current === 'engine') OS.render();
       };
@@ -217,9 +240,11 @@
       const old = new Set(d.kb.map((x) => x.id)), pool = fresh.concat(d.kb).sort((a, b) => b.q - a.q), uniq = [];
       pool.forEach((x) => { if (!uniq.some((u) => (u.id && u.id === x.id) || jac(u.t, x.t) >= 0.8)) uniq.push(x); });
       run.unique = uniq.filter((x) => fresh.includes(x) && !old.has(x.id)).length;
-      // compose: the best 12 per topic, then the best 240 overall
-      const per = {}, kb = []; uniq.forEach((x) => { per[x.topic] = (per[x.topic] || 0) + 1; if (per[x.topic] <= 12) kb.push(x); });
-      d.kb = kb.slice(0, 240); run.kept = d.kb.filter((x) => !old.has(x.id)).length; run.total = d.kb.length; run.ms = Date.now() - t0;
+      // compose: per topic the 9 strongest plus the 3 newest, then the best 240 overall
+      // (Live learning may have added studies while this ran: read the library again so none are lost)
+      const cur = data(), rm = new Set((cur.removed || []).map((x) => x.id));
+      const now = cur.kb.filter((x) => !uniq.some((u) => u.id === x.id || jac(u.t, x.t) >= 0.8)); uniq.push(...now); uniq.sort((a, b) => b.q - a.q);
+      d.kb = compose(uniq.filter((x) => !rm.has(x.id))).slice(0, 240); d.removed = cur.removed || d.removed; d.live = cur.live || d.live; run.kept = d.kb.filter((x) => !old.has(x.id)).length; run.total = d.kb.length; run.ms = Date.now() - t0;
       d.runs = [run].concat(d.runs).slice(0, 12); d.last = run.at; write(d);
       if (!quiet) OS.toast(`Library updated: ${run.kept} new studies kept from ${run.fetched} read`);
     } catch (e) { EN.err = `Couldn't reach Europe PMC: ${e.message || e}. Nothing changed.`; }
@@ -250,11 +275,12 @@
   function loopTab(s) {
     const d = data(), F = forecasts(s), scored = F.filter((f) => f.n >= 14), avgSkill = scored.length ? mean(scored.map((f) => f.skill)) : null;
     let lm = null; try { lm = OS.learning.model(s); } catch { lm = null; }
-    const resp = lm ? lm.responses.length : 0, A = d.kb.filter((x) => x.g === 'A').length;
+    const resp = lm ? lm.responses.length : 0, A = d.kb.filter((x) => x.g === 'A').length, upd = [d.live, d.last].filter(Boolean).sort().pop() || '';
     const SRC = [
       ['lock', 'Your data', 'Private · on this device', lm ? `${lm.days} days of daily data · ${lm.labN} lab markers · record ${lm.rec}% complete` : 'Add data to start', 'learning'],
       ['rotate', 'Myo’s own results', 'Experiments, actions and retests', `${resp} response${resp === 1 ? '' : 's'} learned · forecasts scored every day`, 'insights'],
-      ['evidence', 'Public research', 'Peer-reviewed, via Europe PMC', d.kb.length ? `${d.kb.length} studies kept (${A} strong) · updated ${fmtDate(d.last.slice(0, 10))}` : 'Library empty: build it on the Research tab', null],
+      ['evidence', 'Public research', 'Peer-reviewed, via Europe PMC', d.kb.length ? `${d.kb.length} studies kept (${A} strong) · updated ${fmtDate(upd)}` : 'Library empty: build it on the Research tab', null],
+      ['stream', 'The world, every day', 'Research, retractions, trials, recalls, device clearances', OS.watch ? OS.watch.line() : 'Not in this build', OS.watch ? 'watch' : null],
       ['people', 'Shared learning', 'In design · off · nothing sent', 'Would be opt-in, aggregate results only, with noise added so no one can be singled out', null]
     ];
     const STEPS = [['Collect', 'Your record, devices and check-ins'], ['Curate', 'Clean, grade and balance the research'], ['Learn', 'Baselines, forecasts, beliefs'], ['Decide', 'Plans and the best next test'], ['Measure', 'Score every forecast and action']];
@@ -329,7 +355,7 @@
     const funnel = run ? [['Read', run.fetched], ['Passed the clean-up', run.clean], ['New, not duplicates', run.unique], ['New ones kept', run.kept]] : [];
     const fmax = funnel.length ? Math.max(1, funnel[0][1]) : 1;
     return `<section class="card"><div class="card-h"><h2>Research refinery</h2>${d.last ? `<span class="muted small">Last run ${fmtDate(d.last.slice(0, 10))}</span>` : ''}</div>
-        <p class="small">Myo reads the most cited and the newest trials, meta-analyses and guidelines on ${T.length} topics, throws out what doesn't hold up, grades the rest and keeps a balanced library on this device.</p>
+        <p class="small">Myo reads the most cited and the newest trials, meta-analyses and guidelines on ${T.length} topics, throws out what doesn't hold up, grades the rest and keeps a balanced library on this device. Each topic keeps its 9 strongest studies and its 3 newest.${OS.watch ? ' New studies also arrive every day from <a class="link" href="#watch">Live learning</a>, and retracted ones leave.' : ''}</p>
         <div class="row"><button class="btn" data-act="en-learn" ${EN.busy ? 'disabled' : ''}>${icon('rotate', 16)} ${EN.busy ? `Reading: ${esc(EN.busy)}` : d.kb.length ? 'Learn now' : 'Build the library'}</button>
           <label class="en-sw2 small"><input type="checkbox" data-act="en-pref" data-k="auto" ${d.prefs.auto ? 'checked' : ''}> Refresh every week by itself</label>
           <label class="en-sw2 small"><input type="checkbox" data-act="en-pref" data-k="personal" ${d.prefs.personal ? 'checked' : ''}> Add topics from my record and goals</label></div>
@@ -371,9 +397,9 @@
     const F = forecasts(s).filter((f) => f.n >= 14);
     const ROWS = [
       ['What it is', 'Small, inspectable models that run in the app on your record (Bayesian baselines, a re-weighted mix of seven forecasters, a belief per action), plus a curated library of peer-reviewed studies. It is not a large language model. Myo AI chat uses a hosted language model that only gets the summaries listed on the privacy page.'],
-      ['What it learns from', 'Your own data on this device; the results of Myo’s own features; public peer-reviewed research. Shared learning across members is in design and off.'],
+      ['What it learns from', 'Your own data on this device; the results of Myo’s own features; public peer-reviewed research; and, through Live learning, public updates every day: new studies, retractions, new trials, recalls and device clearances. Shared learning across members is in design and off.'],
       ['How it is scored', `Walk-forward: every forecast is made from earlier days only, then compared with what happened. ${F.length ? `Right now: ${F.map((f) => `${f.label} ${pct(f.skill)}`).join(', ')} against a population guess.` : 'Scores appear after 14 scored days.'}`],
-      ['How it improves', 'Forecasters that miss lose weight; beliefs move with each finished test; the library is re-read every week, with weak, retracted and duplicate studies thrown out.'],
+      ['How it improves', 'Forecasters that miss lose weight; beliefs move with each finished test; new studies join the library every day and it is fully re-read every week, with weak, retracted and duplicate studies thrown out; strong new evidence flags the rules it touches for a person to review. Advice never changes by itself.'],
       ['Limits', 'Associations in your data are not proof of cause. Check-ins and wearables are noisy. Abstracts are not full papers. Estimates and screening only, never a diagnosis.'],
       ['What it never does', 'Suggest, start, stop or dose a medicine or hormone. Sell or share your data. Read private or paywalled sites, or crawl sites against their rules. Train a shared model on your record without your yes.'],
       ['Who decides', 'You. Coaches and clinicians review cases; Myo drafts inside fixed limits.']
@@ -439,7 +465,7 @@
   // weekly refresh in the background, once a library exists (the first build is always the member's choice)
   setTimeout(() => { try { const d = data(); if (d.prefs.auto && d.runs.length && navigator.onLine !== false && (!d.last || Date.now() - Date.parse(d.last) > 7 * 864e5) && OS.state) learn(OS.state, true); } catch { /* offline or no state */ } }, 30000);
 
-  OS.engine = { KEY, read, write, data, forecast, forecasts, beliefs, rank, learn, search, topics, clean, calibrate, highlights, modelJSON, EXPERTS, SIGS, state: EN,
+  OS.engine = { KEY, read, write, data, forecast, forecasts, beliefs, rank, learn, search, topics, clean, calibrate, highlights, modelJSON, EXPERTS, SIGS, state: EN, epmc, DESIGNQ, TOPICS, termsOf, absorb, remove, linkOf, strip,
     status(s) {
       try { const d = data(), F = forecasts(s).filter((f) => f.n >= 14), sk = F.length ? mean(F.map((f) => f.skill)) : null;
         if (sk != null) return [`Forecasts ${pct(sk)} better than average`, sk >= 0.1 ? 'good' : 'warn'];
@@ -448,7 +474,7 @@
     },
     summary(s) {
       try { const d = data(), F = forecasts(s).filter((f) => f.n >= 14), top = rank(s).slice(0, 3);
-        return { forecastSkillLast30: Object.fromEntries(F.map((f) => [f.k, Math.round(f.skill * 100) / 100])), library: { studies: d.kb.length, strong: d.kb.filter((x) => x.g === 'A').length, updated: d.last ? d.last.slice(0, 10) : null },
+        return { forecastSkillLast30: Object.fromEntries(F.map((f) => [f.k, Math.round(f.skill * 100) / 100])), library: { studies: d.kb.length, strong: d.kb.filter((x) => x.g === 'A').length, updated: ([d.live, d.last].filter(Boolean).sort().pop() || '').slice(0, 10) || null, retractedRemoved: (d.removed || []).length },
           nextTests: top.map((x) => ({ action: x.t, grade: x.g, belief: Math.round(x.mean * 100) / 100, ownTests: x.n })), sharedLearning: 'off (in design)' };
       } catch { return null; }
     },

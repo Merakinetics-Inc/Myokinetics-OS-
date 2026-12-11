@@ -53,7 +53,7 @@
     ['stemwave', 'recovery', 'StemWave and shockwave sessions', 'StemWave, radial and focused shockwave at a provider (not affiliated)', 'Session log: area, pulses, setting, pain and function', 'Wave therapy', 'log', 'go:wave'],
     ['sauna', 'recovery', 'Saunas, plunges, cryochambers, HBOT', 'Any brand', 'Session log, or the Ingest API', 'Recovery', 'log', 'go:recovery'],
     ['labs', 'clinical', 'Lab results', 'Quest, Labcorp, any lab PDF', 'PDF or CSV on Biology; FHIR, HL7 or CSV in the Console', 'Biology markers', 'live', 'tab:console'],
-    ['ehr', 'clinical', 'Health records (SMART on FHIR)', 'Epic, Oracle Health, athenahealth', 'SMART on FHIR app launch (registration per EHR)', 'Biology, Imaging', 'partner', 'tab:api']
+    ['ehr', 'clinical', 'Health records (SMART on FHIR)', 'Epic, Oracle Health, athenahealth', 'SMART on FHIR patient sign-in (works with the public test server; each health system registers Myo first)', 'Health record, Biology', 'partner', 'go:adopt']
   ];
 
   /* ── Vielight ── */
@@ -567,5 +567,5 @@
   OS.change('vl-plan', (el) => OS.update((s) => { ensure(s).plan = Math.max(1, Math.min(14, +el.value || 3)); }, { keepSample: true }));
   OS.act('vl-xray', () => { if (OS.XR && OS.XR.setOverlay) OS.XR.setOverlay('vielight'); OS.go('mirror'); });
 
-  OS.connect = { open(k) { tab = k; try { localStorage.setItem('myo-connect-tab', k); } catch (e) { /* ok */ } if (OS.current === 'connect') OS.render(); else OS.go('connect'); }, parseInput, target, applyItems, sfloat, float32, parseHR, parseBP, parseWeight, parsePLX, parseTemp, rmssd, convert };
+  OS.connect = { open(k) { tab = k; try { localStorage.setItem('myo-connect-tab', k); } catch (e) { /* ok */ } if (OS.current === 'connect') OS.render(); else OS.go('connect'); }, parseInput, target, applyItems, LOINC, VITAL_LOINC, VITALS, sfloat, float32, parseHR, parseBP, parseWeight, parsePLX, parseTemp, rmssd, convert };
 })();

@@ -677,6 +677,54 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
   .wb-ask li { flex-wrap: wrap; } .wb-fu li { grid-template-columns: 1fr auto; } .wb-fu li > .pill { grid-column: 1; justify-self: start; }
 }
 
+/* myo for organizations (js/adopt.js) */
+.ad .kt-tabs { margin-bottom: 12px; flex-wrap: wrap; }
+.ad-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.ad-tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.ad-tile b { font-size: 1.4rem; line-height: 1.1; }
+.ad-tile span { font-size: .8rem; color: var(--muted); }
+.ad-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.ad-mk h3 { margin: 0; font-size: 1rem; }
+.ad-mk-top { justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: nowrap; }
+.ad-mk p { margin: 6px 0; }
+.ad-mk .chips { margin: 2px 0 6px; }
+.ad-std { width: 100%; border-collapse: collapse; }
+.ad-std th, .ad-std td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.ad-std td:nth-child(2) { white-space: nowrap; }
+.ad-srv { margin: 8px 0 10px; flex-wrap: wrap; }
+.ad-own { display: grid; gap: 8px; max-width: 560px; }
+.ad-found { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 6px; }
+.ad-err { border-color: var(--bad); }
+@media (max-width: 640px) { .ad-list { grid-template-columns: 1fr; } .ad-std td:nth-child(3) { min-width: 140px; } }
+
+/* live learning (js/watch.js) */
+.wt-state { margin-left: auto; }
+.wt-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 12px; }
+.wt-it { display: grid; gap: 3px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.wt-it:last-child { border-bottom: 0; padding-bottom: 0; }
+.wt-it.done { opacity: .7; }
+.wt-ih { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wt-t { font-weight: 600; line-height: 1.35; } .wt-t a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.wt-t a:hover { text-decoration-color: currentColor; }
+.wt-x { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 2px; }
+.wt-it .row { gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.wt-alert { border-color: var(--bad); }
+.wt-alert h2 { display: flex; gap: 8px; align-items: center; }
+.wt-seg { flex-wrap: wrap; }
+.wt-src td { vertical-align: top; } .wt-src td:first-child { min-width: 220px; } .wt-src td:last-child { white-space: nowrap; }
+.wt-src td:last-child .btn { margin-top: 6px; display: block; } .wt-src td:nth-child(2), .wt-src td:nth-child(3), .wt-src td:nth-child(4) { white-space: nowrap; }
+.wt-mine { display: grid; gap: 6px; margin-top: 8px; } .wt-mine textarea { width: 100%; font: inherit; } .wt-mine .btn { justify-self: start; }
+.wt-chart { width: 100%; max-width: 680px; height: auto; display: block; }
+.wt-axis { stroke: var(--line-2); stroke-width: 1; }
+.wt-lab { fill: var(--muted); font-size: 11px; }
+.wt-hit { fill: transparent; }
+.wt-bar { fill: var(--line-2); } .wt-bar2 { fill: var(--accent); stroke: var(--card); stroke-width: 1; }
+.wt-chart g:hover .wt-hit { fill: var(--card-2); }
+.wt-key { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.wt-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--line-2); vertical-align: middle; margin-right: 4px; } .wt-sw.wt-sw2 { background: var(--accent); }
+.wt-log { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.wt-banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+@media (max-width: 640px) { .wt-state { margin-left: 0; } .wt-src td:first-child { min-width: 160px; } }
 /* beta program (js/beta.js) */
 .beta-chip { align-self: center; margin-left: 10px; padding: 2px 8px; border-radius: 999px; font: 600 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); white-space: nowrap; }
 .beta-chip:hover, .beta-chip:focus-visible { background: color-mix(in srgb, var(--accent) 20%, transparent); }
@@ -4024,6 +4072,9 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/eatout.js"></script>
 <script src="js/glp.js"></script>
 <script src="js/wbscan.js"></script>
+<script src="js/citations.js"></script>
+<script src="js/watch.js"></script>
+<script src="js/adopt.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>

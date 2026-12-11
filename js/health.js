@@ -84,7 +84,7 @@
           ${i.marker ? `<button class="link small" data-act="go" data-to="biology">Linked marker: ${esc((s.markers.find((m) => m.id === i.marker) || {}).name || i.marker)}</button>` : ''}
           ${i.route ? `<button class="link small" data-act="go" data-to="${i.route}">Open ${esc(OS.views[i.route].title)}</button>` : ''}</div>
         </li>`).join('');
-      return `${redFlagBanner(sc)}${termsCard(s)}${sampleBanner(s)}
+      return `${redFlagBanner(sc)}${OS.watch ? OS.watch.banner(s, 'today') : ''}${termsCard(s)}${sampleBanner(s)}
       ${head(now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }), 'Command center', `${doneN} of ${items.length} protocol actions done · ${sc.readiness == null ? 'connect a ring or strap for readiness' : 'readiness ' + sc.readiness}`)}
       ${!sc.redFlags.length && OS.onboard ? OS.onboard.todayCard(s) : ''}
       ${!sc.redFlags.length && OS.learning && OS.learning.nextCard ? OS.learning.nextCard(s) : ''}

@@ -1,6 +1,6 @@
-# Myo 1.42.0 (build 77) — release notes · Beta 1 · Self-learning engine, Digestion lab, Eating out, Weight-loss medicine support, Whole-body scans
+# Myo 1.43.0 (build 78) — release notes · Beta 1 · Live learning, Myo for organizations
 
-Built 10 December 2026, release pending · the live site at https://merakinetics-inc.github.io/Myokinetics-OS-/ runs 1.41.0 until then
+Built 10 December 2026, release pending · the live site at https://merakinetics-inc.github.io/Myokinetics-OS-/ runs 1.42.0 until then
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,7 +9,7 @@ member to care.
 
 ## What is in this release
 
-101 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 102nd, stays out of the public site until its author grants permission.)
+103 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 104th, stays out of the public site until its author grants permission.)
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,19 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.43 (build 78): Live learning, Myo for organizations
+
+- **Live learning** (Myo menu, after Self-learning engine). While Myo is open it keeps reading public sources on a schedule and matches what it finds to you on this device: new peer-reviewed studies into the research library every day (each topic keeps its 9 strongest and 3 newest studies, 240 at most), a weekly retraction check of the library and of all 189 studies Myo's pages cite, new trials every two days (ClinicalTrials.gov, recruiting or about to, with who runs them, company or not), medicine, food and device recalls every day (openFDA), and heart, brain, sleep and sensor device clearances weekly. Preprints are off by default.
+- **Matched on the device.** Recalls are checked against your medicines, your wearables (only when the maker is the recalling firm) and devices you type; your list is never sent, only date ranges and topic words. A match says "may involve" and the lot on your pack decides: "I've checked my pack" or "Ask my pharmacist" (added to Care). A match also shows on Today and on Medicines.
+- **Rules are reviewed, never changed by themselves.** Strong new evidence on a topic flags the rules it touches in Evidence review for a person to check. Retracted studies leave the library and are listed.
+- **What changed.** A 30-day chart of what Myo found and kept, the library's state and a log of every check. Checks pause when you're offline, on Data Saver or when Myo is hidden, and catch up the next time Myo opens.
+- **Myo for organizations** (More menu, after Integrations). Eleven markets that could adopt Myo (app stores, clinics, EHR app galleries, health plans, employers, gyms and coaches, teams, elder care, research, device makers, labs and pharmacies), with what Myo gives each today, the gate to get in (for example: Epic's Connection Hub listing needs a live connection at one Epic customer and costs $500 a year per product), status and the next step. Nothing is sold to organizations yet and no partnership is claimed.
+- **Standards readiness.** Twelve standards with their status in this build: FHIR R4 in and out, SMART on FHIR patient sign-in, HL7 v2 lab results, the Ingest API and phone health are ready; the clinician launch, US Core validation, Bulk FHIR, CDS Hooks, a business associate agreement and a security questionnaire pack are not.
+- **Connect a health record.** SMART on FHIR sign-in at a health system (public client with PKCE). Results, conditions, current medicines, allergies, vaccines and procedures come straight to this device, and you choose what to add; items already in your Health record are skipped and an older result never replaces a newer value. The sign-in key stays in the tab's memory and is thrown away after reading; your name, address and ID numbers are never requested. Works now with the public SMART test server (made-up patients); each real health system needs Myo's client ID registered first. Web only for now: the phone app needs its own sign-in return link.
+- **FHIR export.** Download your Health record as a FHIR R4 file with LOINC codes, no name or identifiers, for any clinic or app that reads FHIR. Mind data, genetic data and brain recordings are never included.
+- **Pilot kit.** What an organization gets in a pilot, how member data is handled and what a pilot asks of them, with "Ask about a pilot".
+- **Connected.** Both pages keep their data on this device, are in Download my data and are removed by Delete my data. Myo AI receives counts only.
 
 ## New in 1.42 (build 77): Self-learning engine, Digestion lab, Eating out, Weight-loss medicine support, Whole-body scans
 
@@ -414,6 +427,7 @@ Face or beauty ratings; any use on members' photos, faces, voices or video; and 
 | 74 | 1.39 | 8 Dec | Doctor mode: twelve body systems in clinical depth from cell to after death, cell-to-corpse timeline, clinician-style chart of your record, atlas clinical cards, 28 PubMed sources |
 | 76 | 1.41 | 10 Dec | Brain recordings (EEG, MEG, fMRI and fNIRS explained, how a brain foundation model learns, your own EDF or BDF file read on the device, 18 sources); Movement anatomy (levers, torque and force inside five lifts, camera follows your joint, 15 sources); Mindset training (daily belief reps with eleven graded methods, next-day step check, start check, eight-week course, 21 sources) |
 | 75 | 1.40 | 9 Dec | Beta 1. Mind-body practice: meditation, yoga, breath and sound in one daily protocol fitted to stress, readiness, pregnancy, surgery and a safety check, eight-week course, consciousness explained, 35 PubMed sources. Beta program: missions, in-app feedback and bug reports, what is not live |
+| 78 | 1.43 | 10 Dec | Live learning (daily research, weekly retraction checks of the library and of 189 cited studies, trials with sponsors, recalls matched on the device to medicines and devices, device clearances, rule review flags) and Myo for organizations (11 markets with gates, standards readiness, SMART on FHIR health-record connect, FHIR R4 export, pilot kit) |
 | 77 | 1.42 | 10 Dec | Self-learning engine (seven forecasters re-weighted daily and scored against a population guess, Thompson-sampled next tests inside Optimize's safety gates, a graded Europe PMC research library and search, open model card); Digestion lab (FODMAP-spotting meal log, symptoms, breath readings, safety check, phases, one-a-day food challenges, tolerance map); Eating out (16 cuisines, on-device menu checker); Weight-loss medicine support for a prescribed GLP-1 medicine (web only); Whole-body scans (guidance that puts due screening first, outcome chart per 100 scanned, scan and provider comparison, results log with follow-ups) |
 
 ## Verified for this release

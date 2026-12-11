@@ -68,6 +68,7 @@
       const v = ensure(s), list = topics(s), sc = OS.scores(s), active = OS.protocol(s, sc).map((i) => i.id).filter((id) => RULES[id]);
       const newFor = (k) => (E.feed[k] || []).filter((p) => !(v.seen[k] || []).includes(p.id));
       const flags = {}; list.forEach(([k, , , rules]) => { const n = newFor(k).length; rules.forEach((r) => { flags[r] = (flags[r] || 0) + n; }); });
+      if (OS.watch) { const wf = OS.watch.ruleFlags(v.reviews); Object.keys(wf).forEach((r) => { flags[r] = (flags[r] || 0) + wf[r]; }); }   // strong new studies from Live learning
       return `${OS.ui.head('Learning', 'Evidence', 'New trials and meta-analyses on the topics that matter to you, and a review step before any of Myo\'s rules change.', `<button class="btn" data-act="ev-refresh" ${E.busy ? 'disabled' : ''}>${icon('rotate', 16)} ${E.busy ? 'Checking PubMed…' : 'Check for new studies'}</button>`)}
         ${E.err ? `<div class="banner warn" role="alert">${esc(E.err)}</div>` : ''}
         <p class="small muted">${v.last ? `Last checked ${new Date(v.last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'Not checked yet.'} Topics follow your flagged markers; add your own below.</p>
