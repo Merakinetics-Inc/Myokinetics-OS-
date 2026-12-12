@@ -130,7 +130,7 @@
     if (id === 'crp') return v > 10 ? ['warn', 'Very high: often a recent infection'] : v > 3 ? ['warn', 'High-risk band'] : v >= 1 ? ['good', 'Average-risk band'] : ['good', 'Low-risk band'];
     if (id === 'egfr') return v < 60 ? ['bad', 'Reduced'] : v < 90 ? ['warn', 'Mildly reduced'] : ['good', 'Normal'];
     const m = (s.markers || []).find((x) => x.id === id);
-    if (m && OS.markerEval) { const e = OS.markerEval(m); return e.tier === 'danger' ? ['bad', 'Red flag'] : e.tier === 'out' ? ['warn', 'Outside the normal range'] : e.tier === 'error' ? ['warn', 'Check this value'] : e.tier === 'normal' ? ['good', 'In the normal range'] : ['good', e.label]; }
+    if (m && OS.markerEval) { const e = OS.markerEval(m); return e.tier === 'danger' ? ['bad', 'Plans paused'] : e.tier === 'out' ? ['warn', 'Outside the normal range'] : e.tier === 'error' ? ['warn', 'Check this value'] : e.tier === 'normal' ? ['good', 'In the normal range'] : ['good', e.label]; }
     const r = OS.record && OS.record.status ? OS.record.status(s, id) : null; return r ? [r.st === 'muted' ? 'muted' : r.st, r.label] : ['muted', 'Result'];
   }
 
@@ -205,7 +205,7 @@
     const b3 = [];
     if (G.rhr) b3.push(it('Resting pulse', G.rhr, f0(G.rhr.v), 'bpm', hrBand(G.rhr.v), ''));
     else b3.push(miss('Resting pulse', 'Your phone camera (Live sensors), a face scan or a wearable', 'stream'));
-    if (G.bp) b3.push(it('Blood pressure', G.bp, `${f0(G.bp.v)}/${f0(G.bp.v2)}`, 'mmHg', bpBand(G.bp.v, G.bp.v2), G.bp.v >= 180 || G.bp.v2 >= 120 ? 'Rest 5 minutes and measure again. With chest pain, breathlessness, weakness or changes in vision or speech, call emergency services now.' : 'Categories from the AHA/ACC 2017 guideline.'));
+    if (G.bp) b3.push(it('Blood pressure', G.bp, `${f0(G.bp.v)}/${f0(G.bp.v2)}`, 'mmHg', bpBand(G.bp.v, G.bp.v2), 'Categories from the AHA/ACC 2017 guideline.'));
     else b3.push(miss('Blood pressure', 'An upper-arm cuff, typed in or over Bluetooth', 'bodycheck', 'tests'));
     if (G.spo2) b3.push(it('Oxygen saturation', G.spo2, f0(G.spo2.v), '%', spo2Band(G.spo2.v), 'Finger oximeters can read high on darker skin; trust how you feel too.'));
     else b3.push(miss('Oxygen saturation', 'A finger pulse oximeter', 'bodycheck', 'tests'));
@@ -299,8 +299,8 @@
     const cov = Math.round((have.length / all.length) * 100), srcs = new Set(have.map((x) => x.go)).size;
     const look = [...have.filter((x) => x.st === 'bad'), ...have.filter((x) => x.st === 'warn')].slice(0, 6);
     const next = all.filter((x) => x.miss).sort((a, b) => (PRIORITY.indexOf(a.name) + 1 || 99) - (PRIORITY.indexOf(b.name) + 1 || 99)).slice(0, 5);
-    const urgent = G.bp && (G.bp.v >= 180 || G.bp.v2 >= 120) && daysAgo(G.bp.d) <= 2, bpFlag = G.flags.some((f) => /blood pressure/i.test(f.name || ''));
-    return `${G.flags.length || urgent ? `<div class="redflag" role="alert"><div class="rf-h">${icon('alert', 18)}<b>Get in-person care today</b></div><ul>${G.flags.map((f) => `<li><b>${esc(f.name)} ${esc(String(f.value))} ${esc(f.unit || '')}.</b> ${esc(f.why || '')}.</li>`).join('')}${urgent && !bpFlag ? `<li><b>Blood pressure ${f0(G.bp.v)}/${f0(G.bp.v2)} mmHg.</b></li>` : ''}</ul>${urgent ? '<p>For blood pressure this high: rest 5 minutes and measure again. With chest pain, breathlessness, weakness, or changes in vision or speech, call emergency services now.</p>' : ''}${has('emergency') ? '<p><a class="btn sm" href="#emergency">Emergency and first aid</a></p>' : ''}</div>` : ''}
+    const nF = G.flags.length;
+    return `${nF ? `<div class="redflag paused" role="note"><div class="rf-h">${icon('alert', 18)}<b>Plans paused for ${nF > 1 ? `${nF} results` : 'one result'}</b></div><ul>${G.flags.map((f) => `<li><b>${esc(f.name)} ${esc(String(f.value))} ${esc(f.unit || '')}</b></li>`).join('')}</ul><p>Outside the range Myo plans around, so Myo won't build plans for ${nF > 1 ? 'them' : 'it'}. A healthcare professional can help you understand ${nF > 1 ? 'them' : 'it'}.</p></div>` : ''}${OS.safetyNote()}
       ${s.sample ? '<p class="small bk-sample">You are looking at the sample member’s data. Start with your own data from Profile to see your check.</p>' : ''}
       <div class="grid g-2-1">
         ${card('Your physiological picture', `${have.length} readings from ${srcs} source${srcs === 1 ? '' : 's'}`, `<div class="bk-sum"><div class="bk-ring">${OS.ring(cov, 112, 9, 'Body check coverage')}<span><b class="num">${cov}%</b><small>measured</small></span></div>
@@ -463,7 +463,7 @@
       ['Grip meter (dynamometer)', 'Grip strength', 'bodycheck', (G) => G.grip],
       ['Tape measure', 'Waist, hips, neck, limbs', 'bodyscan', (G) => G.waist],
       ['3D scanning app or body scanner', 'Your full shape (OBJ, PLY, STL)', 'bodyscan', (G) => G.scan && G.scan.src === 'mesh'],
-      ['Pocket Doppler', 'Blood flow in an artery or vein', 'flow', null]
+      ...((OS.OMITTED || []).includes('flow-doppler') ? [] : [['Pocket Doppler', 'Blood flow in an artery or vein', 'flow', null]])
     ]],
     ['A wearable', [
       ['Ring, strap or watch', 'HRV, resting pulse, sleep, readiness, steps', 'wearables', (G) => G.hrv || G.sleepH],
@@ -475,7 +475,7 @@
       ['DEXA scan', 'Body fat, lean mass, bone density, visceral fat', 'bodycomp', (G) => G.dexa],
       ['Lab VO₂max test', 'Measured cardio fitness', 'longevity', (G) => G.vo2 && /^Measured/.test(G.vo2.src)],
       ['Medical imaging', 'CT, MRI, DEXA and X-ray files', 'imaging', null],
-      ['Ultrasound', 'Live images from a USB probe or capture', 'ultrasound', null]
+      ...((OS.OMITTED || []).includes('ultrasound') ? [] : [['Ultrasound', 'Live images from a USB probe or capture', 'ultrasound', null]])
     ]]
   ];
   function inputsTab(G) {

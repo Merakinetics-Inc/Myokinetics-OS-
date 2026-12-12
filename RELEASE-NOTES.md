@@ -1,15 +1,15 @@
-# Myo 1.48.0 (build 83) — release notes · Beta 1 · Check-up reminders
+# Myo 1.49.0 (build 84) — release notes · Beta 1 · Regulatory changes
 
 Released 11 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
-does not start, stop or dose prescription medicines or hormones. Dangerous values pause optimisation and send the
-member to care.
+does not start, stop or dose prescription medicines or hormones. Values outside the range Myo plans around pause
+optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-109 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. (X-ray Mirror, the 110th, stays out of the public site until its author grants permission.)
+108 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,22 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.49 (build 84): regulatory changes
+
+Three changes the regulatory consultant in the launch plan flagged as where Myo came closest to a medical device (launch plan items r0c, r0d and r0e). They follow FDA's January 2026 general wellness guidance, which leaves out alerts that prompt clinical action and diagnostic thresholds.
+
+- **No more urgent cards set off by a reading (r0c).** Myo no longer shows "get care now" cards when an oxygen, blood pressure, temperature, heart rate or breathing reading crosses a number. That applies to the Live body scan, Bluetooth cuffs and oximeters, Live sensors, Full body check, the Heart page and the Lungs and Immunity areas.
+  - Pages that show readings now carry one plain note instead, the same whatever the value: readings are for wellness, not diagnosis; a healthcare professional can help you understand them; in an emergency call 911 or your local emergency number. Bluetooth blood pressure and oxygen readings get a short version of it.
+  - **Plans paused, not red flags.** When a lab value or vital is outside the range Myo plans around, Myo still stops building plans for that marker, but it says so in neutral words: "Plans paused", with no diagnosis, no condition named and no urgency. This changes Today, Full body check, Care's visit sheet, the printed report, the hub and the Biology labels. Myo AI is told to mention a pause once, point to a healthcare professional and 911, and not interpret the value.
+  - Lists of symptoms that need help (chest pain, trouble breathing, fainting) stay as they were, because they don't depend on a reading.
+  - The terms text says the same.
+- **The DNA medicines card is gone (r0d).** Myo no longer reads medicine genes from a DNA file, on the website or in the phone apps. The seven medicine genes (CYP2C19, CYP2C9, VKORC1, SLCO1B1, DPYD, TPMT and NUDT15) are no longer kept from the file, so the DNA plan now reads 42 variants instead of 53. A "Medicines and your genes" card on How it works, and the answer to medicine questions in Ask, explain that raw DNA files often get these genes wrong, point to a prescriber or pharmacist for a clinical pharmacogenomic test, and link FDA's Table of Pharmacogenetic Associations. The DNA plan shows nine areas.
+- **Heart, Doppler and ultrasound (r0e).**
+  - **Live ultrasound** is left out of every hosted build (website and phone apps) until a regulatory review. It showed and measured images from a medical scanner. The Pregnancy page and Blood flow hide their ultrasound viewers with it.
+  - **The Doppler monitor tab** on Blood flow is left out of every hosted build for the same reason: it worked out velocity and resistance indices from a pocket Doppler's sound. Blood flow keeps Circulation, Perfusion and the pointer to Doppler images in Imaging. The Doppler and ultrasound rows in Integrations and Full body check are hidden too.
+  - **Heart** stays: it teaches, and shows your own numbers without analysing any device signal. Its ECG is now titled "A teaching ECG built from your numbers", and it says it isn't a recording of your heart.
+  - The build tool has a new list of pages left out of every hosted build until reviewed, and an `-IncludeUnreviewed` switch for a private review build only.
 
 ## New in 1.48 (build 83): check-up reminders
 

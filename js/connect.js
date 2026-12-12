@@ -54,7 +54,7 @@
     ['sauna', 'recovery', 'Saunas, plunges, cryochambers, HBOT', 'Any brand', 'Session log, or the Ingest API', 'Recovery', 'log', 'go:recovery'],
     ['labs', 'clinical', 'Lab results', 'Quest, Labcorp, any lab PDF', 'PDF or CSV on Biology; FHIR, HL7 or CSV in the Console', 'Biology markers', 'live', 'tab:console'],
     ['ehr', 'clinical', 'Health records (SMART on FHIR)', 'Epic, Oracle Health, athenahealth', 'SMART on FHIR patient sign-in (works with the public test server; each health system registers Myo first)', 'Health record, Biology', 'partner', 'go:adopt']
-  ];
+  ].filter((x) => !((x[0] === 'doppler' && (OS.OMITTED || []).includes('flow-doppler')) || (x[0] === 'ultrasound' && (OS.OMITTED || []).includes('ultrasound'))));
 
   /* ── Vielight ── */
   const VL = [
@@ -343,11 +343,8 @@
     if (k === 'hr') { const h = document.querySelector('[data-live="hrv"]'); if (h) { const r = rmssd(L.rr); h.textContent = r ? `${r} ms` : 'collecting…'; } }
   }
   const liveText = (k, v) => !v ? 'waiting…' : k === 'hr' ? `${v.hr} bpm` : k === 'bp' ? `${v.sys}/${v.dia} mmHg${v.pulse ? ' · ' + v.pulse + ' bpm' : ''}` : k === 'scale' ? `${v.kg} kg` : k === 'oxi' ? `${v.spo2}% · ${v.pulse} bpm` : `${v.c} °C`;
-  function flag(k, v) {
-    if (k === 'bp' && (v.sys >= 180 || v.dia >= 120)) return 'Very high. If you have chest pain, shortness of breath, weakness, or vision or speech changes, call emergency services now. Otherwise rest 5 minutes, measure again, and call your doctor if it stays this high.';
-    if (k === 'oxi' && v.spo2 != null && v.spo2 < 92) return 'Low. Warm your hand, sit still and measure again. If it stays below 92% or you are short of breath, get medical help.';
-    return null;
-  }
+  // the same plain note under every blood pressure and oxygen reading, never set off by the value itself (launch plan item r0c)
+  const DEV_NOTE = 'If a reading surprises you, rest 5 minutes and measure again. A healthcare professional can help you understand your readings. In an emergency, call 911 or your local emergency number.';
 
   /* ── API reference ── */
   const EX = {
@@ -454,7 +451,7 @@
   function tBle(s, M) {
     const ok = bleOk(), recent = M.readings.slice(-10).reverse();
     return `${ok ? '' : '<div class="banner" role="note"><strong>Bluetooth isn\'t available here.</strong> Live device connections need Chrome or Edge on a computer or Android phone, on the hosted Myo (Claude\'s viewer and iPhone browsers block Web Bluetooth). Readings can still come in through the Console or the API.</div>'}
-      <div class="ig-ble">${Object.entries(BLE).map(([k, P]) => { const L = live[k]; const fl = L && L.last ? flag(k, L.last) : null; return `<section class="card ig-bc ${L ? 'on' : ''}"><div class="card-h"><h2>${P.name}</h2>${L ? pill('good', 'Connected') : pill('muted', 'Standard profile')}</div>
+      <div class="ig-ble">${Object.entries(BLE).map(([k, P]) => { const L = live[k]; const fl = L && L.last && (k === 'bp' || k === 'oxi') ? DEV_NOTE : null; return `<section class="card ig-bc ${L ? 'on' : ''}"><div class="card-h"><h2>${P.name}</h2>${L ? pill('good', 'Connected') : pill('muted', 'Standard profile')}</div>
         <span class="small muted">${P.sub} · service 0x${P.svc.toString(16).toUpperCase()}</span>
         ${L ? `<div class="ig-live"><b class="num" data-live="${k}">${L.last ? liveText(k, L.last) : 'waiting…'}</b>${k === 'hr' ? `<span class="small">HRV (RMSSD) <b class="num" data-live="hrv">${rmssd(L.rr) ? rmssd(L.rr) + ' ms' : 'collecting…'}</b></span>` : ''}<span class="fine">${esc(L.name)}</span></div>${fl ? `<p class="small ig-flag">${esc(fl)}</p>` : ''}
           <div class="row"><button class="btn ghost sm" data-act="ble-stop" data-k="${k}">Disconnect</button>${k === 'hr' ? '<span class="fine">Sit still for 2–5 minutes for a resting reading.</span>' : ''}</div>`

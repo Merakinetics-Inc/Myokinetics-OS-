@@ -6,7 +6,7 @@
                with Book it and Had it today; due and overdue exams also appear in the calendar
    Team      · clinicians, coaches and therapists with tap-to-call
    Visits    · appointments with reasons, prep and after-visit notes; each exports to a calendar with a reminder
-   Prep      · a visit sheet built from your own data (red flags, out-of-range labs, recent symptoms, medicines and
+   Prep      · a visit sheet built from your own data (paused results, out-of-range labs, recent symptoms, medicines and
                allergies, cycle, pregnancy, body changes) plus your questions, ready to print
    Routines  · daily or weekly reminders, shown while Myo is open and exportable as repeating calendar events
    Everything stays on this device; calendar files are made here and saved by you. */
@@ -132,7 +132,7 @@
   }
   function prepItems(s) {
     const sc = OS.scores(s), I = (s.emergency && s.emergency.id) || {}, since = dayKey(addDays(new Date(), -30)), out = [];
-    (sc.redFlags || []).forEach((f) => out.push(['Urgent', `${f.name}: ${f.value} ${f.unit || ''}`.trim(), f.why]));
+    (sc.redFlags || []).forEach((f) => out.push(['Paused', `${f.name}: ${f.value} ${f.unit || ''}`.trim(), 'Outside the range Myo plans around: ask about it']));
     (sc.flagged || []).filter((x) => x.m && x.e && (x.e.status === 'bad' || x.e.status === 'warn') && OS.hasValue(x.m)).sort((x, y) => (x.e.status === 'bad' ? 0 : 1) - (y.e.status === 'bad' ? 0 : 1)).slice(0, 6).forEach(({ m, e }) => out.push(['Labs', `${m.name}: ${m.value}${m.unit ? ` ${m.unit}` : ''}`, e.status === 'bad' ? 'Outside its reference range' : 'In range, not yet optimal']));
     const sym = {}; (s.symptoms || []).filter((r) => r.at.slice(0, 10) >= since).forEach((r) => { (sym[r.sym] = sym[r.sym] || []).push(r.sev); });
     Object.entries(sym).sort((a, b) => b[1].length - a[1].length).slice(0, 5).forEach(([k, v]) => out.push(['Symptoms', `${k}: ${v.length} time${v.length > 1 ? 's' : ''} in 30 days`, `worst ${Math.max(...v)}/10`]));
@@ -152,7 +152,7 @@
   function prepTab(s) {
     const P = prepItems(s), Q = K(s).questions || [];
     return `<section class="card"><div class="card-h"><h2>From your data</h2><button class="btn ghost sm" data-act="ca-print">Print visit sheet</button></div>
-        ${P.length ? `<ul class="fd-pan">${P.map(([c, t, n]) => `<li><span class="ca-cat ${c === 'Urgent' ? 'ca-urgent' : ''}">${esc(c)}</span> <b>${esc(t)}</b>${n ? ` <span class="muted small">${esc(n)}</span>` : ''}</li>`).join('')}</ul>` : '<p class="small muted">Nothing flagged. Add labs, symptoms or your medical ID and they appear here.</p>'}</section>
+        ${P.length ? `<ul class="fd-pan">${P.map(([c, t, n]) => `<li><span class="ca-cat ${c === 'Paused' ? 'ca-urgent' : ''}">${esc(c)}</span> <b>${esc(t)}</b>${n ? ` <span class="muted small">${esc(n)}</span>` : ''}</li>`).join('')}</ul>` : '<p class="small muted">Nothing flagged. Add labs, symptoms or your medical ID and they appear here.</p>'}</section>
       <section class="card"><div class="card-h"><h2>My questions</h2></div>
         ${Q.length ? `<ol class="ca-q">${Q.map((q, i) => `<li>${esc(q)} <button class="lb-del" data-act="ca-qdel" data-i="${i}" aria-label="Remove question">${icon('x', 12)}</button></li>`).join('')}</ol>` : ''}
         <form class="row" data-submit="ca-q"><label class="sr" for="ca-qi">Question</label><input id="ca-qi" name="q" maxlength="200" placeholder="Is this result something to act on?" required><button class="btn ghost sm">Add</button></form>

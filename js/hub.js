@@ -28,10 +28,10 @@
     switch (n) {
       case 'welcome': return s.welcomed ? ['Setup and your first week', 'good'] : ['Start here: six steps', 'warn'];
       case 'today': { const items = protocol(s, sc), d = s.protocolDone[k] || {}, done = items.filter((i) => d[i.id]).length; return [`${done} of ${items.length} done today`, items.length && done >= items.length ? 'good' : 'muted']; }
-      case 'coach': return sc.redFlags.length ? [`${sc.redFlags.length} red flag${sc.redFlags.length > 1 ? 's' : ''}: ask Myo`, 'bad'] : ['Ask by voice or text', 'good'];
+      case 'coach': return sc.redFlags.length ? [`${sc.redFlags.length} result${sc.redFlags.length > 1 ? 's' : ''} paused: ask Myo`, 'warn'] : ['Ask by voice or text', 'good'];
       case 'report': return ['Print or save a summary', 'muted'];
       case 'score': { const n = (s.scoreLog || []).length; return sc.mk == null ? ['Not scored yet', 'muted'] : [`${sc.mk} · ${sc.mk >= 90 ? 'Peak' : sc.mk >= 80 ? 'Optimal' : sc.mk >= 60 ? 'Strong' : 'Building'}${n > 1 ? ` · ${n} days` : ''}`, sc.mk >= 80 ? 'good' : 'warn']; }
-      case 'mode': return [sc.redFlags.length ? `${sc.redFlags.length} red flag · run a full scan` : 'Run a full system scan', sc.redFlags.length ? 'bad' : 'muted'];
+      case 'mode': return [sc.redFlags.length ? `${sc.redFlags.length} paused · run a full scan` : 'Run a full system scan', sc.redFlags.length ? 'warn' : 'muted'];
       case 'kitchen': { const k = s.kitchen, n = k && k.plan ? Object.keys(k.plan).length : 0; return [n ? `${n} days planned` : 'Recipes, plan, supplements', 'muted']; }
       case 'mind': { const L = OS.mind && OS.mind.latest(); return L ? [`${L.label}: ${L.band}`, L.status] : ['Check in or take a self-check', 'muted']; }
       case 'motion': { const m = s.motion && s.motion.log && s.motion.log.at(-1); return m ? [m.text, 'muted'] : ['Jump and movement screens', 'muted']; }
@@ -41,7 +41,7 @@
       case 'biology': {
         const n1 = sc.markers.filter((x) => x.e.score != null).length;
         if (!n1) return ['No labs yet: import a PDF', 'warn'];
-        if (sc.redFlags.length) return [`${n1} markers · ${sc.redFlags.length} red flag${sc.redFlags.length > 1 ? 's' : ''}`, 'bad'];
+        if (sc.redFlags.length) return [`${n1} markers · ${sc.redFlags.length} paused`, 'warn'];
         return [`${n1} markers · ${sc.flagged.length} to improve`, sc.flagged.length ? 'warn' : 'good'];
       }
       case 'longevity': { try { const L = OS.longevity.summary(s, sc); return L.myoAge == null || !Number.isFinite(L.myoAge) ? ['Add labs for your Myo age', 'muted'] : [`Myo age ${L.myoAge.toFixed(1)}`, L.myoAge <= s.profile.age ? 'good' : 'warn']; } catch { return [desc(n), 'muted']; } }
@@ -55,7 +55,7 @@
       case 'atlas': return ['Every system, embryo to end of life', 'muted'];
       case 'aibio': return (OS.aibio && OS.aibio.status()) || ['Proteins, medicines and cell models', 'muted'];
       case 'explorer': return (OS.explorer && OS.explorer.status()) || ['Real human brain tissue in 3D', 'muted'];
-      case 'flow': { const L = ((s.flow && s.flow.log) || []).slice(-1)[0]; return L && L.psv != null ? [`Last Doppler: peak ${L.psv} cm/s`, 'good'] : ['Doppler, perfusion, circulation', 'muted']; }
+      case 'flow': { const L = ((s.flow && s.flow.log) || []).slice(-1)[0]; return (OS.OMITTED || []).includes('flow-doppler') ? ['Circulation and perfusion', 'muted'] : L && L.psv != null ? [`Last Doppler: peak ${L.psv} cm/s`, 'good'] : ['Doppler, perfusion, circulation', 'muted']; }
       case 'ultrasound': return ['Any scanner with a video output', 'muted'];
       case 'food': { const st = OS.food && OS.food.status(s); return st || ['Grow, scan, additives, pesticides', 'muted']; }
       case 'chip': return ['Implant concept and protocol simulator', 'muted'];

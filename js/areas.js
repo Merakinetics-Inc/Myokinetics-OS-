@@ -113,7 +113,6 @@
         flag: (e) => {
           const out = [];
           if (has(e, 'sym', 'Coughing up blood')) out.push(['bad', 'Coughing up blood needs a doctor today. If it’s more than a few teaspoons, or you’re short of breath, call your emergency number.']);
-          if (e.spo2 && e.spo2 <= 92) out.push(['bad', 'Oxygen of 92% or lower at rest needs urgent medical advice now. If your usual level is lower because of a lung condition, follow your care plan.']);
           if (has(e, 'sym', 'Chest tightness') && has(e, 'sym', 'Breathless')) out.push(['warn', 'If chest tightness or breathlessness came on suddenly, or with pain spreading to the arm, jaw or back, call your emergency number.']);
           if (e.weeks >= 3) out.push(['warn', 'A cough that has lasted 3 weeks or more should be checked by a doctor.']);
           return out;
@@ -145,8 +144,6 @@
         flag: (e) => {
           const out = [];
           if ((e.sym || []).length) out.push(['bad', `Call your emergency number now: ${e.sym.join(', ').toLowerCase()} can mean a serious infection or allergic reaction.`]);
-          if (e.temp >= 39.4) out.push(['warn', 'A temperature of 39.4 °C (103 °F) or higher: call your doctor today.']);
-          else if (e.temp >= 38 && e.days > 3) out.push(['warn', 'A fever lasting more than 3 days needs a doctor’s check.']);
           if (e.type === 'Cold or flu-like' && e.days >= 10) out.push(['warn', 'Cold symptoms that last more than 10 days, or get better then worse, should be checked by a doctor.']);
           return out;
         } },

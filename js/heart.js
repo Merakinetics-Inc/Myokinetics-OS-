@@ -7,7 +7,8 @@
    Coronary  · a 3D coronary tree projected like a cath-lab C-arm: RAO/LAO rotation, cranial/caudal angulation, the
                standard views, dominance, a fluoroscopy look and how much of each vessel is foreshortened
    Your heart· resting heart rate, HRV, blood pressure, VO2max and the lipid and inflammation markers that matter
-   Every drawing and model here is original and schematic. This page teaches; it never reads or interprets a member's
+   Display-only and teaching (launch plan item r0e): no signal or image from a device is analysed here, and blood pressure
+   shows no urgent card (r0c). Every drawing and model here is original and schematic. This page teaches; it never reads or interprets a member's
    own ECG, heart sounds or angiogram. */
 (function () {
   'use strict';
@@ -216,7 +217,7 @@
   }
   function rhythm(s) {
     const S = strip(s);
-    return `<section class="card"><div class="card-h"><div><h2>Your rhythm, drawn as an ECG</h2><span class="muted small">Built from your resting heart rate and HRV · 25 mm/s · 10 mm/mV</span></div></div>
+    return `<section class="card"><div class="card-h"><div><h2>A teaching ECG built from your numbers</h2><span class="muted small">A model from your resting heart rate and HRV, not a recording of your heart · 25 mm/s · 10 mm/mV</span></div></div>
         <div class="ht-ecg-wrap">${S.svg}</div>
         <div class="ht-br-ctl"><label for="ht-br">Breathing rate <b class="num" id="ht-br-v">${H.breath}</b> breaths a minute</label><input id="ht-br" type="range" min="4" max="16" step="1" value="${H.breath}">
           <div class="ht-nums"><div><span>Average heart rate</span><b class="num">${S.hr}</b><em>bpm</em></div><div><span>Beat-to-beat variation (RMSSD)</span><b class="num" id="ht-rmssd">${Math.round(S.rmssd)}</b><em>ms</em></div></div></div>
@@ -395,14 +396,14 @@
     const tile = (label, v, unit, st, sub) => `<div class="ht-tile"><span>${label}</span><b class="num">${v == null ? '—' : v}</b><em>${unit}</em>${st ? pill(st[0], st[1]) : ''}${sub ? `<small>${sub}</small>` : ''}</div>`;
     const mk = ['apob', 'ldl', 'lpa', 'hdl', 'tg', 'crp', 'a1c', 'hcy'].map((id) => s.markers.find((m) => m.id === id)).filter(Boolean);
     const rows = mk.map((m) => { const e = OS.markerEval(m); return `<tr><th scope="row">${esc(m.name)}</th><td class="num">${OS.hasValue(m) ? esc(m.value) : '—'} <span class="muted small">${esc(m.unit)}</span></td><td>${pill(e.status, e.label)}</td><td class="small muted">${esc(OS.ui.fmtR(m.optimal || []))}</td></tr>`; }).join('');
-    const bpOk = bp[0] && bp[1], bpSt = !bpOk ? null : bp[0] >= 180 || bp[1] >= 120 ? ['bad', 'Very high: see below'] : bp[0] >= 130 || bp[1] >= 80 ? ['warn', 'Above 130/80'] : bp[0] < 120 && bp[1] < 80 ? ['good', 'Under 120/80'] : ['warn', 'Elevated'];
+    const bpOk = bp[0] && bp[1], bpSt = !bpOk ? null : bp[0] >= 180 || bp[1] >= 120 ? ['bad', 'At or above 180/120'] : bp[0] >= 130 || bp[1] >= 80 ? ['warn', 'Above 130/80'] : bp[0] < 120 && bp[1] < 80 ? ['good', 'Under 120/80'] : ['warn', 'Elevated'];
     return `<div class="ht-tiles">
         ${tile('Resting heart rate', vt.rhr, 'bpm', vt.rhr == null ? null : vt.rhr <= (vt.rhrBase || vt.rhr) ? ['good', 'At or below your base'] : ['warn', 'Above your base'], vt.rhrBase ? `Your base ${vt.rhrBase}` : '')}
         ${tile('HRV', vt.hrv, 'ms', vt.hrv == null ? null : vt.hrv >= (vt.hrvBase || 0) ? ['good', 'Above your base'] : ['warn', 'Below your base'], vt.hrvBase ? `Your base ${vt.hrvBase}` : '')}
         ${tile('Blood pressure', bpOk ? `${bp[0]}/${bp[1]}` : null, 'mmHg', bpSt, bpOk ? '' : 'Add it on Enhance or with a Bluetooth cuff')}
         ${tile('VO2max', L.vo2 && L.vo2.v ? L.vo2.v.toFixed(1) : null, 'mL/kg/min', null, L.vo2 ? esc(L.vo2.src || '') : '')}
         ${tile('Cardio fitness pillar', L.pillars && L.pillars.cardio != null ? L.pillars.cardio : null, '/ 100', null, 'From Longevity')}</div>
-      ${bpSt && bpSt[0] === 'bad' ? '<div class="banner bad" role="alert"><b>Blood pressure this high needs checking today.</b> Re-measure after 5 minutes seated. If it stays at or above 180/120, or you have chest pain, shortness of breath, weakness, vision or speech changes, call your local emergency number.</div>' : ''}
+      ${OS.safetyNote()}
       <div class="grid g-2"><section class="card"><div class="card-h"><h2>Markers tied to the arteries</h2><a class="btn ghost sm" href="#biology">Biology</a></div>
         <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Your heart-related lab markers</caption><thead><tr><th scope="col">Marker</th><th scope="col">Yours</th><th scope="col">Status</th><th scope="col">Optimal</th></tr></thead><tbody>${rows}</tbody></table></div>
         <p class="fine">ApoB counts the particles that lodge in artery walls; Lp(a) is mostly inherited and worth knowing once; hs-CRP reflects inflammation. A coronary calcium scan is one way clinicians look for plaque directly; ask your doctor whether it fits you.</p></section>

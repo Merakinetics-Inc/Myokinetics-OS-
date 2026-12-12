@@ -58,13 +58,13 @@
   const SRC = { camera: 'Camera', motion: 'Motion sensors', touch: 'Touch', mic: 'Microphone', bluetooth: 'Bluetooth', record: 'Your record', demo: 'Demo' };
 
   /* ── state ── */
-  const LS = { tab: 'scan', step: 0, run: null, t0: 0, demo: false, got: {}, inputs: null, msg: '', spots: null, region: 'back', devBusy: '', saved: false, alerts: [] };
+  const LS = { tab: 'scan', step: 0, run: null, t0: 0, demo: false, got: {}, inputs: null, msg: '', spots: null, region: 'back', devBusy: '', saved: false };
   const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.setAttribute('playsinline', ''); video.setAttribute('aria-hidden', 'true');
   video.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; // kept in the page so browsers keep decoding frames; drawn onto the stage canvas
   const work = document.createElement('canvas'); work.width = 160; work.height = 120; const wg = work.getContext('2d', { willReadFrequently: true });
   let camStream = null, micStream = null, audio = null, demoTimer = null, rafId = 0, paintTimer = 0, motionOn = false, bleDevs = [];
   const F = { t: [], rgb: [], g: [], pos: [], lastCalc: 0, lastT: -1 }, M = { a: [] }, V = { rms: [], floor: null }, T = { taps: 0, last: '', t0: 0, rts: [], rtState: '', rtAt: 0 };
-  const put = (k, v, src) => { if (v == null || !Number.isFinite(v)) return; LS.got[k] = { v: R[k] ? +v.toFixed(R[k][2]) : v, src: LS.demo ? 'demo' : src, at: Date.now() }; checkAlerts(); };
+  const put = (k, v, src) => { if (v == null || !Number.isFinite(v)) return; LS.got[k] = { v: R[k] ? +v.toFixed(R[k][2]) : v, src: LS.demo ? 'demo' : src, at: Date.now() }; };
 
   /* ── inputs ── */
   async function detect() {
@@ -241,14 +241,7 @@
   function stopAll() { clearTimeout(LS.timer); stopCam(); stopMotion(); stopMic(); clearTimeout(T.rtTimer); LS.run = null; }
   window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== 'livescan') { stopAll(); dropDevs(); cancelAnimationFrame(rafId); clearInterval(paintTimer); } });
 
-  /* ── alerts: readings that need care now ── */
-  function checkAlerts() {
-    const g = (k) => LS.got[k] && LS.got[k].v, A = [];
-    if (g('spo2') != null && g('spo2') < 90) A.push('Blood oxygen under 90%. If you feel short of breath, confused or have chest pain, call emergency services now.');
-    if ((g('sys') || 0) >= 180 || (g('dia') || 0) >= 120) A.push('Blood pressure at 180/120 or higher. Rest five minutes and measure again; if it stays this high, or you have chest pain, weakness, vision or speech changes, call emergency services.');
-    if ((g('temp') || 0) >= 39.5) A.push('Temperature 39.5 °C or higher. Contact a doctor today, sooner if you feel very unwell.');
-    LS.alerts = A;
-  }
+  /* ── safety: one plain note on every scan, never triggered by a value (launch plan item r0c) ── */
 
   /* ── values for the systems panel: this scan first, then the record ── */
   function valueOf(s, k) {
@@ -287,7 +280,6 @@
     const bar = el('#lsc-bar'); if (bar) bar.style.width = secs ? `${clamp((t / secs) * 100, 0, 100)}%` : '0%';
     const sys = document.getElementById('lsc-systems'); if (sys) sys.innerHTML = systemsPanel(OS.state);
     const m = el('#lsc-msg'); if (m) m.textContent = LS.msg || LS.devBusy;
-    const al = document.getElementById('lsc-alerts'); if (al) al.innerHTML = alertsHtml();
     const tp = root.querySelector('.lsc-react'); if (tp) { tp.className = `lsc-react ${T.rtState || 'idle'}`; tp.textContent = T.rtState === 'go' ? 'Tap now' : T.rtState === 'wait' ? 'Wait for green…' : 'Reaction test starts after the taps'; }
   }
   function draw() {
@@ -324,7 +316,7 @@
   }
 
   /* ── page ── */
-  function alertsHtml() { return LS.alerts.map((a) => `<div class="card lsc-alert">${icon('alert')} <span>${esc(a)}</span>${OS.views.emergency ? ' <a href="#emergency">Emergency</a>' : ''}</div>`).join(''); }
+  const alertsHtml = () => OS.safetyNote('lsc-safety');
   function stationBody() {
     const [id, name, input, secs, reads, how] = STEPS[LS.step] || [], run = LS.run;
     if (!id) return '';
@@ -388,7 +380,7 @@
   OS.act('lsc-tap', (el) => tap(el.dataset.s));
   OS.act('lsc-react', () => reactTap());
   OS.act('lsc-dev', (el) => connectDev(el.dataset.k));
-  OS.change('lsc-demo', (el) => { LS.demo = el.checked; LS.got = {}; LS.alerts = []; LS.saved = false; OS.render(); });
+  OS.change('lsc-demo', (el) => { LS.demo = el.checked; LS.got = {}; LS.saved = false; OS.render(); });
   OS.act('lsc-save', saveScan);
   OS.act('lsc-del', async (el) => { await delSpot(el.dataset.id); refreshSpots(); });
   OS.act('lsc-shot', async (form) => {

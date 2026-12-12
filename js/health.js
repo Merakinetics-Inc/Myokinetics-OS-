@@ -44,10 +44,10 @@
       return { sy, n: xs.length, score, bad: bad + warn, status: !sx.length ? 'muted' : bad ? 'bad' : warn ? 'warn' : 'good', xs };
     });
   }
-  // urgent-care alert for dangerous values; the only place the OS sends you out
-  const redFlagBanner = (sc) => (sc.redFlags && sc.redFlags.length ? `<div class="redflag" role="alert"><div class="rf-h">${icon('biology', 18)}<b>Red flag: get in-person care today</b></div>
-    <ul>${sc.redFlags.map((f) => `<li><b>${esc(f.name)} ${f.value} ${esc(f.unit)}.</b> ${esc(f.why)}.</li>`).join('')}</ul>
-    <p>The OS has stopped optimising ${sc.redFlags.length > 1 ? 'these markers' : 'this marker'} until a clinician has seen the result. Go to urgent care or call your local emergency number if you feel unwell.</p></div>` : '') + suspectBanner(sc);
+  // results Myo won't plan around: a neutral pause notice, never a diagnosis or a call to act on a value (launch plan r0c)
+  const redFlagBanner = (sc) => { const F = sc.redFlags || [], n = F.length, many = n > 1; return (n ? `<div class="redflag paused" role="note"><div class="rf-h">${icon('biology', 18)}<b>Plans paused for ${many ? `${n} results` : 'one result'}</b></div>
+    <ul>${F.map((f) => `<li><b>${esc(f.name)} ${esc(String(f.value))} ${esc(f.unit || '')}</b></li>`).join('')}</ul>
+    <p>${many ? 'These are' : 'This is'} outside the range Myo plans around, so Myo won't build plans for ${many ? 'them' : 'it'}. A healthcare professional can help you understand ${many ? 'them' : 'it'}; for a lab result, that's the clinician who ordered the test. If you feel very unwell, or in an emergency, call 911 or your local emergency number.</p></div>` : '') + suspectBanner(sc); };
   // a value no real result can take is set aside: usually an ID or phone number read from the report
   const suspectBanner = (sc) => sc.suspect && sc.suspect.length ? `<div class="banner warn" role="note"><b>${sc.suspect.length > 1 ? `${sc.suspect.length} results look wrong` : 'A result looks wrong'}.</b> ${sc.suspect.map(({ m }) => `${esc(m.name)} ${esc(Number(m.value).toLocaleString())} ${esc(m.unit)}`).join('; ')} ${sc.suspect.length > 1 ? 'are' : 'is'} outside any possible range, so Myo has set ${sc.suspect.length > 1 ? 'them' : 'it'} aside: not scored and not a red flag. This usually means an ID or reference number was read from the report. <a href="#biology">Correct it on Biology</a> with the value from your report.</div>` : '';
   const termsCard = (s) => s.termsAccepted ? '' : `<div class="terms-card" role="note"><div><b>How Myo works</b><p>${esc(OS.TERMS)}</p></div><button class="btn" data-act="terms-accept">Got it</button></div>`;

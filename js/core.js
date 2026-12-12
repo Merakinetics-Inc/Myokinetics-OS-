@@ -315,7 +315,8 @@
     ferr: [70, 150], b12: [600, 1000], mg: [5.6, 6.5], o3: [10, 12], alt: [null, 20], egfr: [100, null], hgb: [14.5, 16], ck: [null, 300]
   };
   const peakOf = (m) => m.peak || PEAK[m.id] || m.optimal;
-  // Red flags: values dangerous enough to need in-person care today. Not optimisation targets.
+  // Paused results: values Myo won't build plans around. Myo pauses that marker and says so in neutral words (no
+  // diagnosis, no urgency, no threshold shown: launch plan item r0c). The why text is replaced in redFlags() below.
   const DANGER = {
     glu: [54, 300, 'Blood glucose at this level can be dangerous'], a1c: [null, 10, 'HbA1c this high means blood sugar is badly out of control'],
     hgb: [8, 20, 'Hemoglobin this far out of range can be dangerous'], egfr: [30, null, 'Kidney filtration this low needs urgent assessment'],
@@ -339,9 +340,15 @@
     if (vt.rhr && vt.rhr >= 20 && vt.rhr <= 250 && (vt.rhr > 120 || vt.rhr < 35)) out.push({ id: 'rhr', name: 'Resting heart rate', value: vt.rhr, unit: 'bpm', why: 'A resting heart rate this far out of range needs assessment' });
     // other modules add their own checks (js/record.js: lab panels and vitals); one flag per id
     ((typeof window !== 'undefined' && window.OS && window.OS.flagHooks) || []).forEach((fn) => { try { (fn(s) || []).forEach((f) => { if (!out.some((o) => o.id === f.id)) out.push(f); }); } catch { /* a module's check never blocks the core ones */ } });
+    // the member sees a pause, never a diagnosis or a call to act on a value (r0c)
+    out.forEach((f) => { f.why = PAUSE_WHY; });
     return out;
   }
-  const TERMS = 'Myo, built on Myokinetics OS, is a physician-optional performance and wellness system. It measures, scores and optimises your physiology toward peak ranges and runs your protocol for you. It does not diagnose or treat disease, and it does not start, stop or dose prescription medications or hormones. If a lab value or vital reaches a dangerous level, the OS stops optimising that marker and tells you to get in-person care the same day.';
+  const TERMS = 'Myo, built on Myokinetics OS, is a physician-optional performance and wellness system. It measures, scores and optimises your physiology toward peak ranges and runs your protocol for you. It does not diagnose or treat disease, and it does not start, stop or dose prescription medications or hormones. If a lab value or vital is outside the range Myo plans around, Myo stops building plans for it and says so. A healthcare professional can help you understand any reading or result. In an emergency, call 911 or your local emergency number.'
+  // one plain safety line for pages that show readings or results (launch plan item r0c): never triggered by a value
+  const PAUSE_WHY = 'Outside the range Myo plans around, so Myo has paused plans for it';
+  const SAFETY = 'Readings and results in Myo are for wellness, not diagnosis. A healthcare professional can help you understand them. If you feel very unwell, or in an emergency, call 911 or your local emergency number.';
+  const safetyNote = (cls = '') => `<div class="safety-note ${cls}" role="note">${icon('alert', 16)}<span>${esc(SAFETY)}${OS.views.emergency && !OS.OMITTED.includes('emergency') ? ' <a href="#emergency">Emergency</a>' : ''}</span></div>`;;
   // distance from a value to a range, normalised by a reference width
   const gap = (v, r, width) => { const d = r[0] != null && v < r[0] ? r[0] - v : r[1] != null && v > r[1] ? v - r[1] : 0; return clamp(d / (width || 1), 0, 1); };
   function markerEval(m) {
@@ -349,7 +356,7 @@
     if (!plausible(m.id, m.value)) return { status: 'warn', tier: 'error', label: 'Check this value', score: null };
     const v = Number(m.value), pk = peakOf(m), o = m.optimal;
     const ow = ((o[1] ?? (o[0] ?? v) * 1.5) - (o[0] ?? 0)) || Math.abs(v) || 1;
-    if (DANGER[m.id] && ((DANGER[m.id][0] != null && v < DANGER[m.id][0]) || (DANGER[m.id][1] != null && v > DANGER[m.id][1]))) return { status: 'bad', tier: 'danger', label: 'Red flag', score: 20 };
+    if (DANGER[m.id] && ((DANGER[m.id][0] != null && v < DANGER[m.id][0]) || (DANGER[m.id][1] != null && v > DANGER[m.id][1]))) return { status: 'bad', tier: 'danger', label: 'Plans paused', score: 20 };
     if (inRange(v, pk)) return { status: 'good', tier: 'peak', label: 'Peak', score: 100 };
     if (inRange(v, o)) return { status: 'good', tier: 'optimal', label: 'Optimal', score: Math.round(88 + 11 * (1 - gap(v, pk, ow * 0.6))) };
     if (inRange(v, m.normal)) {
@@ -485,12 +492,12 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.48.0', BUILD: 83, CHANNEL: 'beta', errors, logError,
+    VERSION: '1.49.0', BUILD: 84, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
     esc, clamp, lerp, uid, dayKey, addDays, fmtDate, fmt, spark, ring, pill, icon,
-    seed, blank, hasValue, plausible, PLAUSIBLE, dash, scores, targets, protocol, markerEval, Persist, peakOf, redFlags, TERMS,
+    seed, blank, hasValue, plausible, PLAUSIBLE, dash, scores, targets, protocol, markerEval, Persist, peakOf, redFlags, TERMS, SAFETY, PAUSE_WHY, safetyNote,
     views: {}, order: [], acts: {}, changes: {},
     state: null, current: null, cleanup: null,
     on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },

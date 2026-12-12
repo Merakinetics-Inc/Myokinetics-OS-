@@ -20,7 +20,7 @@
       <article class="card report" aria-label="Myo summary">
         <header class="rp-h"><div class="rp-brand"><b>Myo</b><span>built on Myokinetics OS</span></div>
           <dl class="rp-who"><dt>Member</dt><dd>${esc(who)}</dd><dt>Age · sex</dt><dd>${esc(p.age)} · ${p.sex === 'F' ? 'Female' : 'Male'}</dd><dt>Generated</dt><dd>${esc(generated)}</dd><dt>Labs dated</dt><dd>${s.labsDate ? esc(OS.fmtDate(s.labsDate)) : '—'}</dd></dl></header>
-        ${sc.redFlags.length ? `<section class="rp-flags" role="alert"><h2>Needs in-person care</h2><ul>${sc.redFlags.map((f) => `<li><b>${esc(f.name)} ${esc(f.value)} ${esc(f.unit)}</b>: ${esc(f.why)}.</li>`).join('')}</ul></section>` : ''}
+        ${sc.redFlags.length ? `<section class="rp-flags" role="note"><h2>Results Myo has paused plans for</h2><ul>${sc.redFlags.map((f) => `<li><b>${esc(f.name)} ${esc(f.value)} ${esc(f.unit)}</b></li>`).join('')}</ul><p class="small">Outside the range Myo plans around. Myo has not interpreted them.</p></section>` : ''}
         <section class="rp-scores" aria-label="Scores">
           <div><span>Myo Score</span><b class="num">${dash(sc.mk)}</b></div><div><span>Readiness</span><b class="num">${dash(sc.readiness)}</b></div>
           ${PARTS.map(([key, l]) => `<div><span>${l}</span><b class="num">${dash(sc.parts[key] == null ? null : Math.round(sc.parts[key]))}</b></div>`).join('')}

@@ -331,7 +331,7 @@
           <div><span>Time</span><b class="num" id="st-time">${L ? `${Math.floor(L.dur / 60)}:${String(L.dur % 60).padStart(2, '0')}` : '0:00'}</b><em>min:s</em></div></div>
         ${!S && L ? `<div class="st-after">${L.demo ? '<p class="small muted">Demo sessions are not saved.</p>' : L.dur < 20 ? '<p class="small muted">Sessions under 20 seconds are not saved.</p>' : ''}
           ${!L.demo && L.hr && L.q >= 60 && L.src !== 'mic' ? `<button class="btn ghost sm" data-act="st-rhr">Use ${L.hr} bpm as today's resting heart rate</button>` : ''}
-          ${L.hr && (L.hr > 120 || L.hr < 40) ? '<p class="small">A resting heart rate outside 40 to 120 can be normal for some people, but if you also feel faint, breathless or have chest pain, call your local emergency number.</p>' : ''}</div>` : ''}</section>` : ''}
+          ${L.hr ? OS.safetyNote() : ''}</div>` : ''}</section>` : ''}
       <div class="grid g-2">
         <section class="card"><div class="card-h"><h2>Sessions</h2><span class="muted small">Saved summaries only</span></div>
           ${log.length ? `<div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Saved sensor sessions</caption><thead><tr><th scope="col">When</th><th scope="col">Source</th><th scope="col">HR</th><th scope="col">HRV</th><th scope="col">Breaths</th><th scope="col">Quality</th></tr></thead>

@@ -1,13 +1,13 @@
 /* ═══ MYO — DNA PLAN: your raw DNA file, read on this device, checked against your blood, turned into a plan ═══
-   At a glance · ten areas (heart and blood fats, weight and blood sugar, nutrients, food and drink, brain, hormones,
-                 fitness, clearing toxins, iron and clotting, medicines): what your genes lean towards, what your blood
+   At a glance · nine areas (heart and blood fats, weight and blood sugar, nutrients, food and drink, brain, hormones,
+                 fitness, clearing toxins, iron and clotting): what your genes lean towards, what your blood
                  tests say, and whether to act, test, tell a doctor or leave it.
    Areas       · every variant with your genotype, what it means, how sure the science is and how big the effect is,
                  beside the blood tests that show whether the leaning is real in you. Results can be typed in by hand.
    Your plan   · food, supplements only where your blood calls for them, caffeine and alcohol, training, mind, tests now
                  and a 12-week check-in, and what to tell a clinician. Any item can become a habit.
-   Medicines   · how your genes may change how some medicines work (CPIC guidance), as a card for your prescriber.
-                 Web only: left out of the phone-app builds.
+   Medicines   · not read. Medicine genes (pharmacogenomics) need a clinical test a prescriber orders; the How it works
+                 tab says so and links FDA's Table of Pharmacogenetic Associations (launch plan item r0d).
    Ask         · plain answers from your own DNA, worked out on this device.
    Your file   · 23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA, Living DNA and VCF files, zipped or not. Only the
                  variants Myo uses are kept; the rest of the file is discarded as it is read.
@@ -22,7 +22,6 @@
   const write = (d) => { CACHE = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode: lasts for this visit */ } };
   const NX = { tab: 'over', area: 'heart', edit: false, demo: false, q: '', busy: false, err: '', del: false };
   const fmt = (k) => (OS.fmtDate ? OS.fmtDate(k) : k);
-  const store = () => !!OS.STORE;
 
   /* ── areas: [key, name, manage-in route, what it covers] ── */
   const AREAS = [
@@ -34,8 +33,7 @@
     ['horm', 'Hormones and thyroid', 'record', 'Sex-hormone binding and thyroid signalling'],
     ['fit', 'Fitness and recovery', 'athlete', 'Power, endurance, tendons and recovery'],
     ['detox', 'Clearing toxins', 'env', 'Enzymes that clear smoke, chemicals and alcohol by-products'],
-    ['blood', 'Iron, clotting and inflammation', 'immune', 'Iron overload, clotting, alpha-1 antitrypsin and CRP'],
-    ['meds', 'Medicines', 'meds', 'How your body may handle some medicines: for your prescriber']
+    ['blood', 'Iron, clotting and inflammation', 'immune', 'Iron overload, clotting, alpha-1 antitrypsin and CRP']
   ];
   const AREA = Object.fromEntries(AREAS.map((a) => [a[0], a]));
   const EV = { A: ['Strong evidence', 'Replicated in large studies, or used in clinical guidelines'], B: ['Moderate evidence', 'Shown in several studies; details still debated'], C: ['Early evidence', 'Small or mixed studies: treat as a hint'] };
@@ -188,18 +186,6 @@
       say: ['No S variant', 'S carrier: usually no effect', 'S/S: mildly low alpha-1 antitrypsin'], act: [null, null, 'Don’t smoke.'], k: 'lungs alpha 1 antitrypsin', src: ['ats'] },
     { id: 'crp', a: 'blood', g: 'CRP', rs: 'rs1205', e: 'T', o: 'C', gt: ['CC', 'CT', 'TT'], w: 'Your CRP baseline', ev: 'A', fx: 'small', m: ['crp'], ps: 'test', info: true,
       say: ['Typical CRP baseline', 'CRP tends to run a little lower', 'CRP tends to run lower: a raised hs-CRP means more for you'], act: [null, null, null], k: 'inflammation crp', src: ['dehghan'] },
-    // medicines: read together below
-    { id: 'c19_2', g: 'CYP2C19 *2', rs: 'rs4244285', e: 'A', o: 'G', hide: true },
-    { id: 'c19_3', g: 'CYP2C19 *3', rs: 'rs4986893', e: 'A', o: 'G', hide: true },
-    { id: 'c19_17', g: 'CYP2C19 *17', rs: 'rs12248560', e: 'T', o: 'C', hide: true },
-    { id: 'c9_2', g: 'CYP2C9 *2', rs: 'rs1799853', e: 'T', o: 'C', hide: true },
-    { id: 'c9_3', g: 'CYP2C9 *3', rs: 'rs1057910', e: 'C', o: 'A', hide: true },
-    { id: 'vkorc1', g: 'VKORC1', rs: 'rs9923231', e: 'T', o: 'C', hide: true },
-    { id: 'slco1b1', g: 'SLCO1B1', rs: 'rs4149056', e: 'C', o: 'T', hide: true },
-    { id: 'dpyd', g: 'DPYD *2A', rs: 'rs3918290', e: 'T', o: 'C', hide: true },
-    { id: 'tpmt3b', g: 'TPMT *3B', rs: 'rs1800460', e: 'T', o: 'C', hide: true },
-    { id: 'tpmt3c', g: 'TPMT *3C', rs: 'rs1142345', e: 'C', o: 'T', hide: true },
-    { id: 'nudt15', g: 'NUDT15', rs: 'rs116855232', e: 'T', o: 'C', hide: true }
   ];
   const VI = Object.fromEntries(V.map((v) => [v.id, v]));
   const areasOfV = (v) => (Array.isArray(v.a) ? v.a : v.a ? [v.a] : []);
@@ -208,8 +194,7 @@
   const ATH = { actn3: 'actn3', ace: 'ace', ppargc1a: 'ppargc1a', col5a1: 'col5a1', mct1: 'mct1', ampd1: 'ampd1', cyp1a2: 'cyp1a2', comt: 'comt', mthfr677: 'mthfr', gc: 'gc', fto: 'fto' };
   const SAMPLE = { apoe4: 0, apoe2: 1, lpa1: 0, lpa2: 0, cad9p21: 1, apoa5: 0, fto: 1, mc4r: 0, tcf7l2: 1, mthfr677: 1, mthfr1298: 1, gc: 1, fads1: 2, bco1: 1, pemt: 1,
     lct: 0, dq25: 0, dq8: 0, aldh2: 0, adh1b: 0, cyp1a2: 1, adora2a: 1, comt: 1, bdnf: 1, shbg: 0, pde8b: 1, dio2: 1, actn3: 0, ppargc1a: 1, col5a1: 2, ampd1: 0,
-    gstp1: 1, nqo1: 0, hfe282: 0, hfe63: 1, f5: 0, f2: 0, serpz: 0, serps: 0, crp: 1, c19_2: 0, c19_3: 0, c19_17: 1, c9_2: 1, c9_3: 0, vkorc1: 1, slco1b1: 1,
-    dpyd: 0, tpmt3b: 0, tpmt3c: 0, nudt15: 0, ace: 1, mct1: 1 };
+    gstp1: 1, nqo1: 0, hfe282: 0, hfe63: 1, f5: 0, f2: 0, serpz: 0, serps: 0, crp: 1, ace: 1, mct1: 1 };
 
   /* ── reading a raw file ── */
   const COMP = { A: 'T', T: 'A', C: 'G', G: 'C' };
@@ -360,7 +345,6 @@
     return out;
   }
   function areaState(s, D, key) {
-    if (key === 'meds') { const M = medRows(D.G).filter((r) => r.r); if (!M.length) return { k: 'none', n: 0, rows: [], M }; const bad = M.filter((r) => r.r.st !== 'good'); return { k: bad.length ? 'rx' : 'typical', n: bad.length, rows: [], M }; }
     const R = rows(s, D, key), found = R.filter((r) => r.n != null);
     let ap = null; if (key === 'heart' || key === 'brain') ap = apoe(D.G);
     if (!found.length && !ap) return { k: 'none', n: 0, rows: R };
@@ -368,43 +352,6 @@
     const ks = nb.map((r) => r.ver.k); if (ap && revealed() && ap.e4) ks.push(ap.e4 === 2 ? 'doc' : 'act');
     const k = ['doc', 'act', 'test', 'know', 'ok'].find((x) => ks.includes(x)) || 'typical';
     return { k, n: nb.length + (ap && revealed() && ap.e4 ? 1 : 0), rows: R, ap };
-  }
-
-  /* ── medicines (CPIC phenotypes from unphased chip calls) ── */
-  function c19(G) {
-    const a = G.c19_2, b = G.c19_3, c = G.c19_17; if (a == null && b == null) return null;
-    const lof = (a || 0) + (b || 0), inc = c || 0; if (lof + inc > 2) return { label: 'Unclear', st: 'warn', tell: 'The file gives an unusual combination: ask for a clinical test.' };
-    const dip = [...Array(a || 0).fill('*2'), ...Array(b || 0).fill('*3'), ...Array(inc).fill('*17')]; while (dip.length < 2) dip.unshift('*1');
-    const P = lof >= 2 ? ['Poor metaboliser', 'bad', 'Clopidogrel may not work well; some antidepressants and acid reducers build up higher.']
-      : lof === 1 ? ['Intermediate metaboliser', 'warn', 'Clopidogrel may work less well.']
-      : inc === 2 ? ['Ultrarapid metaboliser', 'warn', 'Some antidepressants and acid reducers may clear faster and work less well.']
-      : inc === 1 ? ['Rapid metaboliser', 'warn', 'Some antidepressants and acid reducers may clear a little faster.'] : ['Normal metaboliser', 'good', 'Typical.'];
-    return { label: P[0], st: P[1], tell: P[2], dip: dip.join('/') + (c == null ? ' (*17 not in your file)' : '') };
-  }
-  function c9(G) {
-    const a = G.c9_2, b = G.c9_3; if (a == null && b == null) return null;
-    if ((a || 0) + (b || 0) > 2) return { label: 'Unclear', st: 'warn', tell: 'Ask for a clinical test.' };
-    const as = 2 - 0.5 * (a || 0) - (b || 0), dip = [...Array(a || 0).fill('*2'), ...Array(b || 0).fill('*3')]; while (dip.length < 2) dip.unshift('*1');
-    const P = as >= 2 ? ['Normal metaboliser', 'good', 'Typical.'] : as >= 1 ? ['Intermediate metaboliser', 'warn', 'Warfarin, phenytoin and some anti-inflammatory painkillers may build up: doses may need adjusting.'] : ['Poor metaboliser', 'bad', 'Warfarin, phenytoin and some anti-inflammatory painkillers can build up: doses may need adjusting.'];
-    return { label: `${P[0]} (activity score ${as})`, st: P[1], tell: P[2], dip: dip.join('/') };
-  }
-  const one = (n, P) => (n == null ? null : { label: P[n][0], st: P[n][1], tell: P[n][2] });
-  function tpmt(G) {
-    const b = G.tpmt3b, c = G.tpmt3c; if (b == null && c == null) return null;
-    if ((b || 0) === 2 || (c || 0) === 2) return { label: 'Poor metaboliser', st: 'bad', tell: 'Azathioprine and mercaptopurine can dangerously lower blood counts at standard doses.' };
-    if ((b || 0) + (c || 0) >= 1) return { label: (b === 1 && c === 1) ? 'Intermediate (likely one *3A copy)' : 'Intermediate metaboliser', st: 'warn', tell: 'Azathioprine and mercaptopurine may need lower doses.' };
-    return { label: 'Normal metaboliser', st: 'good', tell: 'Typical.' };
-  }
-  function medRows(G) {
-    return [
-      { g: 'CYP2C19', r: c19(G), drugs: 'Clopidogrel (blood thinner); citalopram, escitalopram and sertraline (antidepressants); omeprazole, lansoprazole and pantoprazole (stomach acid); voriconazole', src: ['cpic19', 'cpicssri', 'cpicppi'] },
-      { g: 'CYP2C9', r: c9(G), drugs: 'Warfarin; phenytoin; celecoxib, ibuprofen, meloxicam and other anti-inflammatory painkillers', src: ['cpicwarf'] },
-      { g: 'VKORC1', r: one(G.vkorc1, [['Typical warfarin sensitivity', 'good', 'Typical.'], ['More sensitive to warfarin', 'warn', 'A lower warfarin dose is often needed.'], ['Highly sensitive to warfarin', 'bad', 'A much lower warfarin dose is often needed.']]), drugs: 'Warfarin', src: ['cpicwarf'] },
-      { g: 'SLCO1B1', r: one(G.slco1b1, [['Normal function', 'good', 'Typical.'], ['Decreased function', 'warn', 'More chance of muscle aches with some statins, especially simvastatin.'], ['Poor function', 'bad', 'Much more chance of muscle problems with some statins, especially simvastatin.']]), drugs: 'Statins, especially simvastatin', src: ['cpicslco'] },
-      { g: 'DPYD', r: one(G.dpyd, [['No *2A variant', 'good', 'Typical (other DPYD variants aren’t read here).'], ['Intermediate metaboliser (*2A carrier)', 'bad', 'Serious, sometimes life-threatening side effects from standard doses: the cancer team must know before treatment.'], ['Poor metaboliser', 'bad', 'These medicines are usually avoided: the cancer team must know before treatment.']]), drugs: 'Fluorouracil and capecitabine (chemotherapy)', src: ['cpicdpyd'] },
-      { g: 'TPMT', r: tpmt(G), drugs: 'Azathioprine, mercaptopurine and thioguanine', src: ['cpictpmt'] },
-      { g: 'NUDT15', r: one(G.nudt15, [['Normal metaboliser', 'good', 'Typical.'], ['Intermediate metaboliser', 'warn', 'Azathioprine and mercaptopurine may need lower doses.'], ['Poor metaboliser', 'bad', 'Azathioprine and mercaptopurine can dangerously lower blood counts at standard doses.']]), drugs: 'Azathioprine, mercaptopurine and thioguanine', src: ['cpictpmt'] }
-    ];
   }
 
   /* ── the plan ── */
@@ -469,13 +416,13 @@
     const words = String(q || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2);
     if (!words.length) return { hits: [], faq: [] };
     const ql = words.join(' ');
-    const hits = SHOWN.filter((v) => !(store() && areasOfV(v).includes('meds'))).map((v) => {
+    const hits = SHOWN.map((v) => {
       const hay = `${v.g} ${v.w} ${v.k || ''} ${areasOfV(v).map((a) => AREA[a][1]).join(' ')}`.toLowerCase();
       return { v, sc: words.reduce((t, w) => t + (hay.includes(w) ? (v.g.toLowerCase().includes(w) ? 3 : 1) : 0), 0) };
     }).filter((x) => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 5).map((x) => x.v);
     const faq = FAQ.filter((f) => f[0].test(ql));
     const apo = /apoe|alzheimer|dementia/.test(ql);
-    const med = !store() && /medic|drug|statin|warfarin|clopidogrel|pharmaco|antidepress|ssri|omeprazole|chemo|azathioprine/.test(ql);
+    const med = /medic|drug|statin|warfarin|clopidogrel|pharmaco|antidepress|ssri|omeprazole|chemo|azathioprine|prescri/.test(ql);
     return { hits, faq, apo, med };
   }
 
@@ -486,8 +433,8 @@
   const evTag = (v) => `<span class="dna-ev" title="${esc(EV[v.ev][1])}">${esc(EV[v.ev][0])} · ${esc(FX[v.fx].toLowerCase())}</span>`;
   const BASIS = { act: ['warn', 'Gene + your blood'], lab: ['muted', 'Your blood'], test: ['muted', 'Gene: test to confirm'], ok: ['good', 'Gene; blood looks fine'], know: ['muted', 'Gene'], doc: ['warn', 'Gene: confirm with a doctor'] };
   const habitHave = (s, name) => ((s.life && s.life.habits) || []).some((h) => String(h.name).toLowerCase() === name.toLowerCase());
-  const visibleAreas = () => AREAS.filter((a) => !(a[0] === 'meds' && store()));
-  const TABS = () => [['over', 'At a glance'], ['areas', 'Areas'], ['plan', 'Your plan'], ...(store() ? [] : [['meds', 'Medicines']]), ['ask', 'Ask'], ['file', 'Your file'], ['how', 'How it works']];
+  const visibleAreas = () => AREAS;
+  const TABS = () => [['over', 'At a glance'], ['areas', 'Areas'], ['plan', 'Your plan'], ['ask', 'Ask'], ['file', 'Your file'], ['how', 'How it works']];
 
   function srcLine(D) {
     if (!D.src) return '';
@@ -509,17 +456,15 @@
     if (!D.n) return `<div class="dna">${steps()}${importCard(false)}</div>`;
     const tiles = visibleAreas().map(([k, name]) => {
       const A = areaState(s, D, k);
-      let line = A.k === 'none' ? 'Not in your file' : A.n ? `${A.n} ${k === 'meds' ? 'gene' : 'notable gene'}${A.n === 1 ? '' : 's'}${k === 'meds' ? ' to share' : ''}` : 'Nothing notable';
-      if (k !== 'meds' && A.rows) { const L = A.rows.filter((r) => notable(r.v, r.n)).flatMap((r) => r.ver.labs || []).find((x) => x.v != null && (x.st === 'warn' || x.st === 'bad')); if (L) line += ` · ${labTxt(L)}, ${L.label.toLowerCase()}`; }
+      let line = A.k === 'none' ? 'Not in your file' : A.n ? `${A.n} notable gene${A.n === 1 ? '' : 's'}` : 'Nothing notable';
+      if (A.rows) { const L = A.rows.filter((r) => notable(r.v, r.n)).flatMap((r) => r.ver.labs || []).find((x) => x.v != null && (x.st === 'warn' || x.st === 'bad')); if (L) line += ` · ${labTxt(L)}, ${L.label.toLowerCase()}`; }
       return `<button class="dna-tile" data-act="dna-area" data-a="${k}"><span class="dna-tile-h"><b>${esc(name)}</b>${vp(A.k)}</span><span class="fine">${esc(line)}</span></button>`;
     }).join('');
     const P = planOf(s, D), order = { act: 0, doc: 1, test: 2, lab: 3, ok: 4, know: 5 };
     const top = PS.flatMap(([k]) => P[k].map((x) => ({ ...x, sec: k }))).sort((a, b) => (order[a.basis] ?? 9) - (order[b.basis] ?? 9)).slice(0, 6);
-    const M = store() ? [] : medRows(D.G).filter((r) => r.r && r.r.st !== 'good');
     return `<div class="dna">${srcLine(D)}${steps()}
-      ${card('Your ten areas', 'Tap one for the detail', `<div class="dna-tiles">${tiles}</div>`)}
+      ${card(`Your ${AREAS.length} areas`, 'Tap one for the detail', `<div class="dna-tiles">${tiles}</div>`)}
       ${card('Start here', `${top.length} of your plan`, top.length ? `<ul class="dna-plan">${top.map((x) => planLi(s, x)).join('')}</ul><div class="row"><button class="btn ghost" data-act="dna-tab" data-t="plan">See the whole plan</button></div>` : '<p class="small">Nothing in your DNA calls for a change right now. Keep testing your blood yearly.</p>')}
-      ${M.length ? card('Medicines', `${M.length} gene${M.length === 1 ? '' : 's'} to share`, `<p class="small">Your file suggests ${M.map((r) => `${esc(r.g)} (${esc(r.r.label.toLowerCase())})`).join(', ')}. Show the medicines card to your prescriber or pharmacist. Never change a medicine yourself.</p><div class="row"><button class="btn ghost" data-act="dna-tab" data-t="meds">Open the medicines card</button></div>`) : ''}
     </div>`;
   }
   function steps() {
@@ -539,7 +484,6 @@
     if (!D.n) return `<div class="dna">${importCard(false)}</div>`;
     const A = AREA[NX.area] || AREAS[0];
     const chips = `<div class="seg kt-tabs dna-areas" role="group" aria-label="Areas">${visibleAreas().map(([k, n]) => `<button class="${k === A[0] ? 'on' : ''}" data-act="dna-area" data-a="${k}" aria-pressed="${k === A[0]}">${esc(n)}</button>`).join('')}</div>`;
-    if (A[0] === 'meds') return medsTab(s, D, chips);
     const st = areaState(s, D, A[0]);
     const tr = st.rows.map(({ v, n, ver }) => {
       const gtx = n == null ? '<span class="muted">Not in your file</span>' : `<b>${esc(gtOf(v, n))}</b>${D.calls[v.id] && D.calls[v.id] !== gtOf(v, n) ? `<span class="fine block">file: ${esc(D.calls[v.id])}</span>` : ''}`;
@@ -576,25 +520,21 @@
     return `<div class="dna">${srcLine(D)}<div class="row dna-noprint"><button class="btn ghost sm" data-act="dna-print">${icon('download', 14)} Print or save your DNA plan</button></div>${secs || card('Nothing to change', '', '<p class="small">Nothing in your DNA calls for a change right now.</p>')}${tests}${chk}
       <p class="fine">A plan from leanings and your own results, not a diagnosis. Myo never starts, stops or changes a medicine.</p></div>`;
   }
-  function medsTab(s, D, pre = '') {
-    if (store()) return `<div class="dna">${pre}${card('Medicines', '', '<p class="small">This version of Myo doesn’t read medicine genes.</p>')}</div>`;
-    if (!D.n) return `<div class="dna">${importCard(false)}</div>`;
-    const M = medRows(D.G);
-    const tr = M.map((r) => `<tr><td><b>${esc(r.g)}</b>${r.r && r.r.dip ? `<span class="fine block">${esc(r.r.dip)}</span>` : ''}</td><td>${r.r ? pill(r.r.st, r.r.label) : '<span class="muted small">Not in your file</span>'}</td><td class="small" data-l="Medicines">${esc(r.drugs)}</td><td class="small">${r.r ? esc(r.r.tell) : '—'}</td></tr>`).join('');
-    return `<div class="dna">${srcLine(D)}${pre}
-      <div class="dna-rule" role="note">${icon('alert', 16)} <span><b>Never start, stop or change a medicine because of this page.</b> Show it to your prescriber or pharmacist. Raw DNA files can be wrong for these genes, so a clinical pharmacogenomic test confirms them before they guide care.</span></div>
-      ${card('Medicines card', 'For your prescriber', `<div class="tbl-wrap"><table class="tbl compact dna-tbl"><thead><tr><th>Gene</th><th>Your likely result</th><th>Medicines it affects</th><th>What it can mean</th></tr></thead><tbody>${tr}</tbody></table></div>
-        <div class="row dna-noprint"><button class="btn ghost sm" data-act="dna-print">${icon('download', 14)} Print for your prescriber</button></div>
-        <p class="fine">From CPIC guidelines. Chip files can’t read CYP2D6 (codeine, tramadol, tamoxifen and many antidepressants) or the HLA genes behind some severe drug reactions; those need a clinical test. Your ${go('meds', 'Medicines')} list stays as you take them.</p>`)}</div>`;
+  // medicine genes are not read (launch plan item r0d): an education card only, no genotype is interpreted for a medicine
+  const FDA_PGX = 'https://www.fda.gov/medical-devices/precision-medicine/table-pharmacogenetic-associations';
+  function medsNote() {
+    return card('Medicines and your genes', 'Not read by Myo', `<p class="small">Some genes change how the body handles certain medicines. This is called pharmacogenomics. Myo doesn’t read these genes from your file: raw DNA files from ancestry tests often get them wrong, and acting on a wrong result can be dangerous.</p>
+      <p class="small">If you want to know, ask your prescriber or pharmacist whether a clinical pharmacogenomic test makes sense for you. Never start, stop or change a medicine because of a DNA file.</p>
+      <p class="fine">The US Food and Drug Administration keeps a public <a href="${FDA_PGX}" target="_blank" rel="noopener">Table of Pharmacogenetic Associations</a>, listing gene and medicine pairs with published evidence.</p>`);
   }
   function askTab(s, D) {
     const R = ask(NX.q, D), ap = apoe(D.G);
     const cardOf = (v) => { const n = D.G[v.id]; return `<li><span class="nml-sig-n"><b>${esc(v.g)}: ${esc(v.w)}</b><span class="fine">${n == null ? 'Not in your file' : `You: ${esc(gtOf(v, n))}. ${esc(v.say[n])}`}${n != null && notable(v, n) && v.act[n] ? ` ${esc(v.act[n])}` : ''}</span></span>${n == null ? '' : vp(verdict(s, v, n).k)}</li>`; };
-    const sugg = ['coffee', 'alcohol', 'vitamin D', 'omega-3', 'weight', 'lactose', 'gluten', 'iron', 'clots', 'stress', 'tendons', ...(store() ? [] : ['statins']), 'privacy', 'accuracy'];
+    const sugg = ['coffee', 'alcohol', 'vitamin D', 'omega-3', 'weight', 'lactose', 'gluten', 'iron', 'clots', 'stress', 'tendons', 'medicines', 'privacy', 'accuracy'];
     const ans = !NX.q ? '' : (R.hits.length || R.faq.length || R.apo || R.med) ? `
       ${R.faq.map((f) => `<div class="dna-faq"><b>${esc(f[1])}</b><p class="small">${esc(f[2])}${/BRCA/.test(f[1]) ? ` ${go('cancer', 'Open Cancer screening')}` : ''}</p></div>`).join('')}
       ${R.apo && ap ? `<div class="dna-faq"><b>APOE</b><p class="small">${revealed() ? `You: ${esc(ap.label)}. ${esc((APOE_SAY[ap.label] || [''])[0])}` : 'Your APOE result is hidden. Open Heart and blood fats in Areas if you want to see it.'}</p></div>` : ''}
-      ${R.med ? `<div class="dna-faq"><b>Medicines</b><p class="small">Open the <button class="linklike" data-act="dna-tab" data-t="meds">medicines card</button> for your likely results, to show your prescriber.</p></div>` : ''}
+      ${R.med ? `<div class="dna-faq"><b>Medicines</b><p class="small">Myo doesn’t read medicine genes: raw DNA files often get them wrong. Ask your prescriber or pharmacist whether a clinical pharmacogenomic test makes sense for you, and never change a medicine because of a DNA file. <button class="linklike" data-act="dna-tab" data-t="how">More in How it works</button></p></div>` : ''}
       ${R.hits.length && D.n ? `<ul class="nml-sigs">${R.hits.map(cardOf).join('')}</ul>` : ''}` : '<p class="small">Myo has nothing on that yet. Try one of the suggestions.</p>';
     return `<div class="dna">${srcLine(D)}${card('Ask your DNA', 'Answered on this device', `
       <form data-submit="dna-ask" class="row dna-ask"><input name="q" maxlength="120" value="${esc(NX.q)}" placeholder="What does my DNA say about coffee?" aria-label="Your question"><button class="btn">Ask</button></form>
@@ -659,27 +599,20 @@
     kujovich: 'Kujovich JL. Factor V Leiden thrombophilia. Genet Med 2011;13:1–16.',
     ats: 'American Thoracic Society/European Respiratory Society statement: standards for the diagnosis and management of individuals with alpha-1 antitrypsin deficiency. Am J Respir Crit Care Med 2003;168:818–900.',
     dehghan: 'Dehghan A et al. Meta-analysis of genome-wide association studies in >80 000 subjects identifies multiple loci for C-reactive protein levels. Circulation 2011;123:731–8.',
-    cpic19: 'Lee CR et al. Clinical Pharmacogenetics Implementation Consortium guideline for CYP2C19 genotype and clopidogrel therapy: 2022 update. Clin Pharmacol Ther 2022;112:959–67.',
-    cpicssri: 'Bousman CA et al. CPIC guideline for CYP2D6, CYP2C19, CYP2B6, SLC6A4, and HTR2A genotypes and serotonin reuptake inhibitor antidepressants. Clin Pharmacol Ther 2023;114:51–68.',
-    cpicppi: 'Lima JJ et al. CPIC guideline for CYP2C19 and proton pump inhibitor dosing. Clin Pharmacol Ther 2021;109:1417–23.',
-    cpicwarf: 'Johnson JA et al. CPIC guideline for pharmacogenetics-guided warfarin dosing: 2017 update. Clin Pharmacol Ther 2017;102:397–404.',
-    cpicslco: 'Cooper-DeHoff RM et al. CPIC guideline for SLCO1B1, ABCG2, and CYP2C9 genotypes and statin-associated musculoskeletal symptoms. Clin Pharmacol Ther 2022;111:1007–21.',
-    cpicdpyd: 'Amstutz U et al. CPIC guideline for dihydropyrimidine dehydrogenase genotype and fluoropyrimidine dosing: 2017 update. Clin Pharmacol Ther 2018;103:210–6.',
-    cpictpmt: 'Relling MV et al. CPIC guideline for thiopurine dosing based on TPMT and NUDT15 genotypes: 2018 update. Clin Pharmacol Ther 2019;105:1095–105.',
     nam: 'Institute of Medicine. Dietary Reference Intakes for Calcium and Vitamin D. Washington DC: National Academies Press, 2011.',
     gina: 'Genetic Information Nondiscrimination Act of 2008, Public Law 110-233 (US).',
     ens: 'Ensembl Variation (GRCh38): forward-strand alleles for every variant read here.'
   };
-  const MED_SRC = ['cpic19', 'cpicssri', 'cpicppi', 'cpicwarf', 'cpicslco', 'cpicdpyd', 'cpictpmt'];
   function how() {
-    const keys = Object.keys(SRC).filter((k) => !(store() && MED_SRC.includes(k)));
+    const keys = Object.keys(SRC);
     return `<div class="dna">${card('How Myo reads your DNA', '', `<ol class="bk-how">
         <li><b>Reading the file.</b> Myo looks for ${V.length} variants by their rs numbers and reads your two letters at each, on either DNA strand (A/T and C/G variants on the forward strand only, as 23andMe and AncestryDNA report them). APOE comes from two variants read together; medicine genes are read as CPIC star alleles. Chip results are unphased, so a few combinations are best guesses, and are labelled.</li>
         <li><b>Leanings, not verdicts.</b> Each variant shows how sure the science is (strong, moderate or early) and how big the effect is (large, medium or small). Most diet and fitness genes are small effects: a strong link can still matter little.</li>
         <li><b>Your blood decides.</b> Where a gene has a blood test that shows it (Lp(a), vitamin D, homocysteine, omega-3, ferritin, HbA1c, TSH and more), Myo reads your latest result from the health record. Gene and blood both off: act. Gene off, blood fine: no change needed. No result: test first.</li>
-        <li><b>The plan.</b> Supplements appear only when a blood result calls for one, at standard doses, with a retest date. Variants that matter medically (iron overload, clotting, alpha-1 antitrypsin, APOE, medicine genes) point to a clinician and a confirmed test.</li>
-        <li><b>What it can’t do.</b> It doesn’t find rare disease variants (BRCA, Lynch), read CYP2D6, or work out polygenic risk. Most studies behind it are in people of European ancestry, so some leanings are less certain for others.</li></ol>`)}
+        <li><b>The plan.</b> Supplements appear only when a blood result calls for one, at standard doses, with a retest date. Variants that matter medically (iron overload, clotting, alpha-1 antitrypsin, APOE) point to a clinician and a confirmed test.</li>
+        <li><b>What it can’t do.</b> It doesn’t find rare disease variants (BRCA, Lynch), read medicine genes (pharmacogenomics), or work out polygenic risk. Most studies behind it are in people of European ancestry, so some leanings are less certain for others.</li></ol>`)}
       ${card('Does DNA-guided advice work?', '', `<p class="small">Honestly: a little, and mostly when it leads to testing. In the Food4Me trial, adding genes to personalised diet advice worked no better than advice from diet and measurements alone. In DIETFITS, a gene pattern didn’t predict who lost more weight on low-fat or low-carb. A review of 18 trials found that learning your genetic risk barely changes what people do. So Myo uses DNA to decide what to measure, and lets your measured results drive the plan.</p>`)}
+      ${medsNote()}
       ${card('Sources', `${keys.length}`, `<ol class="small dna-src-list">${keys.map((k) => `<li>${esc(SRC[k])}</li>`).join('')}</ol>`)}</div>`;
   }
 
@@ -688,8 +621,8 @@
     title: 'DNA plan', icon: 'dna',
     render(s) {
       const D = genes(s);
-      if (store() && NX.tab === 'meds') NX.tab = 'over';
-      const body = { over: () => overTab(s, D), areas: () => areasTab(s, D), plan: () => planTab(s, D), meds: () => medsTab(s, D), ask: () => askTab(s, D), file: () => fileTab(s, D), how }[NX.tab] || (() => overTab(s, D));
+      if (NX.tab === 'meds') NX.tab = 'over';
+      const body = { over: () => overTab(s, D), areas: () => areasTab(s, D), plan: () => planTab(s, D), ask: () => askTab(s, D), file: () => fileTab(s, D), how }[NX.tab] || (() => overTab(s, D));
       return `${OS.ui.head('DNA · blood · plan', 'DNA plan', 'Your raw DNA file, read on this device: what your genes lean towards, checked against your blood tests, and turned into a plan you can follow and retest.')}
         <div class="seg kt-tabs" role="group" aria-label="DNA plan">${TABS().map(([k, l]) => `<button class="${NX.tab === k ? 'on' : ''}" data-act="dna-tab" data-t="${k}" aria-pressed="${NX.tab === k}">${l}</button>`).join('')}</div>
         ${body()}`;
@@ -753,7 +686,7 @@
   });
 
   OS.dna = {
-    V, AREAS, SAMPLE, count, parseRaw, readGenome, unzip, fileText, genes, apoe, verdict, areaState, medRows, c19, c9, tpmt, planOf, testsOf, ask, state: NX,
+    V, AREAS, SAMPLE, count, parseRaw, readGenome, unzip, fileText, genes, apoe, verdict, areaState, planOf, testsOf, ask, state: NX,
     read, write(d) { write(d && typeof d === 'object' ? d : {}); },
     calendar(s) { const D = genes(s); const C = D.mine ? checkinOf(s, D) : null; return C ? [{ d: C.at, title: `DNA plan check-in: retest ${C.re.length ? C.re.map((L) => L.name).join(', ') : 'your markers'}`, cat: 'Lab test' }] : []; },
     status(s) {

@@ -10,11 +10,15 @@
    Perfusion   · the camera pulse's perfusion index from Live sensors
    Scans       · the live ultrasound viewer with vascular presets, and Doppler images in Imaging
    Education and wellness only: Myo does not detect narrowing, clots or any condition, and offers no fetal heart
-   monitoring (regulators advise against home fetal Dopplers). */
+   monitoring (regulators advise against home fetal Dopplers).
+   Hosted builds (web and store) leave out the Doppler monitor tab and the live ultrasound viewer until a regulatory
+   review (launch plan item r0e): tools/build-site.ps1 lists 'flow-doppler' and 'ultrasound' in data-omit. */
 (function () {
   'use strict';
   const { esc, icon, pill, clamp, fmtDate } = OS;
   const TABS = [['circ', 'Circulation'], ['doppler', 'Doppler monitor'], ['perf', 'Perfusion'], ['scans', 'Vascular scans']];
+  const dopplerOn = () => !(OS.OMITTED || []).includes('flow-doppler');
+  const tabs = () => TABS.filter(([k]) => k !== 'doppler' || dopplerOn());
   const FL = { tab: 'circ', src: 'demo-a', f0: 8, angle: 60, site: '', listen: false, run: null, last: null, err: '' };
   const C_SOUND = 1540;   // m/s in soft tissue
   const SITES = ['Radial artery (wrist)', 'Brachial artery (inner elbow)', 'Dorsalis pedis artery (top of foot)', 'Posterior tibial artery (inner ankle)', 'Popliteal artery (behind knee)', 'Femoral vein (groin)', 'Popliteal vein (behind knee)', 'Great saphenous vein (inner leg)', 'Other'];
@@ -244,16 +248,17 @@
       <section class="card"><div class="card-h"><h2>Your readings</h2></div>${log.length ? `<div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Camera perfusion readings</caption><thead><tr><th scope="col">When</th><th scope="col">Perfusion index</th><th scope="col">Heart rate</th><th scope="col">Quality</th></tr></thead><tbody>${log.map((r) => `<tr><th scope="row" class="small">${esc(new Date(r.at).toLocaleString())}</th><td class="num">${r.pi}</td><td class="num">${r.hr || '—'}</td><td class="num">${r.q}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">No camera readings with a perfusion index yet.</p>'}</section>`;
   }
   function scansTab() {
-    return `<section class="card"><div class="card-h"><h2>Vascular ultrasound</h2><a class="btn ghost sm" href="#ultrasound">Open full screen</a></div><div class="us-box" data-preset="vascular"></div></section>
+    return `${OS.us && OS.views.ultrasound ? '<section class="card"><div class="card-h"><h2>Vascular ultrasound</h2><a class="btn ghost sm" href="#ultrasound">Open full screen</a></div><div class="us-box" data-preset="vascular"></div></section>' : ''}
       <section class="card"><div class="card-h"><h2>Doppler images and reports</h2></div><p class="small">Colour and spectral Doppler images from a vascular study open in <a href="#imaging">Imaging</a> as DICOM, PNG or JPEG. The numbers on the image are your sonographer's; Myo shows them and does not re-read them.</p></section>`;
   }
 
   OS.register('flow', {
     title: 'Blood flow', icon: 'flow',
     render(s) {
+      if (!tabs().some(([k]) => k === FL.tab)) FL.tab = 'circ';
       const body = FL.tab === 'doppler' ? dopplerTab(s) : FL.tab === 'perf' ? perfTab(s) : FL.tab === 'scans' ? scansTab() : circTab(s);
-      return `${OS.ui.head('Arteries · capillaries · veins · Doppler', 'Blood flow', 'How blood moves through every artery, capillary and vein, and tools to watch it: a Doppler monitor for pocket Dopplers, camera perfusion, and live vascular ultrasound.')}
-        <div class="fl"><div class="seg kt-tabs" role="tablist" aria-label="Blood flow">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${FL.tab === k}" data-act="fl-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
+      return `${OS.ui.head(dopplerOn() ? 'Arteries · capillaries · veins · Doppler' : 'Arteries · capillaries · veins', 'Blood flow', `How blood moves through every artery, capillary and vein, and tools to watch it: ${dopplerOn() ? 'a Doppler monitor for pocket Dopplers, camera perfusion, and live vascular ultrasound' : 'your own numbers and camera perfusion'}.`)}
+        <div class="fl"><div class="seg kt-tabs" role="tablist" aria-label="Blood flow">${tabs().map(([k, l]) => `<button role="tab" aria-selected="${FL.tab === k}" data-act="fl-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
     },
     mount(root) {
       let undo = null; const box = root.querySelector('.us-box'); if (box && OS.us) undo = OS.us.mount(box, { preset: 'vascular' });
@@ -262,7 +267,7 @@
       return () => { if (undo) undo(); if (FL.run && location.hash.slice(1) !== 'flow') stop(false); };
     }
   });
-  OS.act('fl-tab', (el) => { FL.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'circ'; OS.render(); });
+  OS.act('fl-tab', (el) => { FL.tab = tabs().some(([k]) => k === el.dataset.t) ? el.dataset.t : 'circ'; OS.render(); });
   OS.act('fl-src', (el) => { if (FL.run) return; FL.src = el.dataset.k; FL.err = ''; OS.render(); });
   const go = async (kind, file) => { try { await start(kind, file); } catch (e) { FL.err = e && e.name === 'NotAllowedError' ? 'Microphone permission was not given.' : (e.message || String(e)); OS.render(); } };
   OS.act('fl-start', () => go(FL.src));
