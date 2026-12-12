@@ -760,6 +760,116 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .lo-blind li { counter-increment: lo; }
 .lo-blind li > div::before { content: counter(lo) ". "; font-weight: 700; color: var(--muted); }
 @media (max-width: 560px) { .lo-stage { grid-template-columns: 64px 1fr; gap: 10px; } .lo-sys li { grid-template-columns: 1fr auto; } .lo-sys li > a, .lo-sys li > span:last-child { grid-column: 2; } }
+/* twin secretary (js/twinsec.js) */
+.ts-stage { display: grid; grid-template-columns: minmax(220px, 330px) minmax(0, 1fr); gap: 22px; align-items: start; color: #eaf1ff; background: radial-gradient(110% 80% at 22% 30%, #0c2466 0%, #061334 45%, var(--stage, #040b22) 100%); border-color: #1a2850; overflow: hidden; }
+.ts-holo-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.ts-holo { width: 100%; }
+.ts-holo svg { display: block; width: 100%; height: auto; max-height: 540px; }
+.ts-tag { margin: 0; font: 500 10.5px/1.4 var(--f-mono); letter-spacing: .04em; color: #93a5c9; text-align: center; }
+.ts-l { opacity: .14; transition: opacity .5s ease; }
+.ts-holo[data-on~="nerve"] .ts-l[data-l="nerve"],
+.ts-holo[data-on~="vessel"] .ts-l[data-l="vessel"],
+.ts-holo[data-on~="lung"] .ts-l[data-l="lung"],
+.ts-holo[data-on~="muscle"] .ts-l[data-l="muscle"],
+.ts-holo[data-on~="bone"] .ts-l[data-l="bone"],
+.ts-holo[data-on~="digest"] .ts-l[data-l="digest"],
+.ts-holo[data-on~="hormone"] .ts-l[data-l="hormone"],
+.ts-holo[data-on~="immune"] .ts-l[data-l="immune"],
+.ts-holo[data-on~="kidney"] .ts-l[data-l="kidney"] { opacity: .88; }
+.ts-holo[data-focus] .ts-l.ts-l { opacity: .06; }
+.ts-holo[data-focus="nerve"] .ts-l[data-l="nerve"],
+.ts-holo[data-focus="vessel"] .ts-l[data-l="vessel"],
+.ts-holo[data-focus="lung"] .ts-l[data-l="lung"],
+.ts-holo[data-focus="muscle"] .ts-l[data-l="muscle"],
+.ts-holo[data-focus="bone"] .ts-l[data-l="bone"],
+.ts-holo[data-focus="digest"] .ts-l[data-l="digest"],
+.ts-holo[data-focus="hormone"] .ts-l[data-l="hormone"],
+.ts-holo[data-focus="immune"] .ts-l[data-l="immune"],
+.ts-holo[data-focus="kidney"] .ts-l[data-l="kidney"] { opacity: 1; }
+.ts-dial { transform-box: fill-box; transform-origin: center; animation: ts-spin 90s linear infinite; }
+.ts-floor { transform-box: fill-box; transform-origin: center; animation: ts-spin 40s linear infinite reverse; }
+.ts-body { transform-box: fill-box; transform-origin: 50% 100%; animation: ts-breathe 6s ease-in-out infinite; }
+.ts-sig path { stroke-dasharray: 5 46; animation: ts-flow 2.8s linear infinite; opacity: .8; }
+.ts-scan { animation: ts-scan 7s linear infinite; }
+.ts-dot { animation: ts-float 9s ease-in-out infinite; }
+.ts-heart { transform-box: fill-box; transform-origin: center; animation: ts-beat 1.1s ease-in-out infinite; }
+.ts-beam { animation: ts-beam 4s ease-in-out infinite; }
+.ts-stage[data-st="speaking"] .ts-arcs, .ts-stage[data-st="listening"] .ts-arcs { animation: ts-glow .9s ease-in-out infinite; }
+.ts-stage[data-st="thinking"] .ts-dial { animation-duration: 6s; }
+.ts-wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 24px; }
+.ts-wave i { width: 4px; height: 4px; border-radius: 2px; background: #38bdf8; opacity: .45; }
+.ts-stage[data-st="speaking"] .ts-wave i { animation: ts-bar .9s ease-in-out infinite; opacity: .95; }
+.ts-stage[data-st="listening"] .ts-wave i { background: #a3e635; animation: ts-bar 1.4s ease-in-out infinite; opacity: .9; }
+.ts-wave i:nth-child(2n) { animation-delay: -.3s; }
+.ts-wave i:nth-child(3n) { animation-delay: -.55s; }
+.ts-wave i:nth-child(5n) { animation-delay: -.75s; }
+@keyframes ts-spin { to { transform: rotate(360deg); } }
+@keyframes ts-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.008); } }
+@keyframes ts-flow { to { stroke-dashoffset: -51; } }
+@keyframes ts-scan { from { transform: translateY(0); } to { transform: translateY(1000px); } }
+@keyframes ts-float { 0%, 100% { opacity: .15; transform: translateY(0); } 50% { opacity: .9; transform: translateY(-14px); } }
+@keyframes ts-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.08); } 30% { transform: scale(.98); } }
+@keyframes ts-beam { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+@keyframes ts-glow { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes ts-bar { 0%, 100% { height: 4px; } 50% { height: 22px; } }
+.ts-stage.still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .ts-stage * { animation: none !important; } }
+.ts-side { min-width: 0; display: grid; gap: 12px; align-content: start; }
+.ts-who { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ts-name { font: 700 24px/1.1 var(--f-display); letter-spacing: -.01em; }
+.ts-st { font: 500 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: #8fc3ff; }
+.ts-st::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; margin-right: 6px; vertical-align: 1px; }
+.ts-stage[data-st="listening"] .ts-st::before { background: #a3e635; }
+.ts-say { margin: 0; font-size: 17px; line-height: 1.5; color: #eaf1ff; min-height: 3em; overflow-wrap: anywhere; }
+.ts-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-btns:empty { display: none; }
+#ts-stage .btn { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: transparent; color: #fff; box-shadow: none; }
+#ts-stage .btn.ghost { color: #c7e9ff; border-color: rgba(143, 195, 255, .4); background: transparent; }
+#ts-stage .btn.ghost:hover, #ts-stage .btn.ghost.on { background: rgba(143, 195, 255, .12); color: #fff; }
+#ts-stage .btn.ghost.on { border-color: #a3e635; }
+.ts-ask { display: flex; gap: 8px; }
+.ts-ask input { flex: 1; min-width: 0; background: rgba(255, 255, 255, .06); border: 1px solid rgba(143, 195, 255, .35); color: #eaf1ff; border-radius: 12px; padding: 10px 12px; font: inherit; }
+.ts-ask input::placeholder { color: #93a5c9; opacity: 1; }
+.ts-chips, .ts-lg { display: flex; flex-wrap: wrap; gap: 6px; }
+.ts-chips button, .ts-lg button { display: inline-flex; align-items: center; gap: 7px; background: transparent; border: 1px solid rgba(143, 195, 255, .25); color: #dbe8ff; border-radius: 999px; padding: 5px 11px; font: 500 12.5px var(--f-body); cursor: pointer; max-width: 100%; text-align: left; }
+.ts-chips button:hover, .ts-lg button:hover { background: rgba(143, 195, 255, .1); }
+.ts-lg button[aria-pressed="true"] { border-color: var(--c); background: rgba(143, 195, 255, .14); }
+.ts-lg i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: 0 0 auto; }
+.ts-lg b { font-weight: 600; }
+.ts-lg small { color: #93a5c9; font-size: 11px; }
+.ts-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 300px; overflow: auto; }
+.ts-log li { max-width: 92%; padding: 8px 12px; border-radius: 12px; font-size: 14px; line-height: 1.45; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.ts-log li.you { justify-self: end; background: rgba(37, 99, 235, .42); }
+.ts-log li.twin { justify-self: start; background: rgba(143, 195, 255, .09); border: 1px solid rgba(143, 195, 255, .16); }
+.ts-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ts-stage :focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.ts-focus .ts-dotc { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 8px; vertical-align: 1px; box-shadow: 0 0 0 2px var(--line); }
+.ts-desk { margin: 16px 0 8px; font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ts-brief { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ts-brief li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.ts-brief li.warn { border-left: 3px solid var(--warn); }
+.ts-brief p { margin: 0; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.ts-ic { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--pill-tint, rgba(47, 111, 235, .1)); color: var(--accent); }
+.ts-desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.ts-desks .ar-links .btn { white-space: normal; text-align: left; }
+.ts-day + .ts-day { border-top: 1px solid var(--line); }
+.ts-day h3 { margin: 12px 0 6px; font-size: 14px; }
+.ts-day ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.ts-day li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; font-size: 14px; }
+.ts-day li > span { overflow-wrap: anywhere; }
+.ts-day .fine { margin: 0 0 12px; }
+.ts-how { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; }
+.ts-fs { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; margin: 0; }
+.ts-fs legend { padding: 0 4px; font-size: 13px; color: var(--muted); }
+.ts-chk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+@media (max-width: 760px) {
+  .ts-stage { grid-template-columns: 1fr; gap: 12px; }
+  .ts-holo svg { max-height: 360px; }
+  .ts-brief li { grid-template-columns: 36px minmax(0, 1fr); }
+  .ts-brief li > :last-child { grid-column: 2; justify-self: start; }
+  .ts-day li { grid-template-columns: 44px minmax(0, 1fr); }
+  .ts-day li > :nth-child(n+3) { grid-column: 2; justify-self: start; }
+}
 /* partners and marketplaces (js/partners.js) */
 .pt-filter { flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
@@ -4253,6 +4363,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/office.js"></script>
 <script src="js/partners.js"></script>
 <script src="js/lifeos.js"></script>
+<script src="js/twinsec.js"></script>
 <script src="js/techlab.js"></script>
 <script src="js/genome.js"></script>
 <script src="js/config.js"></script>

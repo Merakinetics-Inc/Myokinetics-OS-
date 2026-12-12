@@ -151,6 +151,7 @@
     chem: '<path d="M12 4.6a3.4 3.4 0 0 0-6.5 1.5A3.2 3.2 0 0 0 4 11.6a3.4 3.4 0 0 0 2.2 5.6A3.4 3.4 0 0 0 12 19z"/><path d="M12 4.6a3.4 3.4 0 0 1 6.5 1.5 3.2 3.2 0 0 1 1.5 5.5 3.4 3.4 0 0 1-2.2 5.6A3.4 3.4 0 0 1 12 19z"/><path d="M12 4.6V19"/><circle cx="8.4" cy="10.4" r="1.1"/><circle cx="15.6" cy="13.6" r="1.1"/>',
     tooth: '<path d="M7.5 3.5c-2.4 0-4 1.9-4 4.4 0 2.2 1 3.6 1.6 5.4.7 2.2.8 7.2 2.6 7.2 1.6 0 1.6-4.6 3.3-4.6h2c1.7 0 1.7 4.6 3.3 4.6 1.8 0 1.9-5 2.6-7.2.6-1.8 1.6-3.2 1.6-5.4 0-2.5-1.6-4.4-4-4.4-1.8 0-2.7 1-4.5 1s-2.7-1-4.5-1z"/>',
     techlab: '<path d="M4 20h16"/><path d="M6 20v-6h3v6M10.5 20V9h3v11M15 20v-8h3v8"/><path d="M12 3.5l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 5.8l2-.3z"/>',
+    twinsec: '<circle cx="12" cy="5.5" r="2.2"/><path d="M9 21v-6l-1.4-1.2v-3.3a2.3 2.3 0 0 1 2.3-2.3h4.2a2.3 2.3 0 0 1 2.3 2.3v3.3L15 15v6"/><ellipse cx="12" cy="21" rx="7.5" ry="1.6"/><path d="M4.6 9.6a8.5 8.5 0 0 1 2-4.2M19.4 9.6a8.5 8.5 0 0 0-2-4.2"/>',
     lifeos: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/><circle cx="12" cy="7.5" r="1.6"/><circle cx="12" cy="16.5" r="1.6"/><path d="M7 12h10"/>',
     whole: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4"/>'
   };
@@ -492,7 +493,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.49.0', BUILD: 84, CHANNEL: 'beta', errors, logError,
+    VERSION: '1.50.0', BUILD: 85, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

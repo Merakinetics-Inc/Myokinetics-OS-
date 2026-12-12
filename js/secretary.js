@@ -732,6 +732,16 @@
 
   OS.secretary = {
     read, parse,
+    // plain words in, a task out (the Twin secretary captures with this)
+    capture(q) {
+      const o = parse(q), x = mkTask(o); if (!x.t) return null;
+      save((d) => { d.tasks = tasks(d).concat([x]).slice(-800); });
+      return { t: x.t, due: x.due ? dueLbl(x.due) : '', time: x.time || '', rep: x.rep ? repTxt(x.rep).toLowerCase() : '', amt: x.amt, masked: o.masked };
+    },
+    // the top open tasks right now: overdue and today first, then by importance (titles and due labels only)
+    next(n = 3) {
+      const k = dayKey(); return open(read()).filter((x) => !x.wait && !x.inbox).sort((a, b) => score(b, k) - score(a, k)).slice(0, n).map((x) => ({ t: x.t, due: x.due ? dueLbl(x.due) : '', late: !!x.due && x.due < k }));
+    },
     status(s) {
       const d = read(), T = open(d); if (!T.length && !resp(d).length) return ['Tasks, bills and life admin', 'muted'];
       const L = load(s, d), late = L.late.length + L.rlate.length;

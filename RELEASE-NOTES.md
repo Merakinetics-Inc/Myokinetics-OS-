@@ -1,6 +1,6 @@
-# Myo 1.49.0 (build 84) — release notes · Beta 1 · Regulatory changes
+# Myo 1.50.0 (build 85) — release notes · Beta 1 · Twin secretary
 
-Released 11 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 12 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,11 +9,11 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-108 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+109 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
-| Today and Myo | Today command center, Life OS (cell to corpse: your stage of life, every system, the wellness industry and how Myo learns), Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Self-learning engine (graded research, scored forecasts and the best next test), Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
+| Today and Myo | Today command center, Twin secretary (your digital twin as a hologram that briefs your day, takes tasks in plain words, coaches and teaches, by text or voice), Life OS (cell to corpse: your stage of life, every system, the wellness industry and how Myo learns), Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Self-learning engine (graded research, scored forecasts and the best next test), Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
 | Body | Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, teeth and mouth, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, whole-body scans (decide, compare scans and providers, follow up), live ultrasound, function, longevity, wearables |
 | Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Movement anatomy (the levers inside five lifts), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer, Performance tech (which training, recovery and brain technologies are worth your time and money, graded by evidence and checked against your own data) |
 | Life | mind-body practice (meditation, yoga, breath, sound and consciousness), mindset training (beliefs, habits and real steps), connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, Digestion lab (breath, food and symptoms, then bringing foods back), Eating out (good orders in 16 cuisines and a menu checker), life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
@@ -33,6 +33,21 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.50 (build 85): Twin secretary
+
+Your digital twin as a hologram that runs your day. On the Myo menu after Myo hub, on the hub, and in Find ("twin secretary", "hologram", "plan my day", "remind me"). In the phone apps too.
+
+- **The hologram.** A gender-neutral glass figure drawn from your twin in the Myokinetics OS style: the five-arc dial, nerve-tree light, a projector ring and a slow scan. Nine body-system layers (brain, sleep and nerves; heart and blood vessels; lungs and fitness; muscle; bone and nutrients; metabolism, gut and liver; hormones; immune system; kidneys) light up where Myo has your data. Tap a layer to see what your twin reads there and open it. The light shows where Myo has data, never good or bad, and never an alarm. No sex-specific anatomy and no reproductive organs.
+- **Your briefing.** One line per thing worth knowing today, from six desks: body and recovery (readiness, what your twin is missing), coaching (protocol, today's session, protein), life management (tasks, bills coming round, habits, goals), health and care (this week's appointments, check-ups due, refills), education (Learn biology, Myo Academy) and mind (mood, practice). Read it, or press **Read my day aloud**.
+- **Ask, by typing or talking.** Understood on your device and sent to the page that owns it:
+  - "Add call the dentist Friday at 3pm", "remind me to renew my passport tomorrow", "pay rent on the 1st of every month $1,200": a task in the Life manager, with the date, repeat and amount read from your words.
+  - "Plan my day", "what's this week", "coach me", "teach me something", "my goals", "any overdue bills", "when is my next appointment", "how is my sleep", "I feel stressed".
+  - Anything else gets an **Ask Myo AI** button, which hands the question to Myo AI coach under its usual summary-only rules. Nothing goes to Myo AI unless you tap it.
+- **Safety.** Questions about medicines, supplements or doses get no advice and point to your prescriber or pharmacist; money questions get no financial advice. Words about self-harm bring up 988 and your local emergency number; a call for help opens Emergency. After surgery, hard training stays paused until your surgical team clears you.
+- **Desks, Week and settings.** Desks shows what the twin looks after and every page behind each desk. Week lists the next seven days from Care and calendar with one calendar file. Settings: your twin's name, which desks are in your briefing, whether typed replies are read aloud, and a still hologram for less motion (it also stays still when your device asks for reduced motion).
+- **Privacy.** Only those settings are stored, on this device (in Download my data, removed by Delete my data). The conversation lasts one visit and is never stored or sent. Speech is turned into words by your browser's speech service or by Claude; Myo keeps only the words.
+- **Life manager.** Two small additions the twin uses: adding a task from plain words, and the top three open tasks.
 
 ## New in 1.49 (build 84): regulatory changes
 
