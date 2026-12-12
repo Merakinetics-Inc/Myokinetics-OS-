@@ -1,4 +1,6 @@
-/* ═══ MYO — MYO CHIP: design and architecture for an implantable Myo sensor, from body to app to server ═══
+/* ═══ MYO — MYO CHIP: a needle-free Myo sensor, from skin to app to server ═══
+   Design       · one sealed core that moves between four skin docks (chest, ear, limb, belly); what each senses, what
+                  no skin sensor can, and how it compares with other kinds of device (no company named)
    Architecture · body signals → chip (front end, microcontroller, secure element, radio, power) → relay (phone or
                   Myo band) → Myo app → Myo cloud, with what crosses each link
    Hardware     · block choices and a live power budget (average current → days per charge)
@@ -7,13 +9,13 @@
                   firmware manifests signed with ECDSA P-256 and checked before install
    Server       · the device API and data model planned on Myo's Supabase project
    Safety       · threat model, fail-safe states, standards and the regulatory path
-   A concept for engineers and partners. It is not a medical device, isn't available, and must not be implanted. Human
-   use could only ever happen inside an approved clinical investigation; Myo gives no surgical or self-implant guidance. */
+   A concept for engineers and partners. It is not a medical device and isn't available. No needle, insertion or
+   injection, ever (Merakinetics rule, 2026-12-12): it sits on the skin and comes off any time. */
 (function () {
   'use strict';
   const { esc, icon, pill, clamp } = OS;
-  const TABS = [['arch', 'Architecture'], ['hw', 'Hardware and power'], ['neuro', 'Neuromorphic sensing'], ['proto', 'Protocol simulator'], ['server', 'Server'], ['safety', 'Safety and regulation']];
-  const CH = { tab: 'arch', sim: null, pw: { cap: 20, usable: 80, sync: 15, kb: 30, neuro: false }, nm: { delta: 0.05, keep: true, flat: false } };
+  const TABS = [['design', 'Design'], ['arch', 'Architecture'], ['hw', 'Hardware and power'], ['neuro', 'Neuromorphic sensing'], ['proto', 'Protocol simulator'], ['server', 'Server'], ['safety', 'Safety and regulation']];
+  const CH = { tab: 'design', sim: null, pw: { cap: 40, usable: 80, sync: 15, kb: 30, neuro: false }, nm: { delta: 0.05, keep: true, flat: false } };
 
   /* ── power budget: [block, average µA, note] ── */
   function budget(pw) {
@@ -145,7 +147,7 @@
     const CMP = [['What is reported', 'Every sample, 250 times a second', 'Only changes larger than a set step, the moment they happen'], ['Data', '3,000 bits a second, flat line or not', 'Scales with activity: almost nothing between beats'], ['Timing of a beat', 'Rounded to the 4 ms sample grid', 'Time-stamped by a fast clock, sub-millisecond'],
       ['Front-end power', 'Converter and processor run continuously', 'Circuits sleep until the signal moves'], ['Weak spot', 'Wastes power on unchanging signal', '"Static blindness": a still signal sends nothing, so it looks the same as a dead sensor']];
     return `<section class="card"><div class="card-h"><h2>Sense changes, not time</h2></div>
-        <p class="small">Neuromorphic sensors copy the retina: each element reports only when what it sees changes, as a sparse stream of events, instead of sending complete frames on a clock. In vision this gives microsecond latency, very wide dynamic range and milliwatt power. The same idea suits an implant, where energy is the hardest limit and most of a heartbeat is a flat line.</p>
+        <p class="small">Neuromorphic sensors copy the retina: each element reports only when what it sees changes, as a sparse stream of events, instead of sending complete frames on a clock. In vision this gives microsecond latency, very wide dynamic range and milliwatt power. The same idea suits a small skin chip, where energy is the hardest limit and most of a heartbeat is a flat line.</p>
         <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Conventional and event-driven front ends</caption><thead><tr><th scope="col"></th><th scope="col">Conventional (fixed-rate)</th><th scope="col">Neuromorphic (event-driven)</th></tr></thead><tbody>${CMP.map((r) => `<tr><th scope="row" class="small">${esc(r[0])}</th><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></section>
       <section class="card"><div class="card-h"><h2>Try it: an event-driven ECG front end</h2></div>
         <div class="st-go"><label class="small">Step size <select data-change="ch-nm-delta">${[0.02, 0.05, 0.1, 0.2].map((v) => `<option value="${v}" ${N.delta === v ? 'selected' : ''}>${v} mV</option>`).join('')}</select></label>
@@ -163,7 +165,7 @@
           <li><b>Against static blindness:</b> a keep-alive reference sample and a tiny injected test signal, the electronic version of the eye's micro-saccades, prove every channel is alive.</li>
           <li><b>Better HRV:</b> beat times stamped by a fast clock avoid the 4 ms rounding of 250 Hz sampling, which matters for short-term HRV.</li></ul></section>
         <section class="card"><div class="card-h"><h2>Trade-offs</h2></div><ul class="small bc-ref">
-          <li>Event circuits need more transistors per channel, so channel count is limited; an implant needs only a few channels.</li>
+          <li>Event circuits need more transistors per channel, so channel count is limited; each dock needs only a few channels.</li>
           <li>Noise near the step size makes spurious events: the step must sit above the noise floor, with hysteresis.</li>
           <li>Event streams need new algorithms and new validation; regulators will expect them tested against conventional recordings.</li></ul>
           <p class="fine">Principles from event-based vision as summarised in <a href="https://aquamarine-perigee-50d.notion.site/Neuromorphic-Sensors-422c69da363380a7afedfeeea69effde" target="_blank" rel="noopener">Neuromorphic Sensors</a> (vedantswadia.com), applied here to biosignals. The simulation uses a synthetic ECG at your resting heart rate.</p></section></div>`;
@@ -171,18 +173,19 @@
 
   /* ── tabs ── */
   const NODES = [
-    ['Body', 'biology', ['Heart: ECG', 'Skin and tissue: temperature, bio-impedance', 'Movement: accelerometer', 'Being explored: local muscle activity (EMG) from the electrodes, for the Neuromotor lab', 'Later: interstitial glucose; neural channels through the BCI lab']],
-    ['Myo chip', 'chip', ['Analogue front end and microcontroller', 'Neuromorphic option: an event-driven front end that reports only changes', 'Secure element with the device identity key', 'Bluetooth LE 5.3 and NFC', 'Rechargeable cell, wireless charging', '14 days of on-chip storage']],
+    ['Body, through the skin', 'biology', ['Heart: ECG and heart sounds (chest dock)', 'Brain: ear EEG (ear dock)', 'Muscles: surface EMG (limb dock)', 'Gut: gut sounds (belly dock)', 'Skin: temperature, bio-impedance, skin conductance, sweat', 'Never: anything under the skin']],
+    ['Myo chip', 'chip', ['One sealed core that moves between four skin docks', 'Analogue front end and microcontroller', 'Neuromorphic option: an event-driven front end that reports only changes', 'Secure element with the device identity key', 'Bluetooth LE 5.3 and NFC', 'Rechargeable cell, wireless charging', '14 days of on-chip storage']],
     ['Relay', 'phone', ['Phone or Myo band', 'Forwards encrypted frames it cannot read', 'Store and forward when offline']],
     ['Myo app', 'myo', ['Pairs by NFC tap and holds the data key', 'Decrypts, checks and decodes frames', 'Feeds Live sensors, the Neuromotor lab, the digital twin and red flags']],
     ['Myo cloud', 'stream', ['Device registry and pairing records', 'Signed firmware and staged rollouts', 'Daily summaries the member chooses to sync', 'Audit log of every access']]
   ];
-  const LINKS = ['Electrodes and sensors in contact with tissue', 'BLE LE Secure Connections + app-layer AES-GCM', 'Same frames, still encrypted', 'HTTPS with the member\'s sign-in; row-level security'];
+  const LINKS = ['Dry electrodes and sensors on the skin: nothing enters the body', 'BLE LE Secure Connections + app-layer AES-GCM', 'Same frames, still encrypted', 'HTTPS with the member\'s sign-in; row-level security'];
   function archTab() {
     return `<section class="card"><div class="card-h"><h2>From body to cloud</h2></div>
         <ol class="ch-flow">${NODES.map((n, i) => `<li class="ch-node"><h3>${icon(n[1], 16)} ${esc(n[0])}</h3><ul class="small">${n[2].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></li>${i < LINKS.length ? `<li class="ch-link" aria-label="Link: ${esc(LINKS[i])}"><span>${esc(LINKS[i])}</span></li>` : ''}`).join('')}</ol>
         <p class="fine">Data is encrypted on the chip and opened only in the member's own app. The relay and the network see sealed frames; the cloud stores what the member chooses to sync.</p></section>
       <div class="grid g-2"><section class="card"><div class="card-h"><h2>Design principles</h2></div><ul class="small bc-ref">
+          <li><b>Needle-free.</b> No needle, insertion or injection: skin contact only, removable any time.</li>
           <li><b>Sensing only.</b> Version 0 measures; it never stimulates or delivers anything. A fault can only stop data, never harm.</li>
           <li><b>Member owns the key.</b> Pairing happens by a deliberate NFC tap; unpairing destroys the key.</li>
           <li><b>Works offline.</b> The chip keeps 14 days of summaries; the app keeps working without the cloud.</li>
@@ -191,15 +194,16 @@
         <section class="card"><div class="card-h"><h2>How it fits Myo today</h2></div><ul class="small bc-ref">
           <li><a href="#stream">Live sensors</a> already runs the beat, HRV and breathing pipeline the chip's summaries feed.</li>
           <li><a href="#twin">Digital twin</a> takes the chip's daily summaries as a live data source.</li>
-          <li><a href="#bci">BCI lab</a> covers neural interfaces, electrode arrays and the implant link and power calculator.</li>
+          <li><a href="#twinsec">Twin secretary</a> marks the four docks on your twin's dashboard.</li>
+          <li><a href="#bci">BCI lab</a> covers neural interfaces, including implanted ones, for comparison.</li>
           <li><a href="#connect">Integrations</a> lists the chip as a planned device.</li></ul></section></div>
-      <div class="banner" role="note"><b>Concept only.</b> The Myo chip is a design for engineers and partners. It is not a medical device, isn't available, and must not be implanted. Human use could only happen in an approved clinical investigation run by qualified clinicians. Myo gives no surgical or self-implant guidance.</div>`;
+      <div class="banner" role="note"><b>Concept only.</b> The Myo chip is a design for engineers and partners. It is not a medical device and isn't available. It needs no needle, insertion or injection: it sits on the skin and comes off any time.</div>`;
   }
   function hwTab() {
     const pw = CH.pw, B = budget(pw), mx = Math.max(...B.rows.map((r) => r[1]));
-    const BLOCKS = [['Size', 'About 45 × 7 × 4 mm, 1.2 cm³', 'The size of today\'s insertable heart monitors'], ['Enclosure', 'Titanium body with a glass or ceramic radio window', 'Proven implant materials; tested to ISO 10993'], ['Front end', 'One-lead ECG, bio-impedance and temperature channels', 'Electrodes at each end of the body'],
+    const BLOCKS = [['Core', 'About 22 × 22 × 4 mm and 4 g, sealed', 'The same core clicks into any of the four skin docks'], ['Enclosure and docks', 'Medical-grade polymer, sealed against sweat and water; soft silicone docks with a skin-safe adhesive or band', 'Skin-contact materials tested to ISO 10993 for irritation and sensitisation'], ['Front end', 'ECG, EEG and EMG amplifier, bio-impedance, contact microphone, optical pulse, temperature and heat flux, 6-axis motion, skin conductance', 'Each dock uses the channels that suit its place'],
       ['Microcontroller', 'Low-power Arm Cortex-M class with DSP', 'Beat detection and summaries on the chip, so the radio sleeps'], ['Security', 'Secure element: device key, monotonic counter, secure boot', 'Keys never leave the chip'], ['Radio', 'Bluetooth LE 5.3; NFC for pairing and wake-up', 'Works with any phone; NFC needs touch range, which makes pairing deliberate'],
-      ['Power', 'Rechargeable solid-state cell, wireless charging pad', 'No battery swap surgery; charging heat kept within 2 °C of body temperature'], ['Neuromorphic option', 'Level-crossing (send-on-delta) front end and a small spiking event processor', 'Data and power scale with how much the signal changes, not with time'], ['Storage', '4 MB flash', '14 days of summaries plus flagged ECG strips']];
+      ['Power', 'Rechargeable cell, charged off the body on a pad', 'No heat at the skin while charging; nothing to replace inside the body, because nothing goes inside it'], ['Neuromorphic option', 'Level-crossing (send-on-delta) front end and a small spiking event processor', 'Data and power scale with how much the signal changes, not with time'], ['Storage', '4 MB flash', '14 days of summaries plus flagged ECG strips']];
     return `<section class="card"><div class="card-h"><h2>Blocks</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Hardware blocks</caption><thead><tr><th scope="col">Block</th><th scope="col">Choice</th><th scope="col">Why</th></tr></thead><tbody>${BLOCKS.map((b) => `<tr><th scope="row">${esc(b[0])}</th><td class="small">${esc(b[1])}</td><td class="small">${esc(b[2])}</td></tr>`).join('')}</tbody></table></div></section>
       <section class="card"><div class="card-h"><h2>Power budget</h2><span class="muted small">Average current</span></div>
         <form class="lb-grid" data-submit="ch-pw"><label>Cell capacity (mAh)<input name="cap" type="number" min="1" max="500" step="1" value="${pw.cap}"></label><label>Usable share (%)<input name="usable" type="number" min="30" max="100" value="${pw.usable}"></label>
@@ -237,29 +241,74 @@
   function safetyTab() {
     const THREATS = [['A fake chip pairs with the app', 'Maker certificate checked at pairing; NFC touch range'], ['Someone listens to the radio', 'AES-GCM inside Bluetooth\'s own encryption'], ['Old frames are replayed', 'Strictly increasing sequence numbers'], ['Frames are altered', 'Authentication tag over header and payload'],
       ['Malicious firmware', 'Signed manifests, secure boot, rollback on failed self-test'], ['Lost or stolen phone', 'Phone lock plus app sign-in; unpair from another device'], ['Server breach', 'Summaries only; no keys on the server; audit log'], ['Radio jamming', 'Chip keeps recording and syncs later; sensing never depends on the link']];
-    const STD = [['ISO 14708-1', 'Active implantable devices: general safety, including the 2 °C surface-temperature limit'], ['ISO 10993', 'Biocompatibility of materials'], ['ISO 14971', 'Risk management'], ['IEC 62304', 'Medical device software life cycle'], ['IEC 62366-1', 'Usability engineering'], ['ISO 13485', 'Quality management system'],
-      ['ISO 14117', 'Electromagnetic compatibility for active implants'], ['ISO/TS 10974', 'MRI safety testing for active implants'], ['FD&C Act §524B', 'US cybersecurity duties for connected devices: software bill of materials, patching, vulnerability handling'], ['FCC rules', 'Bluetooth under Part 15; MedRadio (401–406 MHz) under Part 95 if used']];
-    const ROAD = [['Now', 'Concept, architecture and protocol simulator'], ['Bench', 'Prototype electronics outside the body, power and radio tests, security review'], ['Verification', 'Biocompatibility, electrical safety, EMC and MRI testing; software and risk files'], ['FDA pre-submission', 'Agree the pathway and studies with the FDA'],
-      ['Clinical investigation', 'Investigational device exemption and ethics approval; early feasibility study run by clinicians'], ['Market', 'Pathway depends on claims: sensing-only insertable heart monitors have usually been cleared through 510(k); new sensing claims such as implanted glucose have needed premarket approval. In the EU, active implants are Class III under the MDR.']];
+    const STD = [['IEC 62368-1', 'Consumer electronics safety, for a wellness version'], ['IEC 60601-1, -1-2, -1-11', 'Medical electrical equipment, its EMC and use at home, if it carries health claims; includes temperature limits for parts touching skin'], ['ISO 10993-1, -5, -10, -23', 'Biocompatibility for skin contact: cytotoxicity, sensitisation and irritation'], ['IEC 62133-2', 'Safety of the lithium cell'], ['ISO 14971', 'Risk management'], ['IEC 62304', 'Medical device software life cycle'], ['IEC 62366-1', 'Usability engineering'], ['ISO 13485', 'Quality management system'],
+      ['FD&C Act §524B', 'US cybersecurity duties for connected devices: software bill of materials, patching, vulnerability handling'], ['FCC Part 15', 'The Bluetooth radio']];
+    const ROAD = [['Now', 'Concept, design, architecture and protocol simulator'], ['Bench', 'Prototype core and docks, power and radio tests, security review'], ['Wear tests', 'Comfort, adhesion and skin tolerance with volunteers under an ethics-approved protocol'], ['Accuracy studies', 'Each signal compared with a reference: chest-strap ECG, lab sleep studies for ear EEG, lab EMG'],
+      ['Regulatory path', 'Wellness claims only (sleep, fitness, recovery, stress) can fall under FDA’s general wellness policy. Rhythm detection, oxygen saturation or blood pressure for medical use needs FDA clearance, often through 510(k) or De Novo; a pre-submission agrees the studies. In the EU, a medical purpose makes it a device under the MDR.'], ['Launch', 'A wellness version first; medical claims only after clearance']];
     return `<section class="card"><div class="card-h"><h2>Threat model</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Threats and mitigations</caption><thead><tr><th scope="col">Threat</th><th scope="col">Mitigation</th></tr></thead><tbody>${THREATS.map((t) => `<tr><th scope="row" class="small">${esc(t[0])}</th><td class="small">${esc(t[1])}</td></tr>`).join('')}</tbody></table></div></section>
       <div class="grid g-2"><section class="card"><div class="card-h"><h2>Fail-safe behaviour</h2></div><ul class="small bc-ref">
-          <li>Any fault drops the chip into a safe mode: sensing paused, status advertised, nothing else.</li><li>Charging stops if the case warms by more than 2 °C.</li><li>A failed firmware self-test rolls back to the previous image automatically.</li><li>No function of the body depends on the chip working.</li></ul></section>
+          <li>Any fault drops the chip into a safe mode: sensing paused, status advertised, nothing else.</li><li>It charges only off the body, on its pad.</li><li>A failed firmware self-test rolls back to the previous image automatically.</li><li>The docks release with a gentle peel; no tool is needed.</li><li>No function of the body depends on the chip working.</li></ul></section>
         <section class="card"><div class="card-h"><h2>Road to people</h2></div><ol class="small bc-ref">${ROAD.map((r) => `<li><b>${esc(r[0])}:</b> ${esc(r[1])}</li>`).join('')}</ol></section></div>
       <section class="card"><div class="card-h"><h2>Standards</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Standards</caption><tbody>${STD.map((t) => `<tr><th scope="row" class="small">${esc(t[0])}</th><td class="small">${esc(t[1])}</td></tr>`).join('')}</tbody></table></div>
         <p class="fine">A planning list for regulatory and quality advisers to confirm; requirements depend on the final design and claims.</p></section>
-      <div class="banner" role="note"><b>No surgical or self-implant guidance.</b> Implantation is a medical procedure for qualified clinicians inside an approved study. Myo will not describe how to implant, insert or remove a device.</div>`;
+      <div class="banner" role="note"><b>No needles, ever.</b> The Myo Chip sits on the skin and comes off any time. Myo will not describe implanting, inserting or injecting any device.</div>`;
+  }
+
+  /* ── the needle-free design: one sealed core that moves between four skin docks ── */
+  const DOCK = [
+    ['chest', 'Chest dock', 'A thin patch over the breastbone', [['Single-lead ECG', 'Heart rate, beat-to-beat HRV, rhythm strips you can save', 'Established'], ['Contact microphone', 'Breathing rate, cough count, heart-sound timing', 'Research'], ['Chest bio-impedance', 'Breathing depth and a fluid trend', 'Trend only'], ['Skin temperature and heat flux', 'Skin temperature and a core-temperature estimate', 'Trend only'], ['6-axis motion', 'Posture, steps, sleep position, breathing movement', 'Established'], ['Sweat channel, workouts only', 'Sweat rate, and sodium and chloride lost', 'Trend only']], ['vessel', 'lung']],
+    ['ear', 'Ear dock', 'A soft hook behind the ear', [['Ear EEG', 'Sleep stages and drowsiness; a focus trend. Recorded at 200 samples a second or more, so it fits the input open brain models expect', 'Studied for sleep'], ['Ear temperature', 'Body-temperature trend', 'Established'], ['Optical pulse (PPG)', 'Pulse and an oxygen-saturation estimate', 'Trend only']], ['nerve']],
+    ['limb', 'Limb dock', 'A sleeve on the forearm, upper arm or thigh', [['Surface EMG', 'Muscle activation, left-right balance and fatigue', 'Studied in sport science'], ['Optical pulse (PPG)', 'Pulse during exercise', 'Established'], ['Motion', 'Reps, tempo and range of motion', 'Established'], ['Skin conductance (EDA)', 'Stress arousal', 'Trend only']], ['muscle']],
+    ['belly', 'Belly dock', 'A patch just below the navel', [['Contact microphone', 'Gut-sound activity before and after meals', 'Research'], ['Motion and temperature', 'Context for meals and sleep', 'Established']], ['digest']]
+  ];
+  const NEEDS = [['Blood fats, ApoB, HbA1c, hormones, vitamins, inflammation', 'A blood test, read on Biology', 'biology'], ['Glucose', 'Needle-free glucose hasn’t been shown accurate enough. A CGM uses a fine filament under the skin; Myo reads one through your phone if you wear one.', 'wearables'],
+    ['Blood pressure you can act on', 'A cuff. Cuffless readings drift and need a cuff to calibrate, so the chip would show trends only.', 'heart'], ['Your genes', 'A raw DNA file, read on DNA plan', 'dna'], ['Organs and bone density', 'Imaging and body scans', 'wbscan']];
+  const KINDS = [['Implanted brain interface', 'Brain surgery', 'Signals from brain cells', 'Surgery'], ['Insertable heart monitor', 'A small cut in the chest skin', 'ECG', 'A procedure'], ['Filament or microneedle glucose sensor', 'A filament under the skin', 'Glucose in tissue fluid', 'Every 10 to 15 days'],
+    ['Smart ring or watch', 'None', 'Pulse, HRV, temperature, motion, an oxygen estimate', 'Any time'], ['EEG headband or earbuds', 'None', 'Brain waves', 'Any time'], ['Gut-sound patch', 'None', 'Gut sounds', 'Any time'],
+    ['Myo Chip (concept)', 'None', 'Heart, breathing, temperature, brain waves, muscle, gut sounds and sweat, from one core in four places', 'Any time']];
+  function designTab() {
+    const sig = DOCK.reduce((a, d) => a + d[3].length, 0), lay = [...new Set(DOCK.flatMap((d) => d[4]))], days = budget({ ...CH.pw, neuro: true }).days;
+    const TS = OS.twinsec, fig = TS && TS.figure ? TS.figure(lay) : '', mark = TS && TS.mark ? TS.mark() : '';
+    const EV = { Established: 'good', Research: 'muted' };
+    return `<section class="card ch-hero"><div class="ch-hero-in">
+        <div class="ch-mark">${mark}</div>
+        <div class="ch-hero-t"><span class="ch-k">Myo Chip · needle-free concept</span><h2>One chip. Four places on the skin. No needles.</h2>
+          <p>A sealed core about the size of a coin that clicks into soft docks on the chest, behind the ear, on a limb and on the belly. It senses; it never stimulates or delivers anything, and it comes off in a second.</p>
+          <div class="lb-tiles ch-tiles"><div><span>Needles</span><b>0</b><em>no insertion or injection</em></div><div><span>Docks</span><b>4</b><em>one core moves between them</em></div><div><span>Signals</span><b>${sig}</b><em>across the four docks</em></div>
+            <div><span>Between charges</span><b>${days.toFixed(0)}</b><em>days, estimated, event-driven front end</em></div><div><span>Twin layers</span><b>${lay.length} of 9</b><em>the rest still need a lab</em></div></div></div></div></section>
+      <div class="ch-design">
+        <section class="card ch-figcard"><div class="card-h"><h2>Where it sits</h2></div>${fig}<p class="fine">Squares mark the four docks on a gender-neutral twin. The lit layers are the body systems the chip would read.${OS.views.twinsec ? ' <a href="#twinsec">See them on your twin’s dashboard</a>.' : ''}</p></section>
+        <div class="ch-docks">${DOCK.map(([k, n, where, rows]) => `<section class="card ch-dock"><div class="card-h"><h3>${esc(n)}</h3><span class="muted small">${esc(where)}</span></div>
+          <ul class="ch-sig">${rows.map(([a, b, ev]) => `<li><div><b>${esc(a)}</b><small>${esc(b)}</small></div>${pill(EV[ev] || 'warn', ev)}</li>`).join('')}</ul></section>`).join('')}</div>
+      </div>
+      <div class="grid g-2">
+        <section class="card"><div class="card-h"><h2>Why it can lead without a needle</h2></div><ul class="small bc-ref">
+          <li><b>No needles, insertion or injection.</b> Skin contact only, with a medical-grade adhesive or a soft band.</li>
+          <li><b>One core, four docks.</b> The same chip covers what usually takes a ring, a chest strap, an EEG band and a gut patch.</li>
+          <li><b>Built for your twin.</b> Every signal lands in a body-system layer of your digital twin and on its dashboard.</li>
+          <li><b>Weeks per charge.</b> An event-driven front end sends data only when a signal changes (see Neuromorphic sensing).</li>
+          <li><b>You hold the key.</b> Paired by an NFC tap, encrypted on the chip, opened only in your app.</li>
+          <li><b>Claims follow evidence.</b> Until it’s built and tested against reference devices, Myo claims nothing about its accuracy.</li></ul></section>
+        <section class="card"><div class="card-h"><h2>What it can’t sense</h2><span class="muted small">Myo gets these elsewhere</span></div>
+          <ul class="ch-sig">${NEEDS.map(([a, b, go]) => `<li><div><b>${esc(a)}</b><small>${esc(b)}</small></div>${OS.views[go] ? `<a class="small" href="#${go}">Open</a>` : ''}</li>`).join('')}</ul></section>
+      </div>
+      <section class="card"><div class="card-h"><h2>How it compares, by kind of device</h2></div>
+        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Kinds of body sensor compared</caption><thead><tr><th scope="col">Kind</th><th scope="col">Needle or surgery</th><th scope="col">What it senses</th><th scope="col">Comes off</th></tr></thead>
+          <tbody>${KINDS.map((r, i) => `<tr${i === KINDS.length - 1 ? ' class="ch-us"' : ''}><th scope="row" class="small">${esc(r[0])}</th><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+        <p class="fine">The Myo Chip row is a design target, not tested performance. No company or product is named, and Myo claims no partnership with any.</p></section>
+      <div class="banner" role="note"><b>Concept only.</b> The Myo Chip is a design for engineers and partners. It is not a medical device and isn’t available. It needs no needle, insertion or injection: it sits on the skin and comes off any time.</div>`;
   }
 
   OS.register('chip', {
     title: 'Myo chip', icon: 'chip',
     render(s) {
-      const body = { arch: archTab, hw: hwTab, neuro: neuroTab, proto: protoTab, server: serverTab, safety: safetyTab }[CH.tab](s);
-      return `${OS.ui.head('Concept · engineering', 'Myo chip', 'The architecture for an implantable Myo sensor, planned as a core Myo product, and how it connects the body, the Myo app and Myo\'s servers. A design for engineers and partners: in design, not a product yet, and not for implantation.')}
+      const body = { design: designTab, arch: archTab, hw: hwTab, neuro: neuroTab, proto: protoTab, server: serverTab, safety: safetyTab }[CH.tab](s);
+      return `${OS.ui.head('Concept · engineering', 'Myo chip', 'A needle-free Myo sensor, planned as a core Myo product: one sealed chip that sits on the skin in four places and feeds your digital twin, and how it connects to the Myo app and Myo\'s servers. A design for engineers and partners: in design, not a product yet.')}
         <div class="ch bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Myo chip">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${CH.tab === k}" data-act="ch-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
     },
     mount() { paint(); return () => { if (location.hash.slice(1) !== 'chip') simStop(); }; }
   });
-  OS.act('ch-tab', (el) => { CH.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'arch'; OS.render(); });
+  OS.act('ch-tab', (el) => { CH.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'design'; OS.render(); });
   OS.act('ch-pw', (f) => { const g = (k, a, b, d) => clamp(+f.elements[k].value || d, a, b); CH.pw = { cap: g('cap', 1, 500, 20), usable: g('usable', 30, 100, 80), sync: g('sync', 1, 240, 15), kb: g('kb', 1, 2000, 30), neuro: f.elements.neuro.checked }; OS.render(); });
   OS.act('ch-go', () => simStart(OS.state));
   OS.act('ch-stop', () => { simStop(); OS.render(); });
@@ -270,5 +319,5 @@
   OS.change('ch-nm-delta', (el) => { CH.nm.delta = +el.value || 0.05; OS.render(); });
   OS.change('ch-nm-keep', (el) => { CH.nm.keep = el.checked; OS.render(); });
   OS.change('ch-nm-flat', (el) => { CH.nm.flat = el.checked; OS.render(); });
-  OS.chip = { nmSim, budget, encodeVitals, decodeVitals, header, ivOf, state: CH, sendFrame, ota, simStart, simStop };
+  OS.chip = { DOCK, nmSim, budget, encodeVitals, decodeVitals, header, ivOf, state: CH, sendFrame, ota, simStart, simStop };
 })();

@@ -28,7 +28,7 @@
     const d = read(), desks = {}; DESKS.forEach(([k]) => { desks[k] = !(d.desks && d.desks[k] === false); });
     return { name: String(d.name || 'Myo').replace(/[<>]/g, '').slice(0, 24) || 'Myo', still: !!d.still, talk: !!d.talk, desks };
   };
-  const T = { tab: 'today', focus: null, log: [], line: '', st: 'idle', listening: false, heard: '', base: '', wired: false, fromVoice: false };
+  const T = { tab: 'today', view: 'sec', db: 'all', dsrc: 'all', docks: true, pause: false, focus: null, log: [], line: '', st: 'idle', listening: false, heard: '', base: '', wired: false, fromVoice: false };
   const has = (n) => !!(OS.views[n] && (!OS.canSee || OS.canSee(n)));
   const safe = (f, d = null) => { try { const v = f(); return v == null ? d : v; } catch { return d; } };
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -216,7 +216,8 @@ ${dots}
 </svg>`;
       return cache;
     }
-    return { svg };
+    function dashSvg(extra, vb) { return svg().replace('viewBox="-210 -70 420 960"', `viewBox="${vb}"`).replace('</svg>', `${extra}</svg>`); }
+    return { svg, dial, dashSvg, C };
   })();
 
   /* ── which layers light up: a layer is lit when any of its twin systems has the member's data ── */
@@ -237,6 +238,157 @@ ${dots}
       const S = Y.filter((y) => sys.includes(y.k)), parts = S.flatMap((y) => y.parts || []);
       return { k, n, c, sys, go: has(go) ? go : 'twin', on: S.some((y) => y.score != null), parts: [...new Set(parts.map((p) => p.k))] };
     });
+  }
+
+
+  /* ── the dashboard: every data point Myo holds, floating round the twin (labs, body, DNA, gut) ── */
+  // where the needle-free Myo Chip would sit (a concept, shown as docks on the twin)
+  const DOCKS = [['chest', 'Chest dock', 0, 222], ['ear', 'Ear dock', 40, 72], ['limb', 'Limb dock', 121, 370], ['belly', 'Belly dock', -20, 396]];
+  const ANCHOR = { nerve: [0, 48], vessel: [16, 258], lung: [-42, 248], muscle: [96, 214], bone: [48, 540], digest: [-28, 322], hormone: [0, 142], immune: [58, 322], kidney: [-44, 338] };
+  const DNA_L = { heart: 'vessel', metab: 'digest', nutri: 'bone', food: 'digest', brain: 'nerve', horm: 'hormone', fit: 'muscle', detox: 'digest', blood: 'immune' };
+  const MK_L = { hgb: 'vessel', hb: 'vessel', hemoglobin: 'vessel', ferritin: 'vessel', ferr: 'vessel', ck: 'muscle', cpk: 'muscle' };
+  const SRC_C = { Labs: '#38bdf8', DNA: '#a78bfa', Body: '#6d8dff', Gut: '#a3e635' };
+  const BUCKET = { opt: 'Optimal', opp: 'Opportunity', pause: 'Plans paused' };
+  const RANK = { pause: 0, opp: 1, opt: 2 };
+  const trunc = (t, n) => { t = String(t == null ? '' : t); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+  const r1 = (n) => Math.round(n * 10) / 10;
+  // a big number with a small unit, so "52.2 ml/kg/min" fits on a card
+  const valOf = (v) => { const m = /^([<>≤≥]?[-\d.,/]+[%]?)\s+(.+)$/.exec(String(v)); return m ? `${esc(m[1])}<tspan class="ts-cvu" dx="6">${esc(trunc(m[2], 11))}</tspan>` : String(v).length > 9 ? `<tspan class="ts-cvt">${esc(trunc(v, 17))}</tspan>` : esc(v); };
+  function points(s, sc, TW) {
+    const out = [], seen = new Set(), layerOf = {};
+    LAYERS.forEach(([k, , , sys]) => TW.Y.filter((y) => sys.includes(y.k)).forEach((y) => (y.mk || []).forEach((id) => { if (!layerOf[id]) layerOf[id] = k; })));
+    (sc.markers || []).forEach(({ m, e }) => {
+      if (e.score == null || seen.has(m.name)) return; seen.add(m.name);
+      const b = e.tier === 'danger' ? 'pause' : (e.tier === 'peak' || e.tier === 'optimal') ? 'opt' : 'opp';
+      out.push({ id: `m-${m.id}`, src: 'Labs', n: m.name, v: `${m.value} ${m.unit || ''}`.trim(), b, lab: e.label, l: layerOf[m.id] || MK_L[m.id] || null, go: 'biology' });
+    });
+    TW.Y.forEach((y) => (y.parts || []).forEach((p) => {
+      if (p.st || seen.has(p.k)) return; seen.add(p.k);
+      const L = LAYERS.find((x) => x[3].includes(y.k)), ok = p.v >= 85;
+      out.push({ id: `b-${p.k}`, src: 'Body', n: p.k, v: p.lab || `${Math.round(p.v)}/100`, b: ok ? 'opt' : 'opp', lab: ok ? 'Optimal' : 'Room to improve', l: L ? L[0] : null, go: L && has(L[4]) ? L[4] : 'twin' });
+    }));
+    const D = safe(() => OS.dna.genes(s));
+    if (D && D.n && OS.dna && OS.dna.V) OS.dna.V.forEach((v) => {
+      const n = D.G[v.id]; if (v.hide || n == null || !v.gt) return;   // APOE stays hidden here, as on the DNA page
+      const k = safe(() => OS.dna.verdict(s, v, n).k, 'typical'), g = String(v.gt[n] || '');
+      out.push({ id: `d-${v.id}`, src: 'DNA', n: v.g, v: g.length === 2 ? `${g[0]}/${g[1]}` : g, b: ['act', 'know', 'doc'].includes(k) ? 'opp' : 'opt', lab: (v.say && v.say[n]) || v.w, l: DNA_L[Array.isArray(v.a) ? v.a[0] : v.a] || null, go: 'dna', ex: !!D.sample });
+    });
+    safe(() => (OS.gut && OS.gut.data().meals.length ? OS.gut.triggers() : []), []).forEach((t) => out.push({ id: `g-${t.k}`, src: 'Gut', n: t.name, v: t.s === 'trigger' ? 'Likely trigger' : 'Some effect', b: 'opp', lab: 'From your food and symptom log', l: 'digest', go: 'digest' }));
+    return out;
+  }
+  // up to n cards, the ones worth a look first, spread across body systems
+  function pick(list, n) {
+    const by = {}; [...list].sort((a, b) => RANK[a.b] - RANK[b.b]).forEach((p) => { const k = p.l || 'x'; (by[k] = by[k] || []).push(p); });
+    const keys = Object.keys(by), out = []; let i = 0;
+    while (out.length < n && keys.some((k) => by[k].length)) { const k = keys[i++ % keys.length]; if (by[k].length) out.push(by[k].shift()); }
+    return out;
+  }
+  function docksSvg() {
+    const C = HOLO.C;
+    return DOCKS.map(([, n, x, y]) => { const g = `<g class="ts-dock" transform="translate(${x} ${y})"><circle class="ts-dock-p" r="20" fill="none" stroke="${C.teal}" stroke-width="2"/><rect x="-10" y="-10" width="20" height="20" rx="5" fill="${C.navy}" stroke="${C.ice}" stroke-width="1.8"/><circle r="3.6" fill="${C.teal}"/></g>`; return has('chip') ? `<a href="#chip" aria-label="${esc(n)} for the Myo Chip, a concept">${g}</a>` : g; }).join('');
+  }
+  function dashExtra(sel, docks) {
+    const C = HOLO.C, W = 240, H = 92, half = Math.ceil(sel.length / 2), L = [], R = [];
+    const rings = `<g class="ts-orbit" fill="none"><ellipse cx="0" cy="116" rx="236" ry="32" stroke="${C.cyan}" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="70 16 6 16"/><ellipse class="ts-orbit2" cx="0" cy="590" rx="262" ry="40" stroke="${C.blue}" stroke-opacity=".38" stroke-width="2" stroke-dasharray="4 14"/></g>`;
+    sel.map((p, i) => { const a = ANCHOR[p.l] || [0, 300]; return { p, a: [a[0], a[1] + ((i % 3) - 1) * 10] }; }).sort((x, y) => x.a[1] - y.a[1]).forEach((o) => {
+      const want = o.a[0] < -4 ? L : o.a[0] > 4 ? R : (L.length <= R.length ? L : R);
+      (want.length < half ? want : want === L ? R : L).push(o);
+    });
+    const place = (arr) => {
+      let y = -60; arr.forEach((o) => { o.y = Math.max(y, o.a[1] - H / 2); y = o.y + H + 12; });
+      const over = y - 12 - 880; if (over > 0) { arr.forEach((o) => { o.y -= over; }); y = -60; arr.forEach((o) => { o.y = Math.max(y, o.y); y = o.y + H + 12; }); }
+    };
+    place(L); place(R);
+    const card = (o, side) => {
+      const p = o.p, x0 = side === 'L' ? -540 : 300, c = SRC_C[p.src] || C.cyan, ex = side === 'L' ? x0 + W : x0, my = r1(o.y + H / 2), elbow = side === 'L' ? -200 : 200;
+      const line = `<path class="ts-lead" d="M${ex} ${my}H${elbow}L${o.a[0]} ${o.a[1]}" stroke="${c}"/><circle class="ts-anc" cx="${o.a[0]}" cy="${o.a[1]}" r="5" fill="${c}"/>`;
+      const body = `<g class="ts-card" data-b="${p.b}" transform="translate(${x0} ${r1(o.y)})"><rect width="${W}" height="${H}" rx="12" fill="#06112e" fill-opacity=".9" stroke="${c}" stroke-opacity=".8" stroke-width="1.6"/><rect y="12" width="4" height="${H - 24}" rx="2" fill="${c}"/>`
+        + `<text x="18" y="26" class="ts-ck">${esc(trunc(`${p.src} · ${p.n}`, 18).toUpperCase())}</text><text x="18" y="60" class="ts-cv">${valOf(p.v)}</text><text x="18" y="81" class="ts-cs">${esc(trunc(p.lab, 26))}</text><circle cx="${W - 18}" cy="20" r="6" class="ts-cb"/></g>`;
+      return { line, card: has(p.go) ? `<a href="#${p.go}" aria-label="${esc(`${p.n}: ${p.v}, ${BUCKET[p.b]}. Open ${OS.views[p.go].title}`)}">${body}</a>` : body };
+    };
+    const all = [...L.map((o) => card(o, 'L')), ...R.map((o) => card(o, 'R'))];
+    return rings + all.map((x) => x.line).join('') + all.map((x) => x.card).join('') + (docks ? docksSvg() : '');
+  }
+  const TAGS = [['all', 'All'], ['opt', 'Optimal'], ['opp', 'Opportunity'], ['pause', 'Plans paused']];
+  const rowOf = (p) => `<li data-q="${esc(`${p.n} ${p.src} ${p.v} ${p.lab || ''}`.toLowerCase())}"><a href="#${has(p.go) ? p.go : 'twin'}" style="--c:${SRC_C[p.src]}"><i></i><span><b>${esc(p.n)}</b><small>${esc(p.src)}${p.ex ? ' example' : ''} · ${esc(p.v)}</small></span><em class="ts-tg" data-b="${p.b}">${BUCKET[p.b]}</em></a></li>`;
+  const viewSwitch = () => `<div class="ts-top"><div class="ts-view" role="group" aria-label="View">${[['sec', 'Secretary'], ['dash', 'Dashboard']].map(([k, l]) => `<button type="button" data-act="ts-view" data-v="${k}" aria-pressed="${(T.view === 'dash' ? 'dash' : 'sec') === k}">${l}</button>`).join('')}</div></div>`;
+  function dashStage(s, sc, TW, L, pts) {
+    const P = prefs(), narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches;
+    const inSrc = pts.filter((p) => T.dsrc === 'all' || p.src === T.dsrc), shown = inSrc.filter((p) => T.db === 'all' || p.b === T.db), sel = narrow ? [] : pick(shown, 12);
+    const SRCS = ['all', ...['Labs', 'Body', 'DNA', 'Gut'].filter((x) => pts.some((p) => p.src === x))], A = aware(s, sc, TW, pts), mk = sc.mk;
+    const svg = narrow ? HOLO.dashSvg(T.docks ? docksSvg() : '', '-210 -70 420 960') : HOLO.dashSvg(dashExtra(sel, T.docks), '-560 -70 1120 960');
+    return `<section class="card ts-stage ts-dash${P.still || T.pause ? ' still' : ''}" id="ts-stage" data-st="${T.st}" aria-label="${esc(P.name)}, your twin dashboard">
+      ${viewSwitch()}
+      <div class="ts-rail">
+        <div class="ts-score"><span class="ts-k">Myo Score</span><div class="ts-sv"><b class="num">${mk == null ? '—' : mk}</b><small>/100</small></div><i class="ts-meter" aria-hidden="true"><i style="width:${mk || 0}%"></i></i>
+          <p>Biology, recovery, training, nutrition and life together. A wellness summary, not a diagnosis.</p></div>
+        <div class="ts-srcs" role="group" aria-label="Source">${SRCS.map((x) => `<button type="button" data-act="ts-dsrc" data-s="${x}" aria-pressed="${T.dsrc === x}">${x === 'all' ? 'All' : x} <small>${pts.filter((p) => x === 'all' || p.src === x).length}</small></button>`).join('')}</div>
+        <label class="sr" for="ts-dq">Search data points</label><input id="ts-dq" type="search" class="ts-dq" placeholder="Search data points" autocomplete="off">
+        <ol class="ts-dp" id="ts-dp" aria-label="Data points">${shown.map(rowOf).join('') || '<li class="ts-none">No data points here yet.</li>'}</ol>
+      </div>
+      <div class="ts-holo-wrap">
+        ${(() => { const m = T.line && T.log.filter((x) => x.who === 'twin').slice(-1)[0]; return m ? `<div class="ts-dsay" aria-live="polite"><span id="ts-say">${esc(m.t)}</span>${m.go ? `<a class="btn ghost sm" href="#${m.go}">${esc(m.label || `Open ${OS.views[m.go].title}`)}</a>` : ''}</div>` : ''; })()}
+        <div class="ts-hud"><span class="ts-pts"><i></i>${plural(pts.length, 'data point')} loaded</span><button type="button" class="ts-aw" data-act="ts-tab" data-t="aware">Sensing ${A.on} of ${A.total} sources · what your twin knows</button></div>
+        <div class="ts-holo" data-on="${L.filter((l) => l.on).map((l) => l.k).join(' ')}">${svg}</div><p class="sr">Your twin with ${sel.length} data points around it${T.docks ? ' and the four Myo Chip docks marked' : ''}. Every data point is also in the list.</p>
+        <div class="ts-dfilt" role="group" aria-label="Show">${TAGS.map(([k, l]) => `<button type="button" data-act="ts-dfilt" data-b="${k}" aria-pressed="${T.db === k}">${l} <small>${inSrc.filter((p) => k === 'all' || p.b === k).length}</small></button>`).join('')}</div>
+        <p class="ts-showing">${narrow ? `${shown.length} of ${pts.length} data points in the list below` : `Showing ${sel.length} of ${shown.length} on your twin · all ${shown.length} are in the list`}</p>
+        <div class="ts-dctl"><button type="button" class="btn ghost sm" data-act="ts-pause">${icon(T.pause ? 'play' : 'pause', 14)}<span> ${T.pause ? 'Resume motion' : 'Pause motion'}</span></button><button type="button" class="btn ghost sm" data-act="ts-dreset">Reset</button><button type="button" class="btn ghost sm" data-act="ts-docks" aria-pressed="${T.docks}">Myo Chip docks</button></div>
+        <p class="ts-tag">${T.docks ? `Squares mark where the Myo Chip would sit: a needle-free concept, not available${has('chip') ? ' · <a href="#chip">See the design</a>' : ''}` : 'A planning model built from your data, not a medical image'}</p>
+      </div>
+    </section>`;
+  }
+
+  /* ── awareness: the twin's model of itself. Not consciousness: what it senses, where its attention is, how sure it is ── */
+  function aware(s, sc, TW, pts) {
+    const last = (a) => (a.length ? a.slice().sort().slice(-1)[0] : null);
+    const labs = (s.markers || []).filter((m) => OS.hasValue && OS.hasValue(m)), labD = last(labs.map((m) => m.date).filter(Boolean));
+    const W = s.wear || {}, wk = ((OS.wear && OS.wear.KEYS) || []).filter((k) => W[k] && W[k].days && W[k].days.length), live = !!(TW.C && TW.C.live);
+    const D = safe(() => OS.dna.genes(s)), tl = (s.training && s.training.log) || [], meals = s.nutrition && s.nutrition.meals ? Object.keys(s.nutrition.meals).filter((k) => (s.nutrition.meals[k] || []).length) : [];
+    const brn = safe(() => OS.brainrec.read().log.length, 0) || 0, moods = Object.keys((s.life && s.life.mood) || {}), gut = safe(() => OS.gut.data().meals.length, 0), set = !(s.profile && s.profile.unset);
+    const src = [
+      ['Your profile', set ? 'on' : 'off', set ? 'Age, height and weight' : 'Not set up yet', 'profile'],
+      ['Lab results', labs.length ? 'on' : 'off', labs.length ? `${plural(labs.length, 'result')}${labD ? `, latest ${fmtDate(labD)}` : ''}` : 'None yet', 'biology'],
+      ['Wearable', live ? 'on' : wk.length ? 'old' : 'off', live ? 'Synced in the last 3 days' : wk.length ? 'Has data, but not syncing lately' : 'None connected', 'wearables'],
+      ['DNA', D && D.n ? (D.sample ? 'ex' : 'on') : 'off', D && D.n ? `${D.n} variants${D.sample ? ', from the example file' : ''}` : 'No file loaded', 'dna'],
+      ['Training log', tl.length ? 'on' : 'off', tl.length ? `${plural(tl.length, 'session')}${last(tl.map((x) => x.date).filter(Boolean)) ? `, last ${fmtDate(last(tl.map((x) => x.date).filter(Boolean)))}` : ''}` : 'Nothing logged', 'training'],
+      ['Food log', meals.length ? 'on' : 'off', meals.length ? `${plural(meals.length, 'day')} logged` : 'Nothing logged', 'fuel'],
+      ['Mood check-ins', moods.length ? 'on' : 'off', moods.length ? plural(moods.length, 'check-in') : 'None yet', 'mind'],
+      ['Brain recordings', brn ? 'on' : 'off', brn ? `${brn} EEG ${brn === 1 ? 'summary' : 'summaries'} saved on this device` : 'No EEG file read yet', 'brainrec'],
+      ['Gut log', gut ? 'on' : 'off', gut ? `${plural(gut, 'meal')} logged with symptoms` : 'Nothing logged', 'digest'],
+      ['Myo Chip', 'concept', 'A needle-free design, not available yet', 'chip']
+    ];
+    const att = [];
+    (sc.flagged || []).filter((x) => x.e.score != null).sort((a, b) => (b.m.weight || 1) * (100 - b.e.score) - (a.m.weight || 1) * (100 - a.e.score)).slice(0, 2)
+      .forEach((x) => att.push([x.m.name, `${x.e.label} at ${`${x.m.value} ${x.m.unit || ''}`.trim()}. Of your lab results, it has one of the biggest gaps from your optimal range once weighted by how much it counts.`, 'biology']));
+    if (sc.readiness != null && sc.readiness < 60) att.push(['Readiness', `${sc.readiness} today, below your usual. Your training plan for today takes it into account.`, 'today']);
+    const PN = { biology: 'lab results', recovery: 'recovery data', training: 'training log', nutrition: 'food log', life: 'habits or mood check-ins' };
+    Object.keys(PN).filter((k) => sc.parts && sc.parts[k] == null).slice(0, 2).forEach((k) => att.push([`No ${PN[k]}`, `Your Myo Score leaves ${k} out until there is data for it.`, { biology: 'biology', recovery: 'wearables', training: 'training', nutrition: 'fuel', life: 'life' }[k]]));
+    const per = {}; pts.forEach((p) => { if (p.l) per[p.l] = (per[p.l] || 0) + 1; });
+    const conf = LAYERS.map(([k, n]) => { const c = per[k] || 0; return { k, n, c, lvl: c >= 4 ? 'High' : c >= 2 ? 'Medium' : c ? 'Low' : 'None' }; });
+    const blind = ((TW.C && TW.C.items) || []).filter((x) => !x[1]).map((x) => [x[0], x[3]]);
+    const on = src.filter((x) => x[1] === 'on' || x[1] === 'ex').length;
+    return { src, on, total: src.length - 1, att: att.slice(0, 4), conf, blind };
+  }
+  function awareTab(s, sc, TW, pts) {
+    const A = aware(s, sc, TW, pts), P = prefs(), SL = { on: 'Live', ex: 'Example', old: 'Not syncing', off: 'Missing', concept: 'Concept' };
+    const link = (go, t) => (go && has(go) ? `<a class="small" href="#${go}">${esc(t || `Open ${OS.views[go].title}`)}</a>` : '');
+    return `<div class="grid g-2">
+      <section class="card"><div class="card-h"><h2>What ${esc(P.name)} senses about you</h2><span class="muted small">${A.on} of ${A.total} sources</span></div>
+        <ul class="ts-sense">${A.src.map(([n, st, d, go]) => `<li><span class="ts-sd" data-s="${st}">${SL[st]}</span><div><b>${esc(n)}</b><small>${esc(d)}</small></div>${link(go, st === 'off' ? 'Add' : 'Open')}</li>`).join('')}</ul></section>
+      <section class="card"><div class="card-h"><h2>Where its attention is</h2></div>
+        ${A.att.length ? `<ol class="ts-att">${A.att.map(([t, why, go]) => `<li><b>${esc(t)}</b><p class="small">${esc(why)}</p>${link(go)}</li>`).join('')}</ol>` : '<p class="small muted">Nothing stands out: every result Myo has is in range, and every part of your Myo Score has data.</p>'}
+        <p class="fine">Attention is worked out on your device from your own data each time you open this page.</p></section>
+    </div>
+    <section class="card"><div class="card-h"><h2>How sure it is, system by system</h2><span class="muted small">By how many of your data points it has</span></div>
+      <ul class="ts-conf">${A.conf.map((c) => `<li><span>${esc(c.n)}</span><i class="ts-cbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round((c.c / 6) * 100))}%"></i></i><b>${c.lvl}</b><small>${plural(c.c, 'data point')}</small></li>`).join('')}</ul>
+      <p class="fine">Confidence means how much of your own data Myo has for that system, not how healthy it is.</p></section>
+    <div class="grid g-2">
+      <section class="card"><div class="card-h"><h2>What it can’t know yet</h2></div>
+        <ul class="ts-blind">${A.blind.map(([t, go]) => `<li><span>${esc(t)}</span>${link(go, 'Add')}</li>`).join('')}<li><span>Anything you haven’t measured or told it: how you feel today, your plans, the people in your life</span></li><li><span>Anything that needs a clinician: an exam, a diagnosis, a prescription</span></li></ul></section>
+      <section class="card ts-honest"><div class="card-h"><h2>Is ${esc(P.name)} conscious?</h2></div>
+        <p class="small"><b>No.</b> ${esc(P.name)} has no feelings, experiences or wants. “Awareness” here means a running model of itself: what it senses about you, where its attention is, how sure it is and what it can’t know, so you can see why it says what it says.</p>
+        <ul class="small ts-how"><li>It can’t change its own safety rules. The learning engine can tune plans, never loosen a limit.</li><li>It says “I don’t know” when it has no data, instead of guessing.</li><li>It never diagnoses, and never advises on medicines, supplements or money.</li></ul></section>
+    </div>`;
   }
 
   /* ── the briefing: one line per thing worth knowing today, from every desk ── */
@@ -315,6 +467,18 @@ ${dots}
       return { say: 'I can’t advise on medicines, supplements or doses. Your prescriber or pharmacist can. I can show your medicine log and when refills are due.', go: has('meds') ? 'meds' : 'care', label: 'Open medicines' };
     if (/\b(invest\w*|stocks?|crypto\w*|should i buy|retire\w*|401k|mortgage|loan)\b/i.test(q))
       return { say: 'I don’t give financial advice. I can keep your bills, subscriptions and spending organised in the Life manager.', go: 'secretary', label: 'Open Life manager' };
+    if (/\b(?:are|r) (?:you|u) (?:conscious|sentient|alive|self[- ]aware|aware|real|a person|human)\b|\b(?:conscious\w*|sentien\w*)\b/i.test(q))
+      return { say: `No. I’m not conscious, and I have no feelings or experiences. What I do have is a model of myself: what I sense about you, where my attention is, how sure I am and what I can’t know. The Awareness tab shows it.`, tab: 'aware' };
+    if (/\b(what do you know about me|how sure are you|confiden\w*|blind spots?|what can'?t you (?:see|know)|your attention|awareness)\b/i.test(lower)) {
+      const TW = twin(s), A = aware(s, sc, TW, points(s, sc, TW)), low = A.conf.filter((c) => c.lvl === 'None' || c.lvl === 'Low').map((c) => c.n.toLowerCase());
+      return { say: `I’m sensing ${A.on} of ${A.total} sources about you.${A.att.length ? ` My attention is on ${A.att[0][0]}.` : ''}${low.length ? ` I’m least sure about ${low.slice(0, 2).join(' and ')}.` : ''} The Awareness tab shows the rest.`, tab: 'aware' };
+    }
+    if (/\b(dashboard|data points?|all my data|my genes|genotypes?|blueprint)\b/i.test(lower)) {
+      const TW = twin(s), n = points(s, sc, TW).length; T.db = 'all'; T.dsrc = 'all';
+      return { say: n ? `Here’s your dashboard: ${plural(n, 'data point')} from your labs, body, DNA and gut, round your twin. Tap any card to open its page.` : 'Your dashboard is empty for now. Add lab results, a wearable or a DNA file and they’ll appear round your twin.', view: 'dash' };
+    }
+    if (/\b(?:myo )?chip\b|\bimplant\w*\b|\bpatch\b/i.test(lower))
+      return { say: 'The Myo Chip is a concept, not a product yet: one small sealed chip that sits on the skin, with no needle, insertion or injection. It moves between four docks (chest, ear, limb and belly) and would feed your twin heart, breathing, brain-wave, muscle and gut signals. The squares on your dashboard show where it would sit.', view: 'dash', go: has('chip') ? 'chip' : null, label: 'Open the Myo Chip design' };
     if (/^(hi|hello|hey|good (morning|afternoon|evening)|thanks|thank you)\b/i.test(q) && q.length < 40)
       return { say: /thank/i.test(q) ? 'Any time. Tell me what else you need.' : `${greet()}. I’m ${P.name}, your twin. Ask me to plan your day, add a task, coach you or teach you something.` };
     if (/\b(brief\w*|plan my day|my day|today|what'?s (on|up|next)|morning)\b/i.test(lower)) {
@@ -394,6 +558,7 @@ ${dots}
     T.log = T.log.concat([{ who: 'you', t: q }, { who: 'twin', t: r.say, go: r.go && has(r.go) ? r.go : null, label: r.label, ai: r.ai || null, crisis: !!r.crisis }]).slice(-12);
     if (r.focus !== undefined && r.focus !== null) T.focus = r.focus;
     if (r.tab) T.tab = r.tab;
+    if (r.view) T.view = r.view;
     T.line = r.say;
     if (r.now && r.go) { OS.go(r.go); return; }
     OS.render();
@@ -401,10 +566,11 @@ ${dots}
   }
 
   /* ── pieces ── */
-  const CHIPS = ['Plan my day', 'Add call the dentist on Friday', 'Coach me', 'Teach me something', 'What’s this week?', 'How is my sleep?'];
+  const CHIPS = ['Plan my day', 'Add call the dentist on Friday', 'Coach me', 'Teach me something', 'What’s this week?', 'How is my sleep?', 'What do you know about me?', 'Show my dashboard'];
   function stage(s, sc, TW, L, items) {
     const P = prefs(), lit = L.filter((l) => l.on).length, d = OS.caps && OS.caps.dictation, line = T.line || `${greet()}. I’m ${P.name}, your twin. ${items.length ? items[0].t : 'Ask me anything about your day.'}`;
     return `<section class="card ts-stage${P.still ? ' still' : ''}" id="ts-stage" data-st="${T.st}" aria-label="${esc(P.name)}, your twin">
+      ${viewSwitch()}
       <div class="ts-holo-wrap">
         <div class="ts-holo" data-on="${L.filter((l) => l.on).map((l) => l.k).join(' ')}"${T.focus ? ` data-focus="${T.focus}"` : ''} role="img" aria-label="Hologram of your twin. ${lit} of ${L.length} body-system layers lit because Myo has your data there.">${HOLO.svg()}</div>
         <div class="ts-wave" aria-hidden="true">${'<i></i>'.repeat(11)}</div>
@@ -479,6 +645,9 @@ ${dots}
           <li><b>The hologram.</b> A gender-neutral figure drawn from your twin. A layer lights up when Myo has your data for that system. It never shows good or bad colours and never raises an alarm.</li>
           <li><b>What it never does.</b> Diagnose, advise on medicines, supplements or doses, or give financial advice. After surgery it keeps hard training paused until your surgical team clears you.</li>
           <li><b>Voice.</b> Speech is turned into words by your browser’s speech service (Google in Chrome, Microsoft in Edge, Apple in Safari) or by Claude. Myo keeps only the words, never a recording.</li>
+          <li><b>Dashboard.</b> Every data point Myo holds (labs, body measures, DNA and gut) floats round your twin, linked to the body system it belongs to. Filter by Optimal, Opportunity or Plans paused, or search the list. It’s a wellness summary, not a diagnosis.</li>
+          <li><b>Awareness, not consciousness.</b> The Awareness tab is the twin’s model of itself: what it senses about you, where its attention is, how sure it is and what it can’t know. It isn’t conscious and has no feelings.</li>
+          <li><b>Myo Chip docks.</b> The squares on the dashboard mark where the needle-free Myo Chip would sit (chest, ear, limb and belly). It’s a design, not a product: nothing is measured by it yet.</li>
           <li><b>Privacy.</b> Only these settings are stored, on this device. The conversation is kept for this visit only and is never stored or sent.</li>
         </ul></section>
       <section class="card"><h2>Settings</h2>
@@ -493,22 +662,29 @@ ${dots}
 
   OS.register('twinsec', {
     title: 'Twin secretary', icon: 'twinsec',
-    mount() {
+    mount(root) {
+      const q = root && root.querySelector('#ts-dq'), list = root && root.querySelector('#ts-dp');
+      if (q && list) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); list.querySelectorAll('li[data-q]').forEach((li) => { li.hidden = !!v && !li.dataset.q.includes(v); }); });
       return () => { if (location.hash.slice(1) === 'twinsec') return; hush(); if (T.listening) { T.listening = false; const d = OS.caps && OS.caps.dictation; if (d) d.stop().catch(() => {}); if (OS.voice) OS.voice.releaseMic('twinsec'); } T.st = 'idle'; };
     },
     render(s, sc) {
       const TW = twin(s), L = layerData(TW.Y), items = brief(s, sc, TW);
-      const tabs = [['today', 'Today'], ['desks', 'Desks'], ['week', 'Week'], ['how', 'How it works']], tab = tabs.some((x) => x[0] === T.tab) ? T.tab : 'today';
-      const body = tab === 'desks' ? desksTab(s) : tab === 'week' ? weekTab(s) : tab === 'how' ? howTab() : todayTab(items);
+      const pts = points(s, sc, TW), tabs = [['today', 'Today'], ['desks', 'Desks'], ['week', 'Week'], ['aware', 'Awareness'], ['how', 'How it works']], tab = tabs.some((x) => x[0] === T.tab) ? T.tab : 'today';
+      const body = tab === 'desks' ? desksTab(s) : tab === 'week' ? weekTab(s) : tab === 'aware' ? awareTab(s, sc, TW, pts) : tab === 'how' ? howTab() : todayTab(items);
       return `${OS.ui.head('Your digital twin, your life secretary', 'Twin secretary', `A hologram of you, built from your own data, that briefs you, coaches you, teaches you and keeps life admin moving. Type or talk to it.${s.sample ? ' You are looking at the sample member’s data.' : ''}`, `<a class="btn ghost sm" href="#twin">${icon('twin', 14)} Digital twin</a>`)}
-        ${stage(s, sc, TW, L, items)}
-        ${focusCard(L)}
+        ${T.view === 'dash' ? dashStage(s, sc, TW, L, pts) : `${stage(s, sc, TW, L, items)}${focusCard(L)}`}
         <div class="seg kt-tabs" role="tablist" aria-label="Twin secretary">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="ts-tab" data-t="${k}">${l}</button>`).join('')}</div>
         ${body}`;
     }
   });
 
-  OS.act('ts-tab', (el) => { T.tab = el.dataset.t; OS.render(); });
+  OS.act('ts-tab', (el) => { T.tab = el.dataset.t; OS.render(); if (el.closest('#ts-stage')) { const b = document.querySelector('[role="tablist"][aria-label="Twin secretary"]'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  OS.act('ts-view', (el) => { T.view = el.dataset.v === 'dash' ? 'dash' : 'sec'; OS.render(); });
+  OS.act('ts-dsrc', (el) => { T.dsrc = el.dataset.s || 'all'; OS.render(); });
+  OS.act('ts-dfilt', (el) => { T.db = el.dataset.b || 'all'; OS.render(); });
+  OS.act('ts-pause', () => { T.pause = !T.pause; OS.render(); });
+  OS.act('ts-dreset', () => { T.db = 'all'; T.dsrc = 'all'; T.pause = false; T.docks = true; OS.render(); });
+  OS.act('ts-docks', () => { T.docks = !T.docks; OS.render(); });
   OS.act('ts-ask', (f) => { const q = String(new FormData(f).get('q') || ''); respond(q); const i = document.getElementById('ts-q'); if (i) i.focus(); });
   OS.act('ts-try', (el) => respond(el.dataset.q));
   OS.act('ts-layer', (el) => { T.focus = T.focus === el.dataset.l ? null : el.dataset.l; OS.render(); });
@@ -538,7 +714,10 @@ ${dots}
   });
 
   OS.twinsec = {
-    read,
+    read, points,
+    // the twin figure with the Myo Chip docks, for the Myo chip page
+    figure(on) { return `<div class="ts-holo ts-fig" data-on="${esc((on || []).join(' '))}">${HOLO.dashSvg(docksSvg(), '-210 -70 420 960')}</div>`; },
+    mark() { return `<svg viewBox="-70 -70 140 140" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true"><rect x="-62" y="-62" width="124" height="124" rx="30" fill="${HOLO.C.navy}" stroke="${HOLO.C.ice}" stroke-opacity=".7" stroke-width="2"/>${[-34, -12, 12, 34].map((p) => `<path d="M${p} -62v-6M${p} 62v6M-62 ${p}h-6M62 ${p}h6" stroke="${HOLO.C.sky}" stroke-width="3" stroke-linecap="round"/>`).join('')}<g>${HOLO.dial(36, { sw: 5, ticks: 48 })}</g><circle r="9" fill="${HOLO.C.teal}"/></svg>`; },
     status(s) { const TW = twin(s), lit = TW.Y.filter((y) => y.score != null).length; return TW.Y.length ? [`${lit} of ${TW.Y.length} systems lit · ask me anything`, lit >= 6 ? 'good' : 'muted'] : ['Your twin, briefing your day', 'muted']; }
   };
 })();

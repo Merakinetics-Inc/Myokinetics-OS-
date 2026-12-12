@@ -1,4 +1,4 @@
-# Myo 1.50.0 (build 85) — release notes · Beta 1 · Twin secretary
+# Myo 1.51.0 (build 86) — release notes · Beta 1 · Twin dashboard and Myo Chip
 
 Released 12 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,17 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.51 (build 86): twin dashboard, needle-free Myo Chip, the open brain model
+
+Built on the Twin secretary. No new pages: the Twin secretary, Myo chip and Brain recordings pages grow.
+
+- **Dashboard view of your twin.** A Dashboard switch on the Twin secretary stage puts every data point Myo holds around your hologram: lab results, body measures, DNA variants and gut triggers, each tied to the body system it belongs to. Twelve cards sit round the figure with lines to where they belong; the full list, with search, sits beside it. Filter by source (Labs, Body, DNA) and by Optimal, Opportunity or Plans paused; pause the motion, reset, and show or hide the Myo Chip docks. Your Myo Score sits at the top, labelled a wellness summary, not a diagnosis. On phones the figure shows the docks and the list follows below. "Show my dashboard" or "my genes" opens it.
+- **Awareness tab.** What your twin senses about you (ten sources, each live, example, not syncing, missing or concept), where its attention is and why, how sure it is for each body system (by how much of your own data it has, not how healthy you are), and what it can't know yet. It answers "Are you conscious?" plainly: no. Myo has no feelings, experiences or wants; awareness here means a running model of itself, and it can't change its own safety rules.
+- **The Myo Chip is now needle-free.** A design concept, not a product: one sealed core about the size of a coin that clicks into soft docks on the chest, behind the ear, on a limb and on the belly. No needle, insertion or injection, ever. A new Design tab shows the four docks with every signal graded by evidence, what the chip can't sense (blood labs, glucose, blood pressure, DNA, imaging, with the pages that cover them), and how it compares with other kinds of sensor, without brand names. Hardware, safety standards and the road map now follow skin-worn device rules. Squares on the twin dashboard mark where the docks would sit.
+- **Brain recordings: the open release.** The One model tab adds what the 2026 open brain model released: five sizes, what it expects from each kind of device, and its licences. Its code is MIT; its trained weights are for non-commercial use only, so Myo does not run or ship them. A three-step study path follows.
+- **Model-ready EEG.** Your file now checks whether a recording fits that model's EEG input (named electrodes, sample rate, eight-second windows, tokens per window) and can prepare it on this device: filtered, brought to 200 samples a second, scaled per channel and cut into windows, saved as one NumPy file to your downloads with the electrode names and settings. Nothing is uploaded or kept in Myo. For research and study, not diagnosis.
+- **Twin awareness reads brain recordings.** Saved EEG summaries count as a source your twin senses, on this device only; they still never go to Myo AI.
 
 ## New in 1.50 (build 85): Twin secretary
 

@@ -347,6 +347,158 @@
   }
 
   /* ── tabs ── */
+/* ── the open release of the 2026 brain model: sizes, inputs, licence, a study path ── */
+  const REL_SIZES = [['Extra tiny', '6 layers', '1.6 million', '46 million'], ['Tiny', '12 layers', '5.3 million', '50 million'], ['Small', '12 layers', '21 million', '66 million'], ['Base', '12 layers', '85 million', '130 million'], ['Large, not out yet', '24 layers', '308 million', '354 million']];
+  const REL_IN = [['EEG', '200', '0.1–75 Hz, mains hum removed', '8 s', 'Half a second of one channel', 'Where each electrode sits on the head'],
+    ['MEG', '200', 'As EEG', '8 s', 'Half a second of one sensor', 'Where each sensor sits, which way it faces, and its type'],
+    ['Intracranial EEG', '500', '0.1–200 Hz, mains hum removed', '8 s', 'Half a second of one contact', 'Where each contact sits; its brain region if known'],
+    ['fMRI', '1', 'Slow drift removed', '16 s', 'Two seconds of one cortex region', 'A standard map of the cortex'],
+    ['fNIRS', '5', '0.01–0.5 Hz', '16 s', 'Two seconds of one light path', 'Where each light source and detector pair sits']];
+  function releaseCard() {
+    return `<section class="card"><h3 class="pr-h" style="margin-top:0">What the open release includes</h3>
+      <p class="fine">The same 2026 model was released in the open in December 2026: its code, its trained weights in four sizes, and tutorial notebooks. Myo has no affiliation with its authors.</p>
+      <table class="br-tab"><caption class="fine">Sizes. Parts are the numbers the model learned; the last column adds the input layer for each kind of device.</caption>
+        <thead><tr><th scope="col">Size</th><th scope="col">Depth</th><th scope="col">Parts</th><th scope="col">With input layers</th></tr></thead>
+        <tbody>${REL_SIZES.map(([a, b, c, d]) => `<tr><th scope="row">${a}</th><td>${b}</td><td class="num">${c}</td><td class="num">${d}</td></tr>`).join('')}</tbody></table>
+      <p class="fine" style="margin:10px 0 2px">What it expects from each device. Each recording is cut into short pieces, and each piece of one channel becomes one token the model reads.</p>
+      <div class="br-scroll" tabindex="0" role="region" aria-label="What the model expects from each device"><table class="br-tab">
+        <thead><tr><th scope="col">Device</th><th scope="col">Samples a second</th><th scope="col">Filter</th><th scope="col">Window</th><th scope="col">One token</th><th scope="col">It also needs</th></tr></thead>
+        <tbody>${REL_IN.map(([a, b, c, d, e, f]) => `<tr><th scope="row">${a}</th><td class="num">${b}</td><td>${c}</td><td class="num">${d}</td><td>${e}</td><td>${f}</td></tr>`).join('')}</tbody></table></div>
+      <ul class="pr-notes">
+        <li><b>Code:</b> open under the MIT licence, so anyone may use and change it, commercial use included.</li>
+        <li><b>Trained weights:</b> CC BY-NC 4.0, which allows non-commercial use only. Myo is a commercial product, so it does not run or ship them. You can run them yourself for research or study.</li>
+        <li>The first released weights were trained on part of the data; the authors say updated ones and the large size are coming.</li>
+        <li>The tutorial notebooks run on an ordinary laptop processor in a few minutes, with the tiny size.</li>
+        <li>Its sleep and seizure results are research figures. The weights are not cleared for diagnosis or any medical use, and neither is anything Myo shows here.</li>
+      </ul>
+      <h3 class="pr-h">Learn it in three steps</h3>
+      <ol class="br-steps">
+        <li><b>Here, about 10 minutes.</b> The Devices tab, then this tab's demo: hide three quarters of a trace and watch three ways of filling it in.</li>
+        <li><b>The release's notebooks, about 15 minutes.</b> Decoding from EEG and MEG, intracranial EEG, fNIRS and fMRI, each on a laptop processor.</li>
+        <li><b>The paper.</b> How hiding pieces of recordings from five devices teaches one model a shared space. Then open Your file: Myo can prepare an EEG recording in the format the model expects.</li>
+      </ol></section>`;
+  }
+
+  /* ── model-ready EEG: the published EEG steps, done on this device, saved as a NumPy .npz ── */
+  const MR_MAX_SEC = 600, MR_MAX_CH = 64, MR_FS = 200, MR_WIN = 1600;
+  const SITE = /^(fp|af|f|fc|ft|c|cp|tp|t|p|po|o|i|n)(z|[1-9]|10)$/i;
+  function siteOf(label) {
+    const parts = String(label || '').replace(/^\s*(eeg|eog)\s*/i, '').split(/\s*[-–:/]\s*/);
+    const a = (parts[0] || '').replace(/[^a-z0-9]/gi, ''), b = (parts[1] || '').replace(/[^a-z0-9]/gi, '');
+    if (!SITE.test(a)) return null;
+    return { site: a.slice(0, -1).toUpperCase().replace('FP', 'Fp') + a.slice(-1).toLowerCase().replace(/^(\d)$/, '$1'), bipolar: SITE.test(b) };
+  }
+  function readyInfo(H) {
+    const named = H.chans.map((c) => ({ c, s: siteOf(c.label) })).filter((x) => x.s).slice(0, MR_MAX_CH);
+    const sec = Math.min(H.seconds, MR_MAX_SEC), windows = Math.floor(sec / 8);
+    return { named, bip: named.filter((x) => x.s.bipolar).length, low: named.filter((x) => x.c.fs < MR_FS).length, sec, windows, tokens: named.length * 16, cut: H.seconds > MR_MAX_SEC };
+  }
+  function readyCard(H) {
+    const R = readyInfo(H), ok = R.named.length && R.windows;
+    const row = (k, v, st) => `<li><span class="pill pill-${st}">${st === 'good' ? 'Ready' : st === 'warn' ? 'Check' : 'Missing'}</span><div><b>${k}</b><small>${v}</small></div></li>`;
+    return `<section class="card"><div class="card-h"><h3 class="pr-h" style="margin:0">Model-ready check</h3>${BR.mr ? `<span class="muted small">${esc(BR.mr)}</span>` : ''}</div>
+      <p class="fine">Whether this recording fits the EEG input of the 2026 open brain model described on the One model tab, worked out from the file's header on this device.</p>
+      <ul class="br-ready">
+        ${row('Channels it can place', R.named.length ? `${R.named.length} of ${H.chans.length} signals have a standard electrode name${R.bip ? `; ${R.bip === 1 ? '1 of them is a difference between two sites, so its position is' : `${R.bip} of them are differences between two sites, so their positions are`} approximate` : ''}${H.chans.length > MR_MAX_CH && R.named.length === MR_MAX_CH ? `; Myo takes the first ${MR_MAX_CH}` : ''}` : 'No signal has a standard electrode name such as Fp1, Cz or O2, so the model cannot place them', R.named.length ? (R.bip ? 'warn' : 'good') : 'bad')}
+        ${row('Samples a second', R.low ? `${R.low} channel${R.low === 1 ? ' records' : 's record'} below 200 a second; Myo stretches them to 200, but they carry nothing above half their own rate` : 'All at 200 a second or more; Myo brings them to exactly 200', R.low ? 'warn' : 'good')}
+        ${row('Length', R.windows ? `${R.windows} eight-second window${R.windows === 1 ? '' : 's'}${R.cut ? ` from the first ${MR_MAX_SEC / 60} minutes` : ''}, ${R.tokens} tokens in each` : 'Shorter than one eight-second window', R.windows ? 'good' : 'bad')}
+      </ul>
+      <p class="fine">Preparing follows the published EEG steps: band-pass 0.1–75 Hz, remove 50 and 60 Hz mains hum, bring to 200 samples a second, scale each channel by its median and middle half (clipped at ±20), and cut into eight-second windows. It saves one NumPy file to your downloads, holding the windows, the electrode names and these settings. Nothing is uploaded or stored in Myo, and the patient part of the file header is never read.</p>
+      <p class="fine">To run the model you still add each electrode's 3D position, which standard EEG software gives by name. The release's own processor is the reference; check Myo's output against it before relying on it. This is for research and study, not diagnosis.</p>
+      <div class="pr-chips"><button type="button" data-act="br-ready" ${ok && !BR.busy ? '' : 'disabled'}>${icon('download', 14)} ${BR.busy === 'mr' ? 'Preparing…' : 'Prepare model-ready windows'}</button> <span class="fine" id="br-mr-prog" aria-live="polite"></span></div>
+    </section>`;
+  }
+  // second-order sections (RBJ cookbook), run forward then backward so nothing shifts in time
+  function biquad(type, f0, fs, Q) {
+    const w = 2 * Math.PI * f0 / fs, c = Math.cos(w), al = Math.sin(w) / (2 * Q);
+    let b0, b1, b2; const a0 = 1 + al, a1 = -2 * c, a2 = 1 - al;
+    if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; }
+    else if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; }
+    else { b0 = 1; b1 = -2 * c; b2 = 1; }
+    return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+  }
+  function runBq(x, k, back) {
+    const [b0, b1, b2, a1, a2] = k, n = x.length; let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let j = 0; j < n; j++) { const i = back ? n - 1 - j : j, v = x[i], y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y; }
+  }
+  function prepChannel(raw, fs) {
+    const x = Float64Array.from(raw); const s0 = Float64Array.from(x).sort(), med0 = s0[s0.length >> 1];
+    for (let i = 0; i < x.length; i++) x[i] -= med0;
+    const ks = [biquad('hp', 0.1, fs, Math.SQRT1_2), biquad('lp', Math.min(75, 0.45 * fs), fs, Math.SQRT1_2)];
+    [50, 60].forEach((f) => { if (f < 0.48 * fs) ks.push(biquad('notch', f, fs, 30)); });
+    ks.forEach((k) => { runBq(x, k, false); runBq(x, k, true); });
+    const n = Math.floor(x.length / fs * MR_FS), y = new Float32Array(n), r = fs / MR_FS;
+    for (let k = 0; k < n; k++) { const t = k * r, i = Math.floor(t), f = t - i; y[k] = i + 1 < x.length ? x[i] * (1 - f) + x[i + 1] * f : x[Math.min(i, x.length - 1)]; }
+    const s = Float32Array.from(y).sort(), q = (p) => s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))], med = q(0.5), iqr = (q(0.75) - q(0.25)) || 1;
+    for (let k = 0; k < n; k++) { const v = (y[k] - med) / iqr; y[k] = v > 20 ? 20 : v < -20 ? -20 : v; }
+    return y;
+  }
+  async function readChannels(file, H, idx, sec) {
+    const out = idx.map((i) => new Float64Array(Math.round(sec / H.dur) * H.spr[i])), fill = idx.map(() => 0);
+    const G = idx.map((i) => { const g = (H.pmax[i] - H.pmin[i]) / ((H.dmax[i] - H.dmin[i]) || 1); return [g, H.pmin[i] - g * H.dmin[i]]; });
+    const total = Math.min(H.nRec, Math.round(sec / H.dur)), CH = Math.max(1, Math.floor(4e6 / H.rec));
+    for (let r0 = 0; r0 < total; r0 += CH) {
+      const m = Math.min(CH, total - r0), u8 = new Uint8Array(await file.slice(H.hb + r0 * H.rec, H.hb + (r0 + m) * H.rec).arrayBuffer()), dv = new DataView(u8.buffer);
+      for (let r = 0; r < m; r++) idx.forEach((i, j) => {
+        const base = r * H.rec + H.offs[i], [g, off] = G[j];
+        for (let s = 0; s < H.spr[i]; s++) {
+          let d;
+          if (H.bdf) { const b = base + s * 3; if (b + 2 >= u8.length) return; d = u8[b] | (u8[b + 1] << 8) | (u8[b + 2] << 16); if (d & 0x800000) d -= 0x1000000; }
+          else { const b = base + s * 2; if (b + 1 >= u8.length) return; d = dv.getInt16(b, true); }
+          if (fill[j] < out[j].length) out[j][fill[j]++] = d * g + off;
+        }
+      });
+      const pe = document.getElementById('br-mr-prog'); if (pe) pe.textContent = `Reading… ${Math.round(Math.min(1, (r0 + m) / total) * 60)}%`;
+      await new Promise((res) => setTimeout(res, 0));
+    }
+    return out.map((a, j) => a.subarray(0, fill[j]));
+  }
+  // a NumPy .npy inside an uncompressed zip (.npz), so one download holds data, names and settings
+  function npy(descr, shape, bytes) {
+    let h = `{'descr': '${descr}', 'fortran_order': False, 'shape': (${shape.join(', ')}${shape.length === 1 ? ',' : ''}), }`;
+    const pad = 64 - ((10 + h.length + 1) % 64); h += ' '.repeat(pad % 64) + '\n';
+    const out = new Uint8Array(10 + h.length + bytes.length);
+    out.set([0x93, 78, 85, 77, 80, 89, 1, 0, h.length & 255, h.length >> 8]); for (let i = 0; i < h.length; i++) out[10 + i] = h.charCodeAt(i);
+    out.set(bytes, 10 + h.length); return out;
+  }
+  function utf32(strs, w) { const b = new Uint8Array(strs.length * w * 4), dv = new DataView(b.buffer); strs.forEach((s, i) => { [...s].slice(0, w).forEach((ch, j) => dv.setUint32((i * w + j) * 4, ch.codePointAt(0), true)); }); return b; }
+  let CRC = null;
+  function crc32(u) { if (!CRC) { CRC = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; } } let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipStore(files) {
+    const parts = [], cen = []; let off = 0;
+    files.forEach(([name, data]) => {
+      const nm = new TextEncoder().encode(name), crc = crc32(data), lh = new Uint8Array(30 + nm.length), dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true); dv.setUint16(26, nm.length, true); lh.set(nm, 30);
+      const ch = new Uint8Array(46 + nm.length), cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, nm.length, true); cv.setUint32(42, off, true); ch.set(nm, 46);
+      parts.push(lh, data); cen.push(ch); off += lh.length + data.length;
+    });
+    const cs = cen.reduce((a, c) => a + c.length, 0), end = new Uint8Array(22), ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true); ev.setUint32(12, cs, true); ev.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, end], { type: 'application/zip' });
+  }
+  async function prepareReady(file, H) {
+    const R = readyInfo(H), sec = R.windows * 8, idx = R.named.map((x) => x.c.i);
+    const raw = await readChannels(file, H, idx, sec), C = idx.length, W = R.windows, X = new Float32Array(W * C * MR_WIN);
+    for (let j = 0; j < C; j++) {
+      const y = prepChannel(raw[j], H.chans.find((c) => c.i === idx[j]).fs);
+      for (let w = 0; w < W; w++) X.set(y.subarray(w * MR_WIN, Math.min((w + 1) * MR_WIN, y.length)), (w * C + j) * MR_WIN);
+      const pe = document.getElementById('br-mr-prog'); if (pe) pe.textContent = `Preparing… ${60 + Math.round((j + 1) / C * 40)}%`;
+      await new Promise((res) => setTimeout(res, 0));
+    }
+    const names = R.named.map((x) => x.s.site), labels = R.named.map((x) => x.c.label);
+    const info = JSON.stringify({ made_by: 'Myo Brain recordings', made: dayKey(), sfreq: MR_FS, window_s: 8, token_s: 0.5, shape: 'windows x channels x samples', windows: W, channels: C,
+      steps: ['median removed', 'band-pass 0.1-75 Hz (2nd-order high- and low-pass, forward and backward)', 'notch 50 and 60 Hz (Q 30) where below Nyquist', 'linear resampling to 200 Hz', 'robust scaling per channel: (x - median) / interquartile range', 'clipped at +/-20'],
+      positions: 'not included: add 3D positions from a standard 10-20 montage by electrode name', bipolar_channels: R.bip, note: 'For research and study, not diagnosis. Check against the reference processor before use.' });
+    const W16 = Math.max(4, ...names.map((s) => s.length)), WL = Math.max(4, ...labels.map((s) => s.length)), WI = info.length;
+    return zipStore([
+      ['x.npy', npy('<f4', [W, C, MR_WIN], new Uint8Array(X.buffer))],
+      ['ch_names.npy', npy(`<U${W16}`, [C], utf32(names, W16))],
+      ['ch_labels.npy', npy(`<U${WL}`, [C], utf32(labels, WL))],
+      ['info.npy', npy(`<U${WI}`, [], utf32([info], WI))]
+    ]);
+  }
+
   function devicesTab() {
     const d = DEV[BR.dev];
     return `<p class="pr-lead">Doctors and researchers record the brain in five main ways. Each sees it at its own speed and sharpness, which is why brain science has been split across different datasets, models and methods.${cite(['sej'])}</p>
@@ -400,7 +552,8 @@
           <tr><th scope="row">Typing</th><td>Got 71% of typed characters right from MEG alone, in a shielded lab room, with a language model helping</td></tr>
           <tr><th scope="row">Seeing</th><td>From one brain response, ranked the image a person saw first among 100 images 15.9% of the time (chance is 1%)</td></tr>
         </tbody></table>
-        <p class="fine">For comparison: automatic sleep scoring trained on thousands of nights agrees with experts about as often as experts agree with each other${cite(['perslev', 'phan'])}. Decoding needs the person's own lab data and cooperation${cite(['tang'])}. Myo does none of this from your recordings.</p></section>`;
+        <p class="fine">For comparison: automatic sleep scoring trained on thousands of nights agrees with experts about as often as experts agree with each other${cite(['perslev', 'phan'])}. Decoding needs the person's own lab data and cooperation${cite(['tang'])}. Myo does none of this from your recordings.</p></section>
+      ${releaseCard()}`;
   }
   function fileTab() {
     const R = BR.res, H = BR.H, d = data();
@@ -411,10 +564,10 @@
     return `<p class="pr-lead">Open an EEG recording saved as EDF, EDF+ or BDF: from a sleep study, a research headset, or OpenBCI and Muse export tools. It is read on this device. The signal is never uploaded or stored; Myo keeps only the summary numbers you choose to save, on this device.</p>
       <section class="card">
         <label class="btn" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer">${icon('upload', 15)} Open a recording<input type="file" id="br-file" accept=".edf,.bdf,.rec,.EDF,.BDF" hidden data-change="br-file"></label>
-        ${BR.err ? `<p class="pill bad" role="alert" style="margin-top:10px">${esc(BR.err)}</p>` : ''}
+        ${BR.err ? `<p class="pill pill-bad" role="alert" style="margin-top:10px">${esc(BR.err)}</p>` : ''}
         ${H ? `<div class="pr-opt" style="margin-top:12px"><span class="fine">${esc(H.name)} · ${fmtDur(H.seconds)} · ${H.chans.length} signal${H.chans.length === 1 ? '' : 's'} at brain rate</span>
           <label class="field"><span>Channel to read</span><select data-change="br-chan" ${BR.busy ? 'disabled' : ''}>${H.chans.map((c, i) => `<option value="${i}"${i === BR.chan ? ' selected' : ''}>${esc(c.label)} · ${Math.round(c.fs)}/s</option>`).join('')}</select></label>
-          <div><button class="btn primary" data-act="br-run" ${BR.busy ? 'disabled' : ''}>${BR.busy ? 'Reading…' : R && R.chan === H.chans[BR.chan].label ? 'Read again' : 'Read this channel'}</button> <span class="fine" id="br-prog">${BR.busy ? `Reading… ${Math.round(BR.prog * 100)}%` : ''}</span></div></div>` : '<p class="fine" style="margin-top:10px">No file open. Sleep-study EDF files work too; their expert sleep stages can be read on the Sleep page.</p>'}
+          <div><button class="btn primary" data-act="br-run" ${BR.busy ? 'disabled' : ''}>${BR.busy === true ? 'Reading…' : R && R.chan === H.chans[BR.chan].label ? 'Read again' : 'Read this channel'}</button> <span class="fine" id="br-prog">${BR.busy ? `Reading… ${Math.round(BR.prog * 100)}%` : ''}</span></div></div>` : '<p class="fine" style="margin-top:10px">No file open. Sleep-study EDF files work too; their expert sleep stages can be read on the Sleep page.</p>'}
       </section>
       ${R ? `<section class="card"><h3 class="pr-h" style="margin-top:0">What this recording shows</h3>
         <div class="br-tiles">${tiles.map(([l, v]) => `<div class="hstat"><span>${l}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>
@@ -432,6 +585,7 @@
         </ul>
         <div class="pr-chips"><button type="button" data-act="br-save">${icon('check', 14)} Save these numbers on this device</button>${R.snip ? `<button type="button" data-act="br-snip">Use 2 seconds in the One model demo</button>` : ''}</div>
       </section>` : ''}
+      ${H ? readyCard(H) : ''}
       ${d.log.length ? `<section class="card"><h3 class="pr-h" style="margin-top:0">Saved on this device</h3><ul class="pr-log">${d.log.slice().reverse().map((e, i) => `<li><b>${esc(e.d)}</b> <span>${esc(e.chan || '')}</span> <span class="num">${esc(fmtDur(e.sec || 0))}</span> <span class="fine">alpha ${e.alpha ? `${e.alpha} Hz` : 'none clear'} · slow ${e.slow == null ? '—' : `${e.slow}%`} · artefact ${e.art}%</span> <button class="btn ghost sm" data-act="br-del" data-i="${d.log.length - 1 - i}" aria-label="Delete the saved summary from ${esc(e.d)}">Delete</button></li>`).join('')}</ul></section>` : ''}`;
   }
   function limitsTab() {
@@ -521,10 +675,20 @@
     save((d) => d.log.push({ d: dayKey(), chan: R.chan, sec: Math.round(R.seconds), fs: Math.round(R.fs), alpha: R.alphaPeak, slow: R.slowPct == null ? null : Math.round(R.slowPct), art: Math.round(R.artPct), rel: Object.fromEntries(BANDS.map(([k]) => [k, R.relMean[k] == null ? null : +R.relMean[k].toFixed(3)])) }));
     OS.toast('Saved the summary on this device'); OS.render();
   });
+  OS.act('br-ready', async () => {
+    if (!BR.file || !BR.H || BR.busy) return;
+    BR.busy = 'mr'; BR.mr = ''; BR.err = ''; OS.render();
+    try {
+      const blob = await prepareReady(BR.file, BR.H), a = document.createElement('a'), base = String(BR.H.name || 'recording').replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '-').slice(0, 40);
+      a.href = URL.createObjectURL(blob); a.download = `${base}-model-ready.npz`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      const R = readyInfo(BR.H); BR.mr = `Saved ${R.windows} windows × ${R.named.length} channels`; OS.toast('Saved the model-ready file to your downloads');
+    } catch (e) { BR.err = (e && e.message) || 'This recording could not be prepared.'; }
+    BR.busy = false; if (OS.current === 'brainrec') OS.render();
+  });
   OS.act('br-del', (el) => { const i = +el.dataset.i; save((d) => { if (i >= 0 && i < d.log.length) d.log.splice(i, 1); }); OS.render(); });
 
   OS.brainrec = {
-    SRC, DEV, BANDS, read, write: (d) => write(d), header, analyse, synth, fillRhythm, fillLine, fillFlat, missed,
+    SRC, DEV, BANDS, read, write: (d) => write(d), header, analyse, readyInfo, prepChannel, prepareReady, siteOf, synth, fillRhythm, fillLine, fillFlat, missed,
     status() { const n = data().log.length; return n ? [`${n} recording${n === 1 ? '' : 's'} summarised`, 'muted'] : ['EEG, MEG, fMRI and fNIRS explained', 'muted']; },
     get state() { return BR; }
   };
