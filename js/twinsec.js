@@ -678,7 +678,7 @@ ${dots}
     }
   });
 
-  OS.act('ts-tab', (el) => { T.tab = el.dataset.t; OS.render(); if (el.closest('#ts-stage')) { const b = document.querySelector('[role="tablist"][aria-label="Twin secretary"]'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  OS.act('ts-tab', (el) => { T.tab = el.dataset.t; OS.render(); if (el.closest && el.closest('#ts-stage')) { const b = document.querySelector('[role="tablist"][aria-label="Twin secretary"]'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   OS.act('ts-view', (el) => { T.view = el.dataset.v === 'dash' ? 'dash' : 'sec'; OS.render(); });
   OS.act('ts-dsrc', (el) => { T.dsrc = el.dataset.s || 'all'; OS.render(); });
   OS.act('ts-dfilt', (el) => { T.db = el.dataset.b || 'all'; OS.render(); });

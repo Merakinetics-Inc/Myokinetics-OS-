@@ -1,4 +1,4 @@
-# Myo 1.51.0 (build 86) — release notes · Beta 1 · Twin dashboard and Myo Chip
+# Myo 1.51.1 (build 87) — release notes · Beta 1 · The introduction video
 
 Released 12 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,17 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.51.1 (build 87): the introduction video
+
+No new pages. The demo video is recorded again for Myo 1.51 and now plays on the Intro page too.
+
+- **A new 10-minute introduction.** Recorded 12 December 2026 with the sample member: why Myo, Today, the Myo hub, Life OS, the Twin secretary with its dashboard and Awareness tab, the health record, labs and DNA, the 3D body and twin, body scans and checks, Doctor mode, training, recovery and mind, food and life, sensors and the needle-free Myo Chip, insights, the self-learning engine and live learning, Myo AI, emergency and care, Myo for organizations, and your data rights. Captions are built into the picture and the transcript is a text file.
+- **On the Intro page.** A Watch the introduction button in the opening section and the video right under it. In the phone apps, which carry no video, the section links to the video on the Myo website.
+- **The start page** plays the same new video.
+- **Left out on purpose.** The November video showed live ultrasound and the Doppler monitor, which are out of the public site until a regulatory review, an urgent warning that Myo no longer shows, and the old chip design. None of those are in the new video.
+- **The Myo Chip, everywhere.** A few pages still described a planned Myo implant from before the chip became needle-free. The Neuromotor lab tab is now Sensing and Myo Chip, and its card shows the skin-worn chip and which dock reads what. The Myo hub, Brain recordings and System pages say needle-free too. Implants made by others, such as pacemakers, cochlear implants and trial brain interfaces, are still named where they matter.
+- **Wording.** The Intro page no longer says Myo flags dangerous results. It says what Myo does now: a result outside the range Myo plans around pauses the plan for that marker, in neutral words.
 
 ## New in 1.51 (build 86): twin dashboard, needle-free Myo Chip, the open brain model
 

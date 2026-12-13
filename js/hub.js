@@ -58,7 +58,7 @@
       case 'flow': { const L = ((s.flow && s.flow.log) || []).slice(-1)[0]; return (OS.OMITTED || []).includes('flow-doppler') ? ['Circulation and perfusion', 'muted'] : L && L.psv != null ? [`Last Doppler: peak ${L.psv} cm/s`, 'good'] : ['Doppler, perfusion, circulation', 'muted']; }
       case 'ultrasound': return ['Any scanner with a video output', 'muted'];
       case 'food': { const st = OS.food && OS.food.status(s); return st || ['Grow, scan, additives, pesticides', 'muted']; }
-      case 'chip': return ['Implant concept and protocol simulator', 'muted'];
+      case 'chip': return ['Needle-free chip concept and protocol simulator', 'muted'];
       case 'biocompute': { const st = OS.biocomputePage && OS.biocomputePage.status(); return st || ['Organoid simulator and Biocompute API', 'muted']; }
       case 'neuro': { const st = OS.neuro && OS.neuro.status(s); return st || ['Brain chemistry model', 'muted']; }
       case 'market': { const st = OS.market && OS.market.status(s); return st || ['Tests, devices, people', 'muted']; }

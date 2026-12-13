@@ -63,7 +63,7 @@
       what: 'Electric activity recorded on the brain surface or inside it.', where: 'Electrodes placed during surgery, usually for people with epilepsy being assessed for an operation.',
       speed: 'Milliseconds', detail: 'Millimetres, but only where electrodes were placed for medical reasons', deep: 'Can reach deep structures where a depth electrode is placed.',
       cost: 'Part of an epilepsy surgery assessment.', use: 'Finding where seizures start, mapping function before surgery, speech neuroprostheses in clinical trials.',
-      myo: 'Not at home. Myo\'s own implant is in design only: sense-only, not available, clinical-study-only.', src: ['parvizi', 'willett'] },
+      myo: 'Not at home, and never through Myo: these electrodes are placed by surgeons for medical reasons. Myo\'s own chip is needle-free and worn on the skin.', src: ['parvizi', 'willett'] },
     fmri: { n: 'fMRI', long: 'Functional MRI', t: 2, s: 2, home: 'No',
       what: 'Changes in blood oxygen that follow neural activity a few seconds later (the BOLD signal).', where: 'Lying still inside an MRI scanner.',
       speed: 'An image every 1–2 seconds; the blood response itself peaks about 5 seconds after activity', detail: '1–3 mm across the whole brain', deep: 'Sees the whole brain, deep structures included, but indirectly and slowly.',

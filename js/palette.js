@@ -60,7 +60,7 @@
     gym: 'facility layout floor plan', fuel: 'food meals protein calories water nutrition', life: 'habits schedule goals mood',
     enhance: 'supplements stack peds', looks: 'skin physique face dermatology aesthetics', connect: 'integrations api devices fhir hl7 bluetooth vielight',
     augment: 'ascend implants exoskeleton tiers', system: 'architecture status version diagnostics install offline', profile: 'account sign in sync data delete export',
-    coach: 'ai chat ask voice', myo: 'hub map all functions', report: 'pdf print clinician summary', welcome: 'intro setup start onboarding',
+    coach: 'ai chat ask voice', myo: 'hub map all functions', report: 'pdf print clinician summary', welcome: 'intro setup start onboarding introduction video demo watch tour walkthrough',
     kitchen: 'food calories recipes meal prep plan shopping barcode supplements cook', motion: 'jump plyometrics vertical rsi drop squat valgus movement screen xr vector', biochem: 'metabolism pathways insulin lipids methylation thyroid biochemistry',
     face: 'face voice silent speech mouth lip reading whisper commands hands free camera pulse rppg heart rate blink expression facial cues noise noisy audio enhancement clear voice note q.ai qai', 
     scorecard: 'biomarker scorecard all markers 100 biomarkers results ranges retest when to retest next blood draw due overdue labs panel percentile where you sit tracking',

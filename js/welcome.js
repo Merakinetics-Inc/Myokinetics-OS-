@@ -49,6 +49,17 @@
       <ol class="nx-list">${d.items.map((it, i) => `<li><a href="#${esc(it.r)}"><span class="nx-n num">${i + 1}</span><span><b>${esc(it.t)}</b><span class="small muted block">${esc(it.d)}</span></span></a></li>`).join('')}</ol></section>`;
   }
   OS.onboard = { plan, todayCard };
+  const SITE = 'https://merakinetics-inc.github.io/Myokinetics-OS-/';
+  const VID = { min: '10', ver: '1.51' };
+  function introVideo() {
+    const head = `<div class="wl-sec-h"><p class="eyebrow">Introduction</p><h2 id="wl-vid">Watch the ${VID.min}-minute introduction</h2></div>`;
+    const about = `A walk through Myo ${VID.ver} with a sample member: Today, your twin secretary and its dashboard, your labs and DNA, the 3D body, training, recovery, food and life, sensors, insights and AI, care, and how Myo keeps your data yours.`;
+    if (store()) return `<section class="wl-sec wl-vid" id="wl-video" aria-labelledby="wl-vid">${head}<p class="wl-p">${about}</p><p><a class="btn ghost sm" href="${SITE}#welcome" target="_blank" rel="noopener">Watch it on the Myo website</a></p></section>`;
+    return `<section class="wl-sec wl-vid" id="wl-video" aria-labelledby="wl-vid">${head}
+        <figure class="wl-video"><video controls preload="none" playsinline poster="media/myo-demo-poster.jpg" width="1280" height="720" aria-describedby="wl-vid-note">
+          <source src="media/myo-demo.mp4" type="video/mp4"><p>Your browser can’t play this video. <a href="media/myo-demo.mp4">Download it</a> or <a href="media/myo-demo-transcript.txt">read the transcript</a>.</p></video>
+          <figcaption id="wl-vid-note" class="small muted">${about} Captions are built into the picture. <a href="media/myo-demo-transcript.txt">Read the transcript</a>.</figcaption></figure></section>`;
+  }
   function steps(s) {
     const W = s.wear || {}, wear = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).some((k) => W[k] && W[k].days && W[k].days.length);
     const signed = (OS.auth && OS.auth.user) || OS.Persist.mode === 'account' || OS.Persist.mode === 'cloud';
@@ -71,11 +82,13 @@
           <p class="wl-eyebrow">Myo · built on Myokinetics OS</p>
           <h1>Welcome to the master operating system for your body.</h1>
           <p class="wl-lead">Myo reads your labs, wearables, scans, training and daily life, scores every system of your body, and runs a plan each day that moves you toward peak range. Physician-optional, measured and safe.</p>
-          <div class="wl-cta"><a class="btn wl-btn" href="#wl-setup" data-act="wl-scroll">${done === st.length ? 'Review setup' : 'Start setup'}</a><a class="btn ghost wl-btn-ghost" href="#body">Explore your body in 3D</a></div>
+          <div class="wl-cta"><a class="btn wl-btn" href="#wl-setup" data-act="wl-scroll">${done === st.length ? 'Review setup' : 'Start setup'}</a><a class="btn ghost wl-btn-ghost" href="#wl-video" data-act="wl-video">Watch the introduction</a><a class="btn ghost wl-btn-ghost" href="#body">Explore your body in 3D</a></div>
           <dl class="wl-stats"><div><dt>Myo Score</dt><dd class="num">${OS.dash(sc.mk)}</dd></div><div><dt>Readiness</dt><dd class="num">${OS.dash(sc.readiness)}</dd></div><div><dt>Biomarkers</dt><dd class="num">${s.markers.length}</dd></div><div><dt>Body systems</dt><dd class="num">9</dd></div></dl>
         </div>
         <div class="wl-figure"><div class="a3d" data-a3d="compact" data-systems="skin,cardiovascular,nervous" aria-label="3D body"></div></div>
       </section>
+
+      ${introVideo()}
 
       <section class="wl-sec wl-myo" aria-labelledby="wl-meet"><div class="wl-myo-grid">
           <div class="wl-myo-av">${OS.Avatar ? '<canvas id="wl-av" aria-label="Myo, drawn as a living cell"></canvas>' : ''}</div>
@@ -83,7 +96,7 @@
             <p class="wl-p">Myo is the intelligence inside the app, drawn as a living cell: its nucleus is a neural network. It reads every number here (labs, sleep, training, recovery, scans) and tells you what to do next, in plain language.</p>
             <ul class="wl-can"><li>Adjusts today's training to your readiness</li><li>Explains each biomarker against optimal and peak ranges</li><li>Builds your recovery and rehab plans</li><li>Listens and talks where your browser allows voice</li></ul>
             <div class="wl-ask">${ASK.map((q) => `<button class="chip-btn" data-act="wl-ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-            <p class="fine">Myo does not diagnose or prescribe medicines. It flags dangerous results and sends you to in-person care.</p></div></div></section>
+            <p class="fine">Myo does not diagnose or prescribe medicines. When a result sits outside the range Myo plans around, it pauses the plan for that marker and says so in neutral words.</p></div></div></section>
 
       <section class="wl-sec" aria-labelledby="wl-how"><div class="wl-sec-h"><p class="eyebrow">How it works</p><h2 id="wl-how">One loop, run every day</h2></div>
         <ol class="wl-loop">${LOOP.map(([t, d, r], i) => `<li><a href="#${r}"><span class="wl-n num">${i + 1}</span><b>${t}</b><span>${d}</span></a></li>`).join('')}</ol>
@@ -133,5 +146,6 @@
     if (navigator.share) { try { await navigator.share(data); if (st) st.textContent = 'Shared.'; return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); if (st) st.textContent = 'Link copied. Send it to a friend.'; } catch { if (st) st.textContent = url; }
   });
+  OS.act('wl-video', (el, e) => { if (e) e.preventDefault(); const v = document.getElementById('wl-video'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   OS.act('wl-scroll', () => { const el = document.getElementById('wl-setup'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 })();

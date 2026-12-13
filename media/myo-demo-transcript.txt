@@ -1,85 +1,85 @@
-Myo: Product demo — narration transcript
-Myo, built on Myokinetics OS by Merakinetics. About 12 minutes. Sample member data throughout.
+Myo: An introduction — narration transcript
+Myo 1.51, built on Myokinetics OS by Merakinetics. About 10 minutes. Recorded in December 2026 with sample member data throughout.
 
-[Myo] This is Myo, built on Myokinetics OS by Merakinetics. In the next few minutes you'll see what Myo is for, and everything it does.
+[Myo] This is Myo, built on Myokinetics OS by Merakinetics. In the next few minutes you’ll see what Myo is for, how it works, and what it does today.
 
 WHY MYO
-[Health data is scattered] Most people's health data is scattered. Lab results sit in one portal, sleep in a ring app, training in another, and nobody turns it into a plan. Myo brings it together, scores it against optimal ranges, and turns it into a daily protocol that updates every time you retest.
-[Built to know its limits] Myo is a wellness and performance system. It doesn't diagnose, and it never doses medicines or hormones. Photos and scans stay on your device. And when a value looks dangerous, Myo pauses optimisation and tells you to get care first.
+[Health data is scattered] Most people's health data is scattered. Lab results sit in one portal, sleep in a ring app, training in another, and nobody turns it into a plan. Myo brings it together, scores it against optimal ranges, and turns it into a plan for today that updates every time you retest.
+[Built to know its limits] Myo is a wellness and performance system. It doesn't diagnose, and it never starts, stops or doses medicines or hormones. Files, photos and scans are read on your device. When a result sits outside the range Myo plans around, it pauses the plan for that marker and says so plainly.
 
 1 · START HERE
-[Intro and setup] New members start on the Intro page. It explains the Myo loop, introduces Myo the avatar, and runs a six step setup that ticks itself off as you go.
-[Today, the command center] Today is the command center: your Myo Score, your readiness, and a protocol for the day, built from your labs, sleep, training and recovery. Everything you see here is a sample member, so it's safe to explore.
-[The same Myo on your phone] Myo installs from the browser like an app and keeps working offline. On a phone, the main pages sit in a tab bar at the bottom.
-[The Myo hub] The Myo hub shows the whole system around a living cell. Every function is wired in, each with a live status line, so you can see at a glance what needs attention.
-[Find anything] Press Control K, or the search button, to jump to any page or action by typing a few words.
+[Intro and setup] You start on the intro page. Six steps take you to a first real score: your profile, your lab results, a wearable, your account, your machines, and a first question for Myo.
+[Today, the command center] Today is the command center: your Myo Score, readiness, the protocol for the day, your training session and what to eat, all worked out from your own data.
+[The same Myo on your phone] It's the same Myo on your phone, on the web or installed as an app, and it works offline.
+[The Myo hub] The Myo hub shows every part of the system with its live status, so you can see at a glance what Myo knows and what it's still missing.
+[Life OS] Life OS is the loop Myo runs every day: your inputs, your record, learning, the safety rules, plans and care, and what you do, which becomes tomorrow's input. It covers every stage of life and every body system.
+[Twin secretary] The twin secretary is a hologram of you, built from your data. It briefs you each day, coaches you, teaches you, and turns what you type or say into tasks and reminders.
+[Your twin's dashboard] The dashboard puts every data point around your twin: lab results, body measures, DNA and gut triggers, each tied to the body system it belongs to. The squares mark where the needle-free Myo Chip would sit.
+[Awareness, not consciousness] The awareness tab shows what your twin senses, where its attention is, and how sure it is about each system. Ask if it's conscious, and it tells you the truth: no.
+[Find anything] And you can find any page, setting or answer by typing a few words.
 
 2 · YOUR BIOLOGY
-[Labs against optimal ranges] Biology is where lab results live. Import a PDF or a spreadsheet, or type values in. Each marker is scored against normal, optimal and peak ranges, and impossible values are set aside instead of scored.
-[Myo Score] The Myo Score combines five systems: biology, recovery, training, fuel and life. It keeps a daily trend, and you can share a record by QR code without storing it anywhere.
-[The pathways behind your labs] Biochem maps your markers onto eight metabolic pathways, so you can see why a value moves and which levers have evidence behind them.
-[Biological age and healthspan] Longevity estimates your Myo age from blood markers and fitness, tracks it through the year, and lays out an evidence graded healthspan plan.
-[Learn biology] Learn biology teaches how the body works in twelve short units, from cells and DNA to aging and cancer biology. Each ends with a quick check, missed questions come back on a spaced schedule, and the last unit explains your own lab results.
-[Cancer screening] Cancer screening keeps members on schedule. It builds a plan from age, organs and risk, following US Preventive Services Task Force guidance, lists the warning signs that need a doctor, and logs results. It never claims to detect cancer.
+[Health record] Your health record holds every panel: blood, hormones, history, medicines, allergies and vitals. Bring results in from a PDF or CSV, or type them in.
+[Labs against optimal ranges] Biology scores each result against the normal range and the tighter optimal range Myo plans around, system by system.
+[Biomarker scorecard] The scorecard lists more than a hundred markers with where each one sits and when to retest it.
+[DNA plan] Open a raw DNA file and Myo reads it on your device. It checks each variant against your blood results and turns them into a plan and the tests worth doing. Sensitive genes stay hidden until you choose to see them.
+[Pace of aging] Longevity tracks your biological age and your pace of aging across blood draws, and what's moving it.
+[Cancer screening] Cancer screening builds your plan from published guidelines for your age, family history and risks, and puts what's due on your calendar. It can't detect or diagnose cancer, and it says so.
 
 3 · YOUR BODY
-[Real 3D anatomy] Body shows real human anatomy in 3D, nine systems built from open research data. Tap an organ to see the markers tied to it. The body atlas next to it explains how the systems connect, from embryo to old age.
-[Digital twin] The digital twin is a 3D model shaped by your own measurements. Try a plan, like more protein and three strength sessions a week, and see the projected result month by month.
-[Heart] Heart explains the anatomy, one heartbeat, the rhythm on an E C G strip, and coronary views, all sized to your own resting heart rate.
-[Blood flow and Doppler] Blood flow turns a pocket Doppler's audio into a live spectral display, with peak and end diastolic velocities and resistance indices, for arteries and veins. Here it's running on the built in demo.
-[Body composition] Body composition reads Bluetooth smart scales, Apple Health exports and DEXA reports, and learns the offset between your scale and your DEXA scan.
-[Imaging] Imaging opens CT, MRI and DEXA scans on the device, in three planes and as a 3D hologram. Nothing is uploaded.
-[Live ultrasound] Live ultrasound connects any scanner with a video output. Freeze a frame, calibrate on the ruler, and measure distances and areas, with presets for general, vascular and pregnancy scans.
+[Real 3D anatomy] Body is a real 3D model of human anatomy. Turn it, peel back systems, and pick any organ to see your own results.
+[Digital twin] Your digital twin is a model of you, built from your measurements, that shows how each body system is doing and what it's missing.
+[3D body scan] A 3D body scan from phone photos or a scanner file fits your twin to your real measurements.
+[Full body check] The full body check goes past BMI: body fat, an eight-part physical check against published cut-offs, and quick tests you can do with your phone.
+[Live body scan] The live body scan uses your camera, microphone and motion sensors for wellness estimates like pulse, breathing and tremor, and says clearly which checks still need a clinic.
+[Doctor mode] Doctor mode explains each body system the way a clinician would, from the cell to after death, with sources you can check.
+[Whole you] Whole you covers every body system and every part of life, from sleep and lungs to work, money, family and connection, so nothing is left out.
 
 4 · TRAINING
-[Training] Training runs today's session from your program, adapts to your readiness, and highlights the muscles you're working on the 3D body.
-[Motion Lab] Motion Lab measures jump height, reactive strength and knee control from video or the camera, using pose tracking that runs on the device.
-[Athlete builder] The athlete builder compares you with five athlete types, using performance genes from a raw DNA file and breath readings, then writes a twelve week path into Today.
-[AR-Vision] AR-Vision coaches your form live on camera, counting reps and flagging faults as you move.
-[Machines and gyms] Machines connects Merakinetics equipment, like the APS Machine and ISO Flow, and the gym designer plans a whole facility. Machine data is a sample feed until the hardware ships.
-[Function] Function tests reaction time, tapping speed, memory and balance, with mood and energy check-ins, to track how your brain and body perform.
+[Training] Training adapts to your readiness each day. The workout logger runs your session with rest timers, personal records and the next load to lift.
+[Exercise directory] The exercise directory has every movement with how to do it, and recommendations that pause while you recover from surgery.
+[Neuromotor lab] The neuromotor lab looks at the nervous system behind movement: readiness, skill learning, and muscle signals from sensors.
+[Symmetry lab] The symmetry lab tests your left and right sides and builds a plan for the weaker one.
+[Performance tech] Performance tech grades recovery and training technology by its evidence, and checks each session against your next morning's heart rate variability.
+[Machines and gyms] Machines connects Merakinetics equipment, like the APS Machine and ISO Flow, so every rep and load can flow into your plan. Machine data is a sample feed until the hardware ships.
 
-5 · RECOVERY
-[Sleep] Sleep runs a fourteen night study that compares a baseline week with a change week, and reads sleep reports and recordings on the device.
-[Recovery] Recovery prescribes heat, cold, light and sound from today's readiness, with a sound studio and an evidence grade for every method. Wave therapy logs StemWave and shockwave sessions next to it.
-[Physical therapy] Physical therapy screens for red flags first, then runs phased rehab plans for seven body regions, with a traffic light rule for pain.
-[Surgery companion and OR board] Surgery supports members before and after a procedure, and gives surgical teams an operating room board with checklists, counts and turnover times. It never gives clinical guidance.
-[Looks] Looks builds physique, skin and face goals in seven stages. It never rates faces or bodies, and it flags harmful trends.
+5 · RECOVERY AND MIND
+[Sleep] Sleep reads your nights and tells you what's helping and what isn't.
+[Recovery] Recovery plans heat, cold, light and sound sessions around your training and readiness.
+[Mind-body practice] Mind-body practice brings meditation, yoga, breathing and sound together, with sessions you can log.
+[Mindset training] Mindset training works on the thoughts that hold you back, with exercises graded by how strong their evidence is, and a small real step each day.
+[Brain recordings] Brain recordings explains the five ways to record the brain, and reads your own EEG file on your device. It can even prepare it for open brain models used in research.
 
 6 · FUEL AND LIFE
-[Fuel and Kitchen] Fuel tracks meals, protein and water against targets from your body and goals. Kitchen searches open food data, scans barcodes, and plans a week of recipes.
-[Food system] The food system goes further: a planting calendar from your frost dates, harvests, pantry use by dates, and a scanner that flags additives and ultra processed foods.
-[Mind] Life keeps habits and goals. Mind offers mental health self checks, calming tools and crisis support, and its answers never leave the device.
-[Cycle health] Cycle health predicts periods and phases from your own history, tracks symptoms by phase, and supports perimenopause and menopause.
-[Pregnancy] Pregnancy works out dates from a scan or the last period, charts growth against reference bands, and lists the warning signs that need the maternity unit.
-[Environment] Environment checks air quality, U V, heat and pollen where you are, and finds the best two hour window to train outside.
-[Stack] Stack grades supplements by evidence and watches your bloodwork for anything you take. It never gives drug or hormone doses.
+[Fuel] Fuel sets your calories and protein from your goal and logs what you eat.
+[Digestion lab] The digestion lab links meals to symptoms and runs careful food challenges to find what really bothers you.
+[Life manager] The life manager keeps life admin moving: tasks in plain words, bills, habits and a weekly review. It never gives financial advice.
+[Goals and decisions] Goals and decisions helps you set goals in every area of life, plan your week, and think big decisions through.
 
 7 · SENSORS AND DEVICES
-[Live sensors] Live sensors turn a phone's camera, microphone and motion sensors, or a Bluetooth chest strap, into pulse, heart sounds and breathing, with every processing step shown as it runs.
-[Face and voice] Face and voice reads silent commands from lip and jaw movement, takes a pulse from the face on camera, and cleans up a voice in noise. Expressions are shown as signals, never as emotions.
-[Wearables] Wearables brings in Oura and WHOOP data from export files today. Live sync is built and waits on the vendor agreements.
-[BCI lab] The B C I lab streams brain signals from an OpenBCI board or a Muse headband, runs a decoder you can calibrate, and models implant links and power.
-[Myo chip concept] The Myo chip is a design concept for a sensing implant: its architecture, a neuromorphic front end, a power budget and an encrypted protocol. It's research, not a product.
-[Integrations] Integrations lists every source Myo can take in, from Bluetooth health devices and lab formats to the Ingest API, which lets clinics and partners send data in.
+[Wearables] Wearables bring in sleep, heart rate variability and recovery from rings and watches, and from Apple Health or Health Connect on your phone.
+[Live sensors] Live sensors turn a phone’s camera, microphone and motion sensors, or a Bluetooth chest strap, into pulse, heart sounds and breathing, with every processing step shown as it runs.
+[Myo Chip, needle-free] The Myo Chip is a design concept: one small sealed chip that clicks into soft docks on the skin, with no needle, insertion or injection. It isn't available yet.
+[Microsoft 365 files] Myo makes and reads Excel, Word and PowerPoint files on your device, so your record works with the tools you already use.
 
 8 · INSIGHT AND AI
-[Insights] Insights finds which of your numbers move together, and runs experiments on yourself, like no caffeine after noon, with proper statistics. The log book puts every input on one timeline.
-[Ask Myo] Ask Myo by voice or text. Myo AI answers from your own data, inside the same safety limits. Until hosted AI is switched on for the public site, Myo's built in coach answers there instead.
-[Myo Mode] Myo Mode is a full screen dashboard for the gym floor or a clinic, with a full system scan of the member.
+[Insights] Insights finds patterns in your own data, and tests whether a change really worked, with honest uncertainty.
+[Self-learning engine] The self-learning engine forecasts tomorrow from your history, checks its own forecasts, and ranks your next best step. It can tune plans, but it can never loosen a safety limit.
+[Live learning] Live learning reads new research, trials and recalls from public sources every day, and matches them to you on your device.
+[Ask Myo AI] Ask Myo by voice or text. Myo AI answers from summary numbers of your data, never your files or notes, inside the same safety limits. Until hosted AI is switched on for the public site, Myo’s built-in coach answers there instead.
 
 9 · SAFETY AND CARE
-[Emergency] Emergency is one tap away on every page. It calls your local emergency number, then walks through first aid, a C P R coach and a seizure timer, and keeps a medical ID ready.
-[Care and calendar] Care and calendar keeps your care team and appointments, builds a visit sheet from your own data, and puts everything coming up across Myo in one calendar. Report prints a summary for your clinician.
+[Emergency] Emergency is one tap away on every page: call for help, first aid steps, and a medical ID for responders.
+[Care and calendar] Care and calendar keeps your appointments, care team and check-ups in one place, with dental, eye and hearing reminders, and a sheet to take to your next visit.
 
-10 · FOR PROVIDERS
-[Case assessment] For coaches and clinicians, case assessment walks through a member step by step: safety first, then findings that each cite their source, priorities, a plan, and sign off.
-[Myo Academy] Myo Academy trains staff with lessons, practice cases and a certificate, and grades the assessment engine on the same answer keys.
-[Staff roles] Staff roles keep these tools for staff. Admins grant coach, clinician or admin roles by email, and members never see provider pages.
+10 · FOR ORGANIZATIONS
+[Myo for organizations] Myo for organizations shows what gyms, clinics and employers need to adopt Myo, and connects to health records through open standards.
+[Partners and marketplaces] Partners and marketplaces lays out where Myo can be listed, and how partners can join with clear rules for member data.
+[Case assessment] For coaches and clinicians, case assessment walks through a member's case with sourced evidence, inside clear limits.
 
 11 · TRUST AND PLATFORM
-[Your data, your rights] Members can download all their data, restore it, or delete their account and everything in it. Synced data is private to each member.
-[How Myo is built] System shows how Myo is built: five layers from devices to experiences, and exactly what is live today.
+[Your data, your rights] Your data is yours. Download all of it, or delete it, at any time, and choose what's shared.
+[How Myo is built] The system page shows every part of Myo and how it's built, with nothing hidden.
 
 MYO
-[One system for your body] That's Myo: one system to measure, understand and act on your health, with safety built in at every step. It's live today. Open it, explore the sample member, then start with your own data.
+[One system for your body] That's Myo: one system for your body and your life. Measure, understand, act and retest, with safety rules at every step. Try it today at the address on screen.
