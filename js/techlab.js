@@ -5,13 +5,13 @@
      same answers as Recovery), personalised with readiness, age and surgery recovery. Free foundations come first;
      then technologies ranked by goal fit × evidence grade, with what was left out and why. Plan items can be added
      to the protocol, and each can be tracked in Insights' "Does it work?".
-   · Technologies: 19 technologies in five groups (train, recover, brain, measure, not supported), each with what it
+   · Technologies: 27 technologies in five groups (train, recover, brain, measure, not supported), each with what it
      does, an evidence grade, dose, who should avoid it, rough cost, a home equivalent and PubMed sources. Generic
      names only: no brand, center or company is named or endorsed.
    · Does it work for you: log sessions (minutes, energy and soreness before and after); Myo compares the morning
      after session days with other mornings (HRV, resting heart rate, sleep quality) from the Insights table, with a
      bootstrap 90% interval and the same "clear change" rule as Experiments. Personal tracking, not proof.
-   · Choosing a center: questions to ask before signing up, what a body-composition scan can and can't tell you,
+   · Choosing a center: grade a center's menu by evidence (ticks stay on this device), questions to ask before signing up, what a body-composition scan can and can't tell you,
      and a cost-per-visit calculator (arithmetic, not financial advice).
    Storage: this device only (localStorage "myo-techlab"), in Download my data and removed by Delete my data.
    Myo AI gets the plan's technology names, goals, session counts for 14 days and the verdicts, never notes. */
@@ -21,7 +21,7 @@
   const KEY = 'myo-techlab';
   const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
   const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode: lasts for this visit */ } };
-  const data = () => { const d = read(); d.quiz = d.quiz || null; d.sessions = Array.isArray(d.sessions) ? d.sessions : []; d.center = d.center || {}; d.asked = d.asked || {}; return d; };
+  const data = () => { const d = read(); d.quiz = d.quiz || null; d.sessions = Array.isArray(d.sessions) ? d.sessions : []; d.center = d.center || {}; d.asked = d.asked || {}; d.menu = Array.isArray(d.menu) ? d.menu.filter((k) => typeof k === 'string') : []; return d; };
   const T = { tab: 'plan', group: 'all', flash: null };
   const pm = (id) => `https://pubmed.ncbi.nlm.nih.gov/${id}/`;
 
@@ -77,22 +77,37 @@
       does: 'Light before exercise modestly improved strength and muscle endurance in a 2026 meta-analysis. Effects on recovery are small and protocols vary widely.',
       grade: 'C', dose: '5 to 20 minutes before training, 3 to 5 times a week', wk: 45, goals: { recover: 1, sore: 1, strength: 1 }, avoid: ['photo', 'preg', 'eye'], where: ['home', 'gym', 'center'], cost: 2,
       home: 'A home panel; protect your eyes either way', homeCost: 2, src: [['Zhai 2026, light therapy and muscle performance meta-analysis', 42757739]], go: 'recovery' },
-    { k: 'cold', g: 'recover', n: 'Cryochamber and cold water', what: 'A few minutes at very low air temperature, or cold-water immersion.',
+    { k: 'cold', g: 'recover', n: 'Cold plunge, cold water and cryochamber', what: 'A few minutes at very low air temperature, or cold-water immersion.',
       does: 'Cold-water immersion gave the most consistent short-term drop in soreness, but how much that matters is unclear. Cold right after strength training can blunt muscle gains, so keep it away from those sessions.',
       grade: 'C', dose: '2 to 3 minutes in a supervised cryochamber, or 10 to 15 °C water for 2 to 5 minutes', wk: 15, goals: { sore: 2, recover: 1, focus: 1 }, avoid: ['heart', 'bp', 'raynaud', 'preg'], where: ['home', 'gym', 'center'], cost: 3,
       home: 'A cold shower finish or a cold bath', homeCost: 0, src: [['Liang 2026, cold-water immersion umbrella review', 42909756], ['Dupuy 2018, choosing post-exercise recovery techniques', 29755363]], go: 'recovery' },
-    { k: 'sauna', g: 'recover', n: 'Sauna', what: 'Finnish or infrared heat.', does: 'Regular traditional sauna use is linked with better heart health and relaxation; infrared has far less research. Recovery has the protocol and sources.',
-      grade: 'B', dose: '15 to 20 minutes, 2 to 4 times a week', wk: 60, goals: { sleep: 2, recover: 1, aging: 1 }, avoid: ['heart', 'bp', 'preg'], where: ['gym', 'center'], cost: 2,
-      home: 'A hot bath 1 to 2 hours before bed', homeCost: 0, src: [], go: 'recovery' },
+    { k: 'sauna', g: 'recover', n: 'Traditional (Finnish) sauna', what: 'Dry heat at 80 to 100 °C, sometimes with steam from water on the stones.',
+      does: 'In a Finnish study of 2,315 men followed for about 20 years, those who used a sauna 4 to 7 times a week had fewer fatal heart events than those who went once a week. That is a link, not proof. A review of 40 studies found possible benefits, but most were small. Recovery has the protocol.',
+      grade: 'B', dose: '15 to 20 minutes at 80 to 90 °C, 2 to 4 times a week; cool down slowly and drink water after', wk: 60, goals: { sleep: 2, recover: 1, aging: 1 }, avoid: ['heart', 'bp', 'preg'], where: ['gym', 'center'], cost: 2,
+      home: 'A hot bath 1 to 2 hours before bed', homeCost: 0, src: [['Laukkanen 2015, sauna use and fatal heart events (JAMA Internal Medicine)', 25705824], ['Hussain 2018, regular dry sauna systematic review', 29849692]], go: 'recovery' },
+    { k: 'irsauna', g: 'recover', n: 'Far-infrared sauna', what: 'Infrared panels warm the body directly while the air stays at 45 to 60 °C, so it feels gentler than a hot sauna.',
+      does: 'Most research comes from Japan, where 10 daily sessions in a 60 °C infrared sauna, under medical care, helped people with advanced heart failure walk further and have fewer symptoms in a randomised trial. For healthy people there is far less research than for traditional sauna, so expect relaxation rather than proven long-term effects.',
+      grade: 'C', dose: '15 to 30 minutes at 45 to 60 °C, 2 to 4 times a week; rest and drink water after', wk: 70, goals: { sleep: 2, recover: 1, aging: 1 }, avoid: ['heart', 'bp', 'preg'], where: ['home', 'gym', 'center'], cost: 2,
+      home: 'A hot bath 1 to 2 hours before bed', homeCost: 0, src: [['Tei 2016, infrared sauna in heart failure, randomised trial', 27001189], ['Hussain 2018, regular dry sauna systematic review', 29849692]], go: 'recovery' },
+    { k: 'hydrogen', g: 'recover', n: 'Molecular hydrogen (inhaled or in water)', what: 'Breathing a low concentration of hydrogen gas, sometimes piped into an infrared sauna, or drinking water with hydrogen dissolved in it.',
+      does: 'A 2024 meta-analysis of 27 small studies found no effect on endurance or strength, a small effect on jump power, and slightly lower effort and lactate during exercise. No trials have tested hydrogen together with a sauna, and in one trial an hour of breathing it lowered blood oxygen slightly. Hydrogen gas catches fire easily, so only certified equipment should be used.',
+      grade: 'C', dose: 'As set by the device; there is no agreed dose', wk: 30, goals: { recover: 1 }, avoid: ['lung', 'preg'], where: ['home', 'center'], cost: 2,
+      home: 'Nothing needed: sleep, food and water cover the basics', homeCost: 0, src: [['Zhou 2024, hydrogen and physical performance meta-analysis', 38903627], ['Grepl 2026, an hour of breathing hydrogen and blood oxygen', 41401441]], go: 'recovery' },
     { k: 'pemf', g: 'recover', n: 'PEMF mats and coils', what: 'Pulsed magnetic fields from a mat or a coil.', does: 'Some evidence for pain in knee osteoarthritis; little for general wellness or recovery. Recovery has the details.',
       grade: 'C', dose: 'As set by the device, usually 10 to 30 minutes', wk: 30, goals: { sore: 1 }, avoid: ['implant', 'preg'], where: ['home', 'center'], cost: 3,
       home: 'Movement and strength work do more for most joint pain', homeCost: 0, src: [], go: 'recovery' },
-    { k: 'hbot', g: 'recover', n: 'Mild hyperbaric chamber', what: 'A soft chamber pressurised slightly above normal air pressure.', does: 'Medical hyperbaric oxygen treats specific conditions in hospitals. Mild chambers for wellness have no good evidence of benefit. Recovery has the details.',
-      grade: 'D', dose: '—', wk: 60, goals: {}, avoid: ['lung', 'preg', 'seizure'], where: ['center'], cost: 3, home: 'Sleep, slow breathing and easy movement', homeCost: 0, src: [], go: 'recovery' },
+    { k: 'hbot', g: 'recover', n: 'Hyperbaric oxygen chamber', short: 'Proven only for specific medical conditions treated in hospitals; no good evidence for wellness or healthy aging, and real risks including fire.', what: 'A soft chamber pressurised slightly above normal air pressure, or a hard chamber at higher pressure where you breathe pure oxygen.',
+      does: 'In hospitals, hyperbaric oxygen treats specific conditions such as decompression sickness, carbon monoxide poisoning and some wounds that won’t heal. For healthy aging, the best-known study had 35 older adults and no comparison group, so it can’t show a benefit. Risks include ear and sinus injury, seizures from oxygen, and fire: the FDA has reported serious injuries and deaths with these devices. Recovery has the details.',
+      grade: 'D', dose: '—', wk: 60, goals: { recover: 1, aging: 1 }, avoid: ['lung', 'preg', 'seizure', 'eye'], where: ['center'], cost: 3, home: 'Sleep, slow breathing and easy movement', homeCost: 0,
+      src: [['Hachmo 2020, hyperbaric oxygen in 35 older adults, no comparison group', 33206062], ['FDA: safe use of hyperbaric oxygen devices', 'https://www.fda.gov/medical-devices/letters-health-care-providers/follow-instructions-safe-use-hyperbaric-oxygen-therapy-devices-letter-health-care-providers']], go: 'recovery' },
     { k: 'hrvbio', g: 'brain', n: 'HRV biofeedback (slow breathing)', what: 'Breathing at about 6 breaths a minute while watching your heart rhythm on a screen or strap.',
       does: 'HRV biofeedback training was linked with a large drop in self-reported stress and anxiety in a meta-analysis. It needs only a phone or a chest strap.',
       grade: 'B', dose: '10 minutes a day, at least 5 days a week', wk: 50, goals: { sleep: 3, focus: 2, recover: 1 }, avoid: [], where: ['home', 'gym', 'center'], cost: 0,
       home: 'The breath pacer in Mind-body practice, with Live sensors for your pulse', homeCost: 0, src: [['Goessl 2017, HRV biofeedback meta-analysis', 28478782]], go: 'practice' },
+    { k: 'sound', g: 'brain', n: 'Sound sessions: tuning forks, sound baths and binaural beats', what: 'Music, tones or tuning forks, sometimes with a slightly different tone in each ear (binaural beats), to relax or focus. Some centers market this as retuning the nervous system.',
+      does: 'Listening to music lowered anxiety before surgery in a Cochrane review of 26 trials, and binaural beats had a medium effect on anxiety, attention and pain in a 2019 meta-analysis of 22 small studies. Claims that sound retunes the nervous system or an energy field have no controlled trials behind them.',
+      grade: 'C', dose: '10 to 30 minutes at a comfortable volume; headphones for binaural beats', wk: 70, goals: { sleep: 2, focus: 1 }, avoid: ['seizure'], where: ['home', 'gym', 'center'], cost: 2,
+      home: 'Headphones and calm music, or the sound programs in Mind-body practice', homeCost: 0, src: [['Bradt 2013, music for anxiety before surgery (Cochrane)', 23740695], ['Garcia-Argibay 2019, binaural beats meta-analysis', 30073406]], go: 'practice' },
     { k: 'neuro', g: 'brain', n: 'EEG neurofeedback', what: 'Sensors on the scalp read brain waves, and a game or sound rewards the patterns you are asked to produce.',
       does: 'In trials with a sham (fake) version, real neurofeedback did no better than sham, and in a 2025 meta-analysis blinded ratings of ADHD symptoms did not improve. Studies of better performance in healthy people are mixed and have design problems.',
       grade: 'D', dose: '—', wk: 60, goals: { focus: 1, sleep: 1 }, avoid: [], where: ['center'], cost: 3,
@@ -101,6 +116,28 @@
       does: 'It tracks well with DEXA scans, but any single reading can be off by several percent, and it tends to overestimate lean mass. Use it for trends on the same machine, not for exact numbers.',
       grade: 'B', dose: 'Every 4 to 8 weeks, same machine, same time of day, before eating or exercise', wk: 0, goals: { comp: 3 }, avoid: ['implant', 'preg'], where: ['home', 'gym', 'center'], cost: 1,
       home: 'A smart scale or a tape measure for your waist', homeCost: 1, src: [['Dzator 2023, bioimpedance against DEXA in athletes', 36853902]], go: 'bodycomp' },
+    { k: 'hrvscan', g: 'measure', n: 'HRV scan (heart rate variability)', what: 'A short reading of the small changes in time between heartbeats, from a chest strap, ring, finger sensor or camera, often shown as a stress or nervous-system score.',
+      does: 'HRV is a well-studied marker of how your body is handling stress, sleep and training. Training adjusted to morning HRV improved HRV more than a fixed plan, with fitness gains at least as good. One reading means little, because HRV moves with sleep, alcohol, illness and breathing, and scans that claim to read organ health from a few minutes of HRV are not validated.',
+      grade: 'B', dose: 'A 1 to 5 minute reading each morning, the same way each time, before coffee; follow the 7-day average', wk: 0, goals: { recover: 1, fit: 1, sleep: 1 }, avoid: [], where: ['home', 'gym', 'center'], cost: 1,
+      home: 'A chest strap or ring each morning; Myo reads it in Wearables', homeCost: 1, src: [['Shaffer 2017, HRV measures and norms', 29034226], ['Manresa-Rocamora 2021, HRV-guided training meta-analysis', 34639599]], go: 'wearables' },
+    { k: 'ivdrip', g: 'unproven', n: 'IV vitamin and hydration drips', what: 'Fluids with vitamins or minerals dripped into a vein at a clinic or drip bar.',
+      does: 'For people who can eat and drink, there is no good evidence that vitamins by drip work better than by mouth; in the one placebo-controlled pilot of a popular vitamin mix, both groups improved and the difference was not significant. A needle in a vein can bring infection, an inflamed vein, and too much fluid for people with heart or kidney disease. A drip for dehydration from illness is medical care: see a clinician.',
+      grade: 'D', dose: '—', wk: 0, goals: {}, avoid: ['heart', 'preg', 'clot'], where: ['center'], cost: 3,
+      home: 'Water through the day, an oral rehydration drink after heavy sweating or a stomach bug, and vitamins from food. Ask your doctor about a blood test if you think you are low.', homeCost: 0,
+      src: [['Drug and Therapeutics Bulletin 2023, IV vitamins: where is the evidence?', 37640530], ['Ali 2009, IV vitamin mix versus placebo, pilot trial', 19250003]], go: 'fuel' },
+    { k: 'ozone', g: 'unproven', n: 'Ozonated water and ozone therapy', what: 'Water with ozone gas bubbled through it, for drinking or bathing, or ozone given in other ways.',
+      does: 'No controlled trials show a health benefit from drinking ozonated water, and ozone does not last long in water. The FDA states that ozone is a toxic gas with no known useful medical application, and breathing it irritates the lungs. Ozone injections studied for back and joint pain are a separate medical procedure done by specialists.',
+      grade: 'D', dose: '—', wk: 0, goals: {}, avoid: ['lung', 'preg'], where: ['home', 'center'], cost: 2,
+      home: 'Plain drinking water. Never breathe ozone or run an ozone generator in a room people are in.', homeCost: 0,
+      src: [['FDA rule 21 CFR 801.415 on ozone', 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-801/subpart-H/section-801.415'], ['EPA: ozone generators sold as air cleaners', 'https://www.epa.gov/indoor-air-quality-iaq/ozone-generators-are-sold-air-cleaners']], go: '' },
+    { k: 'mwo', g: 'unproven', n: 'Multiwave oscillator', what: 'A device based on a design from the 1920s and 30s, with antennas or coils that give off a broad mix of radio frequencies, said to make cells resonate back to health.',
+      does: 'We found no controlled human trials, and the idea that cells are tuned like radio receivers is not supported by biology. Radio-frequency fields close to the body may interfere with implanted electronic devices.',
+      grade: 'D', dose: '—', wk: 0, goals: {}, avoid: ['implant', 'seizure', 'preg'], where: ['center'], cost: 3, home: 'Nothing needed', homeCost: 0, src: [], go: '' },
+    { k: 'emf', g: 'unproven', n: 'EMF-free rooms and shielding', what: 'Rooms, beds, canopies or products said to block the electric and magnetic fields from phones, wifi and wiring.',
+      does: 'The symptoms people report are real, but in 31 blinded experiments with 725 people who felt sensitive to these fields, they could not tell a real field from a sham one better than chance. Everyday exposure is usually far below international safety limits. Shielding is harmless but has no shown health benefit.',
+      grade: 'D', dose: '—', wk: 0, goals: {}, avoid: [], where: ['home', 'center'], cost: 2,
+      home: 'Keep your phone out of the bedroom or on do not disturb. That helps sleep because of light and alerts, not the fields.', homeCost: 0,
+      src: [['Rubin 2005, review of blinded exposure studies', 15784787], ['Rubin 2010, review update', 19681059], ['WHO: electromagnetic fields', 'https://www.who.int/teams/environment-climate-change-and-health/radiation-and-health/non-ionizing/emf']], go: 'sleep' },
     { k: 'airsignal', g: 'unproven', n: 'Humidified-air "signal" devices', what: 'You breathe humidified air said to carry a signal that helps cells repair.', does: 'No controlled human trials show a health benefit.', grade: 'D', dose: '—', wk: 0, goals: {}, avoid: [], where: ['center'], cost: 3, home: 'Nothing needed', homeCost: 0, src: [] },
     { k: 'cellfreq', g: 'unproven', n: 'Light-and-frequency "cell recharge" devices', what: 'Short sessions combining light, frequencies and fields, said to recharge cells.', does: 'No published controlled trials show an effect.', grade: 'D', dose: '—', wk: 0, goals: {}, avoid: ['implant', 'seizure'], where: ['center'], cost: 3, home: 'Nothing needed', homeCost: 0, src: [] },
     { k: 'pods', g: 'unproven', n: 'Multi-sense relaxation pods', what: 'A bed or chamber that combines light, sound, vibration and gentle stimulation.', does: 'Relaxing is real, but no trials show benefits beyond lying down with slow breathing.', grade: 'D', dose: '—', wk: 0, goals: {}, avoid: ['seizure', 'implant'], where: ['center'], cost: 3,
@@ -169,7 +206,8 @@
 
   /* ── rendering ── */
   const linkBtn = (r, label) => (OS.views[r] ? `<a class="btn ghost sm" href="#${r}">${icon(OS.views[r].icon, 14)} ${esc(label || OS.views[r].title)}</a>` : '');
-  const srcList = (t) => (t.src.length ? `<p class="small muted tl-src">Sources: ${t.src.map(([l, id]) => `<a href="${pm(id)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</p>` : '');
+  const srcHref = (id) => (typeof id === 'string' && id.startsWith('https://') ? id : pm(id));
+  const srcList = (t) => (t.src.length ? `<p class="small muted tl-src">Sources: ${t.src.map(([l, id]) => `<a href="${esc(srcHref(id))}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</p>` : '');
   const flash = () => (T.flash ? `<div class="banner ${T.flash[0] === 'warn' ? 'warn' : ''}" role="status">${esc(T.flash[1])}</div>` : '');
 
   function quizForm(s, q) {
@@ -239,8 +277,21 @@
   const ASK = [['staff', 'Who runs each session, and what training do they have? Cold, low-oxygen and pressure chambers need trained staff on site.'], ['screen', 'Do they ask about your health (heart, blood pressure, pregnancy, implants, clots) before your first session?'],
     ['evidence', 'For each technology, can they point to controlled human trials for what they promise? Testimonials aren’t evidence.'], ['scan', 'If they scan your body, do you get the raw numbers, and is it the same machine each time?'],
     ['data', 'Who sees your scans and health answers? Can you get them deleted?'], ['clean', 'How are shared devices cleaned between people?'], ['contract', 'What is the minimum term, the notice to cancel, and is there a free trial session?'],
+    ['drip', 'If they give IV drips: does a licensed prescriber check your health and order each one, and does a nurse give it?'],
+    ['pressure', 'If they have a hyperbaric chamber: is it run by trained hyperbaric staff with a doctor on call, and do they follow written fire-safety rules?'],
     ['emergency', 'Is there a defibrillator (AED) and staff trained in first aid on site?']];
-  function centerTab() {
+  const first = (x) => { const m = x.match(/^.*?[.;](\s|$)/); return (m ? m[0] : x).trim().replace(/;$/, '.'); };
+  function menuCard(s) {
+    const d = data(), on = new Set(d.menu), sc = screen(s), list = TECH.filter((t) => t.where.includes('center')), picked = list.filter((t) => on.has(t.k));
+    const row = (t, note) => { const bl = blockedBy(t, sc); return `<li><b>${esc(t.n)}</b><span class="small muted block">${esc(note)}${bl.length && t.grade !== 'D' ? ` Ask your doctor first: ${esc(safeTxt(bl))}.` : ''}</span></li>`; };
+    const grp = (title, gs, note) => { const a = picked.filter((t) => gs.includes(t.grade)); return a.length ? `<h3 class="tl-h3">${title} (${a.length})</h3><ul class="tl-mini">${a.map((t) => row(t, note(t))).join('')}</ul>` : ''; };
+    return `<section class="card tl-menu"><div class="card-h"><h2>Grade a center’s menu</h2><span class="small muted">${picked.length} of ${list.length} ticked</span></div>
+      <p class="small muted">Tick what a center offers. Myo sorts it by the evidence, so you know what you would be paying for. Generic names only.</p>
+      <div class="tl-opts">${list.map((t) => `<label class="tl-opt"><input type="checkbox" data-change="tl-menu" data-k="${t.k}"${on.has(t.k) ? ' checked' : ''}> ${esc(t.n)}</label>`).join('')}</div>
+      ${picked.length ? `<div class="tl-menu-out">${grp('Good evidence', ['A', 'B'], (t) => `${t.dose}.`)}${grp('Limited evidence: try it and track it', ['C'], (t) => first(t.does))}${grp('Not supported: skip, whatever it costs', ['D'], (t) => t.short || first(t.does))}</div>
+        <div class="row"><button class="btn ghost sm" data-act="tl-tab" data-t="tech">See the full guide</button><button class="btn ghost sm" data-act="tl-menu-clear">Clear ticks</button></div>` : ''}</section>`;
+  }
+  function centerTab(s) {
     const d = data(), c = d.center, price = +c.price || 0, visits = +c.visits || 0, per = price && visits ? price / visits : null;
     return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Questions to ask before you sign up</h2><span class="small muted">${Object.values(d.asked).filter(Boolean).length} of ${ASK.length}</span></div>
         <ul class="tl-ask">${ASK.map(([k, l]) => `<li><label><input type="checkbox" data-change="tl-ask" data-k="${k}"${d.asked[k] ? ' checked' : ''}> ${esc(l)}</label></li>`).join('')}</ul></section>
@@ -250,7 +301,8 @@
         <p class="tl-per">${per != null ? `<b class="num">$${per.toFixed(2)}</b> <span class="small muted">a visit</span>` : '<span class="small muted">Enter both to see the cost of each visit.</span>'}</p>
         <p class="fine">Arithmetic only, not financial advice. Most people visit less than they plan to, so try a month of honest counting first.</p>
         <h3 class="tl-h3">What a body scan can tell you</h3><p class="small">A bioimpedance scan is good for trends on the same machine, not for an exact body-fat number. DEXA is more accurate. Myo keeps every scan you enter on Body composition.</p>
-        <div class="row">${linkBtn('bodycomp')}${linkBtn('emergency')}</div></section></div>`;
+        <div class="row">${linkBtn('bodycomp')}${linkBtn('emergency')}</div></section></div>
+      ${menuCard(s)}`;
   }
 
   /* ── public API ── */
@@ -268,7 +320,7 @@
     title: 'Performance tech', icon: 'techlab',
     render(s) {
       const tabs = [['plan', 'Your plan'], ['tech', 'Technologies'], ['work', 'Does it work for you'], ['center', 'Choosing a center']], tab = tabs.some((x) => x[0] === T.tab) ? T.tab : 'plan';
-      const body = tab === 'tech' ? techTab() : tab === 'work' ? workTab(s) : tab === 'center' ? centerTab() : planTab(s);
+      const body = tab === 'tech' ? techTab() : tab === 'work' ? workTab(s) : tab === 'center' ? centerTab(s) : planTab(s);
       return `${OS.ui.head('Train, recover, focus', 'Performance tech', 'Which training, recovery and brain technologies are worth your time and money, graded by evidence, fitted to your goals and safety, and checked against your own data.', linkBtn('recovery'))}
         <div class="seg kt-tabs" role="tablist" aria-label="Performance tech">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="tl-tab" data-t="${k}">${l}</button>`).join('')}</div>
         ${body}
@@ -296,7 +348,7 @@
     });
     T.flash = ['ok', `Added ${Math.min(4, P.pick.length)} item${P.pick.length === 1 ? '' : 's'} to your protocol on Today.`]; OS.render();
   });
-  const PK = { redlight: 'redlight', sprint: 'training', adaptive: 'training', vibration: 'training', breath: 'training', hypoxia: 'training', balance: 'training', hrvbio: 'practice', massage: 'recovery', compress: 'recovery', cold: 'recovery', sauna: 'recovery', pemf: 'recovery', hbot: 'recovery' };
+  const PK = { redlight: 'redlight', sprint: 'training', adaptive: 'training', vibration: 'training', breath: 'training', hypoxia: 'training', balance: 'training', hrvbio: 'practice', massage: 'recovery', compress: 'recovery', cold: 'recovery', sauna: 'recovery', irsauna: 'recovery', hydrogen: 'recovery', pemf: 'recovery', hbot: 'recovery', sound: 'practice' };
   OS.act('tl-track', (el) => { const t = byK(el.dataset.k); if (!t || !OS.proof) { OS.toast('Insights isn’t available in this build'); return; } OS.proof.open(PK[t.k] || 'custom'); if (OS.proof.state.pre) OS.proof.state.pre.name = t.n.slice(0, 80); OS.render(); });
   OS.act('tl-log', (f, e) => {
     if (e) e.preventDefault();
@@ -308,6 +360,8 @@
     T.flash = ['ok', 'Saved on this device.']; OS.render();
   });
   OS.act('tl-del', (el) => { const d = data(); d.sessions = d.sessions.filter((x) => x.id !== el.dataset.id); write(d); OS.render(); OS.toast('Session deleted'); });
+  OS.change('tl-menu', (el) => { const d = data(), m = new Set(d.menu); if (el.checked) m.add(el.dataset.k); else m.delete(el.dataset.k); d.menu = [...m].filter((k) => byK(k)); write(d); OS.render(); });
+  OS.act('tl-menu-clear', () => { const d = data(); d.menu = []; write(d); OS.render(); OS.toast('Ticks cleared'); });
   OS.change('tl-ask', (el) => { const d = data(); d.asked[el.dataset.k] = el.checked; write(d); OS.render(); });
   OS.change('tl-center', (el) => { const d = data(), v = Number(el.value); d.center[el.dataset.k] = Number.isFinite(v) && v >= 0 ? v : null; write(d); OS.render(); });
 

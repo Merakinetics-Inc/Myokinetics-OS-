@@ -1,6 +1,6 @@
-# Myo 1.51.1 (build 87) — release notes · Beta 1 · The introduction video
+# Myo 1.52.0 (build 88) — release notes · Beta 1 · Recovery center services
 
-Released 12 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 13 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -33,6 +33,32 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.52.0 (build 88): recovery center services, graded
+
+- **Eight services added to Performance tech**, now 27 technologies, each with what it is, what the evidence says, a
+  grade, who should ask a doctor first, a home alternative and sources:
+  - **Far-infrared sauna** (limited evidence): a randomised trial helped people with advanced heart failure under
+    medical care; far less research in healthy people than traditional sauna, which now has its own entry and sources.
+  - **Molecular hydrogen**, inhaled or in water, including in a sauna (limited evidence): no effect on endurance or
+    strength in a 27-study meta-analysis, small effects on jump power, effort and lactate. Flammable gas: certified
+    equipment only.
+  - **Sound sessions**: tuning forks, sound baths and binaural beats (limited evidence for calm and anxiety; claims
+    of "retuning" the nervous system have no trials).
+  - **HRV scan** (good evidence as a trend measure): one reading means little; scans that read organ health from a
+    few minutes of HRV are not validated.
+  - **Not supported**: IV vitamin and hydration drips (no benefit over food for people who can eat and drink; real
+    risks), ozonated water and ozone therapy (the FDA calls ozone a toxic gas with no known medical use), the
+    multiwave oscillator (no trials), and EMF-free rooms and shielding (harmless, no shown benefit).
+  - **Hyperbaric oxygen** now covers soft and hard chambers, with the FDA's safety notice about injuries and fires.
+  - **Cold plunge** is named the way centers list it.
+- **Grade a center's menu** (Choosing a center tab): tick what a center offers and Myo sorts it into good evidence,
+  limited evidence (try it and track it) and not supported, with a doctor-first note from your safety answers. The
+  ticks stay on this device, are in Download my data and are listed on the privacy page; Myo AI does not get them.
+- **Two new questions to ask a center**: who orders and gives IV drips, and who runs the hyperbaric chamber under
+  which fire-safety rules.
+- 18 new sources: 14 studies linked to PubMed (Myo now cites 220 studies, checked weekly for retractions) and four
+  official FDA, EPA and WHO pages. No center, brand or company is named.
 
 ## New in 1.51.1 (build 87): the introduction video
 
