@@ -189,7 +189,7 @@
     title: 'Pregnancy', icon: 'pregnancy',
     render(s) {
       const P = preg(s), body = { week: weekTab, scans: scansTab, growth: growthTab, live: liveTab, care: careTab }[tabs().some(([k]) => k === PG.tab) ? PG.tab : 'week'](s, P);
-      return `${OS.ui.head('Dates · scans · growth · on-device', 'Pregnancy', 'Your dates, your scan measurements and growth chart, a live viewer for clinical ultrasound, and the signs that mean call now.')}
+      return `${OS.ui.head('Dates · scans · growth · on-device', 'Pregnancy', `Your dates, your scan measurements and growth chart, ${OS.us ? 'a live viewer for clinical ultrasound, ' : ''}and the signs that mean call now.`)}
         <div class="pg bc"><div class="seg kt-tabs" role="tablist" aria-label="Pregnancy">${tabs().map(([k, l]) => `<button role="tab" aria-selected="${PG.tab === k}" data-act="pg-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
     },
     mount(root) {

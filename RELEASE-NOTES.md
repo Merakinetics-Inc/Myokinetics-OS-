@@ -1,4 +1,4 @@
-# Myo 1.52.0 (build 88) — release notes · Beta 1 · Recovery center services
+# Myo 1.52.1 (build 89) — release notes · Beta 1 · The complete introduction
 
 Released 13 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,13 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.52.1 (build 89): the complete introduction video
+
+- **Every page in the introduction.** The video on the Intro page and the start page now walks through every page on the public site, not 48 of them. Seventeen new montage scenes show related pages side by side (the body atlas and explorer, a page for every body system, scans and rehab, movement, mind and habits, food, the rest of life, cycles and pregnancy, devices, how Myo thinks, the frontier labs, medicines and supplements, and the pages for gyms, providers and testers), each with its own narration and captions.
+- **Up to date for 1.52.** Every screen was captured again from this build, so the pages look as they do now. The Performance tech scene shows the center services graded in 1.52.0 and the menu grader.
+- **About 15 minutes**, with captions built into the picture and a full transcript. The Intro page and the start page say so. Live ultrasound, the Doppler monitor and X-ray Mirror are not in the video, as they are not on the public site.
+- **Pregnancy page wording.** Where the live ultrasound viewer is left out (the website and the phone apps), the page description no longer mentions it.
 
 ## New in 1.52.0 (build 88): recovery center services, graded
 

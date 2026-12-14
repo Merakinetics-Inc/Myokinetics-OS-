@@ -1,5 +1,5 @@
 Myo: An introduction — narration transcript
-Myo 1.51, built on Myokinetics OS by Merakinetics. About 10 minutes. Recorded in December 2026 with sample member data throughout.
+Myo 1.52, built on Myokinetics OS by Merakinetics. About 15 minutes. Recorded in December 2026 with sample member data throughout.
 
 [Myo] This is Myo, built on Myokinetics OS by Merakinetics. In the next few minutes you’ll see what Myo is for, how it works, and what it does today.
 
@@ -34,14 +34,21 @@ WHY MYO
 [Live body scan] The live body scan uses your camera, microphone and motion sensors for wellness estimates like pulse, breathing and tremor, and says clearly which checks still need a clinic.
 [Doctor mode] Doctor mode explains each body system the way a clinician would, from the cell to after death, with sources you can check.
 [Whole you] Whole you covers every body system and every part of life, from sleep and lungs to work, money, family and connection, so nothing is left out.
+[Learn the body] To learn the body, the atlas follows every system from a single cell to the end of life, the explorer opens real human brain tissue in 3D, Learn biology teaches in twelve short units, and AI in biology explains new research.
+[A page for every system] Every body system has its own page. The heart page goes from anatomy to your own numbers, blood flow shows your circulation, and lungs and immunity track breathing, illness and inflammation.
+[A page for every system] Digestion, kidneys, teeth and the senses each have checks, logs and clear signs for when to see someone, including vision and hearing checks you can do at home.
+[Measure and see] Sexual health covers every body and stays on your device. Body composition puts scale and DEXA results on one timeline, metabolic pathways show how your labs connect, and imaging opens your own scans in 3D.
+[Scans, looks and function] Whole-body scans helps you decide whether a scan suits you and compare providers. Looks plans physique, skin and grooming with honest evidence, and human function measures how you move, think and act.
+[Rehab and procedures] Physical therapy guides rehab in phases with pain monitoring. Surgery helps you prepare, keeps family updated on the day and tracks your recovery, and wave therapy tracks shockwave sessions at a provider.
 
 4 · TRAINING
 [Training] Training adapts to your readiness each day. The workout logger runs your session with rest timers, personal records and the next load to lift.
 [Exercise directory] The exercise directory has every movement with how to do it, and recommendations that pause while you recover from surgery.
 [Neuromotor lab] The neuromotor lab looks at the nervous system behind movement: readiness, skill learning, and muscle signals from sensors.
 [Symmetry lab] The symmetry lab tests your left and right sides and builds a plan for the weaker one.
-[Performance tech] Performance tech grades recovery and training technology by its evidence, and checks each session against your next morning's heart rate variability.
+[Performance tech] Performance tech grades recovery and training technology by its evidence, from saunas and cold plunges to IV drips and hyperbaric chambers. It can grade a center’s whole menu, and it checks each session against your next morning’s heart rate variability.
 [Machines and gyms] Machines connects Merakinetics equipment, like the APS Machine and ISO Flow, so every rep and load can flow into your plan. Machine data is a sample feed until the hardware ships.
+[Movement, measured] Form check gives rep-by-rep feedback from your camera, and nothing leaves the device. Movement anatomy shows the levers inside a lift, the motion lab measures jumps and squats from video, and the athlete builder plans your path to the athlete you want to be.
 
 5 · RECOVERY AND MIND
 [Sleep] Sleep reads your nights and tells you what's helping and what isn't.
@@ -49,33 +56,43 @@ WHY MYO
 [Mind-body practice] Mind-body practice brings meditation, yoga, breathing and sound together, with sessions you can log.
 [Mindset training] Mindset training works on the thoughts that hold you back, with exercises graded by how strong their evidence is, and a small real step each day.
 [Brain recordings] Brain recordings explains the five ways to record the brain, and reads your own EEG file on your device. It can even prepare it for open brain models used in research.
+[Mind and habits] Mind offers check-ins, validated self-checks and support, with crisis lines always in reach. Brain chemistry models when urges are likely, and the connection and substances pages help with purpose, relationships and cutting down, without judgement.
 
 6 · FUEL AND LIFE
 [Fuel] Fuel sets your calories and protein from your goal and logs what you eat.
 [Digestion lab] The digestion lab links meals to symptoms and runs careful food challenges to find what really bothers you.
 [Life manager] The life manager keeps life admin moving: tasks in plain words, bills, habits and a weekly review. It never gives financial advice.
 [Goals and decisions] Goals and decisions helps you set goals in every area of life, plan your week, and think big decisions through.
+[Food, every way] Kitchen has recipes and a week plan. The food system goes from growing food to scanning labels, and eating out finds good picks in sixteen cuisines and checks a menu on your device.
+[The rest of life] Life builds your day around training and recovery. Work, money, family and caregiving each have their own page, and environment shows air quality, UV and the best time today to train outside.
+[Cycles, pregnancy and records] Cycle health tracks periods through to menopause, pregnancy keeps your dates, scans and growth chart, and the journal and log book keep every note and every input on one timeline.
 
 7 · SENSORS AND DEVICES
 [Wearables] Wearables bring in sleep, heart rate variability and recovery from rings and watches, and from Apple Health or Health Connect on your phone.
 [Live sensors] Live sensors turn a phone’s camera, microphone and motion sensors, or a Bluetooth chest strap, into pulse, heart sounds and breathing, with every processing step shown as it runs.
 [Myo Chip, needle-free] The Myo Chip is a design concept: one small sealed chip that clicks into soft docks on the skin, with no needle, insertion or injection. It isn't available yet.
 [Microsoft 365 files] Myo makes and reads Excel, Word and PowerPoint files on your device, so your record works with the tools you already use.
+[Connect everything] Integrations bring medical devices, wearables, labs and records into the same places. Face and voice lets you control Myo by mouthing words, and Ascend maps human augmentation, from exoskeletons to brain-computer interfaces.
 
 8 · INSIGHT AND AI
 [Insights] Insights finds patterns in your own data, and tests whether a change really worked, with honest uncertainty.
 [Self-learning engine] The self-learning engine forecasts tomorrow from your history, checks its own forecasts, and ranks your next best step. It can tune plans, but it can never loosen a safety limit.
 [Live learning] Live learning reads new research, trials and recalls from public sources every day, and matches them to you on your device.
 [Ask Myo AI] Ask Myo by voice or text. Myo AI answers from summary numbers of your data, never your files or notes, inside the same safety limits. Until hosted AI is switched on for the public site, Myo’s built-in coach answers there instead.
+[How Myo thinks] Optimize turns up to three goals into a twelve-week process. The learning model shows what Myo knows about you and how sure it is, the health graph shows how your data connects, and the Myo Score sums it up in one number.
+[See it, check it, share it] Myo Mode is a full-screen view of every system. Evidence brings in new trials, with a review step before any of Myo’s rules change, and the report gives you one page to share with a clinician.
+[The frontier] At the frontier, the BCI lab connects EEG headsets and decodes simple intents, and the biocomputing and brain-inspired AI labs let you stimulate and teach a simulated organoid and a small spiking brain.
 
 9 · SAFETY AND CARE
 [Emergency] Emergency is one tap away on every page: call for help, first aid steps, and a medical ID for responders.
 [Care and calendar] Care and calendar keeps your appointments, care team and check-ups in one place, with dental, eye and hearing reminders, and a sheet to take to your next visit.
+[Medicines and supplements] Medicines keeps a record of what your prescriber set, with refills and a list for any visit, and never gives dosing advice. Weight-loss medicine support helps you keep muscle on a prescribed medicine, and Stack grades supplements by their evidence.
 
 10 · FOR ORGANIZATIONS
 [Myo for organizations] Myo for organizations shows what gyms, clinics and employers need to adopt Myo, and connects to health records through open standards.
 [Partners and marketplaces] Partners and marketplaces lays out where Myo can be listed, and how partners can join with clear rules for member data.
 [Case assessment] For coaches and clinicians, case assessment walks through a member's case with sourced evidence, inside clear limits.
+[Gyms, providers and testers] Gyms can design their floor, providers and coaches train in Myo Academy, the marketplace grades tests and devices by evidence while Myo sells nothing yet, and beta testers get missions and a feedback form.
 
 11 · TRUST AND PLATFORM
 [Your data, your rights] Your data is yours. Download all of it, or delete it, at any time, and choose what's shared.

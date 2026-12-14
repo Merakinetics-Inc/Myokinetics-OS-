@@ -50,10 +50,10 @@
   }
   OS.onboard = { plan, todayCard };
   const SITE = 'https://merakinetics-inc.github.io/Myokinetics-OS-/';
-  const VID = { min: '10', ver: '1.51' };
+  const VID = { min: '15', ver: '1.52' };
   function introVideo() {
     const head = `<div class="wl-sec-h"><p class="eyebrow">Introduction</p><h2 id="wl-vid">Watch the ${VID.min}-minute introduction</h2></div>`;
-    const about = `A walk through Myo ${VID.ver} with a sample member: Today, your twin secretary and its dashboard, your labs and DNA, the 3D body, training, recovery, food and life, sensors, insights and AI, care, and how Myo keeps your data yours.`;
+    const about = `A walk through every page of Myo ${VID.ver} with a sample member: Today, your twin secretary and its dashboard, your labs and DNA, the 3D body and every body system, training, recovery and mind, food and life, sensors, insights and AI, care, and how Myo keeps your data yours.`;
     if (store()) return `<section class="wl-sec wl-vid" id="wl-video" aria-labelledby="wl-vid">${head}<p class="wl-p">${about}</p><p><a class="btn ghost sm" href="${SITE}#welcome" target="_blank" rel="noopener">Watch it on the Myo website</a></p></section>`;
     return `<section class="wl-sec wl-vid" id="wl-video" aria-labelledby="wl-vid">${head}
         <figure class="wl-video"><video controls preload="none" playsinline poster="media/myo-demo-poster.jpg" width="1280" height="720" aria-describedby="wl-vid-note">
