@@ -136,7 +136,7 @@
     const rings = [0.25, 0.5, 0.75, 1].map((r) => `<polygon points="${poly(Q.map(() => r))}" class="rd-ring"/>`).join('');
     const spokes = Q.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" class="rd-ring"/>`; }).join('');
     const labels = Q.map(([, l], i) => { const [x, y] = pt(i, 1.2); return `<text x="${x}" y="${y}" text-anchor="${x < cx - 5 ? 'end' : x > cx + 5 ? 'start' : 'middle'}" dominant-baseline="middle">${esc(l)}</text>`; }).join('');
-    return `<svg class="radar" viewBox="0 0 300 280" role="img" aria-label="Your capacities against the target athlete profile">${rings}${spokes}
+    return `<svg class="radar" viewBox="-50 0 400 280" role="img" aria-label="Your capacities against the target athlete profile">${rings}${spokes}
       <polygon points="${poly(Q.map(([k]) => demand[k]))}" class="rd-target"/><polygon points="${poly(Q.map(([k]) => c[k]))}" class="rd-you"/>
       ${Q.map(([k], i) => { const [x, y] = pt(i, c[k]); return `<circle cx="${x}" cy="${y}" r="3" class="rd-dot"/>`; }).join('')}${labels}</svg>`;
   }

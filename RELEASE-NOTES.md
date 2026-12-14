@@ -1,4 +1,4 @@
-# Myo 1.53.0 (build 90) — release notes · Beta 1 · Longevity consulting
+# Myo 1.53.1 (build 91) — release notes · Beta 1 · Fixes from the new test runner
 
 Released 14 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,21 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.53.1 (build 91): fixes from the new test runner
+
+A new test runner (kept with the source, not part of the app) now checks every page, the safety rules and both builds
+before each release. Its first run found three problems, fixed here:
+
+- **Training pauses after surgery.** While you are recovering from surgery (the 42 days after the date you recorded,
+  or until you record that your surgical team has cleared you), the Training page shows "Hard training paused" and
+  never steps a weight up, whatever the reps say. Follow the rehab your team sets. Exercise recommendations and the
+  Twin secretary already paused; the session logger now matches them.
+- **Brain-computer interfaces, Roadmap:** the long-term step no longer describes a "Myo implant program". Myo makes no
+  implant: the last step is now ear EEG from the needle-free Myo Chip's dock behind the ear, a concept that senses
+  only, and implanted BCIs stay with their licensed makers.
+- **Athlete builder:** the capacity chart's longest label ("Strength : weight") was cut off at the left edge on phone
+  screens. The chart now leaves room for its labels.
 
 ## New in 1.53.0 (build 90): Longevity consulting
 

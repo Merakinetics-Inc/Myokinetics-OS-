@@ -77,6 +77,9 @@
     if (!d.length) return { load, why: '', dir: 0 };
     const r = nextLoad0(e, d, T, inc, load);
     if (r.dir > 0 && form && form.score < 70) return { load, why: `the reps were there but your form check scored ${form.score}/100, so the same weight until the form is clean`, dir: 0 };
+    // after surgery, hard training stays paused: the weight never steps up until the surgical team clears training (mode.js)
+    const R = OS.procedure && OS.state ? OS.procedure.recovery(OS.state) : null;
+    if (r.dir > 0 && R && R.phase === 'recovering') return { load, why: `the reps were there, but you are ${R.daysSince} day${R.daysSince === 1 ? '' : 's'} after surgery, so the same weight until your surgical team clears you`, dir: 0 };
     return r;
   }
   function nextLoad0(e, d, T, inc, load) {
@@ -258,12 +261,15 @@
       const exRows = ses.exercises.length ? ses.exercises.map((e, ei) => exCard(s, e, ei)).join('')
         : `<section class="card"><h2>No exercises yet</h2><p class="small">Add your first exercise below, or pick a program in Athlete builder and Myo plans the session for you.</p></section>`;
       const log = T.log.slice(-15);
+      const R = OS.procedure ? OS.procedure.recovery(s) : null;
+      const opCard = R && R.phase === 'recovering' ? `<section class="card tr-op" role="note"><div class="card-h"><h2>${icon('alert', 16)} Hard training paused</h2><span class="muted small">Day ${R.daysSince || 0} of ${OS.procedure.RECOVER_DAYS}</span></div><p class="small">You are recovering from ${esc(R.name || 'your procedure')}. Follow the rehab your surgical team or physiotherapist sets. Myo keeps your weights where they are and won't step them up until you record that your team has cleared you to train, ${esc(OS.procedure.where ? OS.procedure.where() : 'on the Surgery page')}.</p></section>` : '';
       const maxV = Math.max(...log.map((l) => l.volume), 1);
       const niceMax = Math.ceil(maxV / 2000) * 2000;
       const bars = log.map((l, i) => { const h = (l.volume / niceMax) * 120; return `<g><rect x="${40 + i * 22}" y="${140 - h}" width="14" height="${h}" rx="2" fill="var(--accent)" opacity="${i === log.length - 1 ? 1 : 0.55}"><title>${fmtDate(l.date)} · ${esc(l.name)} · ${fmt(l.volume)} lb${l.min ? ' · ' + l.min + ' min' : ''}</title></rect></g>`; }).join('');
       const ticks = [0, niceMax / 2, niceMax].map((v) => `<g><line x1="34" x2="${40 + log.length * 22}" y1="${140 - (v / niceMax) * 120}" y2="${140 - (v / niceMax) * 120}" stroke="var(--line)"/><text x="30" y="${144 - (v / niceMax) * 120}" text-anchor="end" class="axis">${fmt(v / 1000)}k</text></g>`).join('');
       return `${H().head(`${pr.name} · week ${pr.week} of ${pr.weeks}`, `Today: ${ses.name}`, `${done.length} of ${all.length} sets · ${fmt(vol)} lb volume${sc.readiness == null ? '' : ' · readiness ' + sc.readiness}`, `<div class="hstat"><span>Training score</span><b class="num">${OS.dash(sc.parts.training, 0)}</b></div>${OS.views.exercises ? `<button class="btn ghost" data-act="go" data-to="exercises">${icon('athlete', 16)} Exercises</button>` : ''}${ses.exercises.length ? `<button class="btn" data-act="session-finish">${icon('check', 16)} ${ses.saved === dayKey() ? 'Save again' : 'Finish session'}</button>` : ''}`)}
       <div class="tr-bar" id="tr-bar" data-sig="${esc(barSig(s))}" aria-label="Session clock and timers">${barHTML(s)}</div>
+      ${opCard}
       <div class="grid g-2-1">
         <div class="stack">${exRows}${addCard(s)}</div>
         <div class="stack">
