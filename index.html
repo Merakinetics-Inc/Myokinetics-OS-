@@ -990,6 +990,45 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .ch-us th, .ch-us td { background: var(--pill-tint, rgba(47, 111, 235, .08)); font-weight: 600; }
 @media (max-width: 900px) { .ch-design { grid-template-columns: 1fr; } .ch-figcard { max-width: 380px; justify-self: center; width: 100%; box-sizing: border-box; } }
 @media (max-width: 640px) { .ch-hero-in { grid-template-columns: 1fr; } .ch-mark svg { width: 96px; height: 96px; } .ch-docks { grid-template-columns: 1fr; } }
+/* longevity consulting (js/consult.js) */
+.lc-name { display: grid; gap: 4px; font-size: 13px; max-width: 420px; margin-bottom: 10px; }
+.lc-fs { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
+.lc-fs legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.lc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 8px 0 4px; }
+.lc-kpis > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.lc-kpis b { font-size: 22px; }
+.lc-h3 { font-size: 14px; margin: 16px 0 6px; }
+.lc-gaps, .lc-flags, .lc-caveats { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.lc-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lc-items details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.lc-items summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; }
+.lc-items summary .pill, .lc-tbl .pill { white-space: normal; height: auto; flex: 0 0 auto; }
+.lc-items details[open] summary { margin-bottom: 6px; }
+.lc-items p, .lc-guide p { margin: 4px 0; }
+.lc-src { margin: 6px 0 0; padding-left: 18px; }
+.lc-src a { word-break: break-word; }
+.lc-guide > summary { cursor: pointer; }
+.lc-guide > summary h2 { display: inline; font-size: 16px; }
+.lc-stages { list-style: none; counter-reset: lc; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lc-stages > li { counter-increment: lc; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.lc-st-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lc-st-h h3 { margin: 0; font-size: 15px; }
+.lc-st-h h3::before { content: counter(lc) ". "; color: var(--muted); }
+.lc-tick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.lc-dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.lc-dl dt { color: var(--muted); }
+.lc-dl dd { margin: 0; }
+.lc-kpi li { grid-template-columns: 1fr; }
+.lc-file { position: relative; cursor: pointer; }
+.lc-err { color: var(--bad, #bb2530); margin: 8px 0 0; }
+.lc-claims-l { display: grid; gap: 4px; font-size: 13px; margin-top: 10px; }
+.lc-claims-l textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.lc-claim + .lc-claim { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 4px; }
+.lc-hits { margin: 6px 0; padding-left: 18px; display: grid; gap: 4px; }
+.lc-hits mark { background: var(--pill-tint, rgba(47, 111, 235, .12)); color: inherit; padding: 0 2px; border-radius: 3px; font-weight: 600; }
+.lc-tbl tbody th { font-size: 14px; text-transform: none; letter-spacing: normal; color: var(--fg); font-family: var(--f-body); white-space: normal; min-width: 140px; }
+.lc-pre { white-space: pre-wrap; word-break: break-word; margin: 0; font-family: inherit; }
+@media (max-width: 560px) { .lc-dl { grid-template-columns: 1fr; } .lc-dl dt { margin-top: 4px; } }
 /* partners and marketplaces (js/partners.js) */
 .pt-filter { flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
@@ -4486,6 +4525,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/livescan.js"></script>
 <script src="js/office.js"></script>
 <script src="js/partners.js"></script>
+<script src="js/consult.js"></script>
 <script src="js/lifeos.js"></script>
 <script src="js/twinsec.js"></script>
 <script src="js/techlab.js"></script>

@@ -61,6 +61,7 @@
     upload: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
     office: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
     partners: '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
+    consult: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M6 14h3l1.5-3 3 6 1.5-3h3"/>',
     download: '<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',
     send: '<path d="M4 12l16-8-6 16-2-7z"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -493,7 +494,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.52.1', BUILD: 89, CHANNEL: 'beta', errors, logError,
+    VERSION: '1.53.0', BUILD: 90, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

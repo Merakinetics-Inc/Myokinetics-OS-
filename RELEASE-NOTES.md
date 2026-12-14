@@ -1,6 +1,6 @@
-# Myo 1.52.1 (build 89) — release notes · Beta 1 · The complete introduction
+# Myo 1.53.0 (build 90) — release notes · Beta 1 · Longevity consulting
 
-Released 13 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 14 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-109 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+110 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -17,7 +17,7 @@ optimisation for that marker, in neutral words.
 | Body | Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, teeth and mouth, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, whole-body scans (decide, compare scans and providers, follow up), live ultrasound, function, longevity, wearables |
 | Training | workout logger, exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Movement anatomy (the levers inside five lifts), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer, Performance tech (which training, recovery and brain technologies are worth your time and money, graded by evidence and checked against your own data) |
 | Life | mind-body practice (meditation, yoga, breath, sound and consciousness), mindset training (beliefs, habits and real steps), connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, Digestion lab (breath, food and symptoms, then bringing foods back), Eating out (good orders in 16 cuisines and a menu checker), life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
-| Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence; partners and marketplaces (where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan) |
+| Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence; partners and marketplaces (where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan); longevity consulting (a consulting tool for longevity clinics and programs: program audit, member journey, outcomes, claims check and economics) |
 | Sensors and devices | live sensors, face and voice, brain recordings (EEG, MEG, fMRI and fNIRS, and your own EEG file), BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, weight-loss medicine support (for a GLP-1 medicine a clinician prescribed; web only), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
@@ -33,6 +33,43 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.53.0 (build 90): Longevity consulting
+
+A new page for the people who run longevity clinics, deep-health diagnostic programs, concierge practices and wellness
+operators: Myo as a consulting tool for what they offer and how they run it. Find it under More, on the hub, in Find
+and from Myo for organizations. Web only. No company is named, endorsed or partnered with.
+
+- **Program audit.** Tick what a program offers from 32 tests and assessments in six groups (core measures, risk
+  refiners, function and fitness, imaging, genes and aging clocks, and tests that are often sold but weakly
+  supported), plus the 27 services graded on Performance tech. Each gets an evidence grade (guideline-backed, useful
+  in context, research grade or not supported), what it can and can't tell, what it takes to run (clinician order,
+  certified lab, consent, radiation, incidental findings) and a better-supported swap where the evidence is weak. The
+  audit lists the guideline-backed measures the program leaves out (ApoB or non-HDL cholesterol, Lp(a) once, HbA1c,
+  blood pressure, kidney check, fitness, strength and guideline cancer screening). Copy it or download it as Word.
+  Sources: US Preventive Services Task Force, ACC/AHA, KDIGO, the European Atherosclerosis Society, ACMG, the American
+  College of Medical Toxicology, EAACI, the FDA and the American College of Radiology, with PubMed links.
+- **Member journey.** Eight stages from enquiry to the 12-month re-test, each with who does it, a time target, what to
+  write down, the risk when it's skipped and the Myo pages that carry it, plus 14 operating must-haves (clinician of
+  record, certified labs, critical results, incidental findings, genetic consent, privacy, claims review, refunds,
+  outcomes). Tick what is in place; download the playbook as Word.
+- **Outcomes.** The operational and health measures that show a program works, and a cohort check: load a
+  de-identified CSV of before and after values and see the mean change with a 90% bootstrap interval, the share who
+  improved, a verdict (fewer than 10 members is "too few to say") and the caveats (no comparison group, regression to
+  the mean, drop-outs, same lab). Files with names, emails, birth dates or record numbers are refused. A made-up
+  example is built in.
+- **Claims check.** Paste marketing copy; on-device rules flag disease, aging, early-detection, statistic, proof,
+  absolute, detox, testimonial, genetic, completeness and knocking-standard-care claims, each with why and safer
+  wording, following the FTC's Health Products Compliance Guidance. Not legal advice.
+- **Economics.** Price, test and staff costs, payment fees, Myo cost, membership and retention give contribution per
+  member, margin, break-even and 12-month value. Arithmetic, not financial advice.
+- **Work with Myo.** What Myo offers longevity companies (available now, ready to pilot, in design), what it won't do
+  (diagnose, order tests, sell or recommend treatments, endorse clinics, sign a BAA yet), and a request that is copied,
+  or emailed once an inbox is set.
+- **Privacy.** Ticks, inputs and the request draft stay on the device (myo-consult, in the data export). Pasted copy and
+  cohort files are read in memory and never saved. Never sent to Myo AI.
+- **Data restore fix.** Restoring a Myo data file now also brings back Performance tech and Twin secretary settings,
+  which were exported but not read back.
 
 ## New in 1.52.1 (build 89): the complete introduction video
 
