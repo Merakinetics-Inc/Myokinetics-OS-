@@ -1,4 +1,4 @@
-# Myo 1.53.1 (build 91) — release notes · Beta 1 · Fixes from the new test runner
+# Myo 1.54.0 (build 92) — release notes · Beta 1 · Health dashboard
 
 Released 14 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-110 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+111 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,32 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.54.0 (build 92): Health dashboard
+
+A new **Health dashboard** (Myo menu, hub and search; website and phone apps) puts your body today on one screen, from
+the data Myo already holds. Every number says where and when it was measured. Not a medical device and not a diagnosis.
+
+- **Your body today:** the twin hologram, lit where Myo has your data, with one number for each body system (brain and
+  sleep, hormones, lungs, heart, muscles, metabolism, immune, kidneys, bone and nutrients). Tap one to jump to its panel.
+- **Vitals:** latest heart rate, HRV against your baseline (with a 7-day line), blood pressure, blood oxygen, breathing
+  rate and steps, from device readings, Health record vitals or your ring or strap's nights.
+- **Training load:** six weeks of training volume from your Training log, and this week against your four-week
+  average. The page says plainly that studies disagree on whether that ratio predicts injury.
+- **Sleep:** last night's hours, the device's sleep score, and deep, REM and light sleep for each of the last seven
+  nights, with a 7-hour line. It notes that consumer devices estimate stages with modest accuracy.
+- **Glucose:** a day of glucose sensor readings imported in Connect: average, variability (CV), time in 70–140 and
+  70–180 mg/dL. With no sensor, your lab fasting glucose and HbA1c.
+- **Biomarker trends:** apoB, hs-CRP, HbA1c, vitamin D, testosterone and cortisol across your lab tests.
+- **Readiness:** Myo's readiness score broken into what moved it (HRV, resting heart rate, sleep hours, sleep score).
+- **What stands out:** plain rules over your own numbers, each with its source and a link. Nothing goes to Myo AI
+  unless you open it and ask.
+- **Show example data:** fills empty panels with values marked "example", so you can see what each panel does before a
+  device is connected. Example data is never saved or sent.
+
+Values outside the range Myo plans around show the same neutral "plans paused" wording as everywhere else, with no
+urgent cards. The page stores nothing of its own. Charts use colours checked for colour-blind readers, and every chart
+has its numbers in a table. Eight cited studies (PubMed).
 
 ## New in 1.53.1 (build 91): fixes from the new test runner
 

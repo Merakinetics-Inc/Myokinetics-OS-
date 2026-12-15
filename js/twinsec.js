@@ -717,6 +717,8 @@ ${dots}
     read, points,
     // the twin figure with the Myo Chip docks, for the Myo chip page
     figure(on) { return `<div class="ts-holo ts-fig" data-on="${esc((on || []).join(' '))}">${HOLO.dashSvg(docksSvg(), '-210 -70 420 960')}</div>`; },
+    // the hologram lit where Myo has data, and its layers (name, colour, page, lit), for the Health dashboard (js/dashboard.js)
+    body(s) { const L = layerData(twin(s).Y); return { html: `<div class="ts-holo dsh-holo" data-on="${L.filter((l) => l.on).map((l) => l.k).join(' ')}" role="img" aria-label="Hologram of your body. ${L.filter((l) => l.on).length} of ${L.length} body-system layers lit because Myo has your data there.">${HOLO.svg()}</div>`, layers: L }; },
     mark() { return `<svg viewBox="-70 -70 140 140" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true"><rect x="-62" y="-62" width="124" height="124" rx="30" fill="${HOLO.C.navy}" stroke="${HOLO.C.ice}" stroke-opacity=".7" stroke-width="2"/>${[-34, -12, 12, 34].map((p) => `<path d="M${p} -62v-6M${p} 62v6M-62 ${p}h-6M62 ${p}h6" stroke="${HOLO.C.sky}" stroke-width="3" stroke-linecap="round"/>`).join('')}<g>${HOLO.dial(36, { sw: 5, ticks: 48 })}</g><circle r="9" fill="${HOLO.C.teal}"/></svg>`; },
     status(s) { const TW = twin(s), lit = TW.Y.filter((y) => y.score != null).length; return TW.Y.length ? [`${lit} of ${TW.Y.length} systems lit · ask me anything`, lit >= 6 ? 'good' : 'muted'] : ['Your twin, briefing your day', 'muted']; }
   };
