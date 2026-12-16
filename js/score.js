@@ -11,9 +11,9 @@
   const PUBLIC_VIEWER = 'https://merakinetics-inc.github.io/Myokinetics-OS-/share.html';
   const PARTS = [
     ['biology', 'Biology', 0.3, '#38bdf8', 'biology', ['Lab markers scored against optimal and peak ranges, weighted by importance', 'Moves with every retest; your protocol targets the lowest markers']],
-    ['recovery', 'Recovery', 0.2, '#a78bfa', 'recovery', ['Readiness from HRV and resting heart rate against your baseline, plus sleep', 'Moves daily with sleep, stress and training load']],
+    ['recovery', 'Recovery', 0.2, '#a78bfa', 'recovery', ['Readiness from HRV and resting heart rate against your baseline, plus sleep', 'Moves daily with a wearable sync, or when you enter today\'s resting pulse or last night\'s sleep']],
     ['training', 'Training', 0.2, '#fb8a4a', 'training', ['Sessions in the last 7 days against your plan, and today\'s completed sets', 'Moves when you train as planned']],
-    ['nutrition', 'Fuel', 0.15, '#a3d65c', 'fuel', ['Protein and calories over the last three days against your targets', 'Moves when you log meals and hit protein']],
+    ['nutrition', 'Fuel', 0.15, '#a3d65c', 'fuel', ['Protein and calories over the last three days and so far today, against your targets', 'Moves as soon as you log a meal']],
     ['life', 'Life', 0.15, '#6b97ff', 'life', ['Habits kept over 7 days and mood against stress', 'Moves with your daily habits and check-ins']]
   ];
   const TIER = (v) => (v == null ? ['muted', 'Not scored yet'] : v >= 90 ? ['good', 'Peak'] : v >= 80 ? ['good', 'Optimal'] : v >= 60 ? ['warn', 'Strong'] : ['bad', 'Building']);

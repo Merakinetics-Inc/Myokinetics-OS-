@@ -65,6 +65,17 @@
   OS.on('header', header);
   OS.on('nav', paintNav);
   OS.on('saved', header);
+  // live feedback: the header score pulses and shows how far a save moved it (the words go in the toast, core.js moved)
+  OS.on('delta', ({ was, now, text }) => {
+    const chip = document.querySelector('.chip-score'), sc = document.getElementById('hdr-score'); if (!chip || !sc) return;
+    let b = chip.querySelector('.hdr-delta');
+    if (!b) { b = document.createElement('i'); b.className = 'hdr-delta'; b.setAttribute('aria-hidden', 'true'); sc.after(b); }
+    const d = was.mk != null && now.mk != null ? now.mk - was.mk : 0;
+    b.textContent = d ? (d > 0 ? '+' : '−') + Math.abs(d) : ''; b.dataset.dir = d > 0 ? 'up' : 'down'; b.hidden = !d;
+    chip.title = `Myo Score and readiness · ${text}`;
+    chip.classList.remove('bump'); void chip.offsetWidth; chip.classList.add('bump');
+    clearTimeout(chip._dt); chip._dt = setTimeout(() => { chip.classList.remove('bump'); b.hidden = true; chip.title = 'Myo Score and readiness'; }, 4000);
+  });
   function markRoute(name) {
     document.querySelectorAll('#topnav [data-route], #tabbar [data-route]').forEach((a) => a.setAttribute('aria-current', a.dataset.route === name ? 'page' : 'false'));
     const g = groups().find((x) => x.items.includes(name));

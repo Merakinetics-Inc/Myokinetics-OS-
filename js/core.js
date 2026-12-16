@@ -390,15 +390,21 @@
     const sessionPct = ses.filter((x) => x.done).length / Math.max(1, ses.length);
     const training = log.length || ses.some((x) => x.done) ? clamp((sessions7 / (s.training.program.perWeek || 3)) * 85 + sessionPct * 15, 0, 100) : null;
     const tg = targets(s.profile);
-    const days = [-3, -2, -1].map((d) => s.nutrition.meals[dayKey(addDays(new Date(), d))] || []).filter((ms) => ms.length);
-    const nutrition = days.length ? clamp(days.reduce((a, ms) => {
-      const kcal = ms.reduce((x, m) => x + m.kcal, 0), p = ms.reduce((x, m) => x + m.p, 0);
-      return a + (clamp(p / tg.p, 0, 1.1) * 55 + (1 - clamp(Math.abs(kcal - tg.kcal) / tg.kcal, 0, 1)) * 45);
+    // the last three full days, plus today so far: today's meals count against the share of the day's targets
+    // that would be eaten by now (the eating day taken as 7:00 to 21:00, never less than a third), so a meal moves the score at once
+    const now = new Date(), share = clamp((now.getHours() + now.getMinutes() / 60 - 7) / 14, 1 / 3, 1);
+    const days = [-3, -2, -1].map((d) => [s.nutrition.meals[dayKey(addDays(now, d))] || [], 1]).concat([[s.nutrition.meals[dayKey(now)] || [], share]]).filter(([ms]) => ms.length);
+    const nutrition = days.length ? clamp(days.reduce((a, [ms, f]) => {
+      const kcal = ms.reduce((x, m) => x + (Number(m.kcal) || 0), 0), p = ms.reduce((x, m) => x + (Number(m.p) || 0), 0), tk = tg.kcal * f, tp = tg.p * f;
+      return a + (clamp(p / tp, 0, 1.1) * 55 + (1 - clamp(Math.abs(kcal - tk) / tk, 0, 1)) * 45);
     }, 0) / days.length, 0, 100) : null;
     const keys = Array.from({ length: 7 }, (_, i) => dayKey(addDays(new Date(), i - 6)));
-    const habits = s.life.habits || [], moods = Object.values(s.life.mood || {}).slice(-5);
+    // a check-in can hold mood, stress or both (each is one tap): a missing one counts as the middle of the scale
+    const mood = s.life.mood || {}, moods = Object.keys(mood).sort().map((k) => mood[k])
+      .filter((m) => m && (num(m.mood) != null || num(m.stress) != null)).slice(-5);
+    const habits = s.life.habits || [];
     const hab = habits.length ? habits.reduce((a, h) => a + keys.filter((kk) => h.log[kk]).length, 0) / (habits.length * 7) : null;
-    const moodAvg = moods.length ? moods.reduce((a, m) => a + (m.mood * 2 - m.stress + 3), 0) / moods.length / 10 : null;
+    const moodAvg = moods.length ? moods.reduce((a, m) => a + ((num(m.mood) ?? 3) * 2 - (num(m.stress) ?? 3) + 3), 0) / moods.length / 10 : null;
     const life = hab == null && moodAvg == null ? null : clamp((hab ?? 0.5) * 70 + (moodAvg ?? 0.6) * 30, 0, 100);
     const parts = { biology, recovery: readiness, training, nutrition, life };
     const W = { biology: 0.3, recovery: 0.2, training: 0.2, nutrition: 0.15, life: 0.15 };
@@ -407,6 +413,19 @@
     const r = (x) => (x == null ? null : Math.round(x));
     return { mk: r(mkScore), parts, readiness: r(readiness), markers: mk, flagged: scored.filter((x) => x.e.status !== 'good'), suspect: mk.filter((x) => x.e.tier === 'error'), peak: scored.filter((x) => x.e.tier === 'peak').length, redFlags: redFlags(s), empty: !have.length };
   }
+
+  // a reading typed in by hand (resting pulse, a diary night) moves today's readiness like a wearable sync does,
+  // when it is for today or last night and no ring or strap has already measured that day
+  function typedVital(s, key, value, d = dayKey()) {
+    const v = Number(value);
+    if (value == null || value === '' || !Number.isFinite(v)) return false;
+    if (d !== dayKey() && d !== dayKey(addDays(new Date(), -1))) return false;
+    const vt = (s.vitals = s.vitals || {}), wd = /(\d{4}-\d{2}-\d{2})$/.exec(vt.src || '');
+    if (wd && wd[1] >= d && vt[key] != null) return false;
+    vt[key] = v;
+    return true;
+  }
+  const headline = (s) => { try { const x = scores(s); return { mk: x.mk, readiness: x.readiness }; } catch { return null; } };
 
   function targets(p) {
     const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'F' ? -161 : 5);
@@ -495,12 +514,12 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '1.54.0', BUILD: 92, CHANNEL: 'beta', errors, logError,
+    VERSION: '1.54.1', BUILD: 93, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
     esc, clamp, lerp, uid, dayKey, addDays, fmtDate, fmt, spark, ring, pill, icon,
-    seed, blank, hasValue, plausible, PLAUSIBLE, dash, scores, targets, protocol, markerEval, Persist, peakOf, redFlags, TERMS, SAFETY, PAUSE_WHY, safetyNote,
+    seed, blank, hasValue, plausible, PLAUSIBLE, dash, scores, targets, typedVital, protocol, markerEval, Persist, peakOf, redFlags, TERMS, SAFETY, PAUSE_WHY, safetyNote,
     views: {}, order: [], acts: {}, changes: {},
     state: null, current: null, cleanup: null,
     on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
@@ -509,13 +528,27 @@
     act(name, fn) { this.acts[name] = fn; },
     change(name, fn) { this.changes[name] = fn; },
     // one line on the Log book timeline: imports, scans, changes that move your numbers
-    logEvent(cat, title, text, extra = {}) { if (!this.state) return; this.update((s) => { s.events = (s.events || []).concat([{ at: new Date().toISOString(), cat, title, text, ...extra }]).slice(-1500); }, { keepSample: true, render: false }); },
+    logEvent(cat, title, text, extra = {}) { if (!this.state) return; this.update((s) => { s.events = (s.events || []).concat([{ at: new Date().toISOString(), cat, title, text, ...extra }]).slice(-1500); }, { keepSample: true, render: false, quiet: true }); },
     update(fn, opts = {}) {
+      const was = opts.quiet ? null : headline(this.state);
       fn(this.state);
       if (this.state.sample && !opts.keepSample) this.state.sampleEdited = true;
       Persist.save(this.state);
       if (opts.render !== false) this.render();
       else this.emit('header');
+      if (was) this.moved(was, headline(this.state));
+    },
+    // live feedback: when a save moves the Myo Score or readiness, say so in the header and in the message that confirms the save
+    moved(was, now) {
+      if (!now) return;
+      const bits = [], d = (k, label) => { if (now[k] !== was[k]) bits.push(`${label} ${was[k] ?? '—'} → ${now[k] ?? '—'}`); };
+      d('mk', 'Myo Score'); d('readiness', 'readiness');
+      if (!bits.length) return;
+      const text = bits.join(' · '), delta = { text, at: Date.now(), shown: false };
+      this._delta = delta;
+      this.emit('delta', { was, now, text });
+      // a save with no message of its own still shows what changed
+      setTimeout(() => { if (this._delta === delta && !delta.shown) this.toast(''); }, 80);
     },
     go(name) { if (location.hash.slice(1) !== name) location.hash = name; else this.render(); },
     render() {
@@ -550,6 +583,9 @@
       this.emit('header');
     },
     toast(msg) {
+      const dl = this._delta;
+      if (dl && !dl.shown && Date.now() - dl.at < 1500) { dl.shown = true; msg = msg ? `${String(msg).replace(/\.\s*$/, '')} · ${dl.text}` : dl.text[0].toUpperCase() + dl.text.slice(1); }
+      if (!msg) return;
       const t = document.getElementById('toast');
       t.textContent = msg; t.hidden = false; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
       clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, 2600);

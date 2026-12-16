@@ -79,6 +79,7 @@
       const todo = OS.protocol(s, sc).filter((i) => !done[i.id]).slice(0, 3);
       const sum = MM.done ? (() => { const c = { good: 0, warn: 0, bad: 0, muted: 0 }; xs.forEach((x) => { c[x.status]++; }); return `<div class="mm-sum" role="status"><b>Scan complete.</b> ${c.good} on track, ${c.warn} to improve, ${c.bad} out of range, ${c.muted} without data.${sc.redFlags.length ? ` <span class="mm-rf">Red flag: ${esc(sc.redFlags.map((f) => f.name).join(', '))}. Get in-person care today.</span>` : ''}</div>`; })() : '';
       return `<section class="mm ${MM.max ? 'mm-max' : ''}" id="mm" aria-label="Myo Mode">
+        <h1 class="sr">Myo Mode</h1>
         <header class="mm-bar"><span class="mm-brand">MYO MODE</span><span class="mm-clock num" id="mm-clock"></span><span class="mm-src">${esc(s.vitals && s.vitals.src ? s.vitals.src : s.sample ? 'Sample member' : 'This device')}</span><span class="hdr-sp"></span>
           <button class="btn ghost sm" data-act="mm-proc">Procedure care</button><button class="btn ghost sm" data-act="mm-full" aria-pressed="${MM.max}">${MM.max ? 'Exit full screen' : 'Full screen'}</button></header>
         <div class="mm-grid">

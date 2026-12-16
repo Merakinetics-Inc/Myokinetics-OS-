@@ -1,6 +1,6 @@
-# Myo 1.54.0 (build 92) — release notes · Beta 1 · Health dashboard
+# Myo 1.54.1 (build 93) — release notes · Beta 1 · Live feedback
 
-Released 14 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 16 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -33,6 +33,24 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 1.54.1 (build 93): live feedback when you enter data
+
+Members told us that after they entered information, nothing on screen responded. Four causes, fixed here:
+
+- **Your scores answer every save.** When a save moves your Myo Score or readiness, the message that confirms it says
+  by how much ("Meal logged · Myo Score 62 → 65"), and the score chip in the header pulses and shows the change
+  (+3 or −2) for a few seconds. Saves that don't change a score say what was saved, as before.
+- **Mood check-ins no longer blank the Myo Score.** Mood and stress are each one tap. With only one of them entered
+  for the day, the Life score couldn't be worked out and the Myo Score showed "—". A missing one now counts as the
+  middle of the scale.
+- **Today's meals count today.** The Fuel score used only the last three full days, so a meal logged today changed
+  nothing until tomorrow. Today now counts too, against the share of your day's targets you'd have eaten by now
+  (at least a third of them, so an early breakfast isn't marked down).
+- **Readings you type in move readiness.** A resting pulse saved in the Health record (or the Full body check) and
+  last night's sleep from the sleep diary or an imported file now feed readiness, as a ring or strap sync does. Your
+  pulse baseline is your own average of the 30 days before. A night or day a ring or strap already measured keeps
+  the wearable's numbers.
 
 ## New in 1.54.0 (build 92): Health dashboard
 

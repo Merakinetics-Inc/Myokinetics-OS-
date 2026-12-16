@@ -84,6 +84,12 @@ p { margin: 0; }
 .chip-score { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--card); text-decoration: none; color: var(--fg); }
 .chip-score b { font: 700 13px var(--f-mono); color: var(--accent); }
 .chip-score span { font-size: 11px; color: var(--muted); }
+.chip-score .hdr-delta { font: 700 11px var(--f-mono); font-style: normal; margin-left: -4px; }
+.chip-score .hdr-delta[data-dir="up"] { color: var(--good); }
+.chip-score .hdr-delta[data-dir="down"] { color: var(--warn); }
+.chip-score.bump { animation: hdr-bump .6s ease-out; }
+@keyframes hdr-bump { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .chip-score.bump { animation: none; outline: 2px solid var(--accent); outline-offset: 1px; } }
 .save { font-size: 11px; color: var(--muted); }
 .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--f-body); color: var(--btn-fg); background: var(--btn); text-decoration: none; }
 nav#nav { background: var(--rail); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; padding: 10px 6px; overflow-y: auto; }

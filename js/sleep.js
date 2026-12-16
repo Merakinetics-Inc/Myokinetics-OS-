@@ -284,6 +284,8 @@
   }
 
   /* ── actions ── */
+  // last night from the diary or an imported file moves today's readiness, unless a ring or strap measured it (core.js typedVital)
+  function toVitals(s, n) { const st = nightStats(n); if (st && st.tst != null) OS.typedVital(s, 'sleepH', Math.round((st.tst / 60) * 10) / 10, n.d); }
   OS.act('sl-start', (f) => {
     const ivs = [...f.querySelectorAll('input[name=iv]:checked')].map((x) => x.value);
     if (!ivs.length) { OS.toast('Pick at least one change for the second week.'); return; }
@@ -295,7 +297,7 @@
     const e = f.elements, n = { d: e.d.value || dayKey(), bed: e.bed.value, sol: +e.sol.value || 0, waso: +e.waso.value || 0, wake: e.wake.value, out: e.out.value, q: Math.max(1, Math.min(5, +e.q.value || 3)), nap: +e.nap.value || 0, caf: e.caf.checked, alc: e.alc.checked, src: 'diary' };
     const st = nightStats(n);
     if (!st) { OS.toast('Check the times: getting up must come after going to bed.'); return; }
-    OS.update((s) => { const S = ensure(s); S.diary = S.diary.filter((x) => x.d !== n.d); S.diary.push({ ...n, ...st }); }, { keepSample: true });
+    OS.update((s) => { const S = ensure(s); S.diary = S.diary.filter((x) => x.d !== n.d); S.diary.push({ ...n, ...st }); toVitals(s, { ...n, ...st }); }, { keepSample: true });
     OS.toast(`Saved: ${hm(st.tst)} asleep, ${st.se}% efficiency.`);
   });
   OS.act('sl-del', (el) => OS.update((s) => { const S = ensure(s); S.diary = S.diary.filter((x) => x.d !== el.dataset.d); }, { keepSample: true }));
@@ -321,7 +323,7 @@
     // a signals file and a separate hypnogram file from the same night become one recording
     const merged = [];
     recs.forEach((r) => { const mate = merged.find((m) => (m.stages && !m.spo2 && r.spo2 && !r.stages) || (m.spo2 && !m.stages && r.stages && !r.spo2)); if (mate) { Object.assign(mate, { stages: mate.stages || r.stages, spo2: mate.spo2 || r.spo2, name: mate.name + ' + ' + r.name, signals: [...mate.signals, ...r.signals] }); } else merged.push(r); });
-    OS.update((s) => { const S = ensure(s); S.recs.push(...merged.map((r) => ({ ...r, at: dayKey() }))); S.reports.push(...reports); nights.forEach((n) => { S.diary = S.diary.filter((x) => x.d !== n.d); S.diary.push(n); }); }, { keepSample: true });
+    OS.update((s) => { const S = ensure(s); S.recs.push(...merged.map((r) => ({ ...r, at: dayKey() }))); S.reports.push(...reports); nights.forEach((n) => { S.diary = S.diary.filter((x) => x.d !== n.d); S.diary.push(n); }); if (nights.length) toVitals(s, nights.reduce((a, n) => (n.d > a.d ? n : a))); }, { keepSample: true });
     OS.toast(problems.length ? problems[0] : `Added ${merged.length + reports.length} file${merged.length + reports.length === 1 ? '' : 's'}${nights.length ? ` and ${nights.length} nights` : ''}.`);
   });
 

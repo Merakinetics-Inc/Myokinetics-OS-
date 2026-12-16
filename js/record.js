@@ -393,6 +393,12 @@
   });
   // one dated set of vitals, copied to where other pages read them (also used by the Full body check)
   function addVital(s, v) {
+    // today's resting pulse moves readiness at once; the baseline is your own average of the 30 days before it
+    if (v.hr && OS.typedVital(s, 'rhr', v.hr, v.d)) {
+      const from = dayKey(OS.addDays(new Date(v.d + 'T12:00:00'), -30)), prior = R(s).vitals.filter((x) => x.hr && x.d < v.d && x.d >= from).map((x) => +x.hr);
+      if (prior.length) s.vitals.rhrBase = Math.round(prior.reduce((a, b) => a + b, 0) / prior.length);
+      else if (s.vitals.rhrBase == null) s.vitals.rhrBase = +v.hr;
+    }
     R(s).vitals.push(v);
     if (v.sbp && v.dbp) { s.enhance = s.enhance || { using: {}, tested: false, labs: {} }; s.enhance.labs = s.enhance.labs || {}; s.enhance.labs.sbp = v.sbp; s.enhance.labs.dbp = v.dbp; }
     if (v.waist && OS.longevity && OS.longevity.ensure) OS.longevity.ensure(s).waist = v.waist;
