@@ -41,7 +41,9 @@
       partners: OS.partners ? OS.partners.read() : null,
       consult: OS.consult ? OS.consult.read() : null,
       techlab: OS.techlab ? OS.techlab.read() : null,
-      twinsec: OS.twinsec ? OS.twinsec.read() : null
+      twinsec: OS.twinsec ? OS.twinsec.read() : null,
+      design: OS.design ? OS.design.read() : null,
+      afterdeath: OS.afterdeath ? OS.afterdeath.read() : null
     }, null, 2);
   }
   async function download() {

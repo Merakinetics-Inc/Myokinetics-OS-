@@ -26,7 +26,7 @@
   function status(n, s, sc) {
     const k = dayKey(), vt = s.vitals || {};
     switch (n) {
-      case 'welcome': return s.welcomed ? ['Setup and your first week', 'good'] : ['Start here: six steps', 'warn'];
+      case 'welcome': return s.welcomed ? ['Setup and your first week', 'good'] : ['Start here: Get started', 'warn'];
       case 'today': { const items = protocol(s, sc), d = s.protocolDone[k] || {}, done = items.filter((i) => d[i.id]).length; return [`${done} of ${items.length} done today`, items.length && done >= items.length ? 'good' : 'muted']; }
       case 'coach': return sc.redFlags.length ? [`${sc.redFlags.length} result${sc.redFlags.length > 1 ? 's' : ''} paused: ask Myo`, 'warn'] : ['Ask by voice or text', 'good'];
       case 'report': return ['Print or save a summary', 'muted'];

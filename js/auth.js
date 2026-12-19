@@ -130,7 +130,8 @@
   const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
   const WHY = [['Your data on every device', 'Logs, labs, plans and settings sync to your private row.'], ['Wearables, securely', 'The proxy uses your sign-in to find your Oura and WHOOP connections. Tokens never reach this page.'], ['Private by default', 'Row Level Security lets each member read only their own row. Photos and scans stay on this device.'], ['No password to remember', 'A one-time code by email. The same code creates your account.']];
 
-  function card() {
+  // compact: the sign-in alone, for the Get started page (js/setup.js)
+  function card(opts = {}) {
     const c = cfg();
     const status = !c ? pill('muted', 'Not set up') : A.user ? pill('good', 'Signed in') : A.ready ? pill('muted', 'Signed out') : pill('muted', 'Checking');
     const note = IN_CLAUDE ? `<div class="banner" role="note"><strong>You're viewing Myo inside Claude.</strong> Here your data already saves to your Claude account. Supabase sign-in needs Myo's own web address, because Claude's viewer blocks outside connections.</div>` : '';
@@ -139,6 +140,7 @@
     else if (!A.ready) body = '<p class="muted">Checking your session…</p>';
     else if (A.user) body = signedIn();
     else body = A.step === 'code' ? codeForm() : emailForm();
+    if (opts.compact) return `<div class="acct acct-compact" id="acct">${note}${body}${A.err ? `<p class="acct-err" role="alert">${esc(A.err)}</p>` : ''}</div>`;
     return `<section class="card acct" id="acct">
       <div class="card-h"><h2>Myo account</h2><span class="row">${status}<span class="muted small">Sign-in by Supabase</span></span></div>
       ${note}
@@ -183,7 +185,7 @@
   }
   const syncText = () => A.syncErr ? `<span class="acct-err">${esc(A.syncErr)}</span>` : A.conflict ? 'Paused' : A.syncedAt ? `On · last saved ${esc(when(A.syncedAt))}` : 'Starting…';
   function paintSync() { const el = document.getElementById('acct-sync'); if (el) el.innerHTML = syncText(); }
-  function refresh() { OS.emit('header'); OS.emit('auth'); if (OS.current === 'profile' && OS.state) OS.render(); }
+  function refresh() { OS.emit('header'); OS.emit('auth'); if ((OS.current === 'profile' || OS.current === 'setup') && OS.state) OS.render(); }
   const focusLater = (id) => setTimeout(() => { const el = document.getElementById(id); if (el) el.focus(); }, 30);
   // in the iPhone/Android app, sign-in links and OAuth come back through the app's own link (js/native.js)
   const native = () => !!(OS.native && OS.native.on);

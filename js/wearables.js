@@ -389,7 +389,7 @@
         <div class="row wv-pri"><div class="seg">${[['auto', 'Most recent'], ['oura', 'Oura'], ['whoop', 'WHOOP'], ...(keys.includes('health') ? [['health', SRC.health.n]] : [])].map(([k, l]) => `<button class="${W.primary === k ? 'on' : ''}" data-act="wv-primary" data-v="${k}" aria-pressed="${W.primary === k}" ${k !== 'auto' && !W[k].days.length ? 'disabled' : ''}>${l}</button>`).join('')}</div>
           <p class="small">Feeds HRV, resting HR, sleep and steps into Myo readiness (${sc.readiness == null ? 'none yet' : sc.readiness + ' today'}), which gates heavy training, the Myo Score, the Coach, Longevity's sleep pillar and Function's behaviour score.</p></div>
         ${agree != null ? `<p class="small">Both devices last night: HRV ${Math.round(lo.hrv)} ms (Oura) vs ${Math.round(lw.hrv)} ms (WHOOP), ${agree}% apart. They measure differently (Oura averages the whole night; WHOOP weights deep sleep), so compare each device with its own baseline, not with the other.</p>` : ''}</section>
-      ${total ? `<section class="card"><div class="card-h"><h2>Last 30 days</h2><div class="seg">${[['trends', 'Charts'], ['table', 'Table']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="wv-tab" data-v="${k}">${l}</button>`).join('')}</div></div>
+      ${total ? `<section class="card"><div class="card-h"><h2>Last 30 days</h2><div class="seg">${[['trends', 'Charts'], ['table', 'Table']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="wear-view" data-v="${k}">${l}</button>`).join('')}</div></div>
         ${tab === 'trends' ? `<div class="wv-charts">${lineChart('score', 'Readiness / recovery', '', (x) => x.score, W, 30, 100)}${lineChart('hrv', 'HRV', 'ms', (x) => x.hrv, W)}${lineChart('rhr', 'Resting heart rate', 'bpm', (x) => x.rhr, W)}${lineChart('sleep', 'Sleep', 'h', (x) => x.sleepH, W)}</div>`
           : `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th><th>${p === 'whoop' ? 'Recovery' : 'Readiness'}</th><th>HRV ms</th><th>RHR</th><th>Sleep h</th><th>${p === 'whoop' ? 'Strain' : 'Steps'}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="fine">${esc(SRC[p].n)}, last 14 days.</p>`}</section>` : ''}
       <section class="card myo-plan"><div class="card-h"><h2>Myo's read on your wearables</h2><span class="chip chip-ai">AI coach</span></div>
@@ -443,7 +443,7 @@
     OS.update((s) => { const W = ensure(s); W[src] = { via: null, at: null, days: [] }; W.insight = null; s.wearables[src] = false; if (primaryOf(W)) applyVitals(s); else { if (W.backup) { s.vitals = W.backup.v; s.wearables = W.backup.w; } delete W.backup; delete s.vitals.src; } });
   });
   OS.act('wv-primary', (el) => OS.update((s) => { ensure(s).primary = el.dataset.v; applyVitals(s); }));
-  OS.act('wv-tab', (el) => { tab = el.dataset.v; OS.render(); });
+  OS.act('wear-view', (el) => { tab = el.dataset.v; OS.render(); });
   OS.act('wv-cfg', (f) => {
     const proxy = f.proxy.value.trim(), wt = f.wt.value.trim();
     if (proxy && !/^https:\/\//.test(proxy)) { OS.toast('The proxy URL must start with https://'); return; }

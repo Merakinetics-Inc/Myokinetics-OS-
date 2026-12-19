@@ -19,8 +19,8 @@
     freshAsk = false;
     OS.state = Object.assign(OS.blank(), keep);
     OS.Persist.save(OS.state);   // signed in, this also replaces the sample in the member's account
+    if (OS.setup) { OS.setup.start('intro'); OS.toast('Started fresh. Choose how you want to use Myo, then add what you like.'); return; }
     OS.go('welcome');
-    setTimeout(() => { const el = document.getElementById('wl-setup'); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
     OS.toast('Started fresh. Begin with your profile, then labs and a wearable.');
   });
   const head = (eyebrow, title, sub = '', right = '') => `<header class="vhead"><div><p class="eyebrow">${esc(eyebrow)}</p><h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${right ? `<div class="vhead-r">${right}</div>` : ''}</header>`;
@@ -520,6 +520,7 @@
       const p = s.profile, mode = OS.Persist.mode;
       const f = (id, label, input) => `<label class="field" for="${id}"><span>${label}</span>${input}</label>`;
       return `${head('Member', 'Profile and data', '')}
+      ${OS.setup ? OS.setup.profileCard(s) : ''}
       ${OS.auth ? OS.auth.card() : ''}
       ${OS.roles ? OS.roles.card() : ''}
       <div class="grid g-2">
@@ -550,7 +551,7 @@
   });
   OS.act('profile-save', (f) => {
     const e = f.elements;
-    OS.update((s) => { const p = s.profile; p.name = e.name.value.trim() || p.name; p.initials = p.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(); p.age = +e.age.value || p.age; p.sex = e.sex.value; p.weightKg = +e.w.value || p.weightKg; p.heightCm = +e.h.value || p.heightCm; p.goal = e.goal.value; p.activity = +e.act.value; s.sample = false; });
+    OS.update((s) => { const p = s.profile; p.name = e.name.value.trim() || p.name; p.initials = p.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(); p.age = +e.age.value || p.age; p.sex = e.sex.value; p.weightKg = +e.w.value || p.weightKg; p.heightCm = +e.h.value || p.heightCm; p.goal = e.goal.value; p.activity = +e.act.value; delete p.unset; p.filled = { age: true, h: true, w: true }; if (e.sex.value === 'F' || e.sex.value === 'M') delete p.sexUnset; s.sample = false; });
     OS.toast('Profile saved. Targets recalculated.');
   });
   OS.act('reset-ask', () => { document.getElementById('reset-confirm').hidden = false; });

@@ -1,7 +1,7 @@
 /* ═══ MYO — WELCOME: introduction to the platform and first-run setup ═══
    Shown on first open (no route yet and setup not finished), and from More › Welcome at any time.
-   Hero with the live 3D body, the core loop, everything Myo runs, and a six-step setup whose steps
-   tick themselves off from the member's real state (profile, labs, wearable, sign-in, machines, Myo). */
+   Hero with the live 3D body, the introduction video, the core loop, everything Myo runs, and a pointer to
+   Get started (js/setup.js), where the member chooses how to use Myo and adds their details step by step. */
 (function () {
   'use strict';
   const { esc, icon, pill } = OS;
@@ -24,11 +24,6 @@
   const plan = () => (MO ? MO.read() : null);
   const goalNames = (p) => p.goals.map((id) => (MO.GOALS.find((g) => g.id === id) || {}).label).filter(Boolean);
   const startLink = (p, src) => (MO ? MO.link(p, new URL('start.html', location.href).href.split('?')[0], src) : 'start.html');
-  // the setup form's goal, from the plan when it names one the profile understands
-  function profileGoal(p, pl) {
-    for (const g of (pl ? pl.goals : [])) { if (g === 'fat') return 'cut'; if (g === 'strength') return 'gain'; }
-    return p.goal;
-  }
   function weekSection(pl) {
     const P = MO.build(pl), n = MO.dayNo(pl), mins = P.minutes === 30 ? '30 minutes or more' : `${P.minutes} minutes`;
     const started = pl.start ? OS.fmtDate(pl.start) : '';
@@ -60,29 +55,16 @@
           <source src="media/myo-demo.mp4" type="video/mp4"><p>Your browser can’t play this video. <a href="media/myo-demo.mp4">Download it</a> or <a href="media/myo-demo-transcript.txt">read the transcript</a>.</p></video>
           <figcaption id="wl-vid-note" class="small muted">${about} Captions are built into the picture. <a href="media/myo-demo-transcript.txt">Read the transcript</a>.</figcaption></figure></section>`;
   }
-  function steps(s) {
-    const W = s.wear || {}, wear = ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).some((k) => W[k] && W[k].days && W[k].days.length);
-    const signed = (OS.auth && OS.auth.user) || OS.Persist.mode === 'account' || OS.Persist.mode === 'cloud';
-    return [
-      { k: 'profile', t: 'Tell Myo about you', d: 'Age, sex, body size and goal set your targets and reference ranges.', done: !!(s.profile.name && !/^sample/i.test(s.profile.name)), go: null },
-      { k: 'labs', t: 'Add your lab results', d: 'Upload a PDF, CSV or paste any recent bloodwork. No new blood draw needed.', done: !!s.labsImported, go: 'biology' },
-      { k: 'wear', t: 'Connect a wearable', d: 'Oura or WHOOP sleep, HRV and recovery set your daily readiness.', done: !!wear, go: 'wearables' },
-      { k: 'sync', t: 'Save to your account', d: 'Sign in so your data follows you to every device.', done: !!signed, go: 'profile' },
-      { k: 'machines', t: 'Pair your machines', d: 'APS Machine, ISO Flow and Dumbbell Hangers stream every rep.', done: !!(s.machinesPaired), go: 'machines' },
-      { k: 'myo', t: 'Meet Myo', d: 'Ask your first question. Myo already knows your scores.', done: !!(s.chat && s.chat.length), go: 'coach' }
-    ];
-  }
   OS.register('welcome', {
     title: 'Intro', icon: 'home', hidden: true,
     render(s, sc) {
-      const st = steps(s), done = st.filter((x) => x.done).length, p = s.profile, pl = plan(), pg = profileGoal(p, pl);
-      const f = (id, label, input) => `<label class="field" for="${id}"><span>${label}</span>${input}</label>`;
+      const pl = plan();
       return `<section class="wl-hero" aria-label="Welcome to Myo">
         <div class="wl-copy">
           <p class="wl-eyebrow">Myo · built on Myokinetics OS</p>
           <h1>Welcome to the master operating system for your body.</h1>
           <p class="wl-lead">Myo reads your labs, wearables, scans, training and daily life, scores every system of your body, and runs a plan each day that moves you toward peak range. Physician-optional, measured and safe.</p>
-          <div class="wl-cta"><a class="btn wl-btn" href="#wl-setup" data-act="wl-scroll">${done === st.length ? 'Review setup' : 'Start setup'}</a><a class="btn ghost wl-btn-ghost" href="#wl-video" data-act="wl-video">Watch the introduction</a><a class="btn ghost wl-btn-ghost" href="#body">Explore your body in 3D</a></div>
+          <div class="wl-cta"><a class="btn wl-btn" href="#setup">${s.access && s.access.done ? 'Review Get started' : 'Get started'}</a><a class="btn ghost wl-btn-ghost" href="#wl-video" data-act="wl-video">Watch the introduction</a><a class="btn ghost wl-btn-ghost" href="#body">Explore your body in 3D</a></div>
           <dl class="wl-stats"><div><dt>Myo Score</dt><dd class="num">${OS.dash(sc.mk)}</dd></div><div><dt>Readiness</dt><dd class="num">${OS.dash(sc.readiness)}</dd></div><div><dt>Biomarkers</dt><dd class="num">${s.markers.length}</dd></div><div><dt>Body systems</dt><dd class="num">9</dd></div></dl>
         </div>
         <div class="wl-figure"><div class="a3d" data-a3d="compact" data-systems="skin,cardiovascular,nervous" aria-label="3D body"></div></div>
@@ -110,25 +92,12 @@
         <ol class="wl-week">${WEEK.map(([t, d, r], i) => `<li><a href="#${r}"><span class="wl-day">Day ${i + 1}</span><b>${t}</b><span>${d}</span></a></li>`).join('')}</ol>
       </section>`}
 
-      <section class="wl-sec" id="wl-setup" aria-labelledby="wl-set"><div class="wl-sec-h"><p class="eyebrow">Set up Myo</p><h2 id="wl-set">Six steps to your first real score</h2>${OS.sampleBanner ? OS.sampleBanner(s) : ''}
-          <div class="wl-prog"><span class="wl-bar"><i style="width:${Math.round((done / st.length) * 100)}%"></i></span><b class="num">${done} of ${st.length}</b></div></div>
-        <ol class="wl-steps">${st.map((x, i) => `<li class="${x.done ? 'is-done' : ''}">
-            <span class="wl-check" aria-hidden="true">${x.done ? icon('check', 16) : `<span class="num">${i + 1}</span>`}</span>
-            <div class="wl-step"><b>${x.t}</b><p>${x.d}</p>
-              ${x.k === 'profile' && !x.done ? `<form data-submit="profile-save" class="form-grid wl-form">
-                ${f('wl-name', 'Name', `<input id="wl-name" name="name" autocomplete="name" placeholder="Your name">`)}
-                ${f('wl-age', 'Age', `<input id="wl-age" name="age" type="number" min="14" max="99" value="${p.age}">`)}
-                ${f('wl-sex', 'Sex (for reference ranges)', `<select id="wl-sex" name="sex"><option value="M" ${p.sex === 'M' ? 'selected' : ''}>Male</option><option value="F" ${p.sex === 'F' ? 'selected' : ''}>Female</option></select>`)}
-                ${f('wl-goal', 'Goal', `<select id="wl-goal" name="goal">${[['cut', 'Fat loss'], ['recomp', 'Recomposition'], ['gain', 'Muscle gain']].map(([v, l]) => `<option value="${v}" ${pg === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
-                ${f('wl-w', 'Weight (kg)', `<input id="wl-w" name="w" type="number" step="0.1" value="${p.weightKg}">`)}
-                ${f('wl-h', 'Height (cm)', `<input id="wl-h" name="h" type="number" value="${p.heightCm}">`)}
-                <input type="hidden" name="act" value="${p.activity}">
-                <div class="form-end"><button class="btn sm">Save and continue</button></div></form>` : ''}
-            </div>
-            <div class="wl-act">${x.done ? pill('good', 'Done') : x.go ? `<a class="btn ghost sm" href="#${x.go}">${x.k === 'labs' ? 'Upload labs' : x.k === 'wear' ? 'Connect' : x.k === 'sync' ? 'Sign in' : x.k === 'machines' ? 'Pair' : 'Ask Myo'}</a>` : ''}</div>
-          </li>`).join('')}</ol>
-        <div class="wl-finish"><p class="fine">${esc(OS.TERMS)}</p><button class="btn" data-act="wl-done">${done === st.length ? 'Go to Today' : 'Finish later, go to Today'}</button></div>
-      </section>`;
+      ${OS.setup ? `<section class="wl-sec" id="wl-setup" aria-labelledby="wl-set"><div class="wl-sec-h"><p class="eyebrow">Get started</p><h2 id="wl-set">Start simple. Add more only when you need it.</h2>
+          <p class="small muted">About you, then labs, then medical records, then anything else. Every step is optional, and you choose where each part is kept.</p></div>
+        <ol class="wl-steps">${OS.setup.levels.map((L) => `<li class="${(s.access && s.access.level) === L.k ? 'is-done' : ''}"><span class="wl-check" aria-hidden="true"><span class="num">${L.n}</span></span>
+            <div class="wl-step"><b>${esc(L.t)}</b><p>${esc(L.d)}</p></div><div class="wl-act">${(s.access && s.access.level) === L.k ? pill('good', 'Your choice') : ''}</div></li>`).join('')}</ol>
+        <div class="wl-finish"><p class="fine">${esc(OS.TERMS)}</p><a class="btn" href="#setup">${s.access && s.access.done ? 'Review Get started' : 'Get started'}</a></div>
+      </section>` : ''}`;
     },
     mount(root) {
       const a = OS.Anatomy ? OS.Anatomy.mountAll(root) : null;

@@ -321,7 +321,7 @@
           <p class="fine">These are formal medical procedures. If you find someone who isn't responding or breathing normally, call emergency services straight away and follow the call handler, including CPR. Don't try to decide for yourself whether someone has died.</p>
         </section>
       </div>
-      <section class="card"><div class="card-h"><h2>The body after death</h2><span class="muted small">Typical timings; they vary a lot</span></div>
+      <section class="card"><div class="card-h"><h2>The body after death</h2><span class="muted small">Typical timings; they vary a lot · <a class="link" href="#afterdeath">Caring for the body, rites and wishes</a></span></div>
         <ol class="dm-time">${AFTER.map(([h, t]) => `<li><b>${h}</b><span class="small">${esc(t)}</span></li>`).join('')}</ol>
         <p class="small">The stages of decomposition are usually named fresh, bloat, active decay, advanced decay and skeletal. All the timings change a great deal with temperature, clothing, body size, the cause of death and where the body is. Forensic experts combine several methods; decomposition follows the accumulated warmth (degree-days) far better than the calendar.${cite(['shedge', 'eden', 'megyesi05'])}</p>
       </section>

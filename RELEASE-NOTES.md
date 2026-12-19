@@ -1,6 +1,6 @@
-# Myo 1.54.1 (build 93) — release notes · Beta 1 · Live feedback
+# Myo 2.1.0 (build 95) — release notes · Beta 1 · Get started, Design chart, After death
 
-Released 16 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 19 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/ (includes 2.0.0, which was not released on its own)
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-111 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+114 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,91 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.1.0 (build 95): Design chart, and After death
+
+Two new pages. 2.1.0 ships together with 2.0.0 (Get started), which was not deployed on its own.
+
+**Design chart** (Life › Design chart). A Human Design–style chart from your birth date, time and place: type,
+strategy, authority, profile, definition, incarnation cross, the nine centers and 36 channels, a drawn chart, and all
+26 activations with their I Ching hexagrams.
+
+- Real astronomy underneath: the Sun, Moon, true lunar nodes and planets at birth and at the "design" moment (when the
+  Sun stood 88° earlier), calculated on the device (js/ephem.js) and checked against NASA JPL Horizons: every body
+  within 2.5 arcminutes from 1955 to 2026, the node within 8. A published chart is reproduced gate for gate in the
+  test runner.
+- Birth time in any time zone, past daylight-saving time included, from the browser's own time-zone database. The
+  birthplace is a label only; nothing is looked up online. "I don't know my birth time" uses noon and marks what
+  could differ; positions within a few arcminutes of a line edge are marked.
+- Honest about what it is: a 1987 self-reflection system, not tested scientifically. Myo leaves out its claims about
+  organs and health and never uses the chart in scores, plans, insights or Myo AI.
+- Birth details stay on this device only (never synced), are in Download my data, and can be deleted from the page.
+
+**After death** (More › After death). Care and dignity in six tabs:
+
+- **The first hours:** expected and unexpected deaths, who confirms a death, what not to disturb, the legal steps in
+  general terms, and the time-critical choices (organ, tissue and whole-body donation).
+- **Caring for the body:** what happens in the first days, gentle care at home, keeping the body cool (and dry ice
+  safety), embalming and home funerals, the FTC Funeral Rule, and the real infection risks against the myths (WHO,
+  ICRC: bodies after disasters don't cause epidemics).
+- **Options for the body:** burial, natural burial, cremation, water cremation, human composting, body donation and
+  burial at sea.
+- **Faith traditions:** twelve traditions (Islam, Judaism, Catholic, Orthodox and Protestant Christianity, Hinduism,
+  Buddhism, Sikhism, the Bahá'í Faith, Jainism, Zoroastrianism, humanist and secular), each with timing, preparing
+  the body, burial or cremation, embalming and post-mortem, and organ donation. Summaries of widely described
+  practice, not religious rulings.
+- **My wishes:** what should happen to your body, rites, donation, who to tell first, where your papers are, the
+  ceremony, kept on this device only and printable.
+- Doctor mode's "The body after death" card links here.
+
+**Fixed: three buttons that ran another page's code.** Two pages had registered the same action name, so the
+page loaded later silently took the button over:
+- Recovery: "Add to today" on a recovery method did nothing (Health record's "Add" took it).
+- Wearables: the Charts / Table switch under "Last 30 days" did nothing (StemWave's tabs took it).
+- Myo Score: "Copy link" copied the biomarker scorecard's clinician list instead of your share link.
+The test runner now fails any release where two files register the same action.
+
+Also: the test runner now checks the ephemeris against stored JPL Horizons positions, the published chart, the
+device-only privacy rules from 2.0.0, and that a mood-only check-in keeps the Myo Score a number.
+
+## New in 2.0.0 (build 94): Get started, from simple to complex
+
+A major revision of how people start with Myo and how they sign in. The first open now goes to a new **Get
+started** page instead of the long introduction, and everything after it asks only for what each person needs.
+
+**A ladder of ways to use Myo, simplest first.** Members pick a rung and can move up or down any time from Profile:
+
+1. **Look around first.** The sample member, nothing asked, no sign-in.
+2. **Just me, on this device.** No account and no email: what you enter stays in this browser.
+3. **Me, on all my devices.** A one-time code by email (no password) and a private account that syncs.
+4. **With my club, clinic or hospital.** For members, clients and patients of wellness clubs, gyms, clinics,
+   hospitals and longevity programs, and for their staff. Members see how to bring a hospital record in (SMART on
+   FHIR), share a summary and plan visits. Staff see their Myo role and the organization tools (Myo for
+   organizations, the pilot kit, longevity consulting, case assessment, Myo Academy). One organization account
+   that holds all of a club's or clinic's members is not in Myo yet: each member keeps their own Myo and chooses
+   what to share.
+
+**Setup in the order people think about it**, one step at a time, every step optional and skippable:
+
+- **About you.** Every field is optional and says what Myo uses it for: a first name or nickname, age, sex for
+  reference ranges (or "Not now"), height and weight in cm and kg or feet and pounds, goal and activity. Your
+  calorie and protein targets appear as soon as you save.
+- **Labs.** Four ways, simplest first: none yet, type a few (the ten results that move scores most), upload a
+  report (read on this device), or connect a health record.
+- **Medical records.** Nothing to add (marked reviewed), a quick list of conditions, medicines and allergies, the
+  full history, or import from a health record. The medical ID updates as you go.
+- **Add more when you need it.** A wearable or phone health, how you live, goals, care team, a full body check,
+  and usage analytics (off unless turned on).
+- **Done.** Your scores, what Myo has, where each part is kept, and the next rung up.
+
+**Choice and control over where data lives.** On the account rungs, basic details, lab results and medical history
+each have their own "Keep on this device only" switch. A part kept on the device is removed from every copy that
+leaves it (the account sync and the Claude account copy) and comes back from this device when a synced copy
+arrives. Medical history starts on the device only for anyone who sets up through Get started.
+
+Also: the Intro page links to Get started instead of its old six-step list; the start page hands over to Get
+started; Profile shows how you use Myo and where each part is kept; saving the profile now marks it as yours, so
+pages that wait for real body numbers (body check, scorecard, twin) use them.
 
 ## New in 1.54.1 (build 93): live feedback when you enter data
 

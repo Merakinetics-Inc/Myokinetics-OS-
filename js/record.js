@@ -416,17 +416,44 @@
      and a copy that arrives keeps this device's own history ── */
   const EMPTY_HIST = () => ({ conditions: [], procedures: [], meds: [], allergies: [], family: [], vaccines: [], reviewed: '' });
   const ID_KEYS = ['conditions', 'meds', 'allergies'];
+  // the same for basic details and lab results when the member keeps them on this device (js/setup.js, s.consent)
+  const NEUTRAL = (p) => ({ name: '', initials: '', age: 35, sex: 'M', weightKg: 75, heightCm: 175, goal: (p && p.goal) || 'recomp', activity: (p && p.activity) || 1.55, unset: true });
+  const devOnly = (s, k) => !!(s && s.consent && s.consent[k] === 'device');
   OS.privacy = {
     strip(state) {
-      if (!state || !state.record || !state.record.localOnly) return state;
-      const out = { ...state, record: { ...state.record, hist: EMPTY_HIST(), localOnly: true } };
-      if (state.emergency && state.emergency.id) { out.emergency = { ...state.emergency, id: { ...state.emergency.id } }; ID_KEYS.forEach((k) => { delete out.emergency.id[k]; }); }
+      if (!state) return state;
+      const hist = !!(state.record && state.record.localOnly), basics = devOnly(state, 'basics'), labs = devOnly(state, 'labs');
+      if (!hist && !basics && !labs) return state;
+      let out = { ...state };
+      if (hist) {
+        out.record = { ...state.record, hist: EMPTY_HIST(), localOnly: true };
+        if (state.emergency && state.emergency.id) { out.emergency = { ...state.emergency, id: { ...state.emergency.id } }; ID_KEYS.forEach((k) => { delete out.emergency.id[k]; }); }
+      }
+      if (basics) out.profile = NEUTRAL(state.profile);
+      if (labs) {
+        out.markers = (state.markers || []).map((m) => ({ ...m, value: null, history: [] }));
+        out.labsDate = null;
+        if (out.record) out.record = { ...out.record, labs: {} };
+      }
       return out;
     },
     merge(remote, local) {
-      if (!remote || !local || !local.record || !local.record.localOnly) return remote;
-      const out = { ...remote, record: { ...(remote.record || {}), hist: local.record.hist, localOnly: true } };
-      if (local.emergency && local.emergency.id) { out.emergency = { ...(remote.emergency || {}), id: { ...((remote.emergency && remote.emergency.id) || {}) } }; ID_KEYS.forEach((k) => { if (local.emergency.id[k] != null) out.emergency.id[k] = local.emergency.id[k]; }); }
+      if (!remote || !local) return remote;
+      const hist = !!(local.record && local.record.localOnly), basics = devOnly(local, 'basics'), labs = devOnly(local, 'labs');
+      if (!hist && !basics && !labs) return remote;
+      let out = { ...remote };
+      if (hist) {
+        out.record = { ...(remote.record || {}), hist: local.record.hist, localOnly: true };
+        if (local.emergency && local.emergency.id) { out.emergency = { ...(remote.emergency || {}), id: { ...((remote.emergency && remote.emergency.id) || {}) } }; ID_KEYS.forEach((k) => { if (local.emergency.id[k] != null) out.emergency.id[k] = local.emergency.id[k]; }); }
+      }
+      if (basics && local.profile) out.profile = local.profile;
+      if (labs) {
+        const mine = new Map((local.markers || []).map((m) => [m.id, m]));
+        out.markers = (remote.markers || local.markers || []).map((m) => (mine.has(m.id) ? { ...m, value: mine.get(m.id).value, history: mine.get(m.id).history } : m));
+        out.labsDate = local.labsDate;
+        out.record = { ...(out.record || {}), labs: (local.record && local.record.labs) || {} };
+      }
+      out.consent = { ...(remote.consent || {}), ...(basics ? { basics: 'device' } : {}), ...(labs ? { labs: 'device' } : {}) };
       return out;
     }
   };
@@ -435,5 +462,6 @@
   // every dated result for one marker, oldest first: [day, value]
   const historyOf = (s, id) => { const m = core(s, id); return (m ? (m.history || []).filter((h) => OS.plausible(id, h[1])) : (R(s).labs[id] || [])).map((h) => [h[0], Number(h[1])]).sort((a, b) => a[0].localeCompare(b[0])); };
   OS.record = { X, PANELS, HPANELS, NOTE, match, importRow, put, addVital, valueOf, status, rangeOf, completeness, derived, flags, R, syncHistory, ctxOf, forSex, historyOf, nameOf, unitOf,
+    openTab(t) { if (TABS.some(([k]) => k === t)) RC.tab = t; },
     hubStatus(s) { const c = completeness(s); return [`Record ${c.pct}% complete`, c.pct >= 60 ? 'good' : c.pct ? 'warn' : 'muted']; } };
 })();

@@ -118,7 +118,7 @@
       if (go) {
         if (!pick.goals.length) { $('#start').scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth' }); return; }
         O.save(pick, { src, ref });
-        location.href = './#welcome';
+        location.href = './#setup';
         return;
       }
       const sh = e.target.closest('[data-share]');

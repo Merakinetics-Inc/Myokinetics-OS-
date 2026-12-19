@@ -91,7 +91,7 @@
           ${SH.err ? `<p class="acct-err" role="alert">${esc(SH.err)}</p>` : ''}
           ${SH.qr ? `<div class="sc-qr"><canvas id="sc-qr-cv" role="img" aria-label="QR code that opens your shared Myo record"></canvas>
             <div class="sc-qr-side"><p class="small">Scan with a phone camera to open a read-only page with what you chose. It expires in ${SH.days === 1 ? '1 day' : SH.days + ' days'}.</p>
-              <div class="row"><button class="btn sm" data-act="sc-copy">Copy link</button><button class="btn ghost sm" data-act="sc-png">${icon('download', 14)} Save QR image</button></div>
+              <div class="row"><button class="btn sm" data-act="score-copy">Copy link</button><button class="btn ghost sm" data-act="sc-png">${icon('download', 14)} Save QR image</button></div>
               <p class="fine">The record travels inside the link itself; Merakinetics stores nothing. Anyone who has the link or the code can read it until it expires, so share it only with people you trust, such as your clinician or coach.</p></div></div>` : ''}
         </section>` : '';
       return `${OS.ui.head('Score system', 'Myo Score', 'One number for your whole system: five parts, weighted, each built from your own data.', `<button class="btn" data-act="sc-share">${icon('link', 16)} Share with a QR code</button>`)}
@@ -115,7 +115,7 @@
   OS.change('sc-inc', (el) => { SH.inc[el.dataset.k] = el.checked; SH.qr = null; SH.url = ''; OS.render(); });
   OS.change('sc-days', (el) => { SH.days = +el.value || 7; SH.qr = null; SH.url = ''; OS.render(); });
   OS.act('sc-make', () => makeShare());
-  OS.act('sc-copy', async () => { try { await navigator.clipboard.writeText(SH.url); OS.toast('Link copied'); } catch { OS.toast("Couldn't copy here. Use the QR code instead."); } });
+  OS.act('score-copy', async () => { try { await navigator.clipboard.writeText(SH.url); OS.toast('Link copied'); } catch { OS.toast("Couldn't copy here. Use the QR code instead."); } });
   OS.act('sc-png', () => {
     if (!SH.qr) return; const cv = document.createElement('canvas'); drawQR(cv, SH.qr, 10);
     cv.toBlob(async (b) => {
