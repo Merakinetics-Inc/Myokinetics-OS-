@@ -4563,6 +4563,42 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .aft-tbl th[scope=row] { white-space: nowrap; }
 .aft-src li { margin-bottom: 4px; }
 @media print { .hdr, .tabbar, #topnav, .kt-tabs, .ad-faiths, .form-end, .vhead p.sub, #toast { display: none !important; } }
+/* ══ Facility OS (js/facility.js) ══ */
+.fac { display: grid; gap: 16px; }
+.fac-svc { grid-column: 1 / -1; border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; }
+.fac-svc legend { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.fac-svc label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.fac-units, .fac-mems { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.fac-unit, .fac-mem { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+.fac-unit.is-run { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
+.fac-unit.is-over { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 6%, transparent); }
+.fac-u-h, .fac-m-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fac-u-h .small { flex: 1; }
+.fac-run { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.fac-run b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.fac-unit.is-over .fac-run b { color: var(--bad); }
+.fac-start { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fac-start select { min-width: 220px; }
+.fac-u-f { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; color: var(--muted); }
+.fac-due { color: var(--warn); font-weight: 600; }
+.fac-rate { border: 0; padding: 0; margin: 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fac-rate legend { font-size: 12.5px; color: var(--muted); padding: 0; margin-bottom: 4px; width: 100%; }
+.fac-rate label { display: flex; gap: 4px; align-items: center; font-size: 14px; }
+.fac-q { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.fac-q label { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.fac-q input { margin-top: 3px; }
+.fac-res { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 13.5px; }
+.fac-add { align-items: flex-end; gap: 10px; }
+.fac-add .field { flex: 1; min-width: 220px; }
+.fac-keyf { display: grid; gap: 8px; border-top: 1px dashed var(--line-2); padding-top: 10px; }
+.fac-pre { font: 12px/1.45 var(--f-mono, monospace); background: color-mix(in srgb, var(--fg) 5%, transparent); border-radius: 10px; padding: 10px; overflow: auto; max-height: 360px; white-space: pre; margin: 0; }
+.fac-int th[scope=row] { white-space: nowrap; }
+.fac-bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.fac-bars li { display: grid; grid-template-columns: minmax(90px, 1fr) 2fr 44px 64px; gap: 8px; align-items: center; font-size: 13.5px; }
+.fac-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.fac-bar i { display: block; height: 100%; background: var(--accent); }
+.fac-notes summary { cursor: pointer; }
+.fac-end { border-color: var(--accent); }
 </style>
 <script>/* apply the saved look before first paint (js/look.js owns the picker) */(function(){var r=document.documentElement,l={};window.__myoHost=r.getAttribute('data-theme');try{l=JSON.parse(localStorage.getItem('myo-look')||'{}')||{}}catch(e){}r.setAttribute('data-scheme',typeof l.scheme==='string'?l.scheme:'clinical');r.setAttribute('data-fx',l.fx==='calm'?'calm':'full');if(l.mode==='light'||l.mode==='dark')r.setAttribute('data-theme',l.mode);})();</script>
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
@@ -4691,6 +4727,7 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/ephem.js"></script>
 <script src="js/design.js"></script>
 <script src="js/afterdeath.js"></script>
+<script src="js/facility.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/gut.js"></script>
 <script src="js/eatout.js"></script>

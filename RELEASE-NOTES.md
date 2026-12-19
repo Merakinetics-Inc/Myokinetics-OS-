@@ -1,6 +1,6 @@
-# Myo 2.1.0 (build 95) — release notes · Beta 1 · Get started, Design chart, After death
+# Myo 2.2.0 (build 96) — release notes · Beta 1 · Facility OS
 
-Released 19 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/ (includes 2.0.0, which was not released on its own)
+Released 19 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-114 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+115 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,41 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.2.0 (build 96): Facility OS
+
+Myo for the places people go for their health: hospitals and health systems, clinics, therapy and rehab centers,
+wellness centers and spas, gyms and clubs, sports teams, longevity clinics and corporate wellness. A new staff page,
+**Facility OS** (More › Facility OS, website only), with five tabs:
+
+- **Setup.** The facility's kind, size, open hours, price per session and the recovery services it offers. The kind
+  picks the Myo tools that fit (rehab: PT, exercises, form check, symmetry; hospitals: records, FHIR, report, case
+  assessment; gyms: training, machines, facility planner; wellness: Performance tech, Recovery, scorecard) and a
+  short list of what to have in place first (data-protection law, hyperbaric operator rules, cryotherapy staffing and
+  oxygen monitoring, heat and cold limits, water treatment, an AED).
+- **Recovery suite.** An equipment register for 12 modalities (hyperbaric, cryotherapy, cold plunge, sauna, infrared,
+  contrast, red light, compression, percussion, float, PEMF, hot tub), each with cleaning and service dates and a
+  session limit. A live board: start a session for a member, watch the timer against the limit, end it with energy
+  and soreness before and after, optional heart rate and blood pressure, and notes.
+- **Members.** A roster kept on this device and a 19-question safety screen. For each modality the member gets Clear,
+  Staff check first, A clinician's OK first, or Not today, with the reasons. A session can't start without a current
+  screen (every 90 days) or while a clinician's OK is missing; staff can record a clinician's written OK.
+- **The member's own Myo.** A member creates an integration key in Integrations › API that can only add sessions (and
+  vitals, if they choose) and gives it to the facility. Each session logged at the facility then goes straight into
+  the member's Myo through the Ingest API and counts in their Recovery log. The member can revoke the key at any time;
+  it can't read anything.
+- **Integrations.** For each kind of facility, what connects today (member link, sessions and vitals in, FHIR R4,
+  HL7 v2 and CSV in, SMART on FHIR record connect, FHIR export, signed webhooks, wearables, Bluetooth, Microsoft 365)
+  and what doesn't yet (booking systems: planned; EHR write-back: not offered without vendor programs and a business
+  associate agreement; shared facility accounts for several staff: planned). The exact JSON Myo posts is shown.
+- **Reports.** Sessions, minutes and average before-and-after change by modality for 30 days, how busy each unit was
+  over 7 days, screening status, a safety incident log, and CSV export of sessions, incidents and equipment.
+
+A screening aid and an operations log, not a medical assessment. Facility records stay in the browser that holds them.
+
+Also: Get started's organization rung lists Facility OS first for staff, and for members a link that opens
+Integrations › API to create a key for their facility. The test runner now checks the screening rules, the exact
+session payload, and that every session kind Facility OS sends is accepted by the Ingest API and filed by the app.
 
 ## New in 2.1.0 (build 95): Design chart, and After death
 
