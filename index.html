@@ -4605,6 +4605,20 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .fac-flist li, .fac-staff li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .fac-flist li.is-on { border-color: var(--accent); }
 .fac-staff li > span:first-child { flex: 1; }
+/* ══ Education and Governance (js/education.js, js/governance.js) ══ */
+.edu-prog { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
+.edu-prog a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--fg); }
+.edu-paths { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.edu-path h3 { margin: 0 0 2px; font-size: 16px; }
+.edu-path p { margin: 0 0 8px; }
+.edu-steps { counter-reset: edu; }
+.edu-steps li { counter-increment: edu; position: relative; }
+.edu-steps li::before { content: counter(edu); position: absolute; left: -2px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--btn); color: var(--btn-fg); font: 700 11px var(--f-mono, monospace); display: grid; place-items: center; z-index: 1; }
+.edu-all { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.gov-rows { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.gov-rows li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.gov-rows li.is-on { border-color: var(--accent); }
+.gov-rules { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; }
 </style>
 <script>/* apply the saved look before first paint (js/look.js owns the picker) */(function(){var r=document.documentElement,l={};window.__myoHost=r.getAttribute('data-theme');try{l=JSON.parse(localStorage.getItem('myo-look')||'{}')||{}}catch(e){}r.setAttribute('data-scheme',typeof l.scheme==='string'?l.scheme:'clinical');r.setAttribute('data-fx',l.fx==='calm'?'calm':'full');if(l.mode==='light'||l.mode==='dark')r.setAttribute('data-theme',l.mode);})();</script>
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
@@ -4734,6 +4748,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/design.js"></script>
 <script src="js/afterdeath.js"></script>
 <script src="js/facility.js"></script>
+<script src="js/education.js"></script>
+<script src="js/governance.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/gut.js"></script>
 <script src="js/eatout.js"></script>

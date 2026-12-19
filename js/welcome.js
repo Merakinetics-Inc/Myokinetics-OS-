@@ -13,7 +13,9 @@
     ['coach', 'Myo coach', 'An AI performance physiologist that reads all of it.', ['coach']],
     ['fuel', 'Life', 'Food, water, habits, schedule and supplements.', ['fuel', 'life', 'enhance']],
     ['wearable', 'Wearables', 'Oura and WHOOP sleep, HRV and recovery.', ['wearables']],
-    ['augment', 'Ascend', 'From peak human to exoskeletons and neural links.', ['augment', 'mirror']]
+    ['augment', 'Ascend', 'From peak human to exoskeletons and neural links.', ['augment', 'mirror']],
+    ['learn', 'Education', 'Learn how your body works, from a single cell to every system, with quizzes, 3D tissue and the science behind Myo.', ['education', 'learn', 'atlas', 'explorer', 'doctor']],
+    ['shield', 'Governance', 'Where your data lives, who can see it, the safety rules every page follows and how Myo checks itself.', ['governance', 'profile', 'evidence', 'system']]
   ];
   const WEEK = [['Set up and baseline', 'Profile, sign-in and a look at your 3D body', 'welcome'], ['Labs', 'Upload a recent panel and get your Myo Score', 'biology'], ['Train', 'First adaptive session with AR form checks', 'training'], ['Recover', 'A Sonosphere session and your heat and cold plan', 'recovery'], ['Fuel', 'Hit your protein and water targets', 'fuel'], ['Function', 'Reaction, memory and balance tests', 'function'], ['Review with Myo', 'Ask Myo what moved and what to change', 'coach']];
   const ASK = ['What should I focus on this week?', 'Why is my readiness lower today?', 'Plan my recovery after a heavy leg day'];

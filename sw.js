@@ -3,14 +3,14 @@
    with the cached copy when offline. Large models (anatomy meshes, MoveNet): cache first, they rarely change.
    Pinned libraries and fonts from CDNs: cache first (their URLs carry versions).
    Supabase, wearables, the Ingest API, Myo AI and anything else: straight to the network, never stored. */
-const VERSION = 'myo-2.3.0-97-202612192148';            // tools/build-site.ps1 appends the build time
+const VERSION = 'myo-2.4.0-98-202612192323';            // tools/build-site.ps1 appends the build time
 const APP = `${VERSION}-app`, MODELS = 'myo-models-v1', LIBS = 'myo-libs-v1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'privacy.html', 'terms.html', 'oauth-done.html', 'share.html', 'js/share-view.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'icons/apple-touch-icon.png',
   'js/core.js', 'js/anatomy.js', 'js/health.js', 'js/train.js', 'js/videos.js', 'js/formrules.js', 'js/exlib.js', 'js/ar.js', 'js/scan.js', 'js/athlete.js',
   'js/enhance.js', 'js/longevity.js', 'js/wearables.js', 'js/imaging.js', 'js/function.js', 'js/augment.js',
-  'js/anatomy3d.js', 'js/welcome.js', 'js/setup.js', 'js/ephem.js', 'js/design.js', 'js/afterdeath.js', 'js/facility.js', 'js/recovery.js', 'js/pt.js', 'js/sleep.js', 'js/looks.js', 'js/connect.js', 'js/avatar.js', 'js/voice.js',
+  'js/anatomy3d.js', 'js/welcome.js', 'js/setup.js', 'js/ephem.js', 'js/design.js', 'js/afterdeath.js', 'js/facility.js', 'js/education.js', 'js/governance.js', 'js/recovery.js', 'js/pt.js', 'js/sleep.js', 'js/looks.js', 'js/connect.js', 'js/avatar.js', 'js/voice.js',
   'js/gym.js', 'js/coach.js', 'js/system.js', 'js/hub.js', 'js/report.js', 'js/rights.js', 'js/palette.js', 'js/myoai.js', 'js/kitchen.js', 'js/motion.js', 'js/biochem.js', 'js/research.js', 'js/score.js', 'js/mode.js', 'js/mind.js', 'js/lifespan.js', 'js/heart.js', 'js/stream.js', 'js/logbook.js', 'js/bodycomp.js', 'js/bci.js', 'js/twin.js', 'js/surgery.js', 'js/atlas.js', 'js/ultrasound.js', 'js/flow.js', 'js/pregnancy.js', 'js/wave.js', 'js/food.js', 'js/emergency.js', 'js/chip.js', 'js/organoid.js', 'js/biocompute.js', 'js/spikebrain.js', 'js/brainai.js', 'js/insights.js', 'js/cycle.js', 'js/env.js', 'js/care.js', 'js/cases.js', 'js/academy.js', 'js/face.js',
   'js/cancer.js', 'js/learn.js', 'js/explorer.js', 'js/lifedash.js', 'js/aibio.js', 'js/proof.js', 'js/record.js', 'js/pace.js', 'js/scorecard.js', 'js/meds.js', 'js/journal.js', 'js/graph.js', 'js/optimize.js', 'js/learning.js', 'js/areas.js', 'js/whole.js', 'js/neuro.js', 'js/market.js', 'js/compass.js', 'js/secretary.js', 'js/bodyscan.js', 'js/bodycheck.js', 'js/neuromotor.js', 'js/symmetry.js', 'js/doctor.js', 'js/practice.js', 'js/beta.js', 'js/brainrec.js', 'js/moveanat.js', 'js/mindset.js', 'js/engine.js', 'js/gut.js', 'js/eatout.js', 'js/glp.js', 'js/wbscan.js', 'js/citations.js', 'js/watch.js', 'js/adopt.js', 'js/livescan.js', 'js/office.js', 'js/lifeos.js', 'js/twinsec.js', 'js/dashboard.js', 'js/techlab.js', 'js/partners.js', 'js/consult.js', 'js/genome.js', 'js/onboard.js', 'js/config.js', 'js/auth.js', 'js/roles.js', 'js/analytics.js', 'js/look.js', 'js/boot.js'
 ];

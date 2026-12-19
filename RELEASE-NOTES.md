@@ -1,4 +1,4 @@
-# Myo 2.3.0 (build 97) — release notes · Beta 1 · Shared facility accounts, new introduction video
+# Myo 2.4.0 (build 98) — release notes · Beta 1 · Education and Governance
 
 Released 19 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-115 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+117 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,23 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.4.0 (build 98): Education and Governance
+
+Two new hub pages, also on the Intro page's "What Myo runs for you" grid and in the More menu:
+
+- **Education.** Your progress in Learn biology (and Myo Academy for staff), four learning paths (for anyone, training
+  and movement, clinicians and staff, organizations), every teaching page in this version, and how Myo keeps what it
+  teaches honest: plain language, the PubMed studies cited on its pages, weekly retraction checks, graded evidence and
+  honest labels on simulations and self-reflection tools.
+- **Governance.** Read from your live settings: where each part of your data is kept right now (this device or your
+  account, and what never leaves the device), download and delete, the keys that let systems add data. Who can do
+  what (member, coach, clinician, admin; facility owners, managers and staff). The seven safety rules every page
+  follows. How Myo AI is used (only when you ask, summary numbers only, inside the same safety rules). Evidence (cited
+  studies, retraction checks, a person reviews before a rule changes). Accountability (version, public release notes,
+  tests before every release and a daily live check, audit logs) and the privacy policy and terms.
+
+Neither page stores anything; both read what Myo already holds.
 
 ## New in 2.3.0 (build 97): shared facility accounts, and a new introduction video
 

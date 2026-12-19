@@ -18,7 +18,7 @@
   const LIB = 'https://cdn.jsdelivr.net/npm/posthog-js@1.455.4/dist/array.no-external.js';
   const SRI = 'sha384-HtKKUIynp41St17v9R/wgk6wjB259vYQVj4gJrkgNO7phXC1kDyvZkGjJNmiah7y';
   // screens whose names say nothing about a member's health; every other screen is reported as "health"
-  const OPEN = new Set(['welcome', 'setup', 'facility', 'today', 'profile', 'training', 'machines', 'ar', 'athlete', 'gym', 'coach', 'system', 'myo',
+  const OPEN = new Set(['welcome', 'setup', 'facility', 'education', 'governance', 'today', 'profile', 'training', 'machines', 'ar', 'athlete', 'gym', 'coach', 'system', 'myo',
     'kitchen', 'food', 'fuel', 'life', 'motion', 'evidence', 'atlas', 'body', 'learn', 'academy', 'cases', 'connect', 'wearables',
     'env', 'augment', 'chip', 'twin', 'insights', 'function', 'recovery', 'optimize', 'learning', 'mode', 'score', 'report']);
   // the only properties that leave the browser; everything else the SDK adds is dropped
