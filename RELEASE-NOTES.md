@@ -1,4 +1,4 @@
-# Myo 2.2.0 (build 96) — release notes · Beta 1 · Facility OS
+# Myo 2.3.0 (build 97) — release notes · Beta 1 · Shared facility accounts, new introduction video
 
 Released 19 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,34 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.3.0 (build 97): shared facility accounts, and a new introduction video
+
+**Shared facility accounts.** Facility OS no longer has to live in one browser. On Setup › Facility account, a
+signed-in member creates an account for their facility and becomes its owner; this device's equipment, members and
+sessions are copied into it. Owners and managers add staff by the email of their Myo account:
+
+- **Owner:** everything, including roles and deleting the facility. **Manager:** adds and removes staff, changes the
+  setup. **Staff:** run the board, members, screens, sessions and incidents.
+- Every device keeps a copy and syncs record by record: a change is sent at once (and queued if the device is
+  offline), and other staff's changes arrive within 15 seconds while the page is open. A session started on the front
+  desk computer shows its timer on the tablet by the cryo chamber. The banner says who you are and when it last synced.
+- Staff can open any facility they belong to, or switch back to working on the device alone. Leaving, removing staff
+  and deleting a facility are on the same card; staff changes are recorded in an audit log for owners and managers.
+- The server checks every role and stamps every change with who made it and when; nobody can read another facility.
+  Database: migration 20261219120000_facility_accounts.sql (supabase/FACILITY_ACCOUNTS.md), tested on PGlite. It must
+  be applied with supabase\push-migrations.ps1; until it is, the card says accounts aren't switched on yet and
+  Facility OS keeps working on each device.
+
+**A new introduction video.** Re-recorded for Myo 2.3 with every page captured again:
+
+- **Five voices.** Two hosts take turns by chapter, Myo speaks for itself (the opening, the twin secretary, its
+  awareness, Ask Myo, the close), a member tells how they got started, and a club manager shows Facility OS. Captions
+  show who is speaking, and the subtitles file marks each speaker.
+- **Full HD.** The website now plays it at 1920 × 1080, with a lighter 720p copy for phones, data saver and slow
+  connections, and a switch between them. Subtitles (WebVTT) and the transcript are next to it.
+- New scenes: Get started, About you, the health dashboard, the design chart, After death, Facility OS and its safety
+  screens; updated scenes for Today's live feedback, choice and control over your data, and Myo for organizations.
 
 ## New in 2.2.0 (build 96): Facility OS
 

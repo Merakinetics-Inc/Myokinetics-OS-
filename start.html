@@ -204,7 +204,7 @@ a { color: var(--accent); }
 .watch span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--stage-line); font-size: 11px; padding-left: 2px; }
 .watch:hover { text-decoration: underline; text-underline-offset: 3px; }
 .demo { margin: 40px auto 0; max-width: 980px; }
-.demo-h { margin: 0 0 14px; font: 700 20px var(--f-display); }
+.demo-h { margin: 0 0 14px; font: 700 20px var(--f-display); } .demo-qb { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
 .demo video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r); background: #050b1f; border: 1px solid var(--line); box-shadow: var(--shadow); }
 .demo figcaption { margin-top: 12px; color: var(--muted); font-size: 14px; line-height: 1.55; }
 .demo figcaption a { color: var(--accent); }
@@ -344,12 +344,12 @@ footer a:hover { text-decoration: underline; }
         <li><h3>See it work</h3><p>Insights compares your weeks and shows what actually moved for you. Keep what works, drop what doesn’t.</p></li>
       </ol>
       <figure class="demo" id="demo" aria-labelledby="h-demo">
-        <h3 class="demo-h" id="h-demo">Watch the 15-minute introduction</h3>
-        <video controls preload="none" playsinline poster="media/myo-demo-poster.jpg" width="1280" height="720" aria-describedby="demo-note">
-          <source src="media/myo-demo.mp4" type="video/mp4">
+        <h3 class="demo-h" id="h-demo">Watch the 16-minute introduction</h3>
+        <video id="demo-player" controls preload="none" playsinline poster="media/myo-demo-poster.jpg" width="1920" height="1080" src="media/myo-demo.mp4" data-hd="media/myo-demo.mp4" data-sd="media/myo-demo-720.mp4" aria-describedby="demo-note">
+          <track kind="subtitles" src="media/myo-demo.vtt" srclang="en" label="English, with speakers">
           <p>Your browser can’t play this video. <a href="media/myo-demo.mp4">Download the demo</a> or <a href="media/myo-demo-transcript.txt">read the transcript</a>.</p>
         </video>
-        <figcaption id="demo-note">A walk through every page of Myo 1.52 with a sample member: Today, your twin secretary and its dashboard, your labs and DNA, the 3D body and every body system, training, recovery and mind, food and life, sensors, insights and AI, care, and how Myo keeps your data yours. Captions are built into the picture. Recorded in December 2026. <a href="media/myo-demo-transcript.txt">Read the transcript</a></figcaption>
+        <figcaption id="demo-note">Myo 2.3, told in five voices: two hosts, Myo itself, a member who just started, and a club manager. Every public page with a sample member, from getting started and Today to the 3D body, training, food and life, insights and AI, care and Facility OS. Captions with the speaker’s name are built into the picture. Recorded in December 2026. <span id="demo-q">Playing in full HD (1080p). <button type="button" class="demo-qb" data-vq>Switch to 720p</button></span> <a href="media/myo-demo-transcript.txt">Read the transcript</a>.</figcaption>
       </figure>
     </div>
   </section>

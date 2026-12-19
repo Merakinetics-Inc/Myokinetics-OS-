@@ -1,102 +1,109 @@
 Myo: An introduction — narration transcript
-Myo 1.52, built on Myokinetics OS by Merakinetics. About 15 minutes. Recorded in December 2026 with sample member data throughout.
+Myo 2.3, built on Myokinetics OS by Merakinetics. About 16 minutes. Recorded in December 2026 with sample member data throughout.
+Voices: Myo (Zira), Host (Mark), Co-host (Linda), A member (Richard), A club manager (David). Computer voices from Windows; the speakers are characters, not real people.
 
-[Myo] This is Myo, built on Myokinetics OS by Merakinetics. In the next few minutes you’ll see what Myo is for, how it works, and what it does today.
+[Myo] Myo: Hi, I’m Myo, built on Myokinetics OS by Merakinetics. In the next few minutes, my two hosts will show you what I’m for, how I work, and what I do today.
 
 WHY MYO
-[Health data is scattered] Most people's health data is scattered. Lab results sit in one portal, sleep in a ring app, training in another, and nobody turns it into a plan. Myo brings it together, scores it against optimal ranges, and turns it into a plan for today that updates every time you retest.
-[Built to know its limits] Myo is a wellness and performance system. It doesn't diagnose, and it never starts, stops or doses medicines or hormones. Files, photos and scans are read on your device. When a result sits outside the range Myo plans around, it pauses the plan for that marker and says so plainly.
+[Health data is scattered] Host: Most people's health data is scattered. Lab results sit in one portal, sleep in a ring app, training in another, and nobody turns it into a plan. Myo brings it together, scores it against optimal ranges, and turns it into a plan for today that updates every time you retest.
+[Built to know its limits] Co-host: Myo is a wellness and performance system. It doesn't diagnose, and it never starts, stops or doses medicines or hormones. Files, photos and scans are read on your device. When a result sits outside the range Myo plans around, it pauses the plan for that marker and says so plainly.
 
 1 · START HERE
-[Intro and setup] You start on the intro page. Six steps take you to a first real score: your profile, your lab results, a wearable, your account, your machines, and a first question for Myo.
-[Today, the command center] Today is the command center: your Myo Score, readiness, the protocol for the day, your training session and what to eat, all worked out from your own data.
-[The same Myo on your phone] It's the same Myo on your phone, on the web or installed as an app, and it works offline.
-[The Myo hub] The Myo hub shows every part of the system with its live status, so you can see at a glance what Myo knows and what it's still missing.
-[Life OS] Life OS is the loop Myo runs every day: your inputs, your record, learning, the safety rules, plans and care, and what you do, which becomes tomorrow's input. It covers every stage of life and every body system.
-[Twin secretary] The twin secretary is a hologram of you, built from your data. It briefs you each day, coaches you, teaches you, and turns what you type or say into tasks and reminders.
-[Your twin's dashboard] The dashboard puts every data point around your twin: lab results, body measures, DNA and gut triggers, each tied to the body system it belongs to. The squares mark where the needle-free Myo Chip would sit.
-[Awareness, not consciousness] The awareness tab shows what your twin senses, where its attention is, and how sure it is about each system. Ask if it's conscious, and it tells you the truth: no.
-[Find anything] And you can find any page, setting or answer by typing a few words.
+[Get started, simple to complex] A member: I began on Get started. It offered four ways to use Myo, from just looking around to linking my clinic. I picked rung two, just me on this device: no account and no email. Later I added an account in a minute and kept everything.
+[About you, labs, then records] A member: Then it went one step at a time: about me, my labs, then my medical records. Every field was optional and said what it was for, and I chose to keep my medical history on this device only.
+[Today, the command center] Host: Today is the command center: your Myo Score, readiness, the protocol for the day, your training session and what to eat, all worked out from your own data. Every time you log something, the score in the corner shows how far it moved.
+[The same Myo on your phone] Host: It's the same Myo on your phone, on the web or installed as an app, and it works offline.
+[The Myo hub] Host: The Myo hub shows every part of the system with its live status, so you can see at a glance what Myo knows and what it's still missing.
+[Health dashboard] Host: The health dashboard puts your vitals, sleep, glucose, training load, biomarkers and readiness on one screen, and every number says where it came from.
+[Life OS] Host: Life OS is the loop Myo runs every day: your inputs, your record, learning, the safety rules, plans and care, and what you do, which becomes tomorrow's input. It covers every stage of life and every body system.
+[Twin secretary] Myo: This is my twin secretary: a hologram of you, built from your data. I brief you each day, coach you, teach you, and turn what you type or say into tasks and reminders.
+[Your twin's dashboard] Host: The dashboard puts every data point around your twin: lab results, body measures, DNA and gut triggers, each tied to the body system it belongs to. The squares mark where the needle-free Myo Chip would sit.
+[Awareness, not consciousness] Myo: My awareness tab shows what I sense about you, where my attention is, and how sure I am about each system. Ask me if I’m conscious, and I’ll tell you the truth: no.
+[Find anything] Host: And you can find any page, setting or answer by typing a few words.
 
 2 · YOUR BIOLOGY
-[Health record] Your health record holds every panel: blood, hormones, history, medicines, allergies and vitals. Bring results in from a PDF or CSV, or type them in.
-[Labs against optimal ranges] Biology scores each result against the normal range and the tighter optimal range Myo plans around, system by system.
-[Biomarker scorecard] The scorecard lists more than a hundred markers with where each one sits and when to retest it.
-[DNA plan] Open a raw DNA file and Myo reads it on your device. It checks each variant against your blood results and turns them into a plan and the tests worth doing. Sensitive genes stay hidden until you choose to see them.
-[Pace of aging] Longevity tracks your biological age and your pace of aging across blood draws, and what's moving it.
-[Cancer screening] Cancer screening builds your plan from published guidelines for your age, family history and risks, and puts what's due on your calendar. It can't detect or diagnose cancer, and it says so.
+[Health record] Co-host: Your health record holds every panel: blood, hormones, history, medicines, allergies and vitals. Bring results in from a PDF or CSV, or type them in.
+[Labs against optimal ranges] Co-host: Biology scores each result against the normal range and the tighter optimal range Myo plans around, system by system.
+[Biomarker scorecard] Co-host: The scorecard lists more than a hundred markers with where each one sits and when to retest it.
+[DNA plan] Co-host: Open a raw DNA file and Myo reads it on your device. It checks each variant against your blood results and turns them into a plan and the tests worth doing. Sensitive genes stay hidden until you choose to see them.
+[Pace of aging] Co-host: Longevity tracks your biological age and your pace of aging across blood draws, and what's moving it.
+[Cancer screening] Co-host: Cancer screening builds your plan from published guidelines for your age, family history and risks, and puts what's due on your calendar. It can't detect or diagnose cancer, and it says so.
 
 3 · YOUR BODY
-[Real 3D anatomy] Body is a real 3D model of human anatomy. Turn it, peel back systems, and pick any organ to see your own results.
-[Digital twin] Your digital twin is a model of you, built from your measurements, that shows how each body system is doing and what it's missing.
-[3D body scan] A 3D body scan from phone photos or a scanner file fits your twin to your real measurements.
-[Full body check] The full body check goes past BMI: body fat, an eight-part physical check against published cut-offs, and quick tests you can do with your phone.
-[Live body scan] The live body scan uses your camera, microphone and motion sensors for wellness estimates like pulse, breathing and tremor, and says clearly which checks still need a clinic.
-[Doctor mode] Doctor mode explains each body system the way a clinician would, from the cell to after death, with sources you can check.
-[Whole you] Whole you covers every body system and every part of life, from sleep and lungs to work, money, family and connection, so nothing is left out.
-[Learn the body] To learn the body, the atlas follows every system from a single cell to the end of life, the explorer opens real human brain tissue in 3D, Learn biology teaches in twelve short units, and AI in biology explains new research.
-[A page for every system] Every body system has its own page. The heart page goes from anatomy to your own numbers, blood flow shows your circulation, and lungs and immunity track breathing, illness and inflammation.
-[A page for every system] Digestion, kidneys, teeth and the senses each have checks, logs and clear signs for when to see someone, including vision and hearing checks you can do at home.
-[Measure and see] Sexual health covers every body and stays on your device. Body composition puts scale and DEXA results on one timeline, metabolic pathways show how your labs connect, and imaging opens your own scans in 3D.
-[Scans, looks and function] Whole-body scans helps you decide whether a scan suits you and compare providers. Looks plans physique, skin and grooming with honest evidence, and human function measures how you move, think and act.
-[Rehab and procedures] Physical therapy guides rehab in phases with pain monitoring. Surgery helps you prepare, keeps family updated on the day and tracks your recovery, and wave therapy tracks shockwave sessions at a provider.
+[Real 3D anatomy] Host: Body is a real 3D model of human anatomy. Turn it, peel back systems, and pick any organ to see your own results.
+[Digital twin] Host: Your digital twin is a model of you, built from your measurements, that shows how each body system is doing and what it's missing.
+[3D body scan] Host: A 3D body scan from phone photos or a scanner file fits your twin to your real measurements.
+[Full body check] Host: The full body check goes past BMI: body fat, an eight-part physical check against published cut-offs, and quick tests you can do with your phone.
+[Live body scan] Host: The live body scan uses your camera, microphone and motion sensors for wellness estimates like pulse, breathing and tremor, and says clearly which checks still need a clinic.
+[Doctor mode] Host: Doctor mode explains each body system the way a clinician would, from the cell to after death, with sources you can check.
+[Whole you] Host: Whole you covers every body system and every part of life, from sleep and lungs to work, money, family and connection, so nothing is left out.
+[Learn the body] Host: To learn the body, the atlas follows every system from a single cell to the end of life, the explorer opens real human brain tissue in 3D, Learn biology teaches in twelve short units, and AI in biology explains new research.
+[A page for every system] Host: Every body system has its own page. The heart page goes from anatomy to your own numbers, blood flow shows your circulation, and lungs and immunity track breathing, illness and inflammation.
+[A page for every system] Host: Digestion, kidneys, teeth and the senses each have checks, logs and clear signs for when to see someone, including vision and hearing checks you can do at home.
+[Measure and see] Host: Sexual health covers every body and stays on your device. Body composition puts scale and DEXA results on one timeline, metabolic pathways show how your labs connect, and imaging opens your own scans in 3D.
+[Scans, looks and function] Host: Whole-body scans helps you decide whether a scan suits you and compare providers. Looks plans physique, skin and grooming with honest evidence, and human function measures how you move, think and act.
+[Rehab and procedures] Host: Physical therapy guides rehab in phases with pain monitoring. Surgery helps you prepare, keeps family updated on the day and tracks your recovery, and wave therapy tracks shockwave sessions at a provider.
 
 4 · TRAINING
-[Training] Training adapts to your readiness each day. The workout logger runs your session with rest timers, personal records and the next load to lift.
-[Exercise directory] The exercise directory has every movement with how to do it, and recommendations that pause while you recover from surgery.
-[Neuromotor lab] The neuromotor lab looks at the nervous system behind movement: readiness, skill learning, and muscle signals from sensors.
-[Symmetry lab] The symmetry lab tests your left and right sides and builds a plan for the weaker one.
-[Performance tech] Performance tech grades recovery and training technology by its evidence, from saunas and cold plunges to IV drips and hyperbaric chambers. It can grade a center’s whole menu, and it checks each session against your next morning’s heart rate variability.
-[Machines and gyms] Machines connects Merakinetics equipment, like the APS Machine and ISO Flow, so every rep and load can flow into your plan. Machine data is a sample feed until the hardware ships.
-[Movement, measured] Form check gives rep-by-rep feedback from your camera, and nothing leaves the device. Movement anatomy shows the levers inside a lift, the motion lab measures jumps and squats from video, and the athlete builder plans your path to the athlete you want to be.
+[Training] Co-host: Training adapts to your readiness each day. The workout logger runs your session with rest timers, personal records and the next load to lift.
+[Exercise directory] Co-host: The exercise directory has every movement with how to do it, and recommendations that pause while you recover from surgery.
+[Neuromotor lab] Co-host: The neuromotor lab looks at the nervous system behind movement: readiness, skill learning, and muscle signals from sensors.
+[Symmetry lab] Co-host: The symmetry lab tests your left and right sides and builds a plan for the weaker one.
+[Performance tech] Co-host: Performance tech grades recovery and training technology by its evidence, from saunas and cold plunges to IV drips and hyperbaric chambers. It can grade a center’s whole menu, and it checks each session against your next morning’s heart rate variability.
+[Machines and gyms] Co-host: Machines connects Merakinetics equipment, like the APS Machine and ISO Flow, so every rep and load can flow into your plan. Machine data is a sample feed until the hardware ships.
+[Movement, measured] Co-host: Form check gives rep-by-rep feedback from your camera, and nothing leaves the device. Movement anatomy shows the levers inside a lift, the motion lab measures jumps and squats from video, and the athlete builder plans your path to the athlete you want to be.
 
 5 · RECOVERY AND MIND
-[Sleep] Sleep reads your nights and tells you what's helping and what isn't.
-[Recovery] Recovery plans heat, cold, light and sound sessions around your training and readiness.
-[Mind-body practice] Mind-body practice brings meditation, yoga, breathing and sound together, with sessions you can log.
-[Mindset training] Mindset training works on the thoughts that hold you back, with exercises graded by how strong their evidence is, and a small real step each day.
-[Brain recordings] Brain recordings explains the five ways to record the brain, and reads your own EEG file on your device. It can even prepare it for open brain models used in research.
-[Mind and habits] Mind offers check-ins, validated self-checks and support, with crisis lines always in reach. Brain chemistry models when urges are likely, and the connection and substances pages help with purpose, relationships and cutting down, without judgement.
+[Sleep] Host: Sleep reads your nights and tells you what's helping and what isn't.
+[Recovery] Host: Recovery plans heat, cold, light and sound sessions around your training and readiness.
+[Mind-body practice] Host: Mind-body practice brings meditation, yoga, breathing and sound together, with sessions you can log.
+[Mindset training] Host: Mindset training works on the thoughts that hold you back, with exercises graded by how strong their evidence is, and a small real step each day.
+[Brain recordings] Host: Brain recordings explains the five ways to record the brain, and reads your own EEG file on your device. It can even prepare it for open brain models used in research.
+[Mind and habits] Host: Mind offers check-ins, validated self-checks and support, with crisis lines always in reach. Brain chemistry models when urges are likely, and the connection and substances pages help with purpose, relationships and cutting down, without judgement.
 
 6 · FUEL AND LIFE
-[Fuel] Fuel sets your calories and protein from your goal and logs what you eat.
-[Digestion lab] The digestion lab links meals to symptoms and runs careful food challenges to find what really bothers you.
-[Life manager] The life manager keeps life admin moving: tasks in plain words, bills, habits and a weekly review. It never gives financial advice.
-[Goals and decisions] Goals and decisions helps you set goals in every area of life, plan your week, and think big decisions through.
-[Food, every way] Kitchen has recipes and a week plan. The food system goes from growing food to scanning labels, and eating out finds good picks in sixteen cuisines and checks a menu on your device.
-[The rest of life] Life builds your day around training and recovery. Work, money, family and caregiving each have their own page, and environment shows air quality, UV and the best time today to train outside.
-[Cycles, pregnancy and records] Cycle health tracks periods through to menopause, pregnancy keeps your dates, scans and growth chart, and the journal and log book keep every note and every input on one timeline.
+[Fuel] Co-host: Fuel sets your calories and protein from your goal and logs what you eat.
+[Digestion lab] Co-host: The digestion lab links meals to symptoms and runs careful food challenges to find what really bothers you.
+[Life manager] Co-host: The life manager keeps life admin moving: tasks in plain words, bills, habits and a weekly review. It never gives financial advice.
+[Goals and decisions] Co-host: Goals and decisions helps you set goals in every area of life, plan your week, and think big decisions through.
+[Design chart] Co-host: The design chart draws a Human Design style chart from a birth date, time and place, with the planets placed by real astronomy. Myo says plainly that it’s for reflection, not science, and never uses it in your scores.
+[Food, every way] Co-host: Kitchen has recipes and a week plan. The food system goes from growing food to scanning labels, and eating out finds good picks in sixteen cuisines and checks a menu on your device.
+[The rest of life] Co-host: Life builds your day around training and recovery. Work, money, family and caregiving each have their own page, and environment shows air quality, UV and the best time today to train outside.
+[Cycles, pregnancy and records] Co-host: Cycle health tracks periods through to menopause, pregnancy keeps your dates, scans and growth chart, and the journal and log book keep every note and every input on one timeline.
 
 7 · SENSORS AND DEVICES
-[Wearables] Wearables bring in sleep, heart rate variability and recovery from rings and watches, and from Apple Health or Health Connect on your phone.
-[Live sensors] Live sensors turn a phone’s camera, microphone and motion sensors, or a Bluetooth chest strap, into pulse, heart sounds and breathing, with every processing step shown as it runs.
-[Myo Chip, needle-free] The Myo Chip is a design concept: one small sealed chip that clicks into soft docks on the skin, with no needle, insertion or injection. It isn't available yet.
-[Microsoft 365 files] Myo makes and reads Excel, Word and PowerPoint files on your device, so your record works with the tools you already use.
-[Connect everything] Integrations bring medical devices, wearables, labs and records into the same places. Face and voice lets you control Myo by mouthing words, and Ascend maps human augmentation, from exoskeletons to brain-computer interfaces.
+[Wearables] Host: Wearables bring in sleep, heart rate variability and recovery from rings and watches, and from Apple Health or Health Connect on your phone.
+[Live sensors] Host: Live sensors turn a phone’s camera, microphone and motion sensors, or a Bluetooth chest strap, into pulse, heart sounds and breathing, with every processing step shown as it runs.
+[Myo Chip, needle-free] Host: The Myo Chip is a design concept: one small sealed chip that clicks into soft docks on the skin, with no needle, insertion or injection. It isn't available yet.
+[Microsoft 365 files] Host: Myo makes and reads Excel, Word and PowerPoint files on your device, so your record works with the tools you already use.
+[Connect everything] Host: Integrations bring medical devices, wearables, labs and records into the same places. Face and voice lets you control Myo by mouthing words, and Ascend maps human augmentation, from exoskeletons to brain-computer interfaces.
 
 8 · INSIGHT AND AI
-[Insights] Insights finds patterns in your own data, and tests whether a change really worked, with honest uncertainty.
-[Self-learning engine] The self-learning engine forecasts tomorrow from your history, checks its own forecasts, and ranks your next best step. It can tune plans, but it can never loosen a safety limit.
-[Live learning] Live learning reads new research, trials and recalls from public sources every day, and matches them to you on your device.
-[Ask Myo AI] Ask Myo by voice or text. Myo AI answers from summary numbers of your data, never your files or notes, inside the same safety limits. Until hosted AI is switched on for the public site, Myo’s built-in coach answers there instead.
-[How Myo thinks] Optimize turns up to three goals into a twelve-week process. The learning model shows what Myo knows about you and how sure it is, the health graph shows how your data connects, and the Myo Score sums it up in one number.
-[See it, check it, share it] Myo Mode is a full-screen view of every system. Evidence brings in new trials, with a review step before any of Myo’s rules change, and the report gives you one page to share with a clinician.
-[The frontier] At the frontier, the BCI lab connects EEG headsets and decodes simple intents, and the biocomputing and brain-inspired AI labs let you stimulate and teach a simulated organoid and a small spiking brain.
+[Insights] Co-host: Insights finds patterns in your own data, and tests whether a change really worked, with honest uncertainty.
+[Self-learning engine] Co-host: The self-learning engine forecasts tomorrow from your history, checks its own forecasts, and ranks your next best step. It can tune plans, but it can never loosen a safety limit.
+[Live learning] Co-host: Live learning reads new research, trials and recalls from public sources every day, and matches them to you on your device.
+[Ask Myo AI] Myo: Ask me anything, by voice or text. I answer from summary numbers of your data, never your files or notes, inside the same safety limits. Until hosted AI is switched on for the public site, my built-in coach answers there instead.
+[How Myo thinks] Co-host: Optimize turns up to three goals into a twelve-week process. The learning model shows what Myo knows about you and how sure it is, the health graph shows how your data connects, and the Myo Score sums it up in one number.
+[See it, check it, share it] Co-host: Myo Mode is a full-screen view of every system. Evidence brings in new trials, with a review step before any of Myo’s rules change, and the report gives you one page to share with a clinician.
+[The frontier] Co-host: At the frontier, the BCI lab connects EEG headsets and decodes simple intents, and the biocomputing and brain-inspired AI labs let you stimulate and teach a simulated organoid and a small spiking brain.
 
 9 · SAFETY AND CARE
-[Emergency] Emergency is one tap away on every page: call for help, first aid steps, and a medical ID for responders.
-[Care and calendar] Care and calendar keeps your appointments, care team and check-ups in one place, with dental, eye and hearing reminders, and a sheet to take to your next visit.
-[Medicines and supplements] Medicines keeps a record of what your prescriber set, with refills and a list for any visit, and never gives dosing advice. Weight-loss medicine support helps you keep muscle on a prescribed medicine, and Stack grades supplements by their evidence.
+[Emergency] Host: Emergency is one tap away on every page: call for help, first aid steps, and a medical ID for responders.
+[Care and calendar] Host: Care and calendar keeps your appointments, care team and check-ups in one place, with dental, eye and hearing reminders, and a sheet to take to your next visit.
+[After death] Host: After death covers the first hours, how to care for the body, the choices for laying someone to rest, how twelve faiths honour the dead, and your own wishes, kept on your device.
+[Medicines and supplements] Host: Medicines keeps a record of what your prescriber set, with refills and a list for any visit, and never gives dosing advice. Weight-loss medicine support helps you keep muscle on a prescribed medicine, and Stack grades supplements by their evidence.
 
 10 · FOR ORGANIZATIONS
-[Myo for organizations] Myo for organizations shows what gyms, clinics and employers need to adopt Myo, and connects to health records through open standards.
-[Partners and marketplaces] Partners and marketplaces lays out where Myo can be listed, and how partners can join with clear rules for member data.
-[Case assessment] For coaches and clinicians, case assessment walks through a member's case with sourced evidence, inside clear limits.
-[Gyms, providers and testers] Gyms can design their floor, providers and coaches train in Myo Academy, the marketplace grades tests and devices by evidence while Myo sells nothing yet, and beta testers get missions and a feedback form.
+[Myo for organizations] Co-host: Myo for organizations shows what gyms, clinics, rehab centers, hospitals and employers need to adopt Myo, and connects to health records through open standards.
+[Facility OS] A club manager: I run a recovery club, and Facility OS is our board: every cryo chamber, sauna and set of compression boots, with live timers, cleaning and service dates, shared by the whole team from their own sign-ins.
+[Safety screens and the member’s own Myo] A club manager: Each member gets a safety screen that says, for every kind of equipment, whether they’re clear or need a clinician’s OK first. With their permission, every session we log goes straight into their own Myo.
+[Partners and marketplaces] Co-host: Partners and marketplaces lays out where Myo can be listed, and how partners can join with clear rules for member data.
+[Case assessment] A club manager: For coaches and clinicians, case assessment walks through a member’s case step by step, with sourced evidence, inside clear limits.
+[Gyms, providers and testers] Co-host: Gyms can design their floor, providers and coaches train in Myo Academy, the marketplace grades tests and devices by evidence while Myo sells nothing yet, and beta testers get missions and a feedback form.
 
 11 · TRUST AND PLATFORM
-[Your data, your rights] Your data is yours. Download all of it, or delete it, at any time, and choose what's shared.
-[How Myo is built] The system page shows every part of Myo and how it's built, with nothing hidden.
+[Your data, your rights] Host: Your data is yours. Choose how you use Myo, keep your basic details, labs and medical history on this device only, and download or delete everything at any time.
+[How Myo is built] Host: The system page shows every part of Myo and how it's built, with nothing hidden.
 
 MYO
-[One system for your body] That's Myo: one system for your body and your life. Measure, understand, act and retest, with safety rules at every step. Try it today at the address on screen.
+[One system for your body] Myo: That’s me, Myo: one system for your body and your life, for you and for the places that care for you. Measure, understand, act and retest, with safety rules at every step. Try me today at the address on screen.

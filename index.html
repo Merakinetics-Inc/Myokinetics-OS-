@@ -4599,6 +4599,12 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .fac-bar i { display: block; height: 100%; background: var(--accent); }
 .fac-notes summary { cursor: pointer; }
 .fac-end { border-color: var(--accent); }
+.fac-fs { border: 0; padding: 0; margin: 0; display: contents; }
+.fac-acct { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.fac-flist, .fac-staff { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.fac-flist li, .fac-staff li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.fac-flist li.is-on { border-color: var(--accent); }
+.fac-staff li > span:first-child { flex: 1; }
 </style>
 <script>/* apply the saved look before first paint (js/look.js owns the picker) */(function(){var r=document.documentElement,l={};window.__myoHost=r.getAttribute('data-theme');try{l=JSON.parse(localStorage.getItem('myo-look')||'{}')||{}}catch(e){}r.setAttribute('data-scheme',typeof l.scheme==='string'?l.scheme:'clinical');r.setAttribute('data-fx',l.fx==='calm'?'calm':'full');if(l.mode==='light'||l.mode==='dark')r.setAttribute('data-theme',l.mode);})();</script>
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b></div>

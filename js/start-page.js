@@ -112,6 +112,23 @@
         <p class="fine">Starting saves your picks in this browser and opens Myo. Free, no account needed. For adults 18 and over; not medical care.</p>`;
     }
 
+    // the introduction video: full HD, or the 720p copy on phones, data saver and slow connections; a switch keeps the place
+    (() => {
+      const v = document.getElementById('demo-player'), line = document.getElementById('demo-q'); if (!v || !line) return;
+      let low = innerWidth < 700; try { const c = navigator.connection; if (c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ''))) low = true; } catch { /* unknown */ }
+      let q = low ? 'sd' : 'hd';
+      const label = () => { line.innerHTML = `${q === 'hd' ? 'Playing in full HD (1080p).' : 'Playing the lighter 720p copy.'} <button type="button" class="demo-qb" data-vq>${q === 'hd' ? 'Switch to 720p' : 'Switch to full HD'}</button>`; };
+      if (q === 'sd') { v.src = v.dataset.sd; label(); }
+      line.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-vq]')) return;
+        q = q === 'hd' ? 'sd' : 'hd';
+        const t = v.currentTime, playing = !v.paused;
+        v.src = v.dataset[q];
+        if (t > 0) v.addEventListener('loadedmetadata', () => { v.currentTime = t; if (playing) v.play().catch(() => {}); }, { once: true });
+        label();
+      });
+    })();
+
     // hand off to the app
     document.addEventListener('click', (e) => {
       const go = e.target.closest('[data-go]');

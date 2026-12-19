@@ -45,16 +45,33 @@
   }
   OS.onboard = { plan, todayCard };
   const SITE = 'https://merakinetics-inc.github.io/Myokinetics-OS-/';
-  const VID = { min: '15', ver: '1.52' };
+  // the introduction video: full HD (media/myo-demo.mp4) or the lighter 720p copy (media/myo-demo-720.mp4) for phones,
+  // data saver and slow connections; subtitles name each speaker (media/myo-demo.vtt)
+  const VID = { min: '16', ver: '2.3' };
+  const SRC = { hd: 'media/myo-demo.mp4', sd: 'media/myo-demo-720.mp4' };
+  const lowData = () => { try { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ''))) || innerWidth < 700; } catch { return false; } };
+  let vq = null;
+  const vqLine = (q) => `${q === 'hd' ? 'Playing in full HD (1080p).' : 'Playing the lighter 720p copy.'} <button class="link small" data-act="wl-vq">${q === 'hd' ? 'Switch to 720p' : 'Switch to full HD'}</button>`;
   function introVideo() {
     const head = `<div class="wl-sec-h"><p class="eyebrow">Introduction</p><h2 id="wl-vid">Watch the ${VID.min}-minute introduction</h2></div>`;
-    const about = `A walk through every page of Myo ${VID.ver} with a sample member: Today, your twin secretary and its dashboard, your labs and DNA, the 3D body and every body system, training, recovery and mind, food and life, sensors, insights and AI, care, and how Myo keeps your data yours.`;
+    const about = `Myo ${VID.ver}, told in five voices: two hosts, Myo itself, a member who just started, and a club manager. Every public page with a sample member: getting started, Today, your twin secretary, your labs and DNA, the 3D body and every body system, training, recovery and mind, food and life, sensors, insights and AI, care, Facility OS, and how Myo keeps your data yours.`;
     if (store()) return `<section class="wl-sec wl-vid" id="wl-video" aria-labelledby="wl-vid">${head}<p class="wl-p">${about}</p><p><a class="btn ghost sm" href="${SITE}#welcome" target="_blank" rel="noopener">Watch it on the Myo website</a></p></section>`;
+    if (!vq) vq = lowData() ? 'sd' : 'hd';
     return `<section class="wl-sec wl-vid" id="wl-video" aria-labelledby="wl-vid">${head}
-        <figure class="wl-video"><video controls preload="none" playsinline poster="media/myo-demo-poster.jpg" width="1280" height="720" aria-describedby="wl-vid-note">
-          <source src="media/myo-demo.mp4" type="video/mp4"><p>Your browser can’t play this video. <a href="media/myo-demo.mp4">Download it</a> or <a href="media/myo-demo-transcript.txt">read the transcript</a>.</p></video>
-          <figcaption id="wl-vid-note" class="small muted">${about} Captions are built into the picture. <a href="media/myo-demo-transcript.txt">Read the transcript</a>.</figcaption></figure></section>`;
+        <figure class="wl-video"><video id="wl-player" controls preload="none" playsinline poster="media/myo-demo-poster.jpg" width="1920" height="1080" src="${SRC[vq]}" aria-describedby="wl-vid-note">
+          <track kind="subtitles" src="media/myo-demo.vtt" srclang="en" label="English, with speakers">
+          <p>Your browser can’t play this video. <a href="${SRC.hd}">Download it</a> or <a href="media/myo-demo-transcript.txt">read the transcript</a>.</p></video>
+          <figcaption id="wl-vid-note" class="small muted">${about} Captions with the speaker’s name are built into the picture. <span id="wl-vq-line">${vqLine(vq)}</span> <a href="media/myo-demo-transcript.txt">Read the transcript</a>.</figcaption></figure></section>`;
   }
+  // switch quality and carry on from the same moment
+  OS.act('wl-vq', () => {
+    const v = document.getElementById('wl-player'); if (!v) return;
+    vq = vq === 'hd' ? 'sd' : 'hd';
+    const t = v.currentTime, playing = !v.paused;
+    v.src = SRC[vq];
+    if (t > 0) v.addEventListener('loadedmetadata', () => { v.currentTime = t; if (playing) v.play().catch(() => {}); }, { once: true });
+    const l = document.getElementById('wl-vq-line'); if (l) l.innerHTML = vqLine(vq);
+  });
   OS.register('welcome', {
     title: 'Intro', icon: 'home', hidden: true,
     render(s, sc) {
