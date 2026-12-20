@@ -1,6 +1,6 @@
-# Myo 2.5.0 (build 99) — release notes · Beta 1 · Library, Biomechanics lab, Emotions
+# Myo 2.6.0 (build 100) — release notes · Beta 1 · Find any structure in the 3D body
 
-Released 19 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 20 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -33,6 +33,21 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.6.0 (build 100): find any structure in the 3D body
+
+The 3D body on the Body page already let you switch systems on and off and tap a structure to see your results for it.
+Three things it was missing:
+
+- **Find a structure.** A search box over all 1,594 named structures in Myo's anatomy, by their proper names. Type
+  "aorta", "femur" or "vagus" and pick from the list: Myo loads that system if it isn't showing, selects the
+  structure and swings the camera to frame it. Arrow keys and Enter work, and each result says which system it
+  belongs to.
+- **Isolate.** On a selected structure, hide everything else so it stands alone, then bring the rest back.
+- **Camera angles.** Front, left, right and back buttons, alongside the existing free rotation and reset.
+
+The anatomy is the same BodyParts3D data Myo already uses (© DBCLS, CC BY-SA 2.1 Japan), so this adds no new
+downloads: the names come from the index Myo already loads, and a structure's system is only fetched when you pick it.
 
 ## New in 2.5.0 (build 99): the Library, the Biomechanics lab and Emotions
 

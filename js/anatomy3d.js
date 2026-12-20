@@ -5,7 +5,10 @@
    Two looks: Hologram (fresnel edges, additive light, scan band) and Clinical (medical-illustration colours, studio light).
    Drag to rotate, wheel or pinch to zoom, tap a structure to pop it out with the member's biomarkers for that organ.
    Any rendered element with data-a3d="full|compact" gets a viewer: OS.Anatomy.mountAll(root) → cleanup.
-   Body page (route "body"): the full explorer with systems, organ list and the pop-out card. */
+   Body page (route "body"): the full explorer with systems, organ list and the pop-out card.
+   Find: every named structure in models/anatomy/meta.json (1,594 across the nine systems) is searchable by name;
+   picking one loads its system, selects it and frames the camera on it. Isolate hides every other system so the
+   structure stands alone, and the angle buttons swing the camera to front, back, left or right. */
 (function () {
   'use strict';
   const { esc, icon, pill } = OS;
@@ -122,6 +125,30 @@
       : ["3D isn't available in this browser right now.", "Reload the page. If the body still doesn't appear, turn on hardware acceleration (sometimes called graphics acceleration) in your browser's settings, or open Myo in another browser. Everything else in Myo works without 3D."];
     return ["The 3D body couldn't load.", 'Check your connection and try again.'];
   }
+  // what to search in Find: the organs by their everyday names, plus every named structure in meta.json.
+  // Everyday words people actually type ("heart", "gut") are organs here, not part names, so they come first.
+  const ORG_WORDS = { brain: 'brain mind', eyes: 'eye eyes sight vision', nerves: 'nerve nerves spinal cord', heart: 'heart cardiac', vessels: 'blood vessels arteries veins circulation',
+    lungs: 'lungs airways breathing respiratory', liver: 'liver hepatic', pancreas: 'pancreas insulin', gut: 'gut bowel intestine stomach digestion', kidneys: 'kidneys renal',
+    bladder: 'bladder urine', adrenals: 'adrenal glands stress', pituitary: 'pituitary master gland', glands: 'glands pineal thymus', bones: 'bones skeleton', muscles: 'muscles muscle', skin: 'skin' };
+  let INDEX = null;
+  async function index() {
+    if (INDEX) return INDEX;
+    const M = await meta(), out = [];
+    ORG.forEach((o) => { if (M.systems[o.sys]) out.push({ q: (o.name + ' ' + (ORG_WORDS[o.k] || '')).toLowerCase(), n: o.name, sys: o.sys, organ: o.k }); });
+    Object.entries(M.systems).forEach(([sys, sm]) => (sm.parts || []).forEach((p) => {
+      if (SEX_SPECIFIC.test(p.n) || p.n === 'Skin') return;
+      out.push({ q: p.n.toLowerCase(), n: p.n, sys, id: p.id });
+    }));
+    return (INDEX = out);
+  }
+  // matches: whole-word starts first, then anything containing the words
+  function search(list, term) {
+    const q = term.trim().toLowerCase(); if (q.length < 2) return [];
+    const words = q.split(/\s+/), hit = list.filter((x) => words.every((w) => x.q.includes(w)));
+    const score = (x) => (x.organ ? 0 : x.q.startsWith(q) ? 1 : new RegExp('\\b' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(x.q) ? 2 : 3);
+    return hit.sort((a, b) => score(a) - score(b) || a.n.length - b.n.length || a.n.localeCompare(b.n)).slice(0, 12);
+  }
+
   async function meta() { if (!C.meta) { const r = await fetch(BASE + 'meta.json'); if (!r.ok) throw new Error('Anatomy data is missing (' + r.status + ').'); C.meta = await r.json(); } return C.meta; }
   function loadSystem(id) {
     if (C.geo[id]) return Promise.resolve(C.geo[id]);
@@ -182,13 +209,20 @@
     if (opts.view === 'life' && box.clientWidth && box.clientHeight) START.life.dist = Math.max(5.4, Math.min(8, 0.95 / (Math.tan(14 * Math.PI / 180) * (box.clientWidth / box.clientHeight))));
     if (START[opts.view]) Object.assign(st, JSON.parse(JSON.stringify(START[opts.view])));
     let T, renderer, scene, cam, group, meshes = {}, ring, hi = null, glow = null, clock0 = performance.now(), ro = null;
+    const findId = 'a3d-find-' + Math.random().toString(36).slice(2, 8);
+    const ANGLES = [['front', 'Front'], ['left', 'Left'], ['right', 'Right'], ['back', 'Back']];
+    let isolate = false;
     box.innerHTML = `<canvas class="a3d-cv" aria-label="3D model of the human body. Drag to rotate, scroll to zoom, tap a structure to inspect it."></canvas>
       <svg class="a3d-lines" aria-hidden="true"></svg><div class="a3d-spots"></div>
       <div class="a3d-load" role="status"><span class="a3d-spin"></span><span class="a3d-load-t">Loading anatomy</span></div>
       <div class="a3d-card" hidden></div>
+      ${full ? `<div class="a3d-find"><label class="sr" for="${findId}">Find a structure</label>
+        <input id="${findId}" class="a3d-find-in" type="search" autocomplete="off" spellcheck="false" placeholder="Find a structure, e.g. heart, aorta, femur">
+        <ul class="a3d-find-list" role="listbox" hidden></ul></div>` : ''}
       <div class="a3d-bar">
         <div class="a3d-presets" role="group" aria-label="Body systems">${PRESET_NAMES.slice(0, full ? 6 : 5).map(([k, l]) => `<button type="button" data-p="${k}">${l}</button>`).join('')}</div>
-        <div class="a3d-tools"><div class="a3d-look" role="group" aria-label="Look"><button type="button" data-look="holo">Hologram</button><button type="button" data-look="real">Clinical</button></div>
+        <div class="a3d-tools">${full ? `<div class="a3d-angles" role="group" aria-label="Camera angle">${ANGLES.map(([k, l]) => `<button type="button" data-ang="${k}" title="${l} view">${l}</button>`).join('')}</div>` : ''}
+          <div class="a3d-look" role="group" aria-label="Look"><button type="button" data-look="holo">Hologram</button><button type="button" data-look="real">Clinical</button></div>
           <button type="button" class="a3d-ic" data-view="reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button></div>
       </div>
       <p class="a3d-credit">Anatomy: BodyParts3D, © DBCLS, CC BY-SA 2.1 JP</p>`;
@@ -239,7 +273,7 @@
       glow = new T.Mesh(g, mat); glow.renderOrder = 15; glow.visible = st.systems.includes('muscular'); group.add(glow);
     }
     function dim() {
-      const d = st.sel ? 0.28 : 1;
+      const d = st.sel ? (isolate ? 0 : 0.28) : 1;
       Object.values(meshes).forEach((m) => { if (st.look === 'holo') m.material.uniforms.uDim.value = d; else { const skin = m.userData.sys === 'skin'; m.material.opacity = skin ? 0.2 * d : d < 1 ? 0.3 : 1; m.material.depthWrite = !skin && d === 1; } });
     }
     async function ensure(sys) {
@@ -261,6 +295,7 @@
     }
 
     /* camera: custom orbit (yaw, pitch, distance) around a target, damped */
+    const ANG_YAW = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.PI / 2, three: 0.35 };
     const VIEWS = { reset: { yaw: 0.35, pitch: 0.06, dist: 3.9, tgt: [0, 0.82, 0] }, head: { yaw: 0.25, pitch: 0.05, dist: 1.05, tgt: [0, 1.5, 0] }, torso: { yaw: 0.3, pitch: 0.04, dist: 1.9, tgt: [0, 1.12, 0] } };
     if (opts.view === 'life') VIEWS.reset = START.life;
     function goView(v) { st.goal = JSON.parse(JSON.stringify(v)); }
@@ -338,7 +373,7 @@
     }
     function clear() {
       if (hi && hi.pivot) { group.remove(hi.pivot); hi.mesh.geometry.dispose(); hi.mesh.material.dispose(); }
-      hi = null; st.sel = null; card.hidden = true; lines.innerHTML = ''; dim();
+      hi = null; st.sel = null; card.hidden = true; lines.innerHTML = ''; isolate = false; dim();
       if (opts.onSelect) opts.onSelect(null);
     }
     function showCard() {
@@ -353,11 +388,12 @@
       card.innerHTML = `<div class="a3d-card-h"><div><span class="a3d-eyebrow">${esc(sysName)}</span><h3>${head}</h3>${!sel.whole && head !== esc(title(sel.part)) ? `<p class="a3d-part">Selected: ${esc(title(sel.part))}</p>` : ''}</div><button type="button" class="a3d-x" data-a3d-close aria-label="Close">×</button></div>
         ${o ? `<p class="a3d-about">${esc(o.about)}</p>` : ''}
         ${rows || vit || lung ? `<ul class="a3d-rows">${vit}${lung}${rows}</ul>` : '<p class="a3d-about">No lab markers are linked to this structure yet.</p>'}
-        <div class="a3d-acts">${ms.length ? '<button type="button" class="btn sm" data-a3d-go="biology">Open in Biology</button>' : ''}<button type="button" class="btn ghost sm" data-a3d-ask>Ask Myo about it</button></div>`;
+        <div class="a3d-acts">${ms.length ? '<button type="button" class="btn sm" data-a3d-go="biology">Open in Biology</button>' : ''}<button type="button" class="btn ghost sm" data-a3d-ask>Ask Myo about it</button>${full ? `<button type="button" class="btn ghost sm" data-a3d-iso aria-pressed="${isolate}">${isolate ? 'Show the rest' : 'Isolate'}</button>` : ''}</div>`;
       card.hidden = false;
       if (opts.onSelect) opts.onSelect(sel);
     }
     card.addEventListener('click', (e) => {
+      if (e.target.closest('[data-a3d-iso]')) { isolate = !isolate; dim(); showCard(); return; }
       if (e.target.closest('[data-a3d-close]')) clear();
       const go = e.target.closest('[data-a3d-go]'); if (go) OS.go(go.dataset.a3dGo);
       if (e.target.closest('[data-a3d-ask]') && st.sel) { const o = st.sel.org && ORG_BY[st.sel.org], what = o ? o.name.toLowerCase() : st.sel.part; OS.go('coach'); setTimeout(() => { if (OS.coachSend) OS.coachSend(`What do my results say about my ${what}, and what should I do this week?`); }, 80); }
@@ -366,8 +402,48 @@
       if (!group) return;
       const p = e.target.closest('[data-p]'); if (p) { setSystems(PRESETS[p.dataset.p]); return; }
       const l = e.target.closest('[data-look]'); if (l && l.dataset.look !== st.look) { st.look = l.dataset.look; try { localStorage.setItem('myo-a3d-look', st.look); } catch {} syncBar(); if (T) applyLook(); return; }
-      const v = e.target.closest('[data-view]'); if (v) { clear(); goView(VIEWS.reset); st.auto = !calm(); }
+      const a = e.target.closest('[data-ang]');
+      if (a) { const y = ANG_YAW[a.dataset.ang]; st.auto = false; st.goal = { yaw: y, pitch: 0.04, dist: st.dist, tgt: st.tgt.slice() }; box.querySelectorAll('[data-ang]').forEach((b) => b.setAttribute('aria-pressed', String(b === a))); return; }
+      const v = e.target.closest('[data-view]'); if (v) { clear(); goView(VIEWS.reset); st.auto = !calm(); box.querySelectorAll('[data-ang]').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
     });
+
+    /* Find a structure: search every name in meta.json, then load its system, select it and frame it */
+    const findBox = box.querySelector('.a3d-find');
+    if (findBox) {
+      const input = findBox.querySelector('.a3d-find-in'), list = findBox.querySelector('.a3d-find-list');
+      let rows = [], cur = -1, idx = null;
+      const close = () => { list.hidden = true; list.innerHTML = ''; rows = []; cur = -1; };
+      const paint = () => {
+        list.innerHTML = rows.map((x, i) => `<li role="option" aria-selected="${i === cur}" class="${i === cur ? 'on' : ''}" data-i="${i}"><b>${esc(x.n)}</b><span>${x.organ ? 'Organ' : esc(SYS_BY[x.sys] ? SYS_BY[x.sys].name : x.sys)}</span></li>`).join('')
+          || '<li class="a3d-find-none">Nothing with that name</li>';
+        list.hidden = false;
+      };
+      const jump = async (x) => {
+        close(); input.value = x.n; input.blur();
+        if (!st.systems.includes(x.sys)) { await setSystems(st.systems.concat(x.sys)); } else if (!C.geo[x.sys]) { await ensure(x.sys); }
+        if (!st.alive) return;
+        if (x.organ) { selectOrgan(x.organ); return; }
+        const G = C.geo[x.sys], rg = G && G.ranges.find((r) => r.id === x.id);
+        if (rg) selectPart(x.sys, rg); else loadT.textContent = 'That structure is not in this model';
+      };
+      const run = async () => {
+        const q = input.value;
+        if (q.trim().length < 2) return close();
+        if (!idx) { try { idx = await index(); } catch { return close(); } }
+        rows = search(idx, q); cur = rows.length ? 0 : -1; paint();
+      };
+      let t0 = 0;
+      input.addEventListener('input', () => { clearTimeout(t0); t0 = setTimeout(run, 120); });
+      input.addEventListener('focus', () => { if (input.value.trim().length >= 2) run(); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { close(); return; }
+        if (!rows.length) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cur = (cur + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length; paint(); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (rows[cur]) jump(rows[cur]); }
+      });
+      list.addEventListener('mousedown', (e) => { const li = e.target.closest('[data-i]'); if (li) { e.preventDefault(); jump(rows[+li.dataset.i]); } });
+      input.addEventListener('blur', () => setTimeout(close, 150));
+    }
 
     /* hotspots: organs that carry data, coloured by their worst marker */
     function spotStatus(k) {
@@ -528,5 +604,5 @@
   });
 
   // load and three are shared with the Digital twin (js/twin.js), which reshapes the skin to the member
-  OS.Anatomy = { mountAll, viewer, PRESETS, SYSTEMS: SYS, ORGANS: ORG, load: loadSystem, three, webglOK, failText };
+  OS.Anatomy = { mountAll, viewer, PRESETS, SYSTEMS: SYS, ORGANS: ORG, load: loadSystem, three, webglOK, failText, index, search };
 })();
