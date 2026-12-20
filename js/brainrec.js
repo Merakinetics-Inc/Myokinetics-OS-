@@ -609,7 +609,8 @@
       return `${OS.ui.head('Brain · recordings', 'Brain recordings', 'Five ways to record the brain, how one AI model learns from all of them, and what your own EEG file shows. Education and simulation, not diagnosis.',
         `<div class="hstat"><span>Methods</span><b class="num">5</b></div><div class="hstat"><span>Saved</span><b class="num">${d.log.length}</b></div>`)}
         <div class="seg kt-tabs pr-tabs" role="tablist" aria-label="Brain recordings">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${BR.tab === k}" class="${BR.tab === k ? 'on' : ''}" data-act="br-tab" data-t="${k}">${l}</button>`).join('')}</div>
-        ${body}`;
+        ${body}
+        ${BR.tab === 'devices' && OS.outsideCard ? OS.outsideCard('neurounknown', 'See where each EEG electrode sits and which cortex lies under it, how evoked potentials travel along their pathways, and what DaTscan and FDG-PET scans show, all on a 3D brain.') : ''}`;
     },
     mount(root) {
       drawSpec();

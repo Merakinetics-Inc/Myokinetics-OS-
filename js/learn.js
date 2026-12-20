@@ -299,7 +299,8 @@
       const TABS = [['units', 'Units'], ['review', `Review${due ? ` (${due})` : ''}`]].concat(isAdmin() ? [['attn', 'Lesson attention']] : []);
       const body = LE.tab === 'review' ? reviewTab(s) : LE.tab === 'attn' ? attnTab() : LE.open ? unitView(s, LE.open) : unitsTab(s);
       return `${OS.ui.head('Molecules to the whole body', 'Learn biology', 'Twelve short units on how your body works, each with a quick check. The last one explains your own labs.')}
-        <div class="le bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Learn biology">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${LE.tab === k}" data-act="le-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
+        <div class="le bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Learn biology">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${LE.tab === k}" data-act="le-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>
+        ${LE.tab === 'units' && !LE.open && OS.outsideCard ? OS.outsideCard('neurounknown', 'Going further with the brain: exam-style questions with every answer explained and sourced, a 3D “spot the lesion” game and timed tests.') : ''}`;
     },
     mount(root) {
       const svg = root.querySelector('.le-chart svg'); if (!svg) return;

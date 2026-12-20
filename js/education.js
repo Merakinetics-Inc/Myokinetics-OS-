@@ -25,6 +25,7 @@
       ['Histology Guide', 'https://histologyguide.com/', 'A virtual microscope with more than 300 scanned tissue slides in 21 chapters, from the University of Minnesota.', 'Students, clinicians', 'Free, no sign-up', 'doctor'],
       ['myPhysione 3D anatomy', 'https://www.myphysione.com/anatomy', 'More than 2,100 bones, muscles, ligaments, nerves and vessels in 3D, with each muscle’s attachments and nerve supply, plus physiotherapy courses.', 'Rehab, students', 'Free learning features', 'moveanat']]],
     ['Brain and emotions', [
+      ['NeuroUnknown', 'https://omnivalent.github.io/neurounknown/', 'A 3D brain atlas built from an average of many research MRI brains: 146 structures in 21 systems with MRI slices in three planes, the arteries and the cranial nerves, plus exam-style questions, a 3D lesion game, 18 conditions, how EEG and brain scans see the brain, and brain-disease genes on every chromosome. In 7 languages.', 'Students, clinicians, anyone', 'Free, no sign-up', 'explorer'],
       ['The Folded Mind', 'https://thefoldedmind.com', 'A 3D brain atlas built from MRI templates: 79 structures, neurotransmitter pathways and the circuits linked to common conditions.', 'Anyone, students', 'Free', 'neuro'],
       ['Neurosynth', 'https://neurosynth.org/', 'Brain maps combined from more than 14,000 published fMRI studies: search a word like “pain” or “memory” and see where it shows up.', 'Students, researchers', 'Free, no sign-up', 'brainrec'],
       ['Allen Brain Map', 'https://portal.brain-map.org/', 'Atlases of gene expression, cell types and connections across the human and mouse brain.', 'Researchers', 'Free', 'explorer'],
@@ -45,6 +46,25 @@
       ['OcuLearning', 'https://www.oculearning.com/', 'A virtual eye exam, the visual pathways shown with what the patient sees, and more than 130 eye-condition guides.', 'Clinicians, students', 'Free', 'senses'],
       ['WebPath', 'https://webpath.med.utah.edu/', 'Pathology images and tutorials from the University of Utah.', 'Students, clinicians', 'Free', 'doctor']]]
   ];
+  /* outside tools Myo points to from its own pages (not only the Library): name, links and a line on why it helps there.
+     Run by others under their own terms: Myo links to them, credits them and sends them nothing. NeuroUnknown's terms
+     allow free use and linking with credit; its texts, questions, 3D models and data are for non-commercial reuse only,
+     so Myo never copies or embeds them. */
+  const OUTSIDE = {
+    neurounknown: {
+      name: 'NeuroUnknown', by: 'Built by the NeuroUnknown project', home: 'https://omnivalent.github.io/neurounknown/',
+      links: [['Open the 3D brain atlas', 'https://omnivalent.github.io/neurounknown/index.html#/atlas'], ['Open NeuroUnknown', 'https://omnivalent.github.io/neurounknown/index.html#/']],
+      what: 'A free 3D brain atlas and study tool, built from an average of many research MRI brains. No sign-up; it runs in your browser and keeps your scores on your device. In English, German, French, Spanish, Italian, Arabic and Chinese.',
+      note: 'For learning only: NeuroUnknown says it is not a medical device and not for the care of a patient. Myo isn’t affiliated with it, doesn’t copy its content and sends it nothing.'
+    }
+  };
+  OS.outsideCard = (id, why) => {
+    const T = OUTSIDE[id]; if (!T) return '';
+    return `<section class="card outside-card"><div class="card-h"><h2>Go further: ${esc(T.name)}</h2><span class="chip">Outside tool · free</span></div>
+      ${why ? `<p>${esc(why)}</p>` : ''}<p class="small muted">${esc(T.what)}</p>
+      <div class="row">${T.links.map(([l, u], i) => `<a class="btn ${i ? 'ghost' : ''} sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(l)} <span aria-hidden="true">↗</span></a>`).join('')}</div>
+      <p class="fine">${esc(T.by)} · <a href="${esc(T.home)}" target="_blank" rel="noopener noreferrer">${esc(T.home.replace(/^https:\/\//, '').replace(/\/$/, ''))}</a>. ${esc(T.note)}</p></section>`;
+  };
   function library() {
     const go = (r) => (have(r) ? `<a class="link small" href="#${r}">With ${esc(OS.views[r].title)} →</a>` : '');
     return `<section class="card" id="edu-library"><div class="card-h"><h2>Library</h2><span class="muted small">${LIBRARY.reduce((a, [, L]) => a + L.length, 0)} free tools on other sites</span></div>

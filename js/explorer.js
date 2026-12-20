@@ -167,6 +167,7 @@
         <div class="ac-wrap"><nav class="ac-nav" aria-label="Explorer sections"><ol>${SECTIONS.map(([sk, st], j) => `<li><button class="${j === i ? 'on' : ''}" ${j === i ? 'aria-current="step"' : ''} data-act="hx-sec" data-i="${j}"><b>${j + 1}</b> ${esc(st)} ${seen[sk] ? '<span class="hx-tick" aria-label="read">✓</span>' : ''}</button></li>`).join('')}</ol></nav>
           <section class="card ac-lesson"><div class="card-h"><h2>${i + 1} · ${esc(t)}</h2><span class="muted small">${Object.keys(seen).length} of ${SECTIONS.length} read</span></div>${body}
             <div class="st-go">${nextBtn(i)}</div></section></div>
+        ${OS.outsideCard ? OS.outsideCard('neurounknown', 'Zoom out from this tissue to the whole brain: pick any structure, system or condition and it lights up while the rest turns see-through, with MRI slices in three planes, the arteries and the cranial nerves.') : ''}
         <p class="fine">Education, not medical advice. The H01 viewer is a free site run by Google Research; it needs an internet connection and works best on a computer. H01 data by the Lichtman Lab (Harvard) and Connectomics at Google, shared under CC BY 4.0. Myo is not affiliated with either.</p></div>`;
     },
     mount(root) {

@@ -167,10 +167,10 @@
       biology: sc.markers.length ? `${good}/${sc.markers.length}` : '', training: setsDone ? `${setsDone} sets` : '',
       fuel: water ? `${(water / 1000).toFixed(1)} L` : ''
     };
-    const desc = OS.navDesc || {};
     const tile = (g, n) => {
       const v = OS.views[n], val = VAL[n];
-      return `<a class="hm" href="#${n}" data-g="${g.k}" title="${esc(v.title + (desc[n] ? ' · ' + desc[n] : ''))}">${val ? `<span class="hm-v num">${esc(val)}</span>` : ''}<span class="hm-i">${icon(v.icon, 20)}</span><span class="hm-t">${esc(v.title)}</span></a>`;
+      // a menu button: js/modmenu.js opens its drop-down (Open, the page's tabs and sections); arrow keys move between squares
+      return `<button type="button" class="hm" data-g="${g.k}" data-r="${n}" aria-haspopup="menu" aria-expanded="false">${val ? `<span class="hm-v num">${esc(val)}</span>` : ''}<span class="hm-i">${icon(v.icon, 20)}</span><span class="hm-t${/\S{11,}/.test(v.title) ? ' is-long' : ''}">${esc(v.title)}</span><svg class="hm-c" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>`;
     };
     const wing = (side) => groups.map((g) => {
       const h = Math.ceil(g.items.length / 2), part = side === 'l' ? g.items.slice(0, h) : g.items.slice(h);
@@ -182,7 +182,9 @@
       cur,
       chips: `<div class="hub-chips" role="group" aria-label="Show modules">${chip('all', 'All', total)}${groups.map((g) => chip(g.k, g.label, g.items.length)).join('')}</div>`,
       left: `<nav class="hw hw-l" aria-label="Modules, left of the body">${wing('l')}</nav>`,
-      right: `<nav class="hw hw-r" aria-label="Modules, right of the body">${wing('r')}</nav>`
+      right: `<nav class="hw hw-r" aria-label="Modules, right of the body">${wing('r')}</nav>`,
+      // the core modules: one master drop-down each (js/coremenu.js), in the body column above the figure
+      bar: `<div class="cx-bar" role="menubar" aria-label="Core modules">${groups.map((g, i) => `<button type="button" class="cx-t" role="menuitem" data-g="${g.k}" aria-haspopup="menu" aria-expanded="false" tabindex="${i ? -1 : 0}"><span class="cx-dot" aria-hidden="true"></span>${esc(g.label)}<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>`).join('')}</div>`
     };
   }
   OS.act('hub-group', (el) => {
@@ -215,10 +217,10 @@
       <div class="cc-gridbg" aria-hidden="true"></div>
       <div class="cc-top"><p class="cc-hud" aria-hidden="true"><span class="cc-live"></span>MK-OS // ${SC && SC.mode === '3d' ? 'ANATOMY · BODYPARTS3D' : SC && SC.mode === 'camera' ? 'PROGRESS CAMERA' : SC && SC.mode === 'anatomy' ? 'ANATOMY LAYERS' : 'BODY SCAN'} · ${s.markers.length} MARKERS · SYNC ${sync}</p>${SC ? SC.modeSeg() : ''}</div>
       ${mods ? mods.chips + mods.left + mods.right : ''}
-      ${mods ? '<div class="cc-figcol">' : ''}<div class="cc-fig">
+      ${mods ? `<div class="cc-figcol"><div class="cc-figstick">${mods.bar}` : ''}<div class="cc-fig">
         <div class="cc-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
         ${SC ? SC.center(s, sc, systems, fig) : fig}
-      </div>${mods ? '</div>' : ''}
+      </div>${mods ? '</div></div>' : ''}
 
       <button class="gc a-score" data-act="go" data-to="biology">
         <span class="gc-h">${icon('biology', 15)} Myo Score</span>

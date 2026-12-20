@@ -1,4 +1,4 @@
-# Myo 2.7.0 (build 101) — release notes · Beta 1 · Every page around your body, Holographic colours
+# Myo 2.8.0 (build 102) — release notes · Beta 1 · Module menus, core-module master menus, NeuroUnknown
 
 Released 20 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,21 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.8.0 (build 102): menus for every module, master menus for the core modules, NeuroUnknown
+
+- **A menu on every square.** Each square around the body on Today now opens a drop-down instead of jumping straight
+  to the page: what the page is, its live number where it has one, an Open button, the page's tabs and its sections.
+  Picking a tab opens the page on that tab; picking a section opens the page and scrolls to it. Arrow keys move
+  between squares, and the menu works fully from the keyboard. On phones it slides up as a bottom sheet.
+- **Master menus for the core modules.** A bar in the body column, above the figure, has one master drop-down each
+  for Body, Training, Myo, Life and More. Every page in that module is listed on the left; the one you point at (or
+  move to with the keyboard) shows its tabs and sections on the right. "Show only … squares" filters the squares
+  around the body. On phones it's a sheet you drill into, with a Back button.
+- **NeuroUnknown, a free 3D brain atlas.** Listed in the Education Library and suggested on Human body explorer,
+  Brain recordings and Learn biology, with links to its 3D atlas: brain structures and systems with MRI slices,
+  how EEG and brain scans see the brain, and exam-style questions. Built by the NeuroUnknown project and run by them;
+  Myo links to it with credit, copies nothing from it and sends it nothing. For learning only.
 
 ## New in 2.7.0 (build 101): every page around your body, and the Merakinetics colours
 
