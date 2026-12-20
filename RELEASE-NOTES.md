@@ -1,4 +1,4 @@
-# Myo 2.6.0 (build 100) — release notes · Beta 1 · Find any structure in the 3D body
+# Myo 2.7.0 (build 101) — release notes · Beta 1 · Every page around your body, Holographic colours
 
 Released 20 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,23 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.7.0 (build 101): every page around your body, and the Merakinetics colours
+
+- **Every page as a square around the 3D body.** The Today command center now lays every Myo page out as a square
+  tile to the left and right of your body, grouped under Body, Training, Myo, Life and More. Each group is split
+  across both sides so its squares sit level. Tap a square to open the page. A few squares show a live number:
+  Myo Score, Health dashboard (readiness), Sleep, Heart, Biology (markers on target), Training (sets done) and Fuel
+  (water today).
+- **Filter by section.** Chips above the body show All or one section at a time, with a count on each. Switching
+  doesn't reload the 3D body, and the choice is kept on this device.
+- **The body stays in view.** On a computer, the body stays put while you scroll down the squares. The six readouts
+  (Myo Score, Readiness, Hydration, Resting HR, Today's stack, Active cals) now sit in a row under the body and work
+  as before. On phones and small windows the body comes first, then the squares, four across.
+- **Holographic colour scheme.** A new optional look in Appearance (the palette button): Merakinetics teal on black,
+  taken from the company's Holographic Runner image. A faint teal data grid and glow on near-black, in light and dark
+  mode; light mode keeps the black field with pale teal cards. Every text and button colour passes the contrast
+  checks. Clinical stays the default.
 
 ## New in 2.6.0 (build 100): find any structure in the 3D body
 

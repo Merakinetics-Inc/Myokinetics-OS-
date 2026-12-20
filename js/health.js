@@ -150,6 +150,48 @@
     return `<svg class="cc-ecg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 ${beat(4)} ${beat(62)} ${beat(120)} L${w} 24"/></svg>`;
   }
   const doseRe = /^(.*?),?\s+(\d[\d,.]*\s?(?:IU|mg|mcg|g)\b.*)$/;
+
+  /* ── Module squares: every page in the menus, as a square around the body (left and right wings).
+     Each section is split in half, so its squares sit level on both sides whatever the filter.
+     The filter is a per-device choice (localStorage myo-hub) and switches by CSS, so the 3D body never reloads. ── */
+  const HUB_KEY = 'myo-hub', HUB_GROUPS = ['body', 'training', 'myo', 'life', 'more'];
+  const hubGet = () => { try { const v = localStorage.getItem(HUB_KEY); return v === 'all' || HUB_GROUPS.includes(v) ? v : 'all'; } catch { return 'all'; } };
+  function moduleWings(s, sc, setsDone) {
+    const groups = (OS.navGroups ? OS.navGroups() : []).filter((g) => HUB_GROUPS.includes(g.k));
+    if (!groups.length) return '';
+    const vt = s.vitals, water = s.nutrition.water[dayKey()] || 0, good = sc.markers.filter((x) => x.e.status === 'good').length;
+    // a live number on the squares where Myo already has one
+    const VAL = {
+      score: sc.mk != null ? String(Math.round(sc.mk)) : '', dashboard: sc.readiness != null ? String(Math.round(sc.readiness)) : '',
+      sleep: vt.sleepH != null ? `${vt.sleepH} h` : '', heart: vt.rhr != null ? `${vt.rhr} bpm` : '',
+      biology: sc.markers.length ? `${good}/${sc.markers.length}` : '', training: setsDone ? `${setsDone} sets` : '',
+      fuel: water ? `${(water / 1000).toFixed(1)} L` : ''
+    };
+    const desc = OS.navDesc || {};
+    const tile = (g, n) => {
+      const v = OS.views[n], val = VAL[n];
+      return `<a class="hm" href="#${n}" data-g="${g.k}" title="${esc(v.title + (desc[n] ? ' · ' + desc[n] : ''))}">${val ? `<span class="hm-v num">${esc(val)}</span>` : ''}<span class="hm-i">${icon(v.icon, 20)}</span><span class="hm-t">${esc(v.title)}</span></a>`;
+    };
+    const wing = (side) => groups.map((g) => {
+      const h = Math.ceil(g.items.length / 2), part = side === 'l' ? g.items.slice(0, h) : g.items.slice(h);
+      return part.length ? `<p class="hw-h" data-g="${g.k}">${esc(g.label)}</p>${part.map((n) => tile(g, n)).join('')}` : '';
+    }).join('');
+    const total = groups.reduce((a, g) => a + g.items.length, 0), cur = hubGet();
+    const chip = (k, label, n) => `<button type="button" data-act="hub-group" data-v="${k}" data-g="${k}" aria-pressed="${cur === k}">${esc(label)} <span class="num">${n}</span></button>`;
+    return {
+      cur,
+      chips: `<div class="hub-chips" role="group" aria-label="Show modules">${chip('all', 'All', total)}${groups.map((g) => chip(g.k, g.label, g.items.length)).join('')}</div>`,
+      left: `<nav class="hw hw-l" aria-label="Modules, left of the body">${wing('l')}</nav>`,
+      right: `<nav class="hw hw-r" aria-label="Modules, right of the body">${wing('r')}</nav>`
+    };
+  }
+  OS.act('hub-group', (el) => {
+    const v = el.dataset.v, st = el.closest('.cc-stage'); if (!st) return;
+    try { localStorage.setItem(HUB_KEY, v); } catch { /* per-device only */ }
+    st.dataset.hub = v;
+    st.querySelectorAll('[data-act="hub-group"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  });
+
   function commandStage(s, sc, items, done, setsDone) {
     const vt = s.vitals, today = dayKey(), tg = targets(s.profile);
     const water = s.nutrition.water[today] || 0, wf = clamp(water / tg.water, 0, 1);
@@ -168,13 +210,15 @@
     }).join('');
     const sync = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
     const SC = OS.Scan, systems = systemsOf(s, sc), fig = `${OS.anatomy.bodyMap(systems, null, 'go-sys')}<div class="cc-scan" aria-hidden="true"></div>`;
-    return `<section class="cc-stage mode-${SC ? SC.mode : 'holo'}" aria-label="Body command center">
+    const mods = moduleWings(s, sc, setsDone);
+    return `<section class="cc-stage mode-${SC ? SC.mode : 'holo'}${mods ? ' has-mods' : ''}" ${mods ? `data-hub="${mods.cur}"` : ''} aria-label="Body command center">
       <div class="cc-gridbg" aria-hidden="true"></div>
       <div class="cc-top"><p class="cc-hud" aria-hidden="true"><span class="cc-live"></span>MK-OS // ${SC && SC.mode === '3d' ? 'ANATOMY · BODYPARTS3D' : SC && SC.mode === 'camera' ? 'PROGRESS CAMERA' : SC && SC.mode === 'anatomy' ? 'ANATOMY LAYERS' : 'BODY SCAN'} · ${s.markers.length} MARKERS · SYNC ${sync}</p>${SC ? SC.modeSeg() : ''}</div>
-      <div class="cc-fig">
+      ${mods ? mods.chips + mods.left + mods.right : ''}
+      ${mods ? '<div class="cc-figcol">' : ''}<div class="cc-fig">
         <div class="cc-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
         ${SC ? SC.center(s, sc, systems, fig) : fig}
-      </div>
+      </div>${mods ? '</div>' : ''}
 
       <button class="gc a-score" data-act="go" data-to="biology">
         <span class="gc-h">${icon('biology', 15)} Myo Score</span>
@@ -214,7 +258,7 @@
         <span class="gc-f">${fmt(vt.steps)} steps · ${setsDone} sets done</span>
       </button>
 
-      <p class="cc-hud cc-hud-b" aria-hidden="true">${s.vitals.src ? (/sample/.test(s.vitals.src) ? 'SAMPLE FEED · ' : 'LIVE DATA · ') : s.sample ? 'SAMPLE FEED · ' : ''}${Object.entries(s.wearables).filter(([, v]) => v).map(([k]) => k.toUpperCase()).join(' + ')} · TAP A MARKER TO OPEN ITS SYSTEM</p>
+      <p class="cc-hud cc-hud-b" aria-hidden="true">${s.vitals.src ? (/sample/.test(s.vitals.src) ? 'SAMPLE FEED · ' : 'LIVE DATA · ') : s.sample ? 'SAMPLE FEED · ' : ''}${Object.entries(s.wearables).filter(([, v]) => v).map(([k]) => k.toUpperCase()).join(' + ')} · TAP A MARKER TO OPEN ITS SYSTEM${mods ? ' · TAP A SQUARE TO OPEN ITS PAGE' : ''}</p>
     </section>`;
   }
   const statusText = (st) => ({ online: 'Connected', idle: 'Idle', beta: 'Beta', planned: 'Planned', offline: 'Offline' }[st] || st);
