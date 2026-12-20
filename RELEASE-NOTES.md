@@ -1,4 +1,4 @@
-# Myo 2.4.0 (build 98) — release notes · Beta 1 · Education and Governance
+# Myo 2.5.0 (build 99) — release notes · Beta 1 · Library, Biomechanics lab, Emotions
 
 Released 19 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-117 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+119 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,33 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.5.0 (build 99): the Library, the Biomechanics lab and Emotions
+
+- **Library** on the Education page: 20 of the best free science-learning tools on the web, in five groups (body and
+  anatomy; brain and emotions; cells, molecules and medicines; movement and rehab; clinical skills), each with who it
+  suits, whether it's free, and the Myo page it goes with. Among them: VisualizeBiology, SciSim, BioMed Explorer,
+  Histology Guide, myPhysione, The Folded Mind, Neurosynth, the Allen Brain Map, AlphaFold, the Human Protein Atlas,
+  Cellucid, OpenCap, Physiopedia, PEDro, Open Sim Lab, OcuLearning, WebPath, the Atlas of Emotions and the Art Emotions
+  Map. Links only: Myo sends them nothing and isn't affiliated with them.
+- **Biomechanics lab** (Training › Biomechanics lab, also from Motion Lab): open a motion-capture file, such as the
+  kinematics OpenCap makes from smartphone video, or any OpenSim .mot or .sto file, or a table with a time column. Read
+  on the device: every joint's range, a chart of up to three joints over time, and for paired joints the left-right
+  symmetry index, largest gaps first. Angles in radians are converted; a sample walk shows how it works. Only a summary
+  is kept if you save a trial. Sources: Delp 2007 (OpenSim), Uhlrich 2023 (OpenCap).
+- **Emotions** (Life › Emotions): log an emotional episode as it happens (what set it off, the feeling and how strong,
+  where you felt it, what you did and whether it helped), see your patterns over 30 days (which feelings, how strong,
+  what helped, common triggers and times of day), learn the five widely studied emotion families in Myo's own words,
+  and steer what happens next with methods that have evidence behind them (naming the feeling, rethinking the
+  situation, changing the situation or your focus, calming the body, talking it through, and when to get help).
+  The log stays on the device: never synced, never sent to Myo AI. Sources: Lieberman 2007, Gross 2003, Webb 2012,
+  Cowen 2017.
+- **AI in biology** gains the open models anyone can download for protein design and structure prediction
+  (RFdiffusion3, ProteinMPNN, AlphaFold3, Chai-1, RoseTTAFold All-Atom, Boltz), and a worked example of the whole
+  chain against the common-cold virus's protease, with why it isn't a cure: ruprintrivir, designed against that exact
+  target, cut symptom scores by about a third in deliberate-infection trials but didn't stop people catching colds,
+  and was dropped after natural colds (Hayden 2003, Patick 2006).
+- Governance lists the emotion log and motion files among what never leaves the device; both are in Download my data.
 
 ## New in 2.4.0 (build 98): Education and Governance
 

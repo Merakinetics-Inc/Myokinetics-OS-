@@ -4619,6 +4619,35 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .gov-rows li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .gov-rows li.is-on { border-color: var(--accent); }
 .gov-rules { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; }
+/* ══ Library, Biomechanics lab, Emotions (js/education.js, js/biomech.js, js/emotions.js) ══ */
+.edu-lib-h { font-size: 15px; margin: 14px 0 6px; }
+.edu-lib { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.edu-lib li { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.edu-lib-a { color: var(--fg); text-decoration: none; }
+.edu-lib-a:hover b, .edu-lib-a:focus-visible b { color: var(--accent); text-decoration: underline; }
+.edu-lib-m { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bm-svg { width: 100%; height: auto; display: block; }
+.bm-ax { font: 11px var(--f-mono, monospace); fill: var(--muted); }
+.bm-grid { stroke: var(--line); stroke-width: 1; }
+.bm-key { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0 0; }
+.bm-key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.bm-pick { margin: 10px 0; }
+.bm-src { margin: 8px 0 0; padding-left: 18px; }
+.emo-fams, .emo-body { grid-column: 1 / -1; border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.emo-fams legend, .emo-body legend { font-size: 12.5px; color: var(--muted); padding: 0; margin-bottom: 6px; width: 100%; }
+.emo-f input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.emo-f span { display: inline-block; padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--c); color: var(--fg); cursor: pointer; font-size: 14px; }
+.emo-f input:checked + span { background: var(--c); color: #fff; font-weight: 600; }
+.emo-f input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.emo-body label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.emo-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.emo-card { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 10px 12px; }
+.emo-card h3 { margin: 0 0 6px; font-size: 15px; }
+.emo-card p { margin: 0 0 4px; }
+.emo-bars { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
+.emo-bars li { display: grid; grid-template-columns: minmax(110px, 1fr) 2fr 30px 80px; gap: 8px; align-items: center; font-size: 13.5px; }
+.emo-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.emo-bar i { display: block; height: 100%; }
 </style>
 <script>/* apply the saved look before first paint (js/look.js owns the picker) */(function(){var r=document.documentElement,l={};window.__myoHost=r.getAttribute('data-theme');try{l=JSON.parse(localStorage.getItem('myo-look')||'{}')||{}}catch(e){}r.setAttribute('data-scheme',typeof l.scheme==='string'?l.scheme:'clinical');r.setAttribute('data-fx',l.fx==='calm'?'calm':'full');if(l.mode==='light'||l.mode==='dark')r.setAttribute('data-theme',l.mode);})();</script>
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
@@ -4750,6 +4779,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <script src="js/facility.js"></script>
 <script src="js/education.js"></script>
 <script src="js/governance.js"></script>
+<script src="js/biomech.js"></script>
+<script src="js/emotions.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/gut.js"></script>
 <script src="js/eatout.js"></script>

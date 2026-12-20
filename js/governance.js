@@ -22,7 +22,7 @@
     const rows = [['Basic details', C.basics === 'device'], ['Lab results', C.labs === 'device'], ['Medical history', hist], ['Everything else you log', false]];
     return `<section class="card"><div class="card-h"><h2>Your data</h2>${pill(syncs ? 'good' : 'muted', mode === 'cloud' ? 'Signed in · syncing' : mode === 'account' ? 'Saved to your Claude account' : mode === 'device' ? 'On this device' : 'Not saved')}</div>
       <ul class="gov-rows">${rows.map(([t, dev]) => `<li><span>${esc(t)}</span>${where(dev)}</li>`).join('')}</ul>
-      <p class="small">Always on this device only, never synced: photos and scans, raw DNA files, raw brain recordings (only summary numbers are kept), your design chart and birth details, your after-death wishes, and Facility OS records unless your facility uses a shared account.</p>
+      <p class="small">Always on this device only, never synced: photos and scans, raw DNA files, raw brain recordings (only summary numbers are kept), your design chart and birth details, your after-death wishes, your emotion log, motion files (only their summaries are kept), and Facility OS records unless your facility uses a shared account.</p>
       <ul class="aft-list small"><li>Change where each part is kept: ${a('setup', 'Get started')} or ${a('record', 'Health record')} (medical history).</li>
         <li>Download everything, restore from a file, or delete it all, including your account: ${a('profile', 'Profile › Your data rights')}.</li>
         <li>Systems you let add data (clinics, devices, facilities) use keys you create and can revoke at any time: ${a('connect', 'Integrations › API')}. They can add, never read.</li>

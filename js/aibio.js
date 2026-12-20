@@ -6,6 +6,10 @@
    1 Why AI for biology · 2 Proteins and their shapes (offline drawing) · 3 Designing a medicine (step-through pipeline)
    4 Cells as sentences (interactive illustration with invented numbers, clearly labelled) · 5 From prediction to the lab
    6 What it means for you (how to read headlines) · 7 In Myo, sources and a three-question check
+   Section 3 also lists the open models anyone can download for protein design and structure prediction, with what each
+   one does, and one worked example of the whole chain (a designed blocker for the common-cold virus's protease) that
+   shows why a design is a long way from a medicine: a drug against that exact target, ruprintrivir, helped in
+   deliberate-infection trials but not enough in natural colds, and was dropped (Hayden 2003, Patick 2006).
    Myo is not affiliated with Isomorphic Labs, Google or Google DeepMind, and uses no logos of theirs. Nothing here
    connects to their models: CellGemma's open weights need a GPU and single-cell gene data that Myo does not collect.
    Progress stays in this browser. Education, not medical advice. */
@@ -37,6 +41,20 @@
     ? (OS.views[t] ? `<a class="chip-btn" href="#${t}">${esc(OS.views[t].title)}</a>` : '')
     : `<button type="button" class="chip-btn" data-act="ai-${kind}" data-k="${t}">${esc(label)}</button>`;
   const inMyo = (xs) => `<p class="small ai-in">In Myo: ${xs.map(myoLink).filter(Boolean).join(' ')}</p>`;
+
+  /* the ruprintrivir trials, cited in section 3: [label, PubMed id] */
+  const COLD = [['Hayden 2003', 14638501], ['Patick 2006', 16675037]];
+  const pm = (i) => `<a href="https://pubmed.ncbi.nlm.nih.gov/${COLD[i][1]}/" target="_blank" rel="noopener noreferrer">${esc(COLD[i][0])}</a>`;
+
+  /* open models for protein design and structure prediction: [name, who made it, what it does, code] */
+  const OPEN = [
+    ['RFdiffusion3', 'Baker Lab, Institute for Protein Design', 'Grows a new protein shape out of noise until it clamps onto the spots you point at.', 'https://github.com/RosettaCommons/foundry'],
+    ['ProteinMPNN', 'Baker Lab', 'Reads a shape and works out which amino acids fold into it.', 'https://github.com/dauparas/ProteinMPNN'],
+    ['AlphaFold3', 'Google DeepMind', 'Predicts whether a sequence folds into the shape you wanted and binds the target. Free for non-commercial research.', 'https://github.com/google-deepmind/alphafold3'],
+    ['Chai-1', 'Chai Discovery', 'A second opinion: open structure and interaction prediction, used to cross-check designs.', 'https://github.com/chaidiscovery/chai-lab'],
+    ['RoseTTAFold All-Atom', 'Baker Lab', 'Models the protein with small molecules and ions in place, so the pocket is modelled as it really is.', 'https://github.com/baker-laboratory/RoseTTAFold-All-Atom'],
+    ['Boltz', 'MIT', 'Ranks surviving designs by how tightly they should hold on.', 'https://github.com/jwohlwend/boltz']
+  ];
 
   /* the drug design pipeline: [title, what happens, where AI helps] */
   const PIPE = [
@@ -98,7 +116,13 @@
       <div class="ai-stepcard" aria-live="polite"><h3>${i + 1} · ${esc(t)}</h3><dl><dt>What happens</dt><dd>${esc(d)}</dd><dt>Where AI helps</dt><dd>${esc(ai)}</dd></dl>
         <div class="st-go"><button type="button" class="btn ghost sm" data-act="ai-step" data-i="${i - 1}" ${i === 0 ? 'disabled' : ''}><span aria-hidden="true">←</span> Back</button><button type="button" class="btn ghost sm" data-act="ai-step" data-i="${i + 1}" ${i === PIPE.length - 1 ? 'disabled' : ''}>Next step <span aria-hidden="true">→</span></button></div></div>
       <p class="small">The company says it works across modalities, meaning different kinds of medicine, not only small chemical drugs.${cite('iso')}</p>
-      ${inMyo([page('evidence'), page('enhance')])}`;
+      <h3 class="ai-h3">The open models anyone can download</h3>
+      <p class="small">Several of the models behind this work are published openly, with code on GitHub. They run on one strong graphics card. They are research tools for scientists, not apps: the output is a predicted molecule that still has to be built and tested.</p>
+      <ul class="ai-models">${OPEN.map(([n, by, d, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b> <span aria-hidden="true">↗</span></a> <span class="muted small">${esc(by)}</span><span class="small block">${esc(d)}</span></li>`).join('')}</ul>
+      <h3 class="ai-h3">A worked example, and why it isn’t a cure</h3>
+      <p class="small">People use these models on real targets. One that circulates online: the viruses behind most common colds (rhinoviruses, with more than 160 types) all need a protease, a molecular pair of scissors that cuts one long viral protein into working parts. Block the scissors and the virus can’t assemble. The chain is: swab, read the virus’s RNA, design a blocker with the models above, print the DNA, build the protein, test it on human airway cells.</p>
+      <p class="small">Each step is real, and the first three now run on a laptop. But the last step is where medicines usually stop. Ruprintrivir, a nasal spray designed against exactly this rhinovirus protease, blocked the virus strongly in the laboratory. In trials where volunteers were deliberately infected, it cut daily symptom scores by about a third and lowered how much virus people carried, yet it did not stop them catching colds (${pm(0)}). In people with ordinary, naturally caught colds the benefit was not enough, and development was dropped (${pm(1)}). A design that binds its target is the beginning of a medicine, not the end of one: safety, dose, reaching the right place in the nose, and whether people actually feel better all come after.</p>
+      ${inMyo([page('evidence'), page('enhance'), page('immune')])}`;
   }
   function cells() {
     const I = IV[AI.iv] || IV.drug, rank = sentence(AI.iv);

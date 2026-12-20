@@ -5,17 +5,54 @@
    Every page    · every teaching page in this build with what it covers
    How Myo teaches · plain language, sources on the page (the PubMed count from js/citations.js), retraction checks,
                    evidence grades, and honest labels where something is a model, a simulation or not science
+   Library       · free learning tools on other sites, chosen for quality and grouped by subject, each with who it suits
+                   and the Myo page it goes with. Links only: Myo sends nothing to them and isn't affiliated with them.
    A hub: it adds no lessons of its own and stores nothing. */
 (function () {
   'use strict';
   const { esc, icon, pill } = OS;
   const PATHS = [
-    ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D and read your own results.', ['learn', 'atlas', 'body', 'explorer', 'doctor', 'aibio', 'record']],
-    ['move', 'Training and movement', 'How muscles, joints and the nervous system work, and how to train them well.', ['moveanat', 'exercises', 'ar', 'neuromotor', 'symmetry', 'techlab']],
+    ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D, understand your emotions and read your own results.', ['learn', 'atlas', 'body', 'explorer', 'emotions', 'doctor', 'aibio', 'record']],
+    ['move', 'Training and movement', 'How muscles, joints and the nervous system work, how to measure movement, and how to train well.', ['moveanat', 'exercises', 'ar', 'biomech', 'neuromotor', 'symmetry', 'techlab']],
     ['staff', 'Clinicians, coaches and staff', 'The clinical view of each system, the case-assessment process and running a facility safely.', ['doctor', 'academy', 'cases', 'facility', 'evidence']],
     ['org', 'Organizations', 'What adopting Myo takes, the standards it uses, and how programs check their own claims.', ['adopt', 'consult', 'facility', 'governance']]
   ];
-  const TEACH = ['learn', 'atlas', 'explorer', 'doctor', 'aibio', 'moveanat', 'exercises', 'brainrec', 'brainai', 'biocompute', 'biochem', 'practice', 'mindset', 'academy', 'evidence', 'watch', 'engine', 'techlab', 'consult', 'adopt', 'lifeos', 'whole'];
+  // [name, address, what it is, who it suits, free?, the Myo page it goes with]
+  const LIBRARY = [
+    ['Body and anatomy', [
+      ['VisualizeBiology', 'https://visualizebiology.com/', 'Biology simulators and 3D models: cells, DNA, the heart, eye, kidney and every body system, a virtual microscope and virtual dissections.', 'Anyone, students', 'Free, no sign-up', 'learn'],
+      ['OpenStax Anatomy & Physiology', 'https://openstax.org/details/books/anatomy-and-physiology-2e', 'A full peer-reviewed anatomy and physiology textbook, free to read online or download.', 'Students', 'Free', 'atlas'],
+      ['Histology Guide', 'https://histologyguide.com/', 'A virtual microscope with more than 300 scanned tissue slides in 21 chapters, from the University of Minnesota.', 'Students, clinicians', 'Free, no sign-up', 'doctor'],
+      ['myPhysione 3D anatomy', 'https://www.myphysione.com/anatomy', 'More than 2,100 bones, muscles, ligaments, nerves and vessels in 3D, with each muscle’s attachments and nerve supply, plus physiotherapy courses.', 'Rehab, students', 'Free learning features', 'moveanat']]],
+    ['Brain and emotions', [
+      ['The Folded Mind', 'https://thefoldedmind.com', 'A 3D brain atlas built from MRI templates: 79 structures, neurotransmitter pathways and the circuits linked to common conditions.', 'Anyone, students', 'Free', 'neuro'],
+      ['Neurosynth', 'https://neurosynth.org/', 'Brain maps combined from more than 14,000 published fMRI studies: search a word like “pain” or “memory” and see where it shows up.', 'Students, researchers', 'Free, no sign-up', 'brainrec'],
+      ['Allen Brain Map', 'https://portal.brain-map.org/', 'Atlases of gene expression, cell types and connections across the human and mouse brain.', 'Researchers', 'Free', 'explorer'],
+      ['Atlas of Emotions', 'https://atlasofemotions.org/', 'Paul and Eve Ekman’s interactive map of five emotion families and how an emotional episode runs, from trigger to response.', 'Anyone', 'Free', 'emotions'],
+      ['Art Emotions Map', 'https://artsexperiments.withgoogle.com/art-emotions-map/', 'Google Arts & Culture and UC Berkeley: 25 feelings that about 1,300 people reported from roughly 1,500 artworks, mapped.', 'Anyone', 'Free', 'emotions']]],
+    ['Cells, molecules and medicines', [
+      ['SciSim', 'https://scisim.org/', '360 interactive 3D simulations across biology, chemistry, physics and neuroscience, with quizzes and worksheets.', 'Anyone, students, teachers', 'Free', 'learn'],
+      ['BioMed Explorer', 'https://biomedexplorer.org/', 'Follow 30 medicines through the body in 3D: how each is absorbed, carried, broken down and cleared.', 'Students', 'Free', 'meds'],
+      ['AlphaFold Protein Structure Database', 'https://alphafold.ebi.ac.uk/', 'AI-predicted 3D structures for more than 200 million proteins, from Google DeepMind and EMBL-EBI.', 'Students, researchers', 'Free', 'aibio'],
+      ['The Human Protein Atlas', 'https://www.proteinatlas.org/', 'Where each protein is made and found, organ by organ and inside the cell.', 'Students, researchers', 'Free', 'aibio'],
+      ['Cellucid', 'https://www.cellucid.com/', 'A browser viewer for single-cell datasets of up to 100 million cells; files stay on your computer.', 'Researchers', 'Free, open source', 'aibio']]],
+    ['Movement and rehab', [
+      ['OpenCap', 'https://www.opencap.ai/', 'Stanford and the University of Utah: 3D motion and the forces behind it from smartphone video. Open its files in Myo’s Biomechanics lab.', 'Rehab, coaches, researchers', 'Free for research and education', 'biomech'],
+      ['Physiopedia', 'https://www.physio-pedia.com/', 'More than 6,000 free pages on conditions, assessment and rehabilitation.', 'Rehab, students', 'Free pages', 'pt'],
+      ['PEDro', 'https://pedro.org.au/', 'More than 60,000 physiotherapy trials, reviews and guidelines, each rated for quality.', 'Rehab, clinicians', 'Free', 'evidence']]],
+    ['Clinical skills', [
+      ['Open Sim Lab', 'https://opensimlab.com/', '256 clinical simulation scenarios across 16 specialties, from emergency medicine to oncology. No account; works offline.', 'Clinicians, students', 'Free', 'cases'],
+      ['OcuLearning', 'https://www.oculearning.com/', 'A virtual eye exam, the visual pathways shown with what the patient sees, and more than 130 eye-condition guides.', 'Clinicians, students', 'Free', 'senses'],
+      ['WebPath', 'https://webpath.med.utah.edu/', 'Pathology images and tutorials from the University of Utah.', 'Students, clinicians', 'Free', 'doctor']]]
+  ];
+  function library() {
+    const go = (r) => (have(r) ? `<a class="link small" href="#${r}">With ${esc(OS.views[r].title)} →</a>` : '');
+    return `<section class="card" id="edu-library"><div class="card-h"><h2>Library</h2><span class="muted small">${LIBRARY.reduce((a, [, L]) => a + L.length, 0)} free tools on other sites</span></div>
+      <p class="small">Some of the best free science learning on the web, chosen for quality. Each opens in a new tab.</p>
+      ${LIBRARY.map(([sec, L]) => `<h3 class="edu-lib-h">${esc(sec)}</h3><ul class="edu-lib">${L.map(([n, url, d, who, free, r]) => `<li><a class="edu-lib-a" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b> <span aria-hidden="true">↗</span></a><span class="small">${esc(d)}</span><span class="edu-lib-m"><span class="chip">${esc(who)}</span><span class="chip">${esc(free)}</span>${go(r)}</span></li>`).join('')}</ul>`).join('')}
+      <p class="fine">Run by others: Myo isn’t affiliated with them, doesn’t endorse them and sends them nothing. Check each site’s own terms, especially for commercial use.</p></section>`;
+  }
+  const TEACH = ['biomech', 'emotions', 'learn', 'atlas', 'explorer', 'doctor', 'aibio', 'moveanat', 'exercises', 'brainrec', 'brainai', 'biocompute', 'biochem', 'practice', 'mindset', 'academy', 'evidence', 'watch', 'engine', 'techlab', 'consult', 'adopt', 'lifeos', 'whole'];
   const have = (r) => !!OS.views[r] && (!OS.canSee || OS.canSee(r)) && !(OS.OMITTED || []).includes(r);
   const link = (r) => `<a href="#${r}"><span class="su-ic">${icon(OS.views[r].icon, 18)}</span><span><b>${esc(OS.views[r].title)}</b><span class="small muted block">${esc((OS.navDesc || {})[r] || '')}</span></span></a>`;
 
@@ -42,9 +79,10 @@
               <li>Learning is for understanding. It never replaces a clinician, and Myo never diagnoses.</li></ul></section></div>
         <section class="card"><div class="card-h"><h2>Learning paths</h2><span class="muted small">Open them in order, or jump in anywhere</span></div>
           <div class="edu-paths">${PATHS.map(([k, t, d, list]) => { const L = list.filter(have); return L.length ? `<div class="edu-path"><h3>${esc(t)}</h3><p class="small muted">${esc(d)}</p><ol class="su-tools edu-steps">${L.map((r) => `<li>${link(r)}</li>`).join('')}</ol></div>` : ''; }).join('')}</div></section>
+        ${library()}
         <section class="card"><div class="card-h"><h2>Every teaching page</h2><span class="muted small">${all.length} in this version of Myo</span></div>
           <ul class="su-tools edu-all">${all.map((r) => `<li>${link(r)}</li>`).join('')}</ul></section>`;
     }
   });
-  OS.education = { PATHS, TEACH };
+  OS.education = { PATHS, TEACH, LIBRARY };
 })();

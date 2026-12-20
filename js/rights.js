@@ -43,7 +43,9 @@
       techlab: OS.techlab ? OS.techlab.read() : null,
       twinsec: OS.twinsec ? OS.twinsec.read() : null,
       design: OS.design ? OS.design.read() : null,
-      afterdeath: OS.afterdeath ? OS.afterdeath.read() : null
+      afterdeath: OS.afterdeath ? OS.afterdeath.read() : null,
+      biomech: OS.biomech ? OS.biomech.read() : null,
+      emotions: OS.emotions ? OS.emotions.read() : null
     }, null, 2);
   }
   async function download() {

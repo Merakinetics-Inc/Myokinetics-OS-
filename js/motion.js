@@ -176,7 +176,7 @@
     title: 'Motion Lab', icon: 'motion',
     render(s) {
       const T = TESTS[ST.test], E = ENVS[ST.env], log = ((s.motion && s.motion.log) || []).slice(-8).reverse();
-      return `${OS.ui.head('Training · XR', 'Motion Lab', 'Vector analysis of your movement from a video or camera: jump height, reactive strength, knee control and trunk position.', `<a class="btn ghost" href="#ar">${icon('ar', 16)} Form coaching</a>`)}
+      return `${OS.ui.head('Training · XR', 'Motion Lab', 'Vector analysis of your movement from a video or camera: jump height, reactive strength, knee control and trunk position.', `<a class="btn ghost" href="#ar">${icon('ar', 16)} Form coaching</a> <a class="btn ghost" href="#biomech">${icon('motion', 16)} Open an OpenCap file</a>`)}
         <div class="seg ml-tests" role="tablist" aria-label="Test">${Object.entries(TESTS).map(([k, t]) => `<button role="tab" aria-selected="${ST.test === k}" data-act="ml-test" data-v="${k}">${t.name}</button>`).join('')}</div>
         <div class="grid ml-grid">
           <section class="card ml-stage-card"><div class="ml-src row">
