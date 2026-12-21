@@ -1,4 +1,4 @@
-# Myo 2.8.0 (build 102) — release notes · Beta 1 · Module menus, core-module master menus, NeuroUnknown
+# Myo 2.9.0 (build 103) — release notes · Beta 1 · Master menus around the body, Rhythm brains
 
 Released 20 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,21 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.9.0 (build 103): master menus around the body, and Rhythm brains
+
+- **Today, redesigned.** The 117 squares are gone. Six cards now sit around the 3D body: Body, Training and Life on the
+  left, Myo, More and Find any page on the right. Each shows how many pages it holds and a live line (markers on
+  target, sets done today, water today, your Myo Score). Each opens a master menu: every page in that module on the
+  left, and the one you point at on the right with its live number, Open, its tabs and its sections. On a computer the
+  menu opens beside its card; on narrower screens below it; on phones it's a sheet you tap into, with a Back button.
+  The readouts sit in a row under the body, so the page is about half as long. Full keyboard support.
+- **Rhythm brains, on Brain-inspired AI (web).** Computing with rhythm instead of trained weights: how it compares with
+  deep learning and with the spiking brain on that page; a live walking rhythm made by four textbook neurons with no
+  training (change the drive, pace and the link between the legs, trip a leg and watch it recover); the same rhythms
+  in people, from deep-sleep delta to gamma, and evidence for stepping circuits in the human spinal cord; and one
+  company building rhythm brains for robots, Artificial Brains, in its own figures. Myo isn't affiliated with it; its
+  neurons run only on its own hardware, and the model on this page is Myo's own.
 
 ## New in 2.8.0 (build 102): menus for every module, master menus for the core modules, NeuroUnknown
 

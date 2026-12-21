@@ -151,48 +151,40 @@
   }
   const doseRe = /^(.*?),?\s+(\d[\d,.]*\s?(?:IU|mg|mcg|g)\b.*)$/;
 
-  /* ── Module squares: every page in the menus, as a square around the body (left and right wings).
-     Each section is split in half, so its squares sit level on both sides whatever the filter.
-     The filter is a per-device choice (localStorage myo-hub) and switches by CSS, so the 3D body never reloads. ── */
-  const HUB_KEY = 'myo-hub', HUB_GROUPS = ['body', 'training', 'myo', 'life', 'more'];
-  const hubGet = () => { try { const v = localStorage.getItem(HUB_KEY); return v === 'all' || HUB_GROUPS.includes(v) ? v : 'all'; } catch { return 'all'; } };
-  function moduleWings(s, sc, setsDone) {
-    const groups = (OS.navGroups ? OS.navGroups() : []).filter((g) => HUB_GROUPS.includes(g.k));
+  /* ── Core modules around the body: one master drop-down card each for Body, Training and Life (left) and Myo and More
+     (right), plus Find any page. Each opens js/coremenu.js: every page in that module, and the chosen page's tabs and
+     sections. Replaces the 117 squares of 2.7.0 so the page stays clear; the live numbers they showed move into the
+     menus (OS.hubVals). ── */
+  const CORE = { body: ['body', 'l'], training: ['training', 'l'], life: ['life', 'l'], myo: ['myo', 'r'], more: ['system', 'r'] };
+  function coreModules(s, sc, setsDone) {
+    const groups = (OS.navGroups ? OS.navGroups() : []).filter((g) => CORE[g.k]);
     if (!groups.length) return '';
     const vt = s.vitals, water = s.nutrition.water[dayKey()] || 0, good = sc.markers.filter((x) => x.e.status === 'good').length;
-    // a live number on the squares where Myo already has one
-    const VAL = {
+    // a live number beside the pages where Myo already has one (shown in the master menus)
+    OS.hubVals = {
       score: sc.mk != null ? String(Math.round(sc.mk)) : '', dashboard: sc.readiness != null ? String(Math.round(sc.readiness)) : '',
       sleep: vt.sleepH != null ? `${vt.sleepH} h` : '', heart: vt.rhr != null ? `${vt.rhr} bpm` : '',
       biology: sc.markers.length ? `${good}/${sc.markers.length}` : '', training: setsDone ? `${setsDone} sets` : '',
       fuel: water ? `${(water / 1000).toFixed(1)} L` : ''
     };
-    const tile = (g, n) => {
-      const v = OS.views[n], val = VAL[n];
-      // a menu button: js/modmenu.js opens its drop-down (Open, the page's tabs and sections); arrow keys move between squares
-      return `<button type="button" class="hm" data-g="${g.k}" data-r="${n}" aria-haspopup="menu" aria-expanded="false">${val ? `<span class="hm-v num">${esc(val)}</span>` : ''}<span class="hm-i">${icon(v.icon, 20)}</span><span class="hm-t${/\S{11,}/.test(v.title) ? ' is-long' : ''}">${esc(v.title)}</span><svg class="hm-c" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>`;
+    const line = {
+      body: sc.markers.length ? `${good} of ${sc.markers.length} markers on target` : 'Labs, record, organs, scans',
+      training: setsDone ? `${setsDone} sets done today` : 'Sessions, form, labs, gear',
+      life: water ? `${(water / 1000).toFixed(1)} L water today` : 'Food, mind, habits, family',
+      myo: sc.mk != null ? `Myo Score ${Math.round(sc.mk)}${sc.readiness != null ? ` · ready ${Math.round(sc.readiness)}` : ''}` : 'Hub, dashboard, twin, insights',
+      more: 'Care, emergency, reports, learning'
     };
-    const wing = (side) => groups.map((g) => {
-      const h = Math.ceil(g.items.length / 2), part = side === 'l' ? g.items.slice(0, h) : g.items.slice(h);
-      return part.length ? `<p class="hw-h" data-g="${g.k}">${esc(g.label)}</p>${part.map((n) => tile(g, n)).join('')}` : '';
-    }).join('');
-    const total = groups.reduce((a, g) => a + g.items.length, 0), cur = hubGet();
-    const chip = (k, label, n) => `<button type="button" data-act="hub-group" data-v="${k}" data-g="${k}" aria-pressed="${cur === k}">${esc(label)} <span class="num">${n}</span></button>`;
+    const chev = '<svg class="cxm-c" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 3l3 3-3 3"/></svg>';
+    const card = (g) => { const ic = (OS.views[CORE[g.k][0]] || {}).icon || CORE[g.k][0];
+      return `<button type="button" class="cxm cx-t" data-g="${g.k}" data-side="${CORE[g.k][1]}" aria-haspopup="menu" aria-expanded="false">
+        <span class="cxm-ic" aria-hidden="true">${icon(ic, 20)}</span><span class="cxm-tx"><b>${esc(g.label)} <span class="cxm-n num">${g.items.length}</span></b><small>${esc(line[g.k])}</small></span>${chev}</button>`; };
+    const side = (k) => groups.filter((g) => CORE[g.k][1] === k).map(card).join('');
+    const find = `<button type="button" class="cxm cxm-find" data-act="find" aria-haspopup="dialog"><span class="cxm-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="cxm-tx"><b>Find any page</b><small>Search all of Myo<span class="cxm-kbd"> · Ctrl K</span></small></span></button>`;
     return {
-      cur,
-      chips: `<div class="hub-chips" role="group" aria-label="Show modules">${chip('all', 'All', total)}${groups.map((g) => chip(g.k, g.label, g.items.length)).join('')}</div>`,
-      left: `<nav class="hw hw-l" aria-label="Modules, left of the body">${wing('l')}</nav>`,
-      right: `<nav class="hw hw-r" aria-label="Modules, right of the body">${wing('r')}</nav>`,
-      // the core modules: one master drop-down each (js/coremenu.js), in the body column above the figure
-      bar: `<div class="cx-bar" role="menubar" aria-label="Core modules">${groups.map((g, i) => `<button type="button" class="cx-t" role="menuitem" data-g="${g.k}" aria-haspopup="menu" aria-expanded="false" tabindex="${i ? -1 : 0}"><span class="cx-dot" aria-hidden="true"></span>${esc(g.label)}<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>`).join('')}</div>`
+      left: `<nav class="cxw cxw-l" aria-label="Core modules">${side('l')}</nav>`,
+      right: `<nav class="cxw cxw-r" aria-label="More core modules">${side('r')}${find}</nav>`
     };
   }
-  OS.act('hub-group', (el) => {
-    const v = el.dataset.v, st = el.closest('.cc-stage'); if (!st) return;
-    try { localStorage.setItem(HUB_KEY, v); } catch { /* per-device only */ }
-    st.dataset.hub = v;
-    st.querySelectorAll('[data-act="hub-group"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
-  });
 
   function commandStage(s, sc, items, done, setsDone) {
     const vt = s.vitals, today = dayKey(), tg = targets(s.profile);
@@ -212,15 +204,15 @@
     }).join('');
     const sync = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
     const SC = OS.Scan, systems = systemsOf(s, sc), fig = `${OS.anatomy.bodyMap(systems, null, 'go-sys')}<div class="cc-scan" aria-hidden="true"></div>`;
-    const mods = moduleWings(s, sc, setsDone);
-    return `<section class="cc-stage mode-${SC ? SC.mode : 'holo'}${mods ? ' has-mods' : ''}" ${mods ? `data-hub="${mods.cur}"` : ''} aria-label="Body command center">
+    const mods = coreModules(s, sc, setsDone);
+    return `<section class="cc-stage mode-${SC ? SC.mode : 'holo'}${mods ? ' has-mods' : ''}" aria-label="Body command center">
       <div class="cc-gridbg" aria-hidden="true"></div>
       <div class="cc-top"><p class="cc-hud" aria-hidden="true"><span class="cc-live"></span>MK-OS // ${SC && SC.mode === '3d' ? 'ANATOMY · BODYPARTS3D' : SC && SC.mode === 'camera' ? 'PROGRESS CAMERA' : SC && SC.mode === 'anatomy' ? 'ANATOMY LAYERS' : 'BODY SCAN'} · ${s.markers.length} MARKERS · SYNC ${sync}</p>${SC ? SC.modeSeg() : ''}</div>
-      ${mods ? mods.chips + mods.left + mods.right : ''}
-      ${mods ? `<div class="cc-figcol"><div class="cc-figstick">${mods.bar}` : ''}<div class="cc-fig">
+      ${mods ? mods.left + mods.right : ''}
+      <div class="cc-fig">
         <div class="cc-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
         ${SC ? SC.center(s, sc, systems, fig) : fig}
-      </div>${mods ? '</div></div>' : ''}
+      </div>
 
       <button class="gc a-score" data-act="go" data-to="biology">
         <span class="gc-h">${icon('biology', 15)} Myo Score</span>
@@ -260,7 +252,7 @@
         <span class="gc-f">${fmt(vt.steps)} steps · ${setsDone} sets done</span>
       </button>
 
-      <p class="cc-hud cc-hud-b" aria-hidden="true">${s.vitals.src ? (/sample/.test(s.vitals.src) ? 'SAMPLE FEED · ' : 'LIVE DATA · ') : s.sample ? 'SAMPLE FEED · ' : ''}${Object.entries(s.wearables).filter(([, v]) => v).map(([k]) => k.toUpperCase()).join(' + ')} · TAP A MARKER TO OPEN ITS SYSTEM${mods ? ' · TAP A SQUARE TO OPEN ITS PAGE' : ''}</p>
+      <p class="cc-hud cc-hud-b" aria-hidden="true">${s.vitals.src ? (/sample/.test(s.vitals.src) ? 'SAMPLE FEED · ' : 'LIVE DATA · ') : s.sample ? 'SAMPLE FEED · ' : ''}${Object.entries(s.wearables).filter(([, v]) => v).map(([k]) => k.toUpperCase()).join(' + ')} · TAP A MARKER TO OPEN ITS SYSTEM</p>
     </section>`;
   }
   const statusText = (st) => ({ online: 'Connected', idle: 'Idle', beta: 'Beta', planned: 'Planned', offline: 'Offline' }[st] || st);
