@@ -449,13 +449,20 @@ ${dots}
     ['inflammation', /\b(inflammation|immune|immunity|crp|ferritin)\b/i],
     ['muscle', /\b(muscles?|lean mass)\b/i], ['bone', /\b(bones?|vitamin d|calcium|magnesium)\b/i]
   ];
-  function route(q, s, sc) {
-    const P = prefs(), lower = q.toLowerCase(), R = OS.procedure ? safe(() => OS.procedure.recovery(s)) : null, paused = !!(R && R.phase === 'recovering');
-    const ai = has('coach') ? q : null;
+  // words that come before everything else, wherever the twin is asked (this page or the twin on every page)
+  function urgent(q) {
     if (/\b(suicid\w*|kill myself|end my life|self[- ]?harm|hurt myself|want to die|better off dead)\b/i.test(q))
       return { say: 'I’m really glad you told me. If you might act on these thoughts, call or text 988 in the US, or your local emergency number, right now. You don’t have to go through this alone.', go: 'emergency', label: 'Open Emergency', crisis: true };
     if (OS.voice && OS.voice.matchHelp && safe(() => OS.voice.matchHelp(q), false))
       return { say: 'Opening Emergency. If anyone is in danger, call your local emergency number now.', go: 'emergency', label: 'Open Emergency', now: true };
+    if (/\b(chest (?:pain|hurts|tightness)|heart attack|(?:can'?t|cannot|can’t|hard to|struggling to) breathe|having a stroke|face (?:is )?droop\w*|passed out|unconscious|overdos\w*|bleeding (?:a lot|badly|heavily)|severe allergic|anaphyla\w*)\b/i.test(q) && !/^\s*(?:please\s+)?(?:learn|teach|explain|tell me about|what (?:is|are|causes) (?:an? |the )?(?:chest|heart attack|stroke|overdos|anaphyl|severe)|how (?:do|can|to) .*prevent)|\b(?:risk of|family history of|history of)\b/i.test(q))
+      return { say: 'That can be an emergency. If it is happening now, call 911 or your local emergency number. Don’t wait for me. Emergency has the call button and first-aid steps.', go: 'emergency', label: 'Open Emergency', crisis: true };
+    return null;
+  }
+  function route(q, s, sc) {
+    const P = prefs(), lower = q.toLowerCase(), R = OS.procedure ? safe(() => OS.procedure.recovery(s)) : null, paused = !!(R && R.phase === 'recovering');
+    const ai = has('coach') ? q : null;
+    const u = urgent(q); if (u) return u;
     // a task, said the way you'd say it: "remind me to call the dentist Friday", "pay rent on the 1st of every month $1,200"
     const tm = /^(?:please\s+)?(?:add|remind me(?: to)?|remember(?: to)?|to ?do:?|task:?|note to self:?|don'?t let me forget(?: to)?)\s+(.+)$/i.exec(q);
     const verb = /^(?:pay|call|email|text|book|buy|renew|cancel|pick up|drop off|schedule|send|return|file|post|order)\b/i.test(q);
@@ -715,6 +722,11 @@ ${dots}
 
   OS.twinsec = {
     read, points,
+    // for the twin that follows the member around (js/twinlive.js): its name and settings, the hologram drawing, the
+    // day’s lines, and an answer to a request, understood on this device by the same rules as this page
+    prefs, urgent, holo: () => HOLO.svg(), lit: (s) => layerData(twin(s).Y).filter((l) => l.on).map((l) => l.k),
+    lines: (s) => brief(s, OS.scores(s), twin(s)), greet,
+    ask(q) { q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!q) return null; const r = route(q, OS.state, OS.scores(OS.state)); return { ...r, go: r.go && has(r.go) ? r.go : null }; },
     // the twin figure with the Myo Chip docks, for the Myo chip page
     figure(on) { return `<div class="ts-holo ts-fig" data-on="${esc((on || []).join(' '))}">${HOLO.dashSvg(docksSvg(), '-210 -70 420 960')}</div>`; },
     // the hologram lit where Myo has data, and its layers (name, colour, page, lit), for the Health dashboard (js/dashboard.js)

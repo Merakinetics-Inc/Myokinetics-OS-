@@ -44,6 +44,8 @@
 
   /* ── icons (24px stroke) ─────────────────────────────────────────── */
   const ICONS = {
+    flame: '<path d="M12 3c.6 3.200 4.800 5 4.800 10.200A4.900 4.900 0 0 1 12 18.500a4.900 4.900 0 0 1-4.800-5.300c0-2 1-3.400 2-4.500.2 1.500.9 2.300 1.700 2.600C10.500 8.500 10.800 5.500 12 3z"/><path d="M7 21h10"/>',
+    moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>',
     today: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
     biology: '<path d="M7 3c0 6 10 6 10 12s-10 6-10 6"/><path d="M17 3c0 6-10 6-10 12"/><path d="M8.5 7h7M8.5 17h7"/>',
     training: '<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',
@@ -520,7 +522,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.9.1', BUILD: 104, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.10.0', BUILD: 105, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

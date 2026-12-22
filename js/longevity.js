@@ -202,7 +202,7 @@
         <section class="card"><div class="card-h"><h2>Healthspan pillars</h2><span class="muted small">0–100 · aim for 85+</span></div><div class="lg-pils">${pillarRows}</div></section>
         <section class="card"><div class="card-h"><h2>Your numbers</h2></div>
           <form class="bench" data-submit="lng-in">
-            <label class="field" for="lg-vo2"><span>VO₂max <em>ml/kg/min, from a lab test or watch</em></span><input id="lg-vo2" name="vo2" type="number" step="0.1" value="${G.vo2 ?? ''}" placeholder="${S.vo2.v == null ? 'e.g. 45' : d1(S.vo2.v) + ' est.'}"></label>
+            <label class="field" for="lg-vo2"><span>VO₂max <em>ml/kg/min, from a lab test or watch</em>${OS.views.metab ? ' <a class="small" href="#metab">Have a test report?</a>' : ''}</span><input id="lg-vo2" name="vo2" type="number" step="0.1" value="${G.vo2 ?? ''}" placeholder="${S.vo2.v == null ? 'e.g. 45' : d1(S.vo2.v) + ' est.'}"></label>
             <label class="field" for="lg-grip"><span>Grip strength <em>kg, best hand</em></span><input id="lg-grip" name="grip" type="number" step="0.5" value="${G.grip ?? ''}"></label>
             <label class="field" for="lg-waist"><span>Waist <em>cm, at the navel</em></span><input id="lg-waist" name="waist" type="number" step="0.5" value="${G.waist ?? ''}"></label>
             <label class="field" for="lg-sbp"><span>Blood pressure <em>systolic / diastolic</em></span><span class="row"><input id="lg-sbp" name="sbp" type="number" value="${labs.sbp ?? ''}" placeholder="120" aria-label="Systolic"><input name="dbp" type="number" value="${labs.dbp ?? ''}" placeholder="80" aria-label="Diastolic"></span></label>

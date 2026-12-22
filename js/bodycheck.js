@@ -473,7 +473,7 @@
     ['A clinic or lab', [
       ['Blood tests', 'Glucose, HbA1c, lipids, CRP, kidney, liver, blood count, hormones', 'record', (G) => Object.values(G.labs).some(Boolean)],
       ['DEXA scan', 'Body fat, lean mass, bone density, visceral fat', 'bodycomp', (G) => G.dexa],
-      ['Lab VO₂max test', 'Measured cardio fitness', 'longevity', (G) => G.vo2 && /^Measured/.test(G.vo2.src)],
+      ['Lab VO₂max test', 'Measured cardio fitness', 'metab', (G) => G.vo2 && /^Measured/.test(G.vo2.src)],
       ['Medical imaging', 'CT, MRI, DEXA and X-ray files', 'imaging', null],
       ...((OS.OMITTED || []).includes('ultrasound') ? [] : [['Ultrasound', 'Live images from a USB probe or capture', 'ultrasound', null]])
     ]]
