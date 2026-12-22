@@ -525,7 +525,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.10.0', BUILD: 105, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.10.1', BUILD: 106, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -4143,7 +4143,7 @@ try {
     const p = curPhoto(); if (!p || Scan.busy) return;
     const s = OS.state, sc = OS.scores(s), systems = OS.ui.systemsOf(s, sc);
     const sample = OS.caps && OS.caps.sample;
-    if (!sample) { Scan.ai[p.id] = offlineInsight(s, sc, systems, p) + '\n\nOffline coach. Open Myo in Claude for the full read.'; OS.render(); return; }
+    if (!sample) { Scan.ai[p.id] = offlineInsight(s, sc, systems, p) + ((window.MYO_CONFIG || {}).myoAi === 'off' ? '\n\nAnswered on this device by Myo\'s built-in coach.' : '\n\nOffline coach. Open Myo in Claude for the full read.'); OS.render(); return; }
     Scan.busy = true; OS.render();
     const first = Scan.photos.find((q) => q.metrics && q.id !== p.id && q.date < p.date);
     const data = {
@@ -9559,4 +9559,4 @@ try {
   OS.connect = { open(k) { tab = k; try { localStorage.setItem('myo-connect-tab', k); } catch (e) { /* ok */ } if (OS.current === 'connect') OS.render(); else OS.go('connect'); }, parseInput, target, applyItems, LOINC, VITAL_LOINC, VITALS, sfloat, float32, parseHR, parseBP, parseWeight, parsePLX, parseTemp, rmssd, convert };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.95c85fe32e.js.map
+//# sourceMappingURL=myo-1.47bbf65b11.js.map

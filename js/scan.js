@@ -425,7 +425,7 @@
     const p = curPhoto(); if (!p || Scan.busy) return;
     const s = OS.state, sc = OS.scores(s), systems = OS.ui.systemsOf(s, sc);
     const sample = OS.caps && OS.caps.sample;
-    if (!sample) { Scan.ai[p.id] = offlineInsight(s, sc, systems, p) + '\n\nOffline coach. Open Myo in Claude for the full read.'; OS.render(); return; }
+    if (!sample) { Scan.ai[p.id] = offlineInsight(s, sc, systems, p) + ((window.MYO_CONFIG || {}).myoAi === 'off' ? '\n\nAnswered on this device by Myo\'s built-in coach.' : '\n\nOffline coach. Open Myo in Claude for the full read.'); OS.render(); return; }
     Scan.busy = true; OS.render();
     const first = Scan.photos.find((q) => q.metrics && q.id !== p.id && q.date < p.date);
     const data = {

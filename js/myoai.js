@@ -9,6 +9,7 @@
   const IN_CLAUDE = !!(window.claude && window.claude.use);
   const endpoint = () => {
     const g = window.MYO_CONFIG || {};
+    if (g.myoAi === 'off') return '';   // paused: Coach stays on the device
     if (g.myoAi) return g.myoAi.replace(/\/+$/, '') + '/v1/chat';
     return OS.auth && OS.auth.url ? OS.auth.url.replace(/\/+$/, '') + '/functions/v1/myo-ai/v1/chat' : '';
   };

@@ -4959,7 +4959,7 @@ try {
     { k: 'connect', w: 2, t: 'Connect your data', go: 'connect', d: 'Import a wearable file, or allow phone health in the Myo app. Tell us what didn\'t connect.' },
     { k: 'body', w: 2, t: 'Explore your body', go: 'atlas', d: 'Open the body atlas and switch on Doctor mode. Does anything read wrong or confusing?' },
     { k: 'practice', w: 2, t: 'Finish one practice session', go: 'practice', d: 'Do a 10-minute session on Mind-body practice and rate your calm before and after.' },
-    { k: 'coach', w: 2, t: 'Ask Myo AI about your data', go: 'coach', d: 'Ask one question about your own numbers. Was the answer useful, correct and safe?' },
+    { k: 'coach', w: 2, t: 'Ask Coach about your data', go: 'coach', d: 'Ask one question about your own numbers. Was the answer useful, correct and safe?' },
     { k: 'goals', w: 3, t: 'Set a goal', go: 'compass', d: 'Set one goal in Goals and decisions and plan your week around it.' },
     { k: 'sos', w: 3, t: 'Check your emergency card', go: 'emergency', d: 'Open SOS and read your emergency card. Please don\'t place a call.' },
     { k: 'data', w: 3, t: 'Download your data', go: 'profile', d: 'Use Download my data and open the file. Skim the privacy policy.' },
@@ -8817,4 +8817,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.cf3618762b.js.map
+//# sourceMappingURL=myo-4.572221042b.js.map

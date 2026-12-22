@@ -8,7 +8,7 @@ window.MYO_CONFIG = window.MYO_CONFIG || {
   supabaseKey: 'sb_publishable_2EIezrzPGKsJvwPTHQiIcQ_SMOxUZCi',  // e.g. sb_publishable_…
   wearablesProxy: 'https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/wearables', // e.g. https://your-project.supabase.co/functions/v1/wearables (supabase/WEARABLES_PROXY.md)
   ingestApi: 'https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/ingest',      // e.g. https://your-project.supabase.co/functions/v1/ingest (supabase/INGEST_API.md); defaults to the project's
-  myoAi: 'https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/myo-ai',          // Myo AI for signed-in members (supabase/MYO_AI.md); answers once ANTHROPIC_API_KEY is set
+  myoAi: 'off',   // paused: Coach answers on the device. To resume, see supabase/MYO_AI.md and set https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/myo-ai
   contentScan: 'https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/content-scan', // lesson attention test, admins only (supabase/CONTENT_SCAN.md); answers once SAPIENT_API_KEY is set
   posthogKey: 'phc_sJofVGHhqWgySh2qVESzbsaQdkWFed4WgoZAMV3xVkjP',  // PostHog project token: public by design, write-only (js/analytics.js, opt-in)
   posthogHost: 'https://us.i.posthog.com',                       // PostHog US cloud ingestion

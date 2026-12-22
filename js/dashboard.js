@@ -315,7 +315,7 @@
   }
   function standoutCard(s, X) {
     const L = standouts(s, X);
-    return `<section class="card" id="dsh-ins"><div class="card-h"><h2>${icon('insights', 16)} What stands out</h2>${has('coach') ? `<a class="btn ghost sm" href="#coach">${icon('coach', 14)} Ask Myo AI</a>` : ''}</div>
+    return `<section class="card" id="dsh-ins"><div class="card-h"><h2>${icon('insights', 16)} What stands out</h2>${has('coach') ? `<a class="btn ghost sm" href="#coach">${icon('coach', 14)} Ask Coach</a>` : ''}</div>
       ${L.length ? `<ul class="dsh-ins">${L.map((x) => `<li><span class="dsh-ic">${icon(x.ic, 16)}</span><div><b>${esc(x.t)}</b><p class="small">${esc(x.d)}</p><p class="fine">${x.cite ? `Source: ${x.cite}` : x.src ? esc(x.src) : ''}${has(x.go) ? `${x.cite || x.src ? ' · ' : ''}<a href="#${x.go}">${esc(x.gl)}</a>` : ''}</p></div></li>`).join('')}</ul>`
         : '<p class="small muted">Nothing stands out yet. As your ring, training log, labs and glucose sensor fill in, Myo points out what changed.</p>'}
       <p class="fine">Plain rules over your own numbers, worked out on this device. Nothing here is sent to Myo AI unless you open it and ask.</p></section>`;

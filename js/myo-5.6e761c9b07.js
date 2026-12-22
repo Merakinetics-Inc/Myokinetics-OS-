@@ -3756,7 +3756,7 @@ ${dots}
         <form class="ts-ask" data-submit="ts-ask" autocomplete="off"><label for="ts-q" class="sr">Tell ${esc(P.name)} what you need</label>
           <input id="ts-q" name="q" maxlength="300" placeholder="Tell ${esc(P.name)} what you need" enterkeyhint="send"><button class="btn sm" type="submit">${icon('send', 15)}<span class="sr">Send</span></button></form>
         <div class="ts-chips">${CHIPS.map((c) => `<button type="button" data-act="ts-try" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-        ${T.log.length ? `<ol class="ts-log" aria-label="Conversation">${T.log.slice(-6).map((m) => `<li class="${m.who}"><span>${esc(m.t)}</span>${m.who === 'twin' && (m.go || m.ai) ? `<span class="ts-acts">${m.go ? `<a class="btn ghost sm" href="#${m.go}">${esc(m.label || `Open ${OS.views[m.go].title}`)}</a>` : ''}${m.ai && !m.crisis ? `<button class="btn ghost sm" data-act="ts-ai" data-q="${esc(m.ai)}">${icon('coach', 14)} Ask Myo AI</button>` : ''}</span>` : ''}</li>`).join('')}</ol>` : ''}
+        ${T.log.length ? `<ol class="ts-log" aria-label="Conversation">${T.log.slice(-6).map((m) => `<li class="${m.who}"><span>${esc(m.t)}</span>${m.who === 'twin' && (m.go || m.ai) ? `<span class="ts-acts">${m.go ? `<a class="btn ghost sm" href="#${m.go}">${esc(m.label || `Open ${OS.views[m.go].title}`)}</a>` : ''}${m.ai && !m.crisis ? `<button class="btn ghost sm" data-act="ts-ai" data-q="${esc(m.ai)}">${icon('coach', 14)} Ask Coach</button>` : ''}</span>` : ''}</li>`).join('')}</ol>` : ''}
         <div class="ts-lg" role="group" aria-label="Body-system layers">${L.map((l) => `<button type="button" data-act="ts-layer" data-l="${l.k}" aria-pressed="${T.focus === l.k}" style="--c:${l.c}"><i></i><b>${esc(l.n)}</b><small>${l.on ? 'your data' : 'no data yet'}</small></button>`).join('')}</div>
       </div>
     </section>`;
@@ -4668,7 +4668,7 @@ try {
     const s = OS.state, S = signals(s), i0 = document.getElementById('tlv-q'), keep = i0 ? i0.value : '', d = OS.caps && OS.caps.dictation, L = TL.log.slice(-6);
     p.innerHTML = `<div class="tlv-top"><b>${esc(name())}</b><span id="tlv-st">${TL.listening ? 'Listening' : 'Ready'}</span><button type="button" class="tlv-x" data-tlv="close" aria-label="Close">${icon('x', 18)}</button></div>
       <div class="tlv-mini">${holo(s, S, 'mini')}<div class="tlv-ms">${S.length ? S.slice(0, 4).map((x) => `<span><b class="num">${esc(String(x.v))}</b> ${esc(x.u)}<small>${esc(x.n)}${x.live ? ', live' : ''}</small></span>`).join('') : '<p>No wearable yet. I can still run your day.</p>'}${S.length && !by(S, 'live') ? `<em>${esc(S[0].src)}${S[0].when ? ` · ${esc(S[0].when)}` : ''}</em>` : ''}</div></div>
-      <div class="tlv-log" aria-live="polite">${L.length ? L.map((m) => `<p class="${m.who}">${esc(m.t)}</p>${m.who === 'twin' && (m.go || m.ai) ? `<div class="tlv-acts">${m.go ? `<a class="btn ghost sm" href="#${m.go}">${esc(m.label || `Open ${OS.views[m.go].title}`)}</a>` : ''}${m.ai && has('coach') ? `<button type="button" class="btn ghost sm" data-tlv="ai" data-q="${esc(m.ai)}">Ask Myo AI</button>` : ''}</div>` : ''}`).join('') : `<p class="twin">${esc(firstLine())}</p>`}</div>
+      <div class="tlv-log" aria-live="polite">${L.length ? L.map((m) => `<p class="${m.who}">${esc(m.t)}</p>${m.who === 'twin' && (m.go || m.ai) ? `<div class="tlv-acts">${m.go ? `<a class="btn ghost sm" href="#${m.go}">${esc(m.label || `Open ${OS.views[m.go].title}`)}</a>` : ''}${m.ai && has('coach') ? `<button type="button" class="btn ghost sm" data-tlv="ai" data-q="${esc(m.ai)}">Ask Coach</button>` : ''}</div>` : ''}`).join('') : `<p class="twin">${esc(firstLine())}</p>`}</div>
       <div class="tlv-chips">${['Plan my day', 'What can I do here?', 'How did I sleep?', 'What’s this week?', 'Read my wearables: my signals'].map((c) => { const [t, q] = c.split(': '); return `<button type="button" data-tlv="try" data-q="${esc(q || t)}">${esc(t)}</button>`; }).join('')}</div>
       <form class="tlv-ask" autocomplete="off"><label class="sr" for="tlv-q">Tell ${esc(name())} what you need</label><input id="tlv-q" maxlength="300" placeholder="Add a task, or ask me anything" enterkeyhint="send">${d ? `<button type="button" class="tlv-mic" data-tlv="mic" aria-pressed="${TL.listening}" aria-label="${TL.listening ? 'Stop and send' : 'Talk'}">${icon('mic', 18)}</button>` : ''}<button type="submit" class="tlv-send" aria-label="Send">${icon('send', 17)}</button></form>
       <div class="tlv-foot"><a href="#twinlive">Live twin</a><a href="#twinsec">Twin secretary</a><button type="button" data-tlv="hide">Hide me</button></div>`;
@@ -4757,7 +4757,7 @@ try {
         <section class="card"><div class="card-h"><h2>Show it on</h2></div><div class="tlv-disp">
           ${[['watch', 'Watch', 'A round face with the time, your pulse and what’s next. On a watch with a browser, open this site and add #glance to the address.'], ['glasses', 'Glasses', 'Light on black. See-through displays show black as clear, so your twin seems to stand in the room.'], ['stand', 'Hologram stand', 'Four mirrored twins for a clear plastic pyramid. Lay the phone or tablet flat, stand the pyramid small end down on the dashed square and dim the room: your twin floats inside.']].map(([k, n, d]) => `<button type="button" data-act="tlv-show" data-m="${k}"><i class="tlv-ic" data-m="${k}" aria-hidden="true"></i><b>${n}</b><small>${d}</small></button>`).join('')}</div>
           <p class="fine">These run in a web browser. Myo doesn’t have its own Apple Watch, Wear OS or glasses app yet.</p></section>
-        <section class="card"><div class="card-h"><h2>Your assistant on every page</h2></div><p class="small">The small twin in the corner takes tasks, plans your day, reads your signals and explains the page you’re on. It works out requests on this device. Nothing you say is stored, and a question goes to Myo AI only if you tap Ask Myo AI.</p>
+        <section class="card"><div class="card-h"><h2>Your assistant on every page</h2></div><p class="small">The small twin in the corner takes tasks, plans your day, reads your signals and explains the page you’re on. It works out requests on this device. Nothing you say is stored, and a question goes to Myo AI only if you tap Ask Coach.</p>
           <div class="row"><button class="btn ${D.hide ? '' : 'ghost'} sm" data-act="tlv-toggle">${D.hide ? 'Show my twin on every page' : 'Hide it'}</button><a class="btn ghost sm" href="#twinsec">Change its name and voice</a></div></section>
         <section class="card"><div class="card-h"><h2>What moves it</h2></div><ul class="small bc-ref"><li><b>Heart:</b> beats at your live pulse with a strap, otherwise at your latest resting pulse.</li><li><b>Chest:</b> rises at your breathing rate from last night.</li><li><b>Glow:</b> a layer lights for each signal you send. Brighter does not mean better, and nothing on it is a warning.</li><li><b>Age of a reading:</b> each number says where it came from and when. Rings and watches send last night’s numbers, not this minute’s.</li></ul></section>`;
     }
@@ -5109,7 +5109,7 @@ try {
   }
   function standoutCard(s, X) {
     const L = standouts(s, X);
-    return `<section class="card" id="dsh-ins"><div class="card-h"><h2>${icon('insights', 16)} What stands out</h2>${has('coach') ? `<a class="btn ghost sm" href="#coach">${icon('coach', 14)} Ask Myo AI</a>` : ''}</div>
+    return `<section class="card" id="dsh-ins"><div class="card-h"><h2>${icon('insights', 16)} What stands out</h2>${has('coach') ? `<a class="btn ghost sm" href="#coach">${icon('coach', 14)} Ask Coach</a>` : ''}</div>
       ${L.length ? `<ul class="dsh-ins">${L.map((x) => `<li><span class="dsh-ic">${icon(x.ic, 16)}</span><div><b>${esc(x.t)}</b><p class="small">${esc(x.d)}</p><p class="fine">${x.cite ? `Source: ${x.cite}` : x.src ? esc(x.src) : ''}${has(x.go) ? `${x.cite || x.src ? ' · ' : ''}<a href="#${x.go}">${esc(x.gl)}</a>` : ''}</p></div></li>`).join('')}</ul>`
         : '<p class="small muted">Nothing stands out yet. As your ring, training log, labs and glucose sensor fill in, Myo points out what changed.</p>'}
       <p class="fine">Plain rules over your own numbers, worked out on this device. Nothing here is sent to Myo AI unless you open it and ask.</p></section>`;
@@ -6225,7 +6225,7 @@ window.MYO_CONFIG = window.MYO_CONFIG || {
   supabaseKey: 'sb_publishable_2EIezrzPGKsJvwPTHQiIcQ_SMOxUZCi',  // e.g. sb_publishable_…
   wearablesProxy: 'https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/wearables', // e.g. https://your-project.supabase.co/functions/v1/wearables (supabase/WEARABLES_PROXY.md)
   ingestApi: 'https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/ingest',      // e.g. https://your-project.supabase.co/functions/v1/ingest (supabase/INGEST_API.md); defaults to the project's
-  myoAi: 'https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/myo-ai',          // Myo AI for signed-in members (supabase/MYO_AI.md); answers once ANTHROPIC_API_KEY is set
+  myoAi: 'off',   // paused: Coach answers on the device. To resume, see supabase/MYO_AI.md and set https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/myo-ai
   contentScan: 'https://bnunlrbinlssvbycrvps.supabase.co/functions/v1/content-scan', // lesson attention test, admins only (supabase/CONTENT_SCAN.md); answers once SAPIENT_API_KEY is set
   posthogKey: 'phc_sJofVGHhqWgySh2qVESzbsaQdkWFed4WgoZAMV3xVkjP',  // PostHog project token: public by design, write-only (js/analytics.js, opt-in)
   posthogHost: 'https://us.i.posthog.com',                       // PostHog US cloud ingestion
@@ -7087,4 +7087,4 @@ try {
   offline();
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-5.b8a4004529.js.map
+//# sourceMappingURL=myo-5.6e761c9b07.js.map

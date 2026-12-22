@@ -1,4 +1,4 @@
-# Myo 2.10.0 (build 105) — release notes · Beta 1 · Live twin on every page, Metabolic test, Breath lab
+# Myo 2.10.1 (build 106) — release notes · Beta 1 · Coach answers on your device
 
 Released 22 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,13 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.10.1 (build 106): Coach answers on your device
+
+- **Coach is the built-in coach for now.** The full Myo AI is paused on the web. Coach gives short answers worked out on
+  your device from your own numbers, says so on the page, and does not send your questions to an AI service. Before this,
+  signed-in members could be told the full Myo AI was available when it wasn't.
+- Buttons that said "Ask Myo AI" now say "Ask Coach", and the System page shows Myo AI as paused.
 
 ## New in 2.10.0 (build 105): Live twin on every page, Metabolic test, Breath lab
 

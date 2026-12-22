@@ -173,7 +173,8 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
       c.dictation ? 'In an emergency, say “Myo, help”.' : ''].filter(Boolean).join(' ');
   };
   const hosted = () => !!(OS.myoAi && OS.myoAi.configured());
-  const offlineNote = () => hosted() ? 'Offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Offline coach. Open Myo in Claude for the full AI coach.';
+  const paused = () => (window.MYO_CONFIG || {}).myoAi === 'off';
+  const offlineNote = () => paused() ? 'Answered on this device by Myo\'s built-in coach.' : hosted() ? 'Offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Offline coach. Open Myo in Claude for the full AI coach.';
   const scrollChat = () => { const box = document.getElementById('chat-scroll'); if (box) box.scrollTop = box.scrollHeight; };
 
   const QUICK = ['Should I train heavy today?', 'Build my week around my labs', 'How do I raise my Vitamin D?', 'Add a Zone 2 walk at 17:30', 'What should I eat after training?', 'Fix my shoulder press form'];
@@ -184,7 +185,7 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
       const viaHost = !(OS.caps && OS.caps.sample) && !!(OS.myoAi && OS.myoAi.ready());
       const on = !!(OS.caps && OS.caps.sample) || viaHost;
       const msgs = s.chat.length ? s.chat : [{ role: 'assistant', content: sc.mk == null ? `I'm Myo. Your account is new, so I have no scores yet. Add your labs on Biology, connect a ring or strap, or log a session, and I'll read them with you.` : `I'm Myo. I can see your Myo Score (**${sc.mk}**), readiness (**${sc.readiness ?? '—'}**), ${s.markers.length} biomarkers, today's session and your day plan.\n\nAsk me anything about training, labs, food or recovery. I can also add actions to your protocol and blocks to your day.` }];
-      return `${OS.ui.head('Intelligence layer', 'Myo, your AI coach', on ? 'Reads your full health graph each time you ask. Can update your protocol and schedule.' : hosted() ? 'Running the offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Running the offline coach. Open in Claude for the full AI coach.')}
+      return `${OS.ui.head('Intelligence layer', on || !paused() ? 'Myo, your AI coach' : 'Myo, your coach', on ? 'Reads your full health graph each time you ask. Can update your protocol and schedule.' : paused() ? 'Short answers from your own numbers, worked out on this device. Your questions are not sent to an AI service.' : hosted() ? 'Running the offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Running the offline coach. Open in Claude for the full AI coach.')}
       ${viaHost ? '<p class="fine coach-privacy">When you ask, Myo sends your question and a summary of your data (scores, labs, vitals, plans) to Anthropic to write the answer. Photos and scans never leave this device. <a href="privacy.html">Privacy policy</a></p>' : ''}
       <div class="grid g-chat">
         <section class="card flush chat">
