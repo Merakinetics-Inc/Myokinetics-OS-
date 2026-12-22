@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 1: 29 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[609,"native.js"],[710,"anatomy.js"],[805,"health.js"],[1407,"sections.js"],[1417,"modmenu.js"],[1483,"coremenu.js"],[1654,"train.js"],[2187,"videos.js"],[2311,"formrules.js"],[3071,"exlib.js"],[3324,"ar.js"],[3719,"scan.js"],[4181,"athlete.js"],[4502,"enhance.js"],[4672,"longevity.js"],[4974,"wearables.js"],[5474,"imaging.js"],[6146,"function.js"],[6326,"augment.js"],[6526,"anatomy3d.js"],[7136,"onboard.js"],[7329,"welcome.js"],[7470,"setup.js"],[7803,"recovery.js"],[8081,"pt.js"],[8218,"sleep.js"],[8551,"looks.js"],[8993,"connect.js"]];
+(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[609,"native.js"],[710,"anatomy.js"],[805,"health.js"],[1409,"sections.js"],[1419,"modmenu.js"],[1485,"coremenu.js"],[1656,"train.js"],[2189,"videos.js"],[2313,"formrules.js"],[3073,"exlib.js"],[3326,"ar.js"],[3721,"scan.js"],[4183,"athlete.js"],[4504,"enhance.js"],[4674,"longevity.js"],[4976,"wearables.js"],[5476,"imaging.js"],[6148,"function.js"],[6328,"augment.js"],[6528,"anatomy3d.js"],[7138,"onboard.js"],[7331,"welcome.js"],[7472,"setup.js"],[7805,"recovery.js"],[8083,"pt.js"],[8220,"sleep.js"],[8553,"looks.js"],[8995,"connect.js"]];
 try {
 /* ═══════════════════════════════════════════════════════════════════
    MYOKINETICS OS v4 — CORE
@@ -525,7 +525,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.10.1', BUILD: 106, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.10.2', BUILD: 107, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -1063,16 +1063,18 @@ try {
   OS.statusText = statusText;
 
   function coachLine(s, sc) {
-    const worst = [...sc.flagged].sort((a, b) => a.e.score - b.e.score)[0];
+    const flags = new Set((sc.redFlags || []).map((f) => f.id)), R = OS.procedure ? OS.procedure.recovery(s) : null;
+    const worst = [...sc.flagged].filter((x) => !flags.has(x.m.id)).sort((a, b) => a.e.score - b.e.score)[0];
     const vt = s.vitals;
     const parts = [];
-    if (sc.readiness == null) parts.push(sc.empty ? 'Welcome to Myo. Add your labs, connect a ring or strap, and log a session: your scores and daily plan build from your own data.' : 'Connect a ring or strap so Myo can read your readiness each morning.');
-    else if (sc.readiness >= 75) parts.push(`HRV is ${vt.hrv - vt.hrvBase >= 0 ? 'up ' + (vt.hrv - vt.hrvBase) : 'down ' + (vt.hrvBase - vt.hrv)} ms on your baseline and you slept ${vt.sleepH} h, so today is a good day to push load on the APS Shoulder Press.`);
+    if (R && R.phase === 'recovering') parts.push(`Hard training is paused while you recover from ${esc(R.name)}. Follow the plan your surgical team gave you.`);
+    else if (sc.readiness == null) parts.push(sc.empty ? 'Welcome to Myo. Add your labs, connect a ring or strap, and log a session: your scores and daily plan build from your own data.' : 'Connect a ring or strap so Myo can read your readiness each morning.');
+    else if (sc.readiness >= 75) parts.push(!Number.isFinite(vt.hrv - vt.hrvBase) || vt.hrv == null || vt.hrvBase == null || vt.sleepH == null ? `Readiness is ${sc.readiness}, so today is a good day to train as planned and push the load.` : `HRV is ${vt.hrv - vt.hrvBase >= 0 ? 'up ' + (vt.hrv - vt.hrvBase) : 'down ' + (vt.hrvBase - vt.hrv)} ms on your baseline and you slept ${vt.sleepH} h, so today is a good day to train as planned and push the load.`);
     else if (sc.readiness >= 60) parts.push(`Readiness is ${sc.readiness}. Keep today's working sets at RPE 7–8 and skip any top set.`);
     else parts.push(`Readiness is ${sc.readiness}. Swap the heavy session for mobility and Zone 2, then retest readiness tomorrow.`);
     if (worst) parts.push(`Your biggest lever in the labs is <b>${esc(worst.m.name)}</b> at ${worst.m.value} ${esc(worst.m.unit)} (optimal ${fmtR(worst.m.optimal)}).`);
-    const arv = s.training.session.exercises[0];
-    if (arv) parts.push('AR-Vision flagged left shoulder elevation last session. Do 2 sets of band external rotations before pressing.');
+    // example data only: a real member's form checks are on Form check
+    if (s.sample && s.training.session.exercises[0] && !(R && R.phase === 'recovering')) parts.push('AR-Vision flagged left shoulder elevation last session. Do 2 sets of band external rotations before pressing.');
     return parts.join(' ');
   }
   OS.coachLine = coachLine;
@@ -9559,4 +9561,4 @@ try {
   OS.connect = { open(k) { tab = k; try { localStorage.setItem('myo-connect-tab', k); } catch (e) { /* ok */ } if (OS.current === 'connect') OS.render(); else OS.go('connect'); }, parseInput, target, applyItems, LOINC, VITAL_LOINC, VITALS, sfloat, float32, parseHR, parseBP, parseWeight, parsePLX, parseTemp, rmssd, convert };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.47bbf65b11.js.map
+//# sourceMappingURL=myo-1.2f9e3a13c2.js.map

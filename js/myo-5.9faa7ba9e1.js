@@ -3688,7 +3688,7 @@ ${dots}
     }
     if (/\b(stress\w*|anxious|anxiety|calm|meditat\w*|breath(e|ing)|mindset|journal|lonely|sad|overwhelm\w*)\b/i.test(lower))
       return { say: 'Let’s slow down. Mind-body practice has breathing and meditation from one minute up, and Mind lets you note how you feel.', go: has('practice') ? 'practice' : 'mind', label: 'Open practice', focus: 'nerve' };
-    return { say: ai ? 'That one needs a fuller answer. Myo AI coach can take it, with only your summary numbers.' : 'I’m not sure which desk that belongs to. Try “plan my day”, “add …”, “coach me” or “teach me”.', ai };
+    return { say: ai && (window.MYO_CONFIG || {}).myoAi !== 'off' ? 'That one needs a fuller answer. Myo AI coach can take it, with only your summary numbers.' : 'I’m not sure which desk that belongs to. Try “plan my day”, “add …”, “coach me” or “teach me”.', ai: (window.MYO_CONFIG || {}).myoAi === 'off' ? null : ai };
   }
   function week(s) {
     const k = dayKey(), until = dayKey(addDays(new Date(), 6));
@@ -7087,4 +7087,4 @@ try {
   offline();
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-5.6e761c9b07.js.map
+//# sourceMappingURL=myo-5.9faa7ba9e1.js.map

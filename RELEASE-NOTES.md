@@ -1,4 +1,4 @@
-# Myo 2.10.1 (build 106) — release notes · Beta 1 · Coach answers on your device
+# Myo 2.10.2 (build 107) — release notes · Beta 1 · Coach does what it offers
 
 Released 22 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,19 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.10.2 (build 107): Coach does what it offers
+
+- **Coach adds to your plan.** "Add a 10 minute walk at 13:00" goes into today's plan, "add stretching to my daily
+  protocol" becomes a daily action, and anything for another day becomes a task in Life manager. If a time could be
+  morning or evening, Coach asks.
+- **Safety first.** Words about a crisis or an emergency are answered before anything else, with 988 or 911. Coach
+  declines questions about medicines, supplements and doses, doesn't interpret paused results, and won't add training
+  while you recover from surgery.
+- **Only your own numbers.** Name a lab result and Coach gives its value and the range Myo aims for. When it can't
+  answer, it says so and lists what it can do.
+- **Fixed:** the summary line on Today and in Coach showed an example camera finding (left shoulder elevation) to every
+  member. It now appears only in the sample profile.
 
 ## New in 2.10.1 (build 106): Coach answers on your device
 

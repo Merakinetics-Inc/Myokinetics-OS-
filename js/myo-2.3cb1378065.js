@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 2: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[758,"system.js"],[951,"hub.js"],[1220,"report.js"],[1261,"rights.js"],[1406,"palette.js"],[1591,"myoai.js"],[1691,"kitchen.js"],[1958,"motion.js"],[2244,"biochem.js"],[2347,"research.js"],[2451,"score.js"],[2581,"mind.js"],[2733,"mode.js"],[2882,"lifespan.js"],[3080,"pace.js"],[3278,"heart.js"],[3798,"stream.js"],[4157,"logbook.js"],[4286,"bodycomp.js"],[5181,"bci.js"],[5809,"twin.js"],[6312,"surgery.js"],[6577,"atlas.js"],[6848,"flow.js"],[7132,"pregnancy.js"],[7368,"wave.js"],[7476,"food.js"],[7846,"emergency.js"],[8308,"chip.js"]];
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[869,"system.js"],[1062,"hub.js"],[1331,"report.js"],[1372,"rights.js"],[1517,"palette.js"],[1702,"myoai.js"],[1802,"kitchen.js"],[2069,"motion.js"],[2355,"biochem.js"],[2458,"research.js"],[2562,"score.js"],[2692,"mind.js"],[2844,"mode.js"],[2993,"lifespan.js"],[3191,"pace.js"],[3389,"heart.js"],[3909,"stream.js"],[4268,"logbook.js"],[4397,"bodycomp.js"],[5292,"bci.js"],[5920,"twin.js"],[6423,"surgery.js"],[6688,"atlas.js"],[6959,"flow.js"],[7243,"pregnancy.js"],[7479,"wave.js"],[7587,"food.js"],[7957,"emergency.js"],[8419,"chip.js"]];
 try {
 /* ═══ MYO — AVATAR: Myo, the app's AI brain, drawn as a living cell ═══
    A procedural cell on canvas (original art): membrane bilayer with surface proteins, mitochondria, vesicles,
@@ -646,14 +646,122 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
     return out + (inList ? '</ul>' : '');
   }
 
+  /* ── the built-in coach: understood and answered on this device, from the member's own numbers ──
+     Order matters: crisis and emergency words first, then medicines and doses, then adding to the plan, then questions. */
+  const recovering = (s) => { const R = OS.procedure ? OS.procedure.recovery(s) : null; return R && R.phase === 'recovering' ? R : null; };
+  const pausedNote = 'Myo has paused plans for it. A healthcare professional can help you understand it, starting with the clinician who ordered the test. In an emergency, call 911 or your local emergency number.';
+  const MEDS = /\b(dos(?:e|es|age|ing)|(?:should|can|do) i (?:take|(?:stop|start)(?!\s+(?:\w+\s+)?(?:train|exercis|run|lift|work|eat|cardio|session|zone|walk)))|stop taking|start taking|prescri\w*|medications?|medicines?|meds|pills?|tablets?|capsules?|supplements?|peptides?|steroids?|trt|injections?|\d+\s?(?:mg|mcg|µg|iu))\b/i;
+  const HORMONES = /\b(hormones?|testosterone|insulin|thyroxine|oestrogen|estrogen)\b/i;
+
+  // a clock time in plain words: { t: 'HH:MM', raw } , { unclear: true } when it could be morning or evening, or null
+  function clock(q) {
+    const p2 = (n) => String(n).padStart(2, '0');
+    let m = /\b(?:at |@ ?)?(\d{1,2})(?::([0-5]\d))?\s?(am|pm|a\.m\.|p\.m\.)(?![a-z])/i.exec(q);
+    if (m && +m[1] >= 1 && +m[1] <= 12) return { t: p2((+m[1] % 12) + (/^p/i.test(m[3]) ? 12 : 0)) + ':' + (m[2] || '00'), raw: m[0] };
+    m = /\b(?:at |@ ?)?([01]?\d|2[0-3]):([0-5]\d)\b/i.exec(q);
+    if (m) return { t: p2(+m[1]) + ':' + m[2], raw: m[0] };
+    m = /\b(?:at )?(noon|midday|midnight)\b/i.exec(q);
+    if (m) return { t: /midnight/i.test(m[1]) ? '00:00' : '12:00', raw: m[0] };
+    return /\bat \d{1,2}\b(?!\s?(?:%|kg|lb|min|reps|sets|bpm))/i.test(q) ? { unclear: true } : null;
+  }
+  const BLOCK_CAT = [
+    ['move', /\b(walk\w*|run\w*|jog\w*|cardio|zone ?[1-5]|train\w*|workout|gym|lift\w*|press|squats?|deadlifts?|hiit|intervals?|sprints?|swim\w*|cycl\w*|bike|ride|row\w*|yoga|stretch\w*|mobility|hike|tennis|football|soccer|basketball)\b/i],
+    ['fuel', /\b(eat|meal|breakfast|lunch|dinner|snack|protein|shake|cook\w*|water|hydrat\w*)\b/i],
+    ['sleep', /\b(sleep|nap|bed(?:time)?|wind[- ]?down|lights out)\b/i],
+    ['mind', /\b(meditat\w*|breath\w*|journal\w*|mindful\w*|read\w*|relax\w*|therapy)\b/i],
+    ['work', /\b(work|meeting|focus|email\w*|study|deep work|project)\b/i]
+  ];
+
+  // "add a Zone 2 walk at 17:30" → a block in the day plan; "add 10 minutes of stretching to my protocol" → a daily action;
+  // anything with another day, or no time → a task in the Life manager. Returns the answer, or null when it isn't a request to add.
+  function addToPlan(q, s) {
+    const m = /^(?:please\s+|hey myo,?\s+)*(?:(?:can|could|would) you\s+(?:please\s+)?)?(add|schedule|put|block(?: out)?|remind me(?: to)?)\s+(.+?)[.!?]*$/i.exec(q);
+    if (!m) return null;
+    let what = m[2];
+    if (/^(?:my |the |some )?(?:new )?(?:labs?|lab results?|blood ?(?:work|tests?|results?)|results?)\b/i.test(what)) return 'Add lab results on **Biology**: upload a PDF or CSV, or paste the values.';
+    if (/\b\d{1,2}(?::\d\d)?\s?(?:am|pm)?\b.*\band\b.*\bat \d/i.test(what)) return 'One at a time, please: tell me the first one, then the next. For example: **Add a walk at 17:30**.';
+    const toDaily = /\b(?:to|in|into|on) (?:my |the )?(?:daily )?(?:protocol|routine)\b|\b(?:every day|daily)\b/i.test(what);
+    const otherDay = /\b(tomorrow|next (?:week|month|\w+day)|(?:on |this |by )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|on the \d|in \d+ (?:days?|weeks?|months?)|every (?!day\b)\w+|by \w+ \d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d)/i.test(what);
+    const time = clock(what), move = BLOCK_CAT[0][1].test(what), R = recovering(s);
+    if (move && R) return `I haven't added that. Training is paused while you recover from ${R.name}: follow the plan your surgical team gave you. Once they clear you, record it ${OS.procedure.where()}.`;
+    if (!toDaily && (otherDay || !time || /^remind/i.test(m[1]))) {
+      if (time && time.unclear && !otherDay) return 'Is that morning or evening? Say it like **at 7am** or **at 19:00** and I will add it.';
+      const x = OS.secretary && OS.secretary.capture ? OS.secretary.capture(what.replace(/\b(?:to|in|into|on) my (?:day|plan|schedule|calendar|list|tasks|to-?dos?)\b/i, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:an?|the|some)\s+/i, '')) : null;
+      if (!x) return 'I could not work out what to add. Try **Add a walk at 17:30**.';
+      return `Added to your Life manager: **${x.t}**${x.due ? `, due ${/^(today|tomorrow)$/i.test(x.due) ? x.due.toLowerCase() : x.due}${x.time ? ` at ${x.time}` : ''}` : ', in your inbox'}.${time || otherDay ? '' : ' For a slot in today\'s plan, give me a time, like **at 17:30**.'}`;
+    }
+    if (time && time.unclear) return 'Is that morning or evening? Say it like **at 7am** or **at 19:00** and I will add it.';
+    const d = /\b(?:for )?(?:an? |(\d{1,3})[- ]?)(min(?:ute)?s?|h(?:ou)?rs?)\b(?: of)?/i.exec(what), minutes = d ? Math.max(5, Math.min(600, (d[1] ? +d[1] : 1) * (/^h/i.test(d[2]) ? 60 : 1))) : null;
+    if (time) what = what.replace(time.raw, ' ');
+    if (d) what = what.replace(d[0], ' ');
+    what = what.replace(/\b(?:to|in|into|on) (?:my |the )?(?:daily )?(?:protocol|routine|day|plan|schedule|calendar)\b|\b(?:every day|daily|today|this (?:morning|afternoon|evening)|tonight)\b/gi, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/^(?:an?|the|my|some)\s+/i, '').replace(/\s+(?:at|for|from|on)$/i, '').replace(/[<>*]/g, '').trim().slice(0, 80);
+    if (what.length < 2) return 'What should I add? For example: **Add a walk at 17:30**.';
+    const title = what[0].toUpperCase() + what.slice(1), cat = (BLOCK_CAT.find(([, re]) => re.test(title)) || ['life'])[0], T = Object.fromEntries(tools().map((t) => [t.name, t]));
+    if (toDaily) {
+      if ((s.customProtocol || []).some((x) => x.title.toLowerCase() === title.toLowerCase())) return `**${title}** is already in your daily protocol.`;
+      T.add_protocol_item.execute({ title, category: { move: 'training', fuel: 'nutrition', sleep: 'sleep', mind: 'mind' }[cat] || 'mind', detail: minutes ? `${minutes} minutes` : '', time: time ? time.t : 'Today' });
+      return 'Done. You will see it with your daily actions on **Today**.';
+    }
+    if (s.life.blocks.some((b) => b.t === time.t && b.title.toLowerCase() === title.toLowerCase())) return `**${title}** at ${time.t} is already in your day plan.`;
+    T.add_schedule_block.execute({ time: time.t, minutes: minutes || 30, title, category: cat });
+    return `Done: ${minutes || 30} minutes in your day plan. You can remove it on **Life**.`;
+  }
+
+  // the marker a question names, by its name or one of its aliases ("vitamin d", "apob")
+  function namedMarker(q, sc) {
+    const n = (t) => ' ' + String(t).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim() + ' ', Q = n(q);
+    return sc.markers.map((x) => ({ x, k: [x.m.name].concat(x.m.aliases || []).map(n).filter((k) => k.trim().length > 2 && Q.includes(k)).sort((a, b) => b.length - a.length)[0] })).filter((r) => r.k).sort((a, b) => b.k.length - a.k.length).map((r) => r.x)[0] || null;
+  }
+  function lastForm(s, re) {
+    return Object.entries((s.training && s.training.form) || {}).filter(([n]) => !re || re.test(n)).flatMap(([name, L]) => (L || []).filter(Boolean).map((x) => ({ name, x }))).sort((a, b) => String(b.x.d).localeCompare(String(a.x.d)))[0] || null;
+  }
+
   function offlineAnswer(q) {
-    const s = OS.state, sc = OS.scores(s), snap = snapshot(), ql = q.toLowerCase();
-    const worst = [...sc.flagged].sort((a, b) => a.e.score - b.e.score).slice(0, 3);
-    if (/sleep|tired|fatigue|recover/.test(ql)) return `${s.vitals.sleepH == null ? 'No sleep data yet: connect a ring or strap on Wearables, or log nights on Sleep.' : `Sleep last night: **${s.vitals.sleepH} h**, score ${s.vitals.sleepScore}. Readiness is **${sc.readiness ?? '—'}**.`}\n- Keep the 22:30 sleep window and screens off by 22:15\n- Magnesium glycinate 400 mg before bed is in your protocol\n- 10 minutes of morning light tomorrow anchors the rhythm`;
-    if (/protein|eat|food|meal|macro|calorie/.test(ql)) { const n = snap.nutritionToday; return `Today you've had **${n.eaten.p} g protein** of ${n.targets.p} g and ${n.eaten.kcal} of ${n.targets.kcal} kcal.\n- Aim for about ${Math.round(n.targets.p / 4)} g per meal\n- Put 40 g carbs + 30 g protein within an hour after the Upper Push session`; }
-    if (/lab|marker|vitamin|blood|apob|crp/.test(ql) && !sc.markers.some((x) => x.e.score != null)) return 'No lab results yet. Upload a PDF or CSV of your bloodwork on **Biology**, or paste the values, and I will rank your biggest levers.';
-    if (/lab|marker|vitamin|blood|apob|crp/.test(ql)) return `Your biggest levers right now:\n${worst.map((x) => `- **${x.m.name}** ${x.m.value} ${x.m.unit} (optimal ${OS.ui.fmtR(x.m.optimal)})`).join('\n')}\nYour protocol already targets these. Retest in about ${s.retestDays} days, and talk to a clinician about anything out of range.`;
-    return `${OS.coachLine(s, sc).replace(/<\/?b>/g, '**')}\n\nToday's session is **${s.training.session.name}** with ${s.training.session.exercises.length} exercises.`;
+    q = String(q || '').replace(/\s+/g, ' ').trim();
+    const s = OS.state, sc = OS.scores(s), ql = q.toLowerCase();
+    const u = OS.twinsec && OS.twinsec.urgent ? OS.twinsec.urgent(q) : null;
+    if (u) { if (u.now && u.go) setTimeout(() => OS.go(u.go), 0); return `${u.say}\n\nThe red **SOS** button at the top opens Emergency.`; }
+    if (MEDS.test(q) || (HORMONES.test(q) && !namedMarker(q, sc))) return 'I can\'t advise on medicines, supplements or doses, or add them from here. Your prescriber or pharmacist can help. **Medicines** keeps your own log.';
+    const added = addToPlan(q, s); if (added) return added;
+
+    const flags = new Set((sc.redFlags || []).map((f) => f.id)), R = recovering(s), plan = protocol(s, sc), sess = s.training.session;
+    const worst = [...sc.flagged].filter((x) => !flags.has(x.m.id)).sort((a, b) => a.e.score - b.e.score).slice(0, 3);
+    const steps = (ids) => plan.filter((i) => i.marker && ids.includes(i.marker) && i.cat !== 'supplement').map((i) => `- ${i.title}`);
+    const mk = namedMarker(q, sc);
+    if (mk) {
+      const { m, e } = mk;
+      if (flags.has(m.id)) return `Your **${m.name}** result is outside the range Myo plans around, so ${pausedNote}`;
+      if (e.score == null) return `You have no **${m.name}** result yet. Add your bloodwork on **Biology** and I can compare it with the range Myo aims for.`;
+      const L = steps([m.id]);
+      return `Your **${m.name}** is ${m.value} ${m.unit}. Myo aims for ${OS.ui.fmtR(m.optimal)}.${L.length ? `\n\nIn your plan for it:\n${L.join('\n')}` : ''}\n\nIts page on **Biology** explains what moves it. Ask your clinician before changing medicines or supplements.`;
+    }
+    if (/\b(form|technique)\b/.test(ql)) {
+      const re = /shoulder|press/.test(ql) ? /press/i : /squat/.test(ql) ? /squat/i : /deadlift|hinge/.test(ql) ? /deadlift|hinge/i : /row/.test(ql) ? /row/i : null, f = lastForm(s, re);
+      if (!f) return 'I have no saved form check for that yet. Open **Form check**, film a set from the side it asks for and save it: I can then read back your score and most common fault. If a movement hurts, stop it and see a clinician.';
+      const F = f.x.faults, top = f.x.top ? f.x.top : Array.isArray(F) ? F[0] : F && typeof F === 'object' ? (Object.entries(F).sort((a, b) => b[1] - a[1])[0] || [])[0] : null, name = top && typeof top === 'object' ? top.name || top.label || top.k : top;
+      return `Your last **${f.name}** check scored **${f.x.score}** out of 100 (${OS.fmtDate(f.x.d)}).${name ? ` Most common fault: ${String(name).replace(/[-_]/g, ' ')}.` : ''}${f.x.score < 70 ? ' Keep the load the same until it is above 70.' : ''} **Form check** has the drill for each fault. If a movement hurts, stop it and see a clinician.`;
+    }
+    if (/\b(protein|eat|eating|food|meals?|macros?|calories?|hungry|snack)\b/.test(ql)) {
+      const n = snapshot().nutritionToday, left = Math.max(0, Math.round(n.targets.p - n.eaten.p));
+      return `Today you've logged **${n.eaten.p} g protein** of ${n.targets.p} g and ${n.eaten.kcal} of ${n.targets.kcal} kcal.${left ? ` That leaves ${left} g of protein.` : ' Protein target reached.'}\n- Aim for about ${Math.round(n.targets.p / 4)} g of protein in each of four meals\n- After training, a normal meal with protein and carbs within a couple of hours is enough\n\nLog meals on **Fuel** to keep this right.`;
+    }
+    if (/\b(sleep|slept|tired|fatigue\w*|exhausted|recover\w*|rested)\b/.test(ql)) {
+      const v = s.vitals, bed = (s.life.blocks || []).find((b) => b.cat === 'sleep' && /sleep|bed/i.test(b.title) && !/wake/i.test(b.title));
+      return `${v.sleepH == null ? 'No sleep data yet: connect a ring or strap on **Wearables**, or log nights on **Sleep**.' : `Sleep last night: **${v.sleepH} h**${v.sleepScore != null ? `, score ${v.sleepScore}` : ''}.${sc.readiness != null ? ` Readiness is **${sc.readiness}**.` : ''}`}\n- ${bed ? `Your day plan has ${bed.title.toLowerCase()} at ${bed.t}: keep to it` : 'Keep the same bedtime and wake time, weekends too'}\n- Get about 10 minutes of outdoor light in the morning\n- Tired for weeks despite enough sleep? Raise it with a clinician`;
+    }
+    if (/\b(labs?|markers?|biomarkers?|blood(?:work)?|results?)\b/.test(ql)) {
+      if (!sc.markers.some((x) => x.e.score != null)) return 'No lab results yet. Upload a PDF or CSV of your bloodwork on **Biology**, or paste the values, and I will rank what to work on.';
+      const L = steps(worst.map((x) => x.m.id)), P = flags.size ? '\n\nSome results are outside the range Myo plans around, so Myo has paused plans for them. A healthcare professional can help you understand them. In an emergency, call 911 or your local emergency number.' : '';
+      return `${worst.length ? `Furthest from the range Myo aims for:\n${worst.map((x) => `- **${x.m.name}** ${x.m.value} ${x.m.unit} (Myo aims for ${OS.ui.fmtR(x.m.optimal)})`).join('\n')}` : 'None of your other results stand out against the range Myo aims for.'}${L.length ? `\n\nAlready in your plan for these:\n${L.join('\n')}` : ''}${P}\n\nI can't build a whole week for you. **Optimize** turns a goal into a week-by-week plan.`;
+    }
+    if (/\b(train\w*|workout|heavy|lift\w*|gym|session|exercise|cardio|run|push)\b/.test(ql)) {
+      if (R) return `Not yet. Hard training is paused while you recover from ${R.name}. Follow the plan your surgical team gave you.`;
+      const rd = sc.readiness, line = rd == null ? 'I can\'t judge that yet: connect a ring or strap on **Wearables** so I can read your readiness.' : rd >= 75 ? `Yes. Readiness is **${rd}**, so train as planned and push the load if the first sets feel good.` : rd >= 60 ? `Train, but hold back. Readiness is **${rd}**: keep sets at an effort of 7 to 8 out of 10 and skip the heaviest set.` : `Not today. Readiness is **${rd}**: swap the heavy session for mobility and easy cardio, then check again tomorrow.`;
+      return `${line}\n\n${sess.exercises.length ? `Today's session is **${sess.name}** with ${sess.exercises.length} exercises.` : 'No session is planned yet. Choose a program on **Training**.'} If you feel ill or something hurts, rest.`;
+    }
+    if (/\b(how am i|doing|today|summary|overview|status|readiness|score|focus|hello|hi|hey)\b/.test(ql)) return `${OS.coachLine(s, sc).replace(/<\/?b>/g, '**')}${!R && sess.exercises.length ? `\n\nToday's session is **${sess.name}** with ${sess.exercises.length} exercises.` : ''}`;
+    return 'I can\'t answer that one. I can tell you:\n- whether to train hard today\n- how a lab result compares with the range Myo aims for\n- what you have eaten against your targets\n- how you slept\n\nI can also add things to your plan, like **Add a walk at 17:30**. The search button at the top finds any page.';
   }
 
   async function send(text) {
@@ -708,6 +816,8 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
   const offlineNote = () => paused() ? 'Answered on this device by Myo\'s built-in coach.' : hosted() ? 'Offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Offline coach. Open Myo in Claude for the full AI coach.';
   const scrollChat = () => { const box = document.getElementById('chat-scroll'); if (box) box.scrollTop = box.scrollHeight; };
 
+  // what the built-in coach can really do, when it is the one answering
+  const QUICK_LOCAL = ['Should I train heavy today?', 'What stands out in my labs?', 'How is my Vitamin D?', 'Add a 10 minute walk at 13:00', 'What should I eat after training?', 'How did I sleep?'];
   const QUICK = ['Should I train heavy today?', 'Build my week around my labs', 'How do I raise my Vitamin D?', 'Add a Zone 2 walk at 17:30', 'What should I eat after training?', 'Fix my shoulder press form'];
 
   OS.register('coach', {
@@ -715,13 +825,13 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
     render(s, sc) {
       const viaHost = !(OS.caps && OS.caps.sample) && !!(OS.myoAi && OS.myoAi.ready());
       const on = !!(OS.caps && OS.caps.sample) || viaHost;
-      const msgs = s.chat.length ? s.chat : [{ role: 'assistant', content: sc.mk == null ? `I'm Myo. Your account is new, so I have no scores yet. Add your labs on Biology, connect a ring or strap, or log a session, and I'll read them with you.` : `I'm Myo. I can see your Myo Score (**${sc.mk}**), readiness (**${sc.readiness ?? '—'}**), ${s.markers.length} biomarkers, today's session and your day plan.\n\nAsk me anything about training, labs, food or recovery. I can also add actions to your protocol and blocks to your day.` }];
+      const msgs = s.chat.length ? s.chat : [{ role: 'assistant', content: sc.mk == null ? `I'm Myo. Your account is new, so I have no scores yet. Add your labs on Biology, connect a ring or strap, or log a session, and I'll read them with you.` : `I'm Myo. I can see your Myo Score (**${sc.mk}**), readiness (**${sc.readiness ?? '—'}**), ${s.markers.length} biomarkers, today's session and your day plan.\n\n${on ? 'Ask me anything about training, labs, food or recovery. I can also add actions to your protocol and blocks to your day.' : 'Ask me about today\'s training, a lab result, your food or your sleep. I can also add things to your plan: try **Add a walk at 17:30**.'}` }];
       return `${OS.ui.head('Intelligence layer', on || !paused() ? 'Myo, your AI coach' : 'Myo, your coach', on ? 'Reads your full health graph each time you ask. Can update your protocol and schedule.' : paused() ? 'Short answers from your own numbers, worked out on this device. Your questions are not sent to an AI service.' : hosted() ? 'Running the offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Running the offline coach. Open in Claude for the full AI coach.')}
       ${viaHost ? '<p class="fine coach-privacy">When you ask, Myo sends your question and a summary of your data (scores, labs, vitals, plans) to Anthropic to write the answer. Photos and scans never leave this device. <a href="privacy.html">Privacy policy</a></p>' : ''}
       <div class="grid g-chat">
         <section class="card flush chat">
           <div class="chat-scroll" id="chat-scroll"><ul class="chat-list" id="chat-list">${msgs.map((m) => `<li class="msg ${m.role === 'user' ? 'msg-me' : 'msg-ai'} ${m.err ? 'msg-err' : ''}"><div class="msg-b">${m.role === 'user' ? `<p>${esc(m.content)}</p>` : md(m.content)}</div></li>`).join('')}</ul></div>
-          <div class="quick">${QUICK.map((q) => `<button class="chip-btn" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+          <div class="quick">${(on ? QUICK : QUICK_LOCAL).map((q) => `<button class="chip-btn" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
           <form data-submit="chat" class="chat-form"><label class="sr" for="chat-in">Message Myo</label><textarea id="chat-in" name="q" rows="1" placeholder="Ask Myo about training, labs, food, sleep…"></textarea><button class="btn" aria-label="Send">${icon('send', 16)}</button></form>
         </section>
         <aside class="stack">
@@ -732,7 +842,7 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
           <section class="card"><div class="card-h"><h2>What Myo sees</h2></div>
             <ul class="sees"><li><span>Myo Score</span><b class="num">${OS.dash(sc.mk)}</b></li><li><span>Readiness</span><b class="num">${OS.dash(sc.readiness)}</b></li><li><span>Markers to improve</span><b class="num">${sc.flagged.length}</b></li><li><span>Protocol actions</span><b class="num">${protocol(s, sc).length}</b></li><li><span>Sets today</span><b class="num">${s.training.session.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0)}</b></li></ul>
           </section>
-          <section class="card"><div class="card-h"><h2>Myo can</h2></div><ul class="cans"><li>Adjust today's training to readiness</li><li>Explain biomarkers against optimal ranges</li><li>Add protocol actions and schedule blocks</li><li>Plan meals to your macro targets</li><li>Turn AR-Vision cues into drills</li></ul>
+          <section class="card"><div class="card-h"><h2>Myo can</h2></div><ul class="cans">${(on ? ['Adjust today\'s training to readiness', 'Explain biomarkers against optimal ranges', 'Add protocol actions and schedule blocks', 'Plan meals to your macro targets', 'Turn AR-Vision cues into drills'] : ['Say whether to train hard today', 'Compare your lab results with the ranges Myo aims for', 'Add daily actions, day-plan blocks and tasks', 'Show your food against your targets', 'Read back your last form check']).map((t) => `<li>${t}</li>`).join('')}</ul>
           ${s.chat.length ? `<button class="btn ghost sm" data-act="chat-clear">Clear conversation</button>` : ''}</section>
         </aside>
       </div>`;
@@ -752,6 +862,7 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
   OS.act('chat-clear', () => OS.update((s) => { s.chat = []; }));
   OS.coachSnapshot = snapshot;
   OS.coachSend = send;
+  OS.coachLocal = offlineAnswer;   // the built-in coach, for the tests (tools/test.mjs)
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
@@ -8629,4 +8740,4 @@ try {
   OS.chip = { DOCK, nmSim, budget, encodeVitals, decodeVitals, header, ivOf, state: CH, sendFrame, ota, simStart, simStop };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.f30240a5b3.js.map
+//# sourceMappingURL=myo-2.3cb1378065.js.map
