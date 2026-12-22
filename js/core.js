@@ -506,15 +506,21 @@
     while (errors.length > 25) errors.shift();
     try { sessionStorage.setItem('myo-errors', JSON.stringify(errors)); } catch { /* memory only */ }
   }
+  // hosted builds join the page scripts into bundles (tools/bundle-scripts.mjs): name the source file and line, as before
+  const errorAt = (file, line) => {
+    const b = /^myo-(\d+)\.[0-9a-f]+\.js$/.exec(file), parts = b && self.__myoParts && self.__myoParts[b[1]];
+    if (parts) for (let i = parts.length - 1; i >= 0; i--) if (line >= parts[i][0]) return `${parts[i][1]}:${line - parts[i][0] + 1}`;
+    return `${file}:${line}`;
+  };
   if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('error', (e) => logError('error', e.message, e.filename ? `${String(e.filename).split('/').pop()}:${e.lineno}` : ''));
+    window.addEventListener('error', (e) => logError('error', e.message, e.filename ? errorAt(String(e.filename).split('/').pop(), e.lineno) : ''));
     window.addEventListener('unhandledrejection', (e) => logError('promise', e.reason && (e.reason.message || e.reason), ''));
   }
 
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.9.0', BUILD: 103, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.9.1', BUILD: 104, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

@@ -1,6 +1,6 @@
-# Myo 2.9.0 (build 103) — release notes · Beta 1 · Master menus around the body, Rhythm brains
+# Myo 2.9.1 (build 104) — release notes · Beta 1 · A much faster first visit
 
-Released 20 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 21 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -33,6 +33,21 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.9.1 (build 104): a much faster first visit
+
+Nothing on the pages changes. Myo now starts several times faster the first time you open it (or after your browser
+has cleared its copy):
+
+- **On a computer:** about 2 to 4 seconds, down from 5 to 8.
+- **On a slower phone** (tested with a mid-range phone's speed on a 4G-like connection): about 8 to 11 seconds, down
+  from 26 to 39.
+
+Why it was slow: the app's code is split into more than 130 files, and the security rules on the public site stopped
+browsers fetching them ahead of time, so they arrived one after another. The public site and the phone apps now load
+the same code as a few larger files (five on the website), all fetched at once and named by their contents, so a new
+version can't be mixed with parts of an old one. Each part still runs on its own, so a problem in one page can't stop
+the rest of Myo from starting. The offline copy stores these files.
 
 ## New in 2.9.0 (build 103): master menus around the body, and Rhythm brains
 
