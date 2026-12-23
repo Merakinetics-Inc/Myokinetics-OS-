@@ -419,8 +419,9 @@
       if (!isHold(ex) && ex.target.unit !== unit && w) w = ex.target.unit === 'kg' ? Math.round(w * 0.4536 * 2) / 2 : Math.round(w / 0.4536 * 2) / 2;
       let i = ex.sets.findIndex((y) => !y.done);
       if (i < 0) { ex.sets.push({ w, r: '', rpe: '', done: false }); i = ex.sets.length - 1; }
-      const x = ex.sets[i]; x.w = w; if (!isHold(ex)) x.r = vals.r; x.form = form;
+      const x = ex.sets[i]; x.w = w; if (!isHold(ex)) x.r = vals.r; if (form) x.form = form;
       out.pr = markDone(T, ex, x); out.set = i + 1;
+      if (!form) return;   // a set counted by a motion sensor (js/liftcoach.js) has no camera form score
       T.form = T.form && typeof T.form === 'object' && !Array.isArray(T.form) ? T.form : {};
       T.form[ex.name] = (T.form[ex.name] || []).concat([entry]).slice(-30);
     }, { render: false });

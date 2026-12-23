@@ -1,178 +1,5 @@
-/* Myo page scripts, bundle 2: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[869,"system.js"],[1062,"hub.js"],[1331,"report.js"],[1372,"rights.js"],[1517,"palette.js"],[1702,"myoai.js"],[1802,"kitchen.js"],[2069,"motion.js"],[2355,"biochem.js"],[2458,"research.js"],[2562,"score.js"],[2692,"mind.js"],[2844,"mode.js"],[2993,"lifespan.js"],[3191,"pace.js"],[3389,"heart.js"],[3909,"stream.js"],[4268,"logbook.js"],[4397,"bodycomp.js"],[5292,"bci.js"],[5920,"twin.js"],[6423,"surgery.js"],[6688,"atlas.js"],[6959,"flow.js"],[7243,"pregnancy.js"],[7479,"wave.js"],[7587,"food.js"],[7957,"emergency.js"],[8419,"chip.js"]];
-try {
-/* ═══ MYO — AVATAR: Myo, the app's AI brain, drawn as a living cell ═══
-   A procedural cell on canvas (original art): membrane bilayer with surface proteins, mitochondria, vesicles,
-   endoplasmic reticulum, and a nucleus whose neural network and glowing nucleolus are Myo's mind.
-   States: idle · listening (dictation) · thinking (waiting on the model) · speaking (streaming or TTS).
-   Voice: dictation (speak to Myo) and tts (Myo speaks) light up when the viewer grants them. */
-(function () {
-  'use strict';
-  const A = OS.Avatar = { state: 'idle', subs: new Set(), voice: false };
-  try { A.voice = localStorage.getItem('myo-voice') === '1'; } catch {}
-  A.set = (st) => { if (A.state === st) return; A.state = st; A.subs.forEach((f) => { try { f(st); } catch {} }); };
-  A.on = (f) => { A.subs.add(f); return () => A.subs.delete(f); };
-  const LABEL = { idle: 'Online', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking' };
-  A.label = (st) => LABEL[st || A.state];
-  // a burst of neural pulses in every mounted cell (the hub fires one when a connection lights up)
-  A.bursts = 0;
-  A.burst = () => { A.bursts++; A.subs.forEach((f) => { try { f(A.state); } catch {} }); };
-
-  /* ── cell geometry (unit radius, seeded so it never changes between frames) ── */
-  function cellGeo(small) {
-    let seed = small ? 7 : 19; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const mito = Array.from({ length: small ? 3 : 7 }, () => ({ a: r() * 6.283, d: 0.6 + r() * 0.17, len: 0.15 + r() * 0.08, rot: r() * 6.283, sp: (r() - 0.5) * 0.12 }));
-    const ves = Array.from({ length: small ? 0 : 16 }, () => ({ a: r() * 6.283, d: 0.5 + r() * 0.36, s: 0.018 + r() * 0.03, sp: (r() - 0.5) * 0.2 }));
-    const nodes = []; while (nodes.length < (small ? 6 : 26)) { const x = r() * 2 - 1, y = r() * 2 - 1; if (x * x + y * y < 0.78) nodes.push([x * 0.3, y * 0.3]); }
-    const edges = []; nodes.forEach((a, i) => nodes.map((b, j) => [j, (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2]).filter(([j]) => j !== i).sort((p, q) => p[1] - q[1]).slice(0, 2).forEach(([j]) => { if (!edges.some(([p, q]) => p === j && q === i)) edges.push([i, j]); }));
-    return { mito, ves, nodes, edges, pores: small ? 8 : 22 };
-  }
-  const GEO = { lg: cellGeo(false), sm: cellGeo(true) };
-  const COL = { idle: [86, 196, 255], listening: [64, 236, 200], thinking: [168, 132, 255], speaking: [120, 214, 255] };
-
-  /* ── renderer: a living cell whose nucleus holds Myo's neural network ── */
-  A.mount = function (cv, opts = {}) {
-    if (!cv) return () => {};
-    const small = !!opts.small, G = small ? GEO.sm : GEO.lg;
-    const ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let raf = 0, alive = true, last = 0, level = 0, col = COL[A.state].slice(), seen = A.bursts;
-    const pulses = [];
-    const size = () => { const w = cv.clientWidth || (small ? 34 : 280), h = cv.clientHeight || w; if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } return [w, h]; };
-    function frame(now) {
-      if (!alive) return;
-      raf = requestAnimationFrame(frame);
-      if (now - last < (small ? 66 : 30)) return;
-      const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now;
-      const [W, H] = size(), t = reduce ? 2 : now / 1000, st = A.state, tc = COL[st];
-      for (let i = 0; i < 3; i++) col[i] += (tc[i] - col[i]) * 0.08;
-      const target = st === 'speaking' ? 0.45 + 0.55 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3 + 1)) : 0;
-      level += (target - level) * 0.35;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-      const cx = W / 2, cy = H * (small ? 0.5 : 0.47), R = Math.min(W, H) * (small ? 0.4 : 0.32);
-      const rgb = (a) => `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${a})`;
-      const memR = (th) => 1 + 0.035 * Math.sin(3 * th + t * 0.9) + 0.022 * Math.sin(5 * th - t * 1.3 + 1) + level * 0.05 * Math.sin(9 * th + t * 14) + (st === 'listening' ? 0.02 * Math.sin(6 * th - t * 5) : 0);
-      const memb = (rr) => { ctx.beginPath(); const N = small ? 40 : 96; for (let i = 0; i <= N; i++) { const th = (i / N) * Math.PI * 2, m = memR(th); const x = cx + Math.cos(th) * rr * m, y = cy + Math.sin(th) * rr * m; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath(); };
-      // halo and listening ripples
-      const hg = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.75); hg.addColorStop(0, rgb(st === 'thinking' ? 0.26 : 0.16)); hg.addColorStop(1, rgb(0)); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H);
-      if (st === 'listening' && !reduce) for (let i = 0; i < 3; i++) { const ph = (t * 0.8 + i / 3) % 1; ctx.strokeStyle = rgb(0.45 * (1 - ph)); ctx.lineWidth = small ? 1 : 1.6; ctx.beginPath(); ctx.arc(cx, cy, R * (1.05 + ph * 0.6), 0, Math.PI * 2); ctx.stroke(); }
-      // cytoplasm: glassy sphere lit from the upper left
-      memb(R);
-      const fg = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R * 1.05);
-      fg.addColorStop(0, 'rgba(255,255,255,.26)'); fg.addColorStop(0.35, rgb(0.13)); fg.addColorStop(0.85, rgb(0.24)); fg.addColorStop(1, rgb(0.42));
-      ctx.fillStyle = fg; ctx.fill();
-      ctx.save(); memb(R * 0.985); ctx.clip();
-      // endoplasmic reticulum: folded ribbons around the nucleus
-      if (!small) { ctx.lineWidth = 1; for (let k = 0; k < 3; k++) { ctx.strokeStyle = rgb(0.2 - k * 0.04); ctx.beginPath(); for (let i = 0; i <= 70; i++) { const th = -0.6 + k * 0.5 + (i / 70) * 3.6, rr = R * (0.47 + k * 0.06 + 0.02 * Math.sin(th * 9 + t * 0.6 + k)); const x = cx + Math.cos(th) * rr, y = cy + Math.sin(th) * rr; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); } }
-      // vesicles
-      G.ves.forEach((v) => { const a = v.a + t * v.sp, x = cx + Math.cos(a) * v.d * R, y = cy + Math.sin(a) * v.d * R; ctx.beginPath(); ctx.arc(x, y, v.s * R, 0, Math.PI * 2); ctx.fillStyle = rgb(0.22); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 0.7; ctx.stroke(); });
-      // mitochondria: the cell's power plants, with folded cristae
-      G.mito.forEach((m) => {
-        const a = m.a + t * m.sp, x = cx + Math.cos(a) * m.d * R, y = cy + Math.sin(a) * m.d * R, L = m.len * R, Wd = R * (small ? 0.12 : 0.075);
-        ctx.save(); ctx.translate(x, y); ctx.rotate(m.rot + t * m.sp * 2);
-        ctx.beginPath(); ctx.moveTo(-L / 2 + Wd / 2, -Wd / 2); ctx.lineTo(L / 2 - Wd / 2, -Wd / 2); ctx.arc(L / 2 - Wd / 2, 0, Wd / 2, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-L / 2 + Wd / 2, Wd / 2); ctx.arc(-L / 2 + Wd / 2, 0, Wd / 2, Math.PI / 2, -Math.PI / 2); ctx.closePath();
-        ctx.fillStyle = 'rgba(255,128,160,.38)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,190,210,.75)'; ctx.lineWidth = small ? 0.6 : 1; ctx.stroke();
-        if (!small) { ctx.beginPath(); for (let i = 0; i <= 8; i++) { const xx = -L / 2 + Wd / 2 + (i / 8) * (L - Wd); ctx.lineTo(xx, (i % 2 ? 1 : -1) * Wd * 0.3); } ctx.strokeStyle = 'rgba(255,210,225,.6)'; ctx.lineWidth = 0.7; ctx.stroke(); }
-        ctx.restore();
-      });
-      // nucleus: double membrane with pores, holding the neural network (Myo's mind)
-      const nx = cx + R * 0.03, ny = cy - R * 0.02, NR = R * 0.37;
-      const ng = ctx.createRadialGradient(nx - NR * 0.3, ny - NR * 0.3, NR * 0.1, nx, ny, NR); ng.addColorStop(0, rgb(0.34)); ng.addColorStop(1, rgb(0.18));
-      ctx.beginPath(); ctx.arc(nx, ny, NR, 0, Math.PI * 2); ctx.fillStyle = ng; ctx.fill();
-      ctx.lineWidth = small ? 0.8 : 1.3; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(nx, ny, NR * 0.93, 0, Math.PI * 2); ctx.strokeStyle = rgb(0.55); ctx.lineWidth = 0.7; ctx.stroke();
-      for (let i = 0; i < G.pores; i++) { const a = (i / G.pores) * Math.PI * 2 + t * 0.05; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(nx + Math.cos(a) * NR * 0.965, ny + Math.sin(a) * NR * 0.965, small ? 0.6 : 1.2, 0, Math.PI * 2); ctx.fill(); }
-      const rot = t * (st === 'thinking' ? 0.5 : 0.12), cr = Math.cos(rot), sr = Math.sin(rot);
-      const pts = G.nodes.map(([x, y]) => [nx + (x * cr - y * sr) * R * 1.05, ny + (x * sr + y * cr) * R * 1.05]);
-      if (!small) { ctx.lineWidth = 0.8; G.edges.forEach(([i, j]) => { ctx.strokeStyle = rgb(0.4); ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); }); }
-      const rate = { idle: 2, listening: 6, thinking: 30, speaking: 12 }[st] * (small ? 0.4 : 1);
-      if (!reduce && G.edges.length) { let n = rate * dt; while (n > 0) { if (Math.random() < n) pulses.push({ e: (Math.random() * G.edges.length) | 0, u: 0, v: 0.8 + Math.random() * 1.6 }); n -= 1; } }
-      if (!reduce && seen !== A.bursts && G.edges.length) { seen = A.bursts; for (let i = 0; i < (small ? 3 : 9); i++) pulses.push({ e: (Math.random() * G.edges.length) | 0, u: Math.random() * 0.3, v: 1.4 + Math.random() * 1.4 }); }
-      for (let i = pulses.length - 1; i >= 0; i--) {
-        const p = pulses[i]; p.u += p.v * dt * (st === 'thinking' ? 1.8 : 1); if (p.u >= 1) { pulses.splice(i, 1); continue; }
-        const [a, b] = G.edges[p.e], x = pts[a][0] + (pts[b][0] - pts[a][0]) * p.u, y = pts[a][1] + (pts[b][1] - pts[a][1]) * p.u, r = small ? 1.4 : 3;
-        const gg = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4); gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(0.4, rgb(0.6)); gg.addColorStop(1, rgb(0)); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fill();
-      }
-      pts.forEach(([x, y]) => { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x, y, small ? 0.7 : 1.5, 0, Math.PI * 2); ctx.fill(); });
-      // nucleolus: the glowing core that pulses with thought and speech
-      const pulse = 1 + (st === 'thinking' ? 0.18 * Math.sin(t * 7) : 0.06 * Math.sin(t * 2)) + level * 0.25, cR = NR * 0.3 * pulse;
-      const cg = ctx.createRadialGradient(nx, ny, 0, nx, ny, cR * 1.8); cg.addColorStop(0, 'rgba(255,255,255,.95)'); cg.addColorStop(0.35, rgb(0.8)); cg.addColorStop(1, rgb(0));
-      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(nx, ny, cR * 1.8, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      // membrane: lipid bilayer and surface proteins
-      memb(R); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = small ? 1 : 1.6; ctx.stroke();
-      memb(R * 0.955); ctx.strokeStyle = rgb(0.6); ctx.lineWidth = small ? 0.6 : 0.9; ctx.stroke();
-      if (!small) for (let i = 0; i < 36; i++) { const th = (i / 36) * Math.PI * 2 + t * 0.03, m = memR(th); ctx.fillStyle = i % 3 ? rgb(0.8) : 'rgba(255,170,200,.85)'; ctx.beginPath(); ctx.arc(cx + Math.cos(th) * R * m, cy + Math.sin(th) * R * m, i % 3 ? 1.6 : 2.4, 0, Math.PI * 2); ctx.fill(); }
-      // specular highlight
-      ctx.beginPath(); ctx.ellipse(cx - R * 0.42, cy - R * 0.5, R * 0.22, R * 0.1, -0.6, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
-      if (!small && st === 'speaking') { ctx.beginPath(); for (let i = 0; i <= 64; i++) { const u = i / 64, x = cx - R + u * 2 * R, y = cy + R * 1.32 + Math.sin(u * 22 + t * 18) * level * R * 0.1 * Math.sin(u * Math.PI); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); }
-      if (reduce) { cancelAnimationFrame(raf); raf = 0; }
-    }
-    raf = requestAnimationFrame(frame);
-    const unsub = A.on(() => { if (!raf && alive) raf = requestAnimationFrame(frame); });
-    return () => { alive = false; cancelAnimationFrame(raf); unsub(); };
-  };
-
-  /* ── voice: tts (Myo speaks) and dictation (speak to Myo) ────────── */
-  const plain = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/^\s*[-•]\s+/gm, '').replace(/✓/g, '').replace(/\n{2,}/g, '\n').trim();
-  A.speak = async (text) => {
-    const tts = OS.caps && OS.caps.tts; if (!tts || !A.voice) return;
-    let s = plain(text); if (s.length > 1900) { const cut = s.lastIndexOf('.', 1900); s = s.slice(0, cut > 400 ? cut + 1 : 1900); }
-    try { A.set('speaking'); await tts.speak(s); }
-    catch (e) { if (e && e.code === 'not_granted') { OS.caps.tts = null; A.voice = false; OS.toast('Voice is off for this page.'); } }
-    finally { if (A.state === 'speaking') A.set('idle'); }
-  };
-  A.stopSpeaking = () => { const tts = OS.caps && OS.caps.tts; if (tts) try { tts.stop(); } catch {} };
-  A.toggleVoice = () => { A.voice = !A.voice; try { localStorage.setItem('myo-voice', A.voice ? '1' : '0'); } catch {} if (!A.voice) A.stopSpeaking(); };
-
-  // hands-free: Myo sends when you pause, answers (aloud if Voice is on), then listens again
-  try { A.handsFree = localStorage.getItem('myo-handsfree') === '1'; } catch { A.handsFree = false; }
-  let dict = null, dBase = '', listening = false, pauseT = 0, sending = false;
-  const PAUSE_MS = 1800;
-  const bump = () => { clearTimeout(pauseT); if (A.handsFree && listening) pauseT = setTimeout(() => { if (listening && dBase.trim()) stopAndSend(); }, PAUSE_MS); };
-  A.wireDictation = (d) => {
-    dict = d;
-    d.onPartial(({ text }) => { const ta = document.getElementById('chat-in'); if (ta) ta.value = (dBase + ' ' + text).trim(); bump(); });
-    d.onFinal(({ text }) => {
-      if (OS.sos && OS.sos.heard(text, 'coach')) return;   // a call for help opens Voice SOS instead
-      dBase = (dBase + ' ' + text).trim(); const ta = document.getElementById('chat-in'); if (ta) ta.value = dBase; bump();
-    });
-    d.onState(({ state }) => {
-      listening = state === 'listening';
-      if (!listening) clearTimeout(pauseT);
-      if (listening) A.set('listening'); else if (A.state === 'listening') A.set('idle');
-      document.querySelectorAll('[data-act="myo-mic"]').forEach((b) => { b.classList.toggle('on', listening); b.setAttribute('aria-pressed', listening); b.lastChild.textContent = listening ? ' Stop and send' : ' Talk to Myo'; });
-    });
-  };
-  function startListen() {
-    if (!dict || listening) return;
-    A.stopSpeaking(); const ta = document.getElementById('chat-in'); dBase = ta ? ta.value.trim() : '';
-    dict.start().catch((e) => {
-      if (e && e.code === 'not_granted') { OS.caps.dictation = null; A.handsFree = false; if (OS.voice) OS.voice.micDenied = true; OS.toast('Microphone access was declined. You can still type.'); OS.render(); }
-    });
-  }
-  function stopAndSend() {
-    if (!dict || sending) return; sending = true; clearTimeout(pauseT);
-    dict.stop().then(() => { const ta = document.getElementById('chat-in'); const v = ta ? ta.value.trim() : dBase; if (ta) ta.value = ''; dBase = ''; if (v && OS.coachSend) OS.coachSend(v); }).catch(() => {}).then(() => { sending = false; });
-  }
-  // after an answer: listen again, if hands-free is on and you're still on Coach (browser voice can restart on its own;
-  // Claude's dictation needs a click, so there it waits for the button)
-  A.resumeHandsFree = () => {
-    if (!A.handsFree || !dict || listening || document.hidden || OS.current !== 'coach') return;
-    if (!dict.browser) return;
-    setTimeout(() => { if (A.handsFree && !listening && OS.current === 'coach') startListen(); }, 1300);
-  };
-  // must start straight from the click: nothing awaited before d.start()
-  OS.act('myo-mic', () => { if (!dict) return; if (!listening) startListen(); else stopAndSend(); });
-  OS.act('myo-hands', (el) => {
-    A.handsFree = !A.handsFree; try { localStorage.setItem('myo-handsfree', A.handsFree ? '1' : '0'); } catch { /* */ }
-    el.setAttribute('aria-pressed', A.handsFree); el.classList.toggle('on', A.handsFree);
-    OS.toast(A.handsFree ? 'Hands-free on: talk, pause, and Myo answers.' : 'Hands-free off');
-    if (A.handsFree && !listening) startListen();
-  });
-  OS.act('myo-voice', (el) => { A.toggleVoice(); el.setAttribute('aria-pressed', A.voice); el.classList.toggle('on', A.voice); el.lastChild.textContent = A.voice ? ' Voice on' : ' Voice off'; });
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+/* Myo page scripts, bundle 2: 32 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"voice.js"],[162,"gym.js"],[359,"coach.js"],[696,"system.js"],[889,"hub.js"],[1158,"report.js"],[1199,"rights.js"],[1345,"palette.js"],[1531,"myoai.js"],[1631,"kitchen.js"],[1898,"motion.js"],[2184,"biochem.js"],[2287,"research.js"],[2391,"score.js"],[2521,"mind.js"],[2673,"mode.js"],[2822,"lifespan.js"],[3020,"pace.js"],[3218,"heart.js"],[3738,"stream.js"],[4097,"logbook.js"],[4226,"bodycomp.js"],[5121,"bci.js"],[5749,"twin.js"],[6252,"surgery.js"],[6517,"atlas.js"],[6788,"flow.js"],[7072,"pregnancy.js"],[7308,"wave.js"],[7416,"food.js"],[7786,"emergency.js"],[8248,"chip.js"]];
 try {
 /* ═══ MYO — VOICE: speech in and out in any browser ═══
    Inside Claude, Coach uses the viewer's dictation and tts. On the public site and the installed app, the
@@ -1419,7 +1246,8 @@ try {
       emotions: OS.emotions ? OS.emotions.read() : null,
       metab: OS.metab ? OS.metab.read() : null,
       breathlab: OS.breathlab ? OS.breathlab.read() : null,
-      twinlive: OS.twinlive ? OS.twinlive.read() : null
+      twinlive: OS.twinlive ? OS.twinlive.read() : null,
+      liftcoach: OS.liftcoach ? OS.liftcoach.read() : null
     }, null, 2);
   }
   async function download() {
@@ -1436,7 +1264,7 @@ try {
     const st = j && j.format === 'myo-export' ? j.state : j;
     const ok = st && st.v === 4 && Array.isArray(st.markers) && st.profile && st.training && st.nutrition && st.life;
     if (!ok) throw new Error("That file isn't a Myo data file.");
-    return { state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null, practice: j && j.format === 'myo-export' && j.practice && typeof j.practice === 'object' && Array.isArray(j.practice.log) ? j.practice : null, beta: j && j.format === 'myo-export' && j.beta && typeof j.beta === 'object' ? j.beta : null, brainrec: j && j.format === 'myo-export' && j.brainrec && typeof j.brainrec === 'object' ? j.brainrec : null, moveanat: j && j.format === 'myo-export' && j.moveanat && typeof j.moveanat === 'object' ? j.moveanat : null, mindset: j && j.format === 'myo-export' && j.mindset && typeof j.mindset === 'object' ? j.mindset : null, engine: j && j.format === 'myo-export' && j.engine && typeof j.engine === 'object' ? j.engine : null, gut: j && j.format === 'myo-export' && j.gut && typeof j.gut === 'object' ? j.gut : null, eatout: j && j.format === 'myo-export' && j.eatout && typeof j.eatout === 'object' ? j.eatout : null, glp: j && j.format === 'myo-export' && j.glp && typeof j.glp === 'object' ? j.glp : null, wbscan: j && j.format === 'myo-export' && j.wbscan && typeof j.wbscan === 'object' ? j.wbscan : null, watch: j && j.format === 'myo-export' && j.watch && typeof j.watch === 'object' ? j.watch : null, fhirlink: j && j.format === 'myo-export' && j.fhirlink && typeof j.fhirlink === 'object' ? j.fhirlink : null, office: j && j.format === 'myo-export' && j.office && typeof j.office === 'object' ? j.office : null, partners: j && j.format === 'myo-export' && j.partners && typeof j.partners === 'object' ? j.partners : null, consult: j && j.format === 'myo-export' && j.consult && typeof j.consult === 'object' ? j.consult : null, techlab: j && j.format === 'myo-export' && j.techlab && typeof j.techlab === 'object' ? j.techlab : null, twinsec: j && j.format === 'myo-export' && j.twinsec && typeof j.twinsec === 'object' ? j.twinsec : null, metab: j && j.format === 'myo-export' && j.metab && typeof j.metab === 'object' ? j.metab : null, breathlab: j && j.format === 'myo-export' && j.breathlab && typeof j.breathlab === 'object' ? j.breathlab : null, twinlive: j && j.format === 'myo-export' && j.twinlive && typeof j.twinlive === 'object' ? j.twinlive : null, dna: j && j.format === 'myo-export' && j.dna && typeof j.dna === 'object' && j.dna.g ? j.dna : null };
+    return { state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null, practice: j && j.format === 'myo-export' && j.practice && typeof j.practice === 'object' && Array.isArray(j.practice.log) ? j.practice : null, beta: j && j.format === 'myo-export' && j.beta && typeof j.beta === 'object' ? j.beta : null, brainrec: j && j.format === 'myo-export' && j.brainrec && typeof j.brainrec === 'object' ? j.brainrec : null, moveanat: j && j.format === 'myo-export' && j.moveanat && typeof j.moveanat === 'object' ? j.moveanat : null, mindset: j && j.format === 'myo-export' && j.mindset && typeof j.mindset === 'object' ? j.mindset : null, engine: j && j.format === 'myo-export' && j.engine && typeof j.engine === 'object' ? j.engine : null, gut: j && j.format === 'myo-export' && j.gut && typeof j.gut === 'object' ? j.gut : null, eatout: j && j.format === 'myo-export' && j.eatout && typeof j.eatout === 'object' ? j.eatout : null, glp: j && j.format === 'myo-export' && j.glp && typeof j.glp === 'object' ? j.glp : null, wbscan: j && j.format === 'myo-export' && j.wbscan && typeof j.wbscan === 'object' ? j.wbscan : null, watch: j && j.format === 'myo-export' && j.watch && typeof j.watch === 'object' ? j.watch : null, fhirlink: j && j.format === 'myo-export' && j.fhirlink && typeof j.fhirlink === 'object' ? j.fhirlink : null, office: j && j.format === 'myo-export' && j.office && typeof j.office === 'object' ? j.office : null, partners: j && j.format === 'myo-export' && j.partners && typeof j.partners === 'object' ? j.partners : null, consult: j && j.format === 'myo-export' && j.consult && typeof j.consult === 'object' ? j.consult : null, techlab: j && j.format === 'myo-export' && j.techlab && typeof j.techlab === 'object' ? j.techlab : null, twinsec: j && j.format === 'myo-export' && j.twinsec && typeof j.twinsec === 'object' ? j.twinsec : null, metab: j && j.format === 'myo-export' && j.metab && typeof j.metab === 'object' ? j.metab : null, breathlab: j && j.format === 'myo-export' && j.breathlab && typeof j.breathlab === 'object' ? j.breathlab : null, twinlive: j && j.format === 'myo-export' && j.twinlive && typeof j.twinlive === 'object' ? j.twinlive : null, liftcoach: j && j.format === 'myo-export' && j.liftcoach && typeof j.liftcoach === 'object' ? j.liftcoach : null, dna: j && j.format === 'myo-export' && j.dna && typeof j.dna === 'object' && j.dna.g ? j.dna : null };
   }
 
   function card(s) {
@@ -1492,7 +1320,7 @@ try {
     if (pending.secretary) { try { localStorage.setItem('myo-secretary', JSON.stringify(pending.secretary)); } catch { /* private mode */ } }
     if (pending.practice) { try { localStorage.setItem('myo-practice', JSON.stringify(pending.practice)); } catch { /* private mode */ } }
     if (pending.beta) { try { localStorage.setItem('myo-beta', JSON.stringify(pending.beta)); } catch { /* private mode */ } }
-    ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
+    ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive', 'liftcoach'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
     if (pending.start && window.MyoOnboard) { const c = window.MyoOnboard.clean(pending.start); if (c.goals.length) window.MyoOnboard.write(Object.assign({}, pending.start, c)); }
     OS.state = st; step = null; pending = null;
     OS.Persist.save(OS.state); OS.go('today'); OS.toast('Restored your data from the file');
@@ -1525,6 +1353,7 @@ try {
     { t: 'Start a practice session', d: 'Meditation, yoga, breath and sound', ic: 'mind', go: 'practice', kw: 'meditate meditation yoga breathe breathing calm relax sound bowls' },
     { t: 'Plan my recovery and performance tech', d: 'Performance tech: a 2-minute plan graded by evidence', ic: 'techlab', go: 'techlab', kw: 'biohacking biohack performance tech technology recovery center centre cryotherapy cryo red light pemf compression boots vibration plate neurofeedback hyperbaric sprint bike smart bike adaptive resistance ai strength breathing trainer body scan bioimpedance worth it membership iv drip iv therapy vitamin drip hydration drip ozone ozonated water ozone therapy molecular hydrogen hydrogen water hydrogen inhalation far infrared sauna infrared sauna emf emf-free shielding electromagnetic multiwave oscillator lakhovsky neuroacoustic biotuning sound bath tuning fork binaural beats sound therapy hrv scan heart rate variability cold plunge ice bath center menu' },
     { t: 'Open my health dashboard', d: 'Health dashboard: vitals, sleep stages, glucose, training load, biomarker trends and readiness on one screen', ic: 'dashboard', go: 'dashboard', kw: 'dashboard health dashboard overview monitor monitoring screen my numbers vitals readiness recovery sleep stages deep rem glucose cgm sensor training load acute chronic ratio biomarkers trends hrv heart rate blood pressure oxygen spo2 breathing steps' },
+    { t: 'Count my reps', d: 'Lift coach: your phone counts, coaches out loud and sets the next weight', ic: 'training', go: 'liftcoach', kw: 'lift coach rep reps counter count strength wearable sensor bar speed velocity vbt rest timer calibrex cronus trainer import sets csv' },
     { t: 'Breathe for a few minutes', d: 'Breath lab: a ring and a tone to follow, eyes open or closed', ic: 'wave', go: 'breathlab', kw: 'breath breathe breathing coherence coherent resonance hrv slow breathing calm pressure nerves routine focus pacer' },
     { t: 'Add a VO₂max or metabolic test', d: 'Metabolic test: thresholds, zones and fuel from your mask test', ic: 'flame', go: 'metab', kw: 'vo2 vo2max metabolic test mask cpet rmr resting metabolic rate fat max fatmax zones threshold lactate ventilatory burn carbs calories' },
     { t: 'See my live twin', d: 'Your hologram, moved by your wearables; watch, glasses and hologram-stand views', ic: 'twin', go: 'twinlive', kw: 'hologram twin live wearable watch glasses ar display pyramid stand pulse now assistant' },
@@ -8740,4 +8569,4 @@ try {
   OS.chip = { DOCK, nmSim, budget, encodeVitals, decodeVitals, header, ivOf, state: CH, sendFrame, ota, simStart, simStop };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.3cb1378065.js.map
+//# sourceMappingURL=myo-2.0045108749.js.map

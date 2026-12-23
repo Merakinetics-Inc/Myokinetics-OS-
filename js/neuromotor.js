@@ -946,6 +946,7 @@
   OS.act('nml-sig-del', (el) => { OS.update((s) => { const N = ensure(s); N.signals = N.signals.filter((x) => x.id !== el.dataset.id); }, { keepSample: true }); OS.toast('Deleted.'); });
 
   OS.neuromotor = {
+    ensure, record: setRecord,   // Lift coach (js/liftcoach.js) saves its sets in the same place
     analyse, demoSamples, readiness, liftPhases, stage, fitCurve, retention, plan, twoState, schedule, keptAfter, triesTo, fitOneRate,
     parseTable, inspect, emg: emgAnalyse, coContraction, cmj: cmjForce, demoEmg, demoForce, runSignals, state: NX,
     // read-only views for the engines (Insights, Optimize, the learning model, Myo AI); demo data never counts.

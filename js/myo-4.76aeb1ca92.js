@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 4: 21 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"secretary.js"],[764,"bodyscan.js"],[1558,"bodycheck.js"],[2170,"neuromotor.js"],[3144,"symmetry.js"],[3730,"doctor.js"],[4175,"practice.js"],[4936,"beta.js"],[5092,"brainrec.js"],[5790,"moveanat.js"],[6267,"mindset.js"],[6611,"ephem.js"],[6735,"design.js"],[6929,"afterdeath.js"],[7079,"facility.js"],[7634,"education.js"],[7744,"governance.js"],[7825,"biomech.js"],[7967,"emotions.js"],[8083,"engine.js"],[8569,"gut.js"]];
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"secretary.js"],[764,"bodyscan.js"],[1558,"bodycheck.js"],[2170,"neuromotor.js"],[3145,"symmetry.js"],[3731,"doctor.js"],[4176,"practice.js"],[4937,"beta.js"],[5093,"brainrec.js"],[5791,"moveanat.js"],[6268,"mindset.js"],[6612,"ephem.js"],[6736,"design.js"],[6930,"afterdeath.js"],[7080,"facility.js"],[7635,"education.js"],[7745,"governance.js"],[7826,"biomech.js"],[7968,"emotions.js"],[8084,"engine.js"],[8570,"gut.js"]];
 try {
 /* ═══ MYO — LIFE MANAGER: a personal secretary for tasks, life admin, money and habits ═══
    Today   · a briefing from across Myo (tasks due, overdue, bills and renewals this week, appointments and routines,
@@ -3115,6 +3115,7 @@ try {
   OS.act('nml-sig-del', (el) => { OS.update((s) => { const N = ensure(s); N.signals = N.signals.filter((x) => x.id !== el.dataset.id); }, { keepSample: true }); OS.toast('Deleted.'); });
 
   OS.neuromotor = {
+    ensure, record: setRecord,   // Lift coach (js/liftcoach.js) saves its sets in the same place
     analyse, demoSamples, readiness, liftPhases, stage, fitCurve, retention, plan, twoState, schedule, keptAfter, triesTo, fitOneRate,
     parseTable, inspect, emg: emgAnalyse, coContraction, cmj: cmjForce, demoEmg, demoForce, runSignals, state: NX,
     // read-only views for the engines (Insights, Optimize, the learning model, Myo AI); demo data never counts.
@@ -8817,4 +8818,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.572221042b.js.map
+//# sourceMappingURL=myo-4.76aeb1ca92.js.map
