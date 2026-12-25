@@ -28,7 +28,7 @@
     ['social', 'mind', 'B', 'Daily social contact and a sense of purpose', 'Loneliness carries a mortality risk similar to smoking. Schedule it like training.', 'mind', 'Daily'],
     ['nonic', 'cardio', 'A', 'No smoking or vaping; daily sunscreen', 'Nicotine raises blood pressure and arterial stiffness. UV drives most skin ageing and skin cancer.', 'mind', 'Morning'],
     ['crea', 'muscle', 'B', 'Creatine 3–5 g daily', 'Helps keep muscle and strength with age; early data for cognition.', 'supplement', 'Daily'],
-    ['o3', 'cardio', 'B', 'Omega-3, 2 g EPA + DHA', 'Aim for an omega-3 index of 8% or higher.', 'supplement', 'Dinner'],
+    ['o3', 'cardio', 'B', 'Oily fish twice a week', 'Aim for an omega-3 index of 8% or higher.', 'nutrition', 'Dinner'],
     ['tre', 'metabolic', 'C', 'Eating window of 10–12 h', 'Mixed evidence beyond its effect on total calories. Stop eating 3 h before bed.', 'nutrition', 'All day']
   ];
   const PROTO_GRADE = { A: ['peak', 'A · strong'], B: ['good', 'B · good'], C: ['warn', 'C · mixed'] };

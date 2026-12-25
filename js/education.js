@@ -12,7 +12,7 @@
   'use strict';
   const { esc, icon, pill } = OS;
   const PATHS = [
-    ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D, understand your emotions and read your own results.', ['learn', 'atlas', 'body', 'explorer', 'emotions', 'doctor', 'aibio', 'record']],
+    ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D, understand your emotions and read your own results.', ['learn', 'pathways', 'atlas', 'body', 'explorer', 'emotions', 'doctor', 'aibio', 'record']],
     ['move', 'Training and movement', 'How muscles, joints and the nervous system work, how to measure movement, and how to train well.', ['moveanat', 'exercises', 'ar', 'biomech', 'neuromotor', 'symmetry', 'techlab']],
     ['staff', 'Clinicians, coaches and staff', 'The clinical view of each system, the case-assessment process and running a facility safely.', ['doctor', 'academy', 'cases', 'facility', 'evidence']],
     ['org', 'Organizations', 'What adopting Myo takes, the standards it uses, and how programs check their own claims.', ['adopt', 'consult', 'facility', 'governance']]
@@ -32,15 +32,23 @@
       ['Atlas of Emotions', 'https://atlasofemotions.org/', 'Paul and Eve Ekman’s interactive map of five emotion families and how an emotional episode runs, from trigger to response.', 'Anyone', 'Free', 'emotions'],
       ['Art Emotions Map', 'https://artsexperiments.withgoogle.com/art-emotions-map/', 'Google Arts & Culture and UC Berkeley: 25 feelings that about 1,300 people reported from roughly 1,500 artworks, mapped.', 'Anyone', 'Free', 'emotions']]],
     ['Cells, molecules and medicines', [
+      ['Zell-Atlas', 'https://med.nexframe.de/apps/zelle', 'A human cell in 3D that zooms from the whole cell down to single proteins, with more than 100 parts to turn one by one and a real cell seen by electron microscope. By med.nexframe (Viktor Bossert).', 'Anyone, students', 'Free · in German', 'pathways'],
       ['SciSim', 'https://scisim.org/', '360 interactive 3D simulations across biology, chemistry, physics and neuroscience, with quizzes and worksheets.', 'Anyone, students, teachers', 'Free', 'learn'],
       ['BioMed Explorer', 'https://biomedexplorer.org/', 'Follow 30 medicines through the body in 3D: how each is absorbed, carried, broken down and cleared.', 'Students', 'Free', 'meds'],
       ['AlphaFold Protein Structure Database', 'https://alphafold.ebi.ac.uk/', 'AI-predicted 3D structures for more than 200 million proteins, from Google DeepMind and EMBL-EBI.', 'Students, researchers', 'Free', 'aibio'],
       ['The Human Protein Atlas', 'https://www.proteinatlas.org/', 'Where each protein is made and found, organ by organ and inside the cell.', 'Students, researchers', 'Free', 'aibio'],
       ['Cellucid', 'https://www.cellucid.com/', 'A browser viewer for single-cell datasets of up to 100 million cells; files stay on your computer.', 'Researchers', 'Free, open source', 'aibio']]],
+    ['Chemistry, machines and making', [
+      ['NOBOOK Chemistry', 'https://chemistry-en.nobook.com/console/templates/resource', 'A virtual chemistry lab with 138 school experiments you can run on screen, from preparing oxygen to electrolysis, with no real chemicals or flames.', 'Students, teachers', 'Some free, some paid', 'pathways'],
+      ['Animagraffs', 'https://www.youtube.com/animagraffs', 'Jake O’Neal’s detailed 3D animations of how machines work, such as car engines, jet airliners and nuclear power stations.', 'Anyone', 'Free videos on YouTube', 'machines'],
+      ['Tinkered', 'https://www.tinkered.ai/simulate', 'Learn electronics by building on a virtual breadboard and running real code on simulated Arduino, ESP32, Raspberry Pi Pico and STM32 boards. A teaching tool here: don’t use it to build something you rely on for your health.', 'Makers, students', 'Free simulator, sign-in needed to build', 'machines']]],
     ['Movement and rehab', [
       ['OpenCap', 'https://www.opencap.ai/', 'Stanford and the University of Utah: 3D motion and the forces behind it from smartphone video. Open its files in Myo’s Biomechanics lab.', 'Rehab, coaches, researchers', 'Free for research and education', 'biomech'],
       ['Physiopedia', 'https://www.physio-pedia.com/', 'More than 6,000 free pages on conditions, assessment and rehabilitation.', 'Rehab, students', 'Free pages', 'pt'],
-      ['PEDro', 'https://pedro.org.au/', 'More than 60,000 physiotherapy trials, reviews and guidelines, each rated for quality.', 'Rehab, clinicians', 'Free', 'evidence']]],
+      ['PEDro', 'https://pedro.org.au/', 'More than 60,000 physiotherapy trials, reviews and guidelines, each rated for quality.', 'Rehab, clinicians', 'Free', 'evidence'],
+      ['Bein live', 'https://med.nexframe.de/apps/bein', 'A moving side view of the whole leg: bend the hip, knee and ankle with sliders or your own movement on camera, and watch the kneecap glide and the lever arms change. A teaching model, not a measuring tool. By med.nexframe.', 'Students, coaches, rehab', 'Free · English available', 'moveanat'],
+      ['Zeigefinger live', 'https://med.nexframe.de/apps/finger', 'How the tendons and pulleys of a finger work together, moved by your own hand on camera. A teaching model, not a measuring tool. By med.nexframe.', 'Students, hand rehab', 'Free · in German', 'moveanat'],
+      ['Studien visualisiert', 'https://med.nexframe.de/studien', 'Published trials and reviews in sport, orthopedics, heart health and medicine, each explained as one question, one answer and one picture. By med.nexframe.', 'Rehab, clinicians, students', 'Free · in German', 'evidence']]],
     ['Clinical skills', [
       ['Open Sim Lab', 'https://opensimlab.com/', '256 clinical simulation scenarios across 16 specialties, from emergency medicine to oncology. No account; works offline.', 'Clinicians, students', 'Free', 'cases'],
       ['OcuLearning', 'https://www.oculearning.com/', 'A virtual eye exam, the visual pathways shown with what the patient sees, and more than 130 eye-condition guides.', 'Clinicians, students', 'Free', 'senses'],
@@ -67,12 +75,12 @@
   };
   function library() {
     const go = (r) => (have(r) ? `<a class="link small" href="#${r}">With ${esc(OS.views[r].title)} →</a>` : '');
-    return `<section class="card" id="edu-library"><div class="card-h"><h2>Library</h2><span class="muted small">${LIBRARY.reduce((a, [, L]) => a + L.length, 0)} free tools on other sites</span></div>
-      <p class="small">Some of the best free science learning on the web, chosen for quality. Each opens in a new tab.</p>
+    return `<section class="card" id="edu-library"><div class="card-h"><h2>Library</h2><span class="muted small">${LIBRARY.reduce((a, [, L]) => a + L.length, 0)} tools on other sites, most of them free</span></div>
+      <p class="small">Some of the best science learning on the web, chosen for quality. Each entry says what it costs. Each opens in a new tab.</p>
       ${LIBRARY.map(([sec, L]) => `<h3 class="edu-lib-h">${esc(sec)}</h3><ul class="edu-lib">${L.map(([n, url, d, who, free, r]) => `<li><a class="edu-lib-a" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b> <span aria-hidden="true">↗</span></a><span class="small">${esc(d)}</span><span class="edu-lib-m"><span class="chip">${esc(who)}</span><span class="chip">${esc(free)}</span>${go(r)}</span></li>`).join('')}</ul>`).join('')}
       <p class="fine">Run by others: Myo isn’t affiliated with them, doesn’t endorse them and sends them nothing. Check each site’s own terms, especially for commercial use.</p></section>`;
   }
-  const TEACH = ['biomech', 'emotions', 'learn', 'atlas', 'explorer', 'doctor', 'aibio', 'moveanat', 'exercises', 'brainrec', 'brainai', 'biocompute', 'biochem', 'practice', 'mindset', 'academy', 'evidence', 'watch', 'engine', 'techlab', 'consult', 'adopt', 'lifeos', 'whole'];
+  const TEACH = ['biomech', 'emotions', 'learn', 'pathways', 'atlas', 'explorer', 'doctor', 'aibio', 'moveanat', 'exercises', 'brainrec', 'brainai', 'biocompute', 'biochem', 'practice', 'mindset', 'academy', 'evidence', 'watch', 'engine', 'techlab', 'consult', 'adopt', 'lifeos', 'whole'];
   const have = (r) => !!OS.views[r] && (!OS.canSee || OS.canSee(r)) && !(OS.OMITTED || []).includes(r);
   const link = (r) => `<a href="#${r}"><span class="su-ic">${icon(OS.views[r].icon, 18)}</span><span><b>${esc(OS.views[r].title)}</b><span class="small muted block">${esc((OS.navDesc || {})[r] || '')}</span></span></a>`;
 
@@ -80,7 +88,7 @@
     const L = OS.learn && OS.learn.status ? OS.learn.status(s) : null, A = OS.academy && OS.academy.status && have('academy') ? OS.academy.status() : null;
     const row = (t, st, r) => `<li><a href="#${r}"><span><b>${esc(t)}</b></span>${st ? pill(st[1], st[0]) : pill('muted', 'Not started')}</a></li>`;
     return `<section class="card"><div class="card-h"><h2>Your learning</h2></div>
-      <ul class="edu-prog">${L ? row('Learn biology', L, 'learn') : ''}${have('academy') ? row('Myo Academy (staff)', A, 'academy') : ''}</ul>
+      <ul class="edu-prog">${L ? row('Learn biology', L, 'learn') : ''}${OS.pathways && have('pathways') ? row('Metabolic pathways', OS.pathways.status(s), 'pathways') : ''}${have('academy') ? row('Myo Academy (staff)', A, 'academy') : ''}</ul>
       <p class="fine">Learn biology brings back every question you missed on a spaced schedule (1, 3, 7, then 21 days) until it sticks.</p></section>`;
   }
 

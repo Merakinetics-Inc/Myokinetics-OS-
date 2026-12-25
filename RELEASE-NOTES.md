@@ -1,24 +1,24 @@
-# Myo 2.11.0 (build 108) — release notes · Beta 1 · Lift coach
+# Myo 2.11.1 (build 109) — release notes · Beta 1 · Metabolic pathways
 
-Released 23 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 25 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
-Myo, built on Myokinetics OS, is a physician-optional wellness and performance system. It measures, scores and
+Myo, built on Myokinetics OS, is a wellness and performance system to use alongside your own care. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
 does not start, stop or dose prescription medicines or hormones. Values outside the range Myo plans around pause
 optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-123 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+125 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
 | Today and Myo | Today command center, Live twin (your hologram moved by your wearables, an assistant on every page, and watch, glasses and hologram-stand views), Twin secretary (your digital twin as a hologram that briefs your day, takes tasks in plain words, coaches and teaches, by text or voice), Life OS (cell to corpse: your stage of life, every system, the wellness industry and how Myo learns), Whole you (every body system and part of life), Myo hub, Optimize (goal processes), Goals and decisions (goals in every part of life, a planned week, a decision guide), Life manager (your personal secretary: tasks, bills, renewals, money and habits), Learning model, Self-learning engine (graded research, scored forecasts and the best next test), Myo Score, Myo Mode, digital twin, Insights and experiments, Health graph, Coach (Myo AI) |
-| Body | metabolic test (VO₂max, thresholds, zones and fuel from a breath test), Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, teeth and mouth, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, whole-body scans (decide, compare scans and providers, follow up), live ultrasound, function, longevity, wearables |
+| Body | metabolic test (VO₂max, thresholds, zones and fuel from a breath test), Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, teeth and mouth, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, Metabolic pathways (89 step-by-step lessons across people, plants and microbes), AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, whole-body scans (decide, compare scans and providers, follow up), live ultrasound, function, longevity, wearables |
 | Training | workout logger, Lift coach (your phone counts reps aloud, watches speed, times rest and sets the next weight; brings in sets from other lifting wearables), exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Movement anatomy (the levers inside five lifts), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer, Performance tech (which training, recovery and brain technologies are worth your time and money, graded by evidence and checked against your own data) |
 | Life | breath lab (paced breathing, your own pace, a routine for big moments), mind-body practice (meditation, yoga, breath, sound and consciousness), mindset training (beliefs, habits and real steps), connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, Digestion lab (breath, food and symptoms, then bringing foods back), Eating out (good orders in 16 cuisines and a menu checker), life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
 | Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence; partners and marketplaces (where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan); longevity consulting (a consulting tool for longevity clinics and programs: program audit, member journey, outcomes, claims check and economics) |
-| Sensors and devices | live sensors, face and voice, brain recordings (EEG, MEG, fMRI and fNIRS, and your own EEG file), BCI lab, Myo chip (concept), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
+| Sensors and devices | live sensors, face and voice, brain recordings (EEG, MEG, fMRI and fNIRS, and your own EEG file), BCI lab, Myo chip (concept), Reach the body (every route into the body and what Myo reads through it), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, weight-loss medicine support (for a GLP-1 medicine a clinician prescribed; web only), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
 | Account | intro and setup, profile and access, Microsoft 365 files (Excel, Word, PowerPoint and Outlook in and out), data rights, evidence review, system, beta program (missions and feedback) |
@@ -33,6 +33,27 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.11.1 (build 109): Metabolic pathways, Reach the body, clearer safety wording
+
+- **Metabolic pathways** (Body menu). 89 step-by-step lessons on how people, plants and microbes turn food, light and
+  air into energy and living matter. Each shows its enzymes, control points, what goes wrong and a quiz; missed questions
+  come back in Learn biology. All 173 detailed metabolic maps in KEGG are covered: 103 inside lessons, 70 in one line.
+  Enzyme numbers were checked against ExPASy. The lessons have not been reviewed by a biochemist or clinician yet.
+- **3D enzymes and learning apps by med.nexframe**, as credited links that open its own site: a 3D cell, a moving leg, a
+  moving finger and explained studies. Most are in German. Myo isn't affiliated with it and copies nothing.
+- **Three more tools in the Education Library**, as links: NOBOOK's virtual chemistry lab, Animagraffs' 3D videos of how
+  machines work, and Tinkered's electronics simulator. Myo isn't affiliated with them.
+- **Reach the body** (Myo menu). Every route into and out of the body, what Myo reads through each one, and how the
+  treating versions are regulated. Myo reads and guides. It never treats, stimulates or delivers anything.
+- **No supplement amounts from a lab result or a gene.** Myo now names foods and suggests asking a clinician or
+  pharmacist.
+- **Myo never sells medicines or drugs**, now stated in the terms, Governance and Marketplace, with a checklist for
+  judging an online pharmacy.
+- **Privacy and terms updated:** the outside services some pages use, facility accounts, and Myo AI being off. Myo is for
+  adults, 18 and over.
+- **Calmer wording:** results outside Myo's range say plans are paused. Physical therapy is now called Recovery exercise.
+- AI in biology and Biocomputing have new, sourced entries on Isomorphic Labs and Cortical Labs (not affiliated).
 
 ## New in 2.11.0 (build 108): Lift coach
 

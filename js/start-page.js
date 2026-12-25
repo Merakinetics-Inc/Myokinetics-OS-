@@ -11,7 +11,7 @@
 
   const CONTACT = 'hahmed035@gmail.com';
   const PAGE = { welcome: 'Welcome', wearables: 'Wearables', machines: 'Machines', biology: 'Labs', training: 'Training', ar: 'AR form check',
-    food: 'Food log', fuel: 'Fuel', today: 'Today', sleep: 'Sleep', journal: 'Journal', mind: 'Mind', pt: 'Physical therapy', recovery: 'Recovery',
+    food: 'Food log', fuel: 'Fuel', today: 'Today', sleep: 'Sleep', journal: 'Journal', mind: 'Mind', pt: 'Recovery exercise', recovery: 'Recovery',
     heart: 'Heart', longevity: 'Longevity', care: 'Care and calendar', kitchen: 'Kitchen', gut: 'Gut', social: 'Social connection',
     substances: 'Alcohol and nicotine', athlete: 'Athlete', coach: 'Myo coach', whole: 'Whole you', insights: 'Insights' };
   const SAMPLES = [

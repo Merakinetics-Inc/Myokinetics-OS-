@@ -33,7 +33,7 @@
     app.innerHTML = `
       <div class="brand">Myo <span>built on Myokinetics OS</span></div>
       <div><h1>${o.n ? `${esc(o.n)}'s` : 'A'} Myo record</h1><p class="muted small">Shared on ${day(o.at)}${o.a ? ` · age ${n(o.a[0])}, ${o.a[1] === 'F' ? 'female' : 'male'}` : ''} · read-only</p></div>
-      ${o.rf && o.rf.length ? `<section class="card alert" role="alert"><h2>Needs in-person care</h2><ul>${o.rf.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+      ${o.rf && o.rf.length ? `<section class="card alert" role="alert"><h2>Plans paused for these results</h2><p class="small">Outside the range Myo plans around. A healthcare professional can help explain them.</p><ul>${o.rf.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
       <section class="card top" aria-label="Scores"><div class="score">${ring(o.s[0])}<b>${n(o.s[0])}</b></div>
         <div class="parts"><div><span>Readiness</span><b>${n(o.s[1])}</b></div>${PARTS.map((p, i) => `<div><span>${p}</span><b>${n(o.p && o.p[i])}</b></div>`).join('')}</div></section>
       ${o.m ? `<section class="card"><h2>Lab results</h2><p class="muted small">Dated ${day(o.ld)}</p><div class="wrap"><table><thead><tr><th scope="col">Marker</th><th scope="col">Result</th><th scope="col">Optimal</th><th scope="col">Status</th></tr></thead><tbody>${o.m.map(([name, v, u, st, opt]) => `<tr><th scope="row">${esc(name)}</th><td class="num">${esc(v)} ${esc(u)}</td><td>${esc(opt)}</td><td><span class="pill ${(ST[st] || ST.m)[0]}">${(ST[st] || ST.m)[1]}</span></td></tr>`).join('')}</tbody></table></div></section>` : ''}

@@ -82,7 +82,7 @@
         <div class="wl-copy">
           <p class="wl-eyebrow">Myo · built on Myokinetics OS</p>
           <h1>Welcome to the master operating system for your body.</h1>
-          <p class="wl-lead">Myo reads your labs, wearables, scans, training and daily life, scores every system of your body, and runs a plan each day that moves you toward peak range. Physician-optional, measured and safe.</p>
+          <p class="wl-lead">Myo reads your labs, wearables, scans, training and daily life, scores every system of your body, and runs a plan each day that moves you toward peak range. For wellness, alongside your own care.</p>
           <div class="wl-cta"><a class="btn wl-btn" href="#setup">${s.access && s.access.done ? 'Review Get started' : 'Get started'}</a><a class="btn ghost wl-btn-ghost" href="#wl-video" data-act="wl-video">Watch the introduction</a><a class="btn ghost wl-btn-ghost" href="#body">Explore your body in 3D</a></div>
           <dl class="wl-stats"><div><dt>Myo Score</dt><dd class="num">${OS.dash(sc.mk)}</dd></div><div><dt>Readiness</dt><dd class="num">${OS.dash(sc.readiness)}</dd></div><div><dt>Biomarkers</dt><dd class="num">${s.markers.length}</dd></div><div><dt>Body systems</dt><dd class="num">9</dd></div></dl>
         </div>

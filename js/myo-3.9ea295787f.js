@@ -1,792 +1,5 @@
-/* Myo page scripts, bundle 3: 29 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[3] = [[4,"organoid.js"],[412,"biocompute.js"],[791,"spikebrain.js"],[1256,"brainai.js"],[1861,"insights.js"],[2055,"proof.js"],[2347,"cycle.js"],[2489,"env.js"],[2632,"care.js"],[2843,"cases.js"],[3106,"academy.js"],[3258,"face.js"],[3563,"cancer.js"],[3816,"learn.js"],[4202,"explorer.js"],[4396,"lifedash.js"],[4603,"aibio.js"],[4813,"record.js"],[5282,"scorecard.js"],[5499,"meds.js"],[5657,"journal.js"],[5869,"graph.js"],[6150,"optimize.js"],[6481,"learning.js"],[6686,"areas.js"],[7376,"whole.js"],[7524,"neuro.js"],[7925,"market.js"],[8116,"compass.js"]];
-try {
-/* ═══ MYO — ORGANOID ENGINE + BIOCOMPUTE API (OS.biocompute) ═══
-   Engine  · a simulated brain organoid on an 8-electrode array: 160 Izhikevich neurons (80% excitatory), placed in a
-             disc, wired by distance with 1–4 ms delays, short-term synaptic depression (so network bursts start and
-             stop the way they do in cultures), and reward-modulated plasticity (STDP eligibility traces turned into
-             weight changes only when simulated dopamine is present, after Izhikevich 2007). Spikes near an electrode
-             are detected on it; charge-balanced biphasic current pulses excite neurons near the stimulated electrode.
-             Time runs in 1 ms steps; raw traces are synthesised at 30 kHz only when a page asks for them.
-   Array   · four organoids of different culture age; older ones need more current to respond, as reported for
-             living organoids. Every number here comes from the model, never from living tissue.
-   API     · OS.biocompute: devices(), open() → session (info, stimulate, reward, record, trace, run, on/off, close),
-             registerAdapter() for in-vitro lab platforms only. See the page's "Biocompute API" tab.
-   Boundaries: stimulation reaches simulated neurons only. Myo drives no stimulator, and adapters for anything
-   attached to a person are refused. Not affiliated with any biocomputing company. */
-(function (root) {
-  'use strict';
-
-  /* ── seeded randomness ── */
-  function rng(seed) {
-    let a = seed >>> 0;
-    const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    let spare = null;
-    r.gauss = () => { if (spare != null) { const s = spare; spare = null; return s; } let u = 0, v = 0; while (u === 0) u = r(); v = r(); const m = Math.sqrt(-2 * Math.log(u)); spare = m * Math.sin(2 * Math.PI * v); return m * Math.cos(2 * Math.PI * v); };
-    return r;
-  }
-
-  /* ── the array: four simulated organoids ── */
-  const ORGS = [
-    { id: 1, name: 'Organoid 1', day: 24, wE: 1.04, stim: 1.3, amp50: 2.5, seed: 101 },
-    { id: 2, name: 'Organoid 2', day: 47, wE: 1.0, stim: 1.0, amp50: 3.5, seed: 202 },
-    { id: 3, name: 'Organoid 3', day: 71, wE: 0.97, stim: 0.78, amp50: 4.5, seed: 303 },
-    { id: 4, name: 'Organoid 4', day: 96, wE: 0.94, stim: 0.6, amp50: 7, seed: 404 }
-  ];
-  const N = 160, NE = 128, NEL = 8, FS = 30000;
-  let WE = 3.3, STIM = 34, LR = 0.01;
-  const LIMITS = { amp: [0.5, 15], phase: [50, 500], charge: 4, pulses: [1, 50], freq: [1, 50], window: [50, 1000], record: [10, 60000], trace: [5, 500] };
-  // charge per phase in nC = µA × µs / 1000; 15 µA × 266 µs ≈ 4 nC
-
-  function build(org) {
-    const R = rng(org.seed);
-    const nx = new Float32Array(N), ny = new Float32Array(N);
-    for (let i = 0; i < N; i++) { let x, y; do { x = R() * 2 - 1; y = R() * 2 - 1; } while (x * x + y * y > 1); nx[i] = x; ny[i] = y; }
-    const ex = [], ey = [];
-    for (let e = 0; e < NEL; e++) { const a = (e / NEL) * 2 * Math.PI - Math.PI / 2; ex.push(0.58 * Math.cos(a)); ey.push(0.58 * Math.sin(a)); }
-    // Izhikevich parameters: regular-spiking excitatory, fast-spiking inhibitory (2003)
-    const A = new Float32Array(N), B = new Float32Array(N), C = new Float32Array(N), D = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      const r = R();
-      if (i < NE) { A[i] = 0.02; B[i] = 0.2; C[i] = -65 + 15 * r * r; D[i] = 8 - 6 * r * r; } else { A[i] = 0.02 + 0.08 * r; B[i] = 0.25 - 0.05 * r; C[i] = -65; D[i] = 2; }
-    }
-    // synapses by distance
-    const pre = [], post = [], w = [], del = [];
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-      if (i === j) continue;
-      const d = Math.hypot(nx[i] - nx[j], ny[i] - ny[j]), p = (i < NE ? 0.32 : 0.5) * Math.exp(-d / 0.55);
-      if (R() < p) { pre.push(i); post.push(j); w.push(i < NE ? (2 + 3 * R()) * WE * org.wE : -(5 + 4 * R())); del.push(1 + Math.min(3, Math.floor(d * 2.2))); }
-    }
-    const S = pre.length;
-    const syn = { pre: Int32Array.from(pre), post: Int32Array.from(post), w: Float32Array.from(w), w0: Float32Array.from(w), del: Int8Array.from(del), c: new Float32Array(S) };
-    const out = Array.from({ length: N }, () => []), inc = Array.from({ length: N }, () => []);
-    for (let s = 0; s < S; s++) { out[syn.pre[s]].push(s); if (syn.pre[s] < NE) inc[syn.post[s]].push(s); }
-    syn.out = out.map((a) => Int32Array.from(a)); syn.inc = inc.map((a) => Int32Array.from(a));
-    // what each electrode sees and stimulates
-    const det = Array.from({ length: N }, () => []), cpl = Array.from({ length: NEL }, () => new Float32Array(N));
-    for (let i = 0; i < N; i++) for (let e = 0; e < NEL; e++) {
-      const d = Math.hypot(nx[i] - ex[e], ny[i] - ey[e]);
-      if (d < 0.3) det[i].push([e, -(55 + 70 * R()) * Math.exp(-d / 0.25)]);
-      cpl[e][i] = Math.exp(-d / 0.2);
-    }
-    return { org, R, nx, ny, ex, ey, A, B, C, D, syn, det, cpl };
-  }
-
-  /* ── one running organoid ── */
-  function Organoid(id, seed) {
-    const org = ORGS.find((o) => o.id === id) || ORGS[0], G = build(org), R = seed != null ? rng(seed) : G.R;
-    const v = new Float32Array(N).fill(-65), u = new Float32Array(N), res = new Float32Array(N).fill(1);
-    for (let i = 0; i < N; i++) u[i] = G.B[i] * v[i];
-    const ring = Array.from({ length: 8 }, () => new Float32Array(N));   // delayed synaptic input
-    const xpre = new Float32Array(N), ypost = new Float32Array(N);
-    const M = { org, G, t: 0, da: 0, plastic: true, noiseE: 2.2, noiseI: 1.6, drive: 0, stimQ: new Float32Array(N), spikes: [], keep: 6000, listeners: null, onSpike: null, stimLog: [], lastSpike: new Int32Array(NEL).fill(-1e9) };
-
-    M.step = function () {
-      const t = M.t, slot = t & 7, I = ring[slot], S = G.syn;
-      const fired = [];
-      for (let i = 0; i < N; i++) {
-        let cur = I[i] + (i < NE ? M.noiseE : M.noiseI) * R.gauss() + M.stimQ[i];
-        let vi = v[i], ui = u[i];
-        vi += 0.5 * (0.04 * vi * vi + 5 * vi + 140 - ui + cur); vi += 0.5 * (0.04 * vi * vi + 5 * vi + 140 - ui + cur);
-        ui += G.A[i] * (G.B[i] * vi - ui);
-        if (vi >= 30) { vi = G.C[i]; ui += G.D[i]; fired.push(i); }
-        v[i] = vi; u[i] = ui; I[i] = 0; M.stimQ[i] = 0;
-        res[i] += (1 - res[i]) / 600;                     // depression recovers over ~0.6 s
-        xpre[i] *= 0.951; ypost[i] *= 0.951;              // 20 ms STDP traces
-      }
-      for (let k = 0; k < fired.length; k++) {
-        const i = fired[k], o = S.out[i], use = 0.22 * res[i];
-        for (let q = 0; q < o.length; q++) { const s = o[q]; ring[(t + S.del[s]) & 7][S.post[s]] += S.w[s] * res[i]; }
-        res[i] -= use;
-        if (M.plastic) {
-          if (i < NE) for (let q = 0; q < o.length; q++) { const s = o[q]; S.c[s] -= 1.05 * ypost[S.post[s]]; }
-          const n = S.inc[i]; for (let q = 0; q < n.length; q++) { const s = n[q]; S.c[s] += 1.0 * xpre[S.pre[s]]; }
-        }
-        xpre[i] += 1; ypost[i] += 1;
-        const dl = G.det[i];
-        for (let q = 0; q < dl.length; q++) {
-          const [e, amp] = dl[q];
-          if (t - M.lastSpike[e] < 1) continue;           // one detection per electrode per ms
-          M.lastSpike[e] = t;
-          const sp = { t, e, amp: Math.round(amp * (0.85 + 0.3 * R())), n: i };
-          M.spikes.push(sp); if (M.onSpike) M.onSpike(sp);
-        }
-      }
-      if (M.plastic) {
-        const c = S.c, w = S.w, da = M.da;
-        if (t % 10 === 0) {                                // every 10 ms: decay eligibility (τ 1 s), apply dopamine
-          const k = Math.pow(Math.E, -10 / 1000), lr = LR * da * 10;
-          for (let s = 0; s < c.length; s++) {
-            if (S.pre[s] >= NE) continue;
-            if (da > 0.002) { let nw = w[s] + lr * c[s]; if (nw < 0) nw = 0; else if (nw > 26) nw = 26; w[s] = nw; }
-            c[s] *= k;
-          }
-        }
-        M.da *= 0.995;                                     // dopamine clears with τ ≈ 200 ms
-      }
-      if (M.spikes.length > M.keep * 2) M.spikes = M.spikes.slice(-M.keep);
-      M.t = t + 1;
-      return fired.length;
-    };
-    M.run = function (ms) { for (let k = 0; k < ms; k++) M.step(); };
-    // a charge-balanced biphasic pulse on electrode e: drive proportional to charge per phase, falling off with distance
-    M.pulse = function (e, ampUA, phaseUS) {
-      const q = (ampUA * phaseUS) / 1000, cp = G.cpl[e];     // nC
-      for (let i = 0; i < N; i++) M.stimQ[i] += STIM * org.stim * q * cp[i];
-      M.stimLog.push({ t: M.t, e, amp: ampUA, phase: phaseUS }); if (M.stimLog.length > 400) M.stimLog.shift();
-    };
-    M.reward = function (dose) { M.da += 0.5 * dose; };
-    M.since = function (t0, t1) { const out = []; const sp = M.spikes; for (let k = sp.length - 1; k >= 0; k--) { const s = sp[k]; if (s.t < t0) break; if (s.t < t1) out.push(s); } return out.reverse(); };
-    M.meanW = function () { const S = G.syn; let a = 0, n = 0; for (let s = 0; s < S.w.length; s++) if (S.pre[s] < NE) { a += S.w[s]; n++; } return a / n; };
-    M.reset = function () { G.syn.w.set(G.syn.w0); G.syn.c.fill(0); M.da = 0; };
-    M.run(400);                                            // settle the initial transient
-    M.spikes = []; M.stimLog = []; M.t0 = M.t;
-    return M;
-  }
-
-  /* ── synthesise 30 kHz raw signal for one electrode over [t0, t1) ms from detected spikes ── */
-  function synth(M, e, t0, t1) {
-    const n = Math.max(1, Math.round((t1 - t0) * FS / 1000)), x = new Float32Array(n), R = rng((M.org.seed * 31 + e * 7 + t0) | 0);
-    for (let k = 0; k < n; k++) x[k] = 4 * R.gauss();
-    const sp = M.since(t0 - 2, t1);
-    for (const s of sp) {
-      if (s.e !== e) continue;
-      const off = (s.t - t0) * FS / 1000 + R() * 30;
-      for (let k = Math.max(0, Math.floor(off)); k < Math.min(n, off + 75); k++) {
-        const tm = (k - off) / FS * 1000;
-        x[k] += s.amp * Math.exp(-(((tm - 0.3) / 0.13) ** 2)) - 0.32 * s.amp * Math.exp(-(((tm - 0.85) / 0.3) ** 2));
-      }
-    }
-    for (const st of M.stimLog) {
-      if (st.t < t0 - 2 || st.t >= t1) continue;
-      const off = (st.t - t0) * FS / 1000, big = st.e === e ? 1 : 0.25;
-      for (let k = Math.max(0, Math.floor(off)); k < Math.min(n, off + 90); k++) { const tm = (k - off) / FS * 1000; x[k] += big * (tm < st.phase / 1000 ? -900 : tm < 2 * st.phase / 1000 ? 900 : 300 * Math.exp(-(tm - 0.5) / 0.6)); }
-    }
-    return x;
-  }
-
-  /* ── statistics helpers ── */
-  const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
-  const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
-
-  class BiocomputeError extends Error { constructor(code, message) { super(message); this.name = 'BiocomputeError'; this.code = code; } }
-  const fail = (code, msg) => { throw new BiocomputeError(code, msg); };
-  const yieldUI = () => new Promise((r) => setTimeout(r, 0));
-
-  /* ── experiment protocols: each runs on fresh copies of the organoid, so the live one is never disturbed ── */
-  const PROTOCOLS = {
-    // stimulus–response curve: how much current makes the network answer
-    async threshold(org, o, tick) {
-      const amps = o.amps || [0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15], reps = o.repeats || 12, e = o.electrode, ph = o.phase_us || 200;
-      const M = Organoid(org.id, o.seed); M.plastic = false; const R = rng(o.seed * 3 + 1), points = [];
-      for (let a = 0; a < amps.length; a++) {
-        const ev = []; let hit = 0;
-        for (let k = 0; k < reps; k++) {
-          M.run(600 + Math.floor(R() * 300)); const t = M.t; M.pulse(e, amps[a], ph); M.run(60);
-          const d = M.since(t + 2, t + 52).length - M.since(t - 50, t).length; ev.push(d); if (d >= 3) hit++;
-        }
-        points.push({ amplitude_ua: amps[a], p: hit / reps, mean_spikes: +mean(ev).toFixed(1), sd: +sd(ev).toFixed(1) });
-        await tick((a + 1) / amps.length);
-      }
-      let th = null;
-      for (let i = 1; i < points.length; i++) if (points[i - 1].p < 0.5 && points[i].p >= 0.5) { const a = points[i - 1], b = points[i]; th = +(a.amplitude_ua + ((0.5 - a.p) / (b.p - a.p)) * (b.amplitude_ua - a.amplitude_ua)).toFixed(1); break; }
-      if (th == null && points[0].p >= 0.5) th = points[0].amplitude_ua;
-      return { electrode: e + 1, phase_us: ph, repeats: reps, points, threshold_ua: th };
-    },
-    // closed-loop reward: dopamine whenever the far-side electrodes answer more than their recent average; a twin copy
-    // gets the same stimulation with no reward, as the control
-    async reward(org, o, tick) {
-      const n = o.trials || 100, e = o.electrode, far = [(e + 3) % NEL, (e + 4) % NEL, (e + 5) % NEL], amp = o.amplitude_ua || org.amp50;
-      const A = Organoid(org.id, o.seed), B = Organoid(org.id, o.seed), R = rng(o.seed * 5 + 2), ra = [], rb = []; let given = 0;
-      const trial = (M, out, rewarded, gap) => {
-        M.run(gap); const t = M.t; M.pulse(e, amp, 200); M.run(150);
-        const c = M.since(t + 8, t + 60).filter((s) => far.includes(s.e)).length; out.push(c);
-        if (rewarded && out.length > 5 && c > mean(out.slice(-6, -1))) { M.reward(1); given++; }
-      };
-      for (let k = 0; k < n; k++) { const gap = 700 + Math.floor(R() * 400); trial(A, ra, true, gap); trial(B, rb, false, gap); if (k % 4 === 3) await tick((k + 1) / n); }
-      const q = Math.max(5, Math.round(n / 4)), ch = (x) => +(mean(x.slice(-q)) - mean(x.slice(0, q))).toFixed(1);
-      return { electrode: e + 1, target_electrodes: far.map((x) => x + 1), amplitude_ua: amp, trials: n, rewarded: ra, control: rb, rewards_given: given,
-        change_rewarded: ch(ra), change_control: ch(rb), weight_change_pct: +(((A.meanW() - B.meanW()) / B.meanW()) * 100).toFixed(1) };
-    },
-    // read-back: stimulate one of four electrodes at random, then ask a simple decoder which one it was, per time window
-    async readback(org, o, tick) {
-      const n = o.trials || 120, ins = [0, 2, 4, 6], WIN = [[3, 25], [25, 75], [75, 150], [150, 300]], amp = o.amplitude_ua || +(org.amp50 * 1.2).toFixed(1);
-      const M = Organoid(org.id, o.seed); M.plastic = false; const R = rng(o.seed * 7 + 3), rows = [];
-      for (let k = 0; k < n; k++) {
-        const c = Math.floor(R() * 4); M.run(700 + Math.floor(R() * 300)); const t = M.t; M.pulse(ins[c], amp, 200); M.run(300);
-        rows.push({ c, f: WIN.map(([a, b]) => { const v = new Array(NEL).fill(0); M.since(t + a, t + b).forEach((s) => v[s.e]++); return v.map(Math.sqrt); }) });
-        if (k % 4 === 3) await tick((k + 1) / n);
-      }
-      const tr = Math.round(n * 2 / 3), test = rows.slice(tr);
-      const windows = WIN.map(([a, b], w) => {
-        const cen = [0, 1, 2, 3].map((c) => { const r = rows.slice(0, tr).filter((x) => x.c === c); return new Array(NEL).fill(0).map((_, j) => mean(r.map((x) => x.f[w][j]))); });
-        const conf = [0, 1, 2, 3].map(() => [0, 0, 0, 0]); let ok = 0;
-        test.forEach((x) => { let best = 0, bd = Infinity; cen.forEach((m, c) => { const d = m.reduce((s2, mj, j) => s2 + (mj - x.f[w][j]) ** 2, 0); if (d < bd) { bd = d; best = c; } }); conf[x.c][best]++; if (best === x.c) ok++; });
-        return { from_ms: a, to_ms: b, accuracy: +(ok / test.length).toFixed(3), confusion: conf };
-      });
-      return { inputs: ins.map((x) => x + 1), amplitude_ua: amp, trials: n, train: tr, test: test.length, chance: 0.25, windows };
-    }
-  };
-
-  const ENGINE = { tune(o) { if (o.WE) WE = o.WE; if (o.STIM) STIM = o.STIM; if (o.LR) LR = o.LR; }, ORGS, N, NE, NEL, FS, LIMITS, Organoid, synth, rng, mean, sd, PROTOCOLS, BiocomputeError };
-  if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
-  if (!root) return;
-  root.MyoOrganoid = ENGINE;
-  const OS = root.OS; if (!OS) return;
-
-  /* ══ OS.biocompute ══════════════════════════════════════════════════════════════════════════════════════ */
-  const SESS = new Map(), ADAPTERS = new Map(), LOG = [], GLOBAL = {};
-  let seq = 0, clock = null;
-  const num = (v, name, [lo, hi], unit) => { if (typeof v !== 'number' || !Number.isFinite(v)) fail('invalid', `${name} must be a number`); if (v < lo || v > hi) fail('out_of_range', `${name} must be ${lo}–${hi}${unit ? ' ' + unit : ''}`); return v; };
-  const elec = (v) => { if (!Number.isInteger(v) || v < 1 || v > NEL) fail('bad_electrode', `electrode must be an integer 1–${NEL}`); return v - 1; };
-  function note(type, e) {
-    const msg = { type, ...e };
-    if (type !== 'spike') { LOG.unshift(msg); if (LOG.length > 40) LOG.pop(); }
-    (GLOBAL[type] || []).concat(GLOBAL['*'] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error('[Myo biocompute listener]', err); } });
-    return msg;
-  }
-  function checkStim(o) {
-    const e = elec(o.electrode), amp = num(o.amplitude_ua, 'amplitude_ua', LIMITS.amp, 'µA'), ph = num(o.phase_us == null ? 200 : o.phase_us, 'phase_us', LIMITS.phase, 'µs');
-    const q = (amp * ph) / 1000; if (q > LIMITS.charge) fail('out_of_range', `charge per phase is ${q.toFixed(2)} nC; the limit is ${LIMITS.charge} nC (amplitude × phase)`);
-    const pulses = o.pulses == null ? 1 : o.pulses; if (!Number.isInteger(pulses)) fail('invalid', 'pulses must be an integer'); num(pulses, 'pulses', LIMITS.pulses);
-    const hz = num(o.frequency_hz == null ? 20 : o.frequency_hz, 'frequency_hz', LIMITS.freq, 'Hz');
-    const pol = o.polarity == null ? 'cathodic-first' : o.polarity; if (pol !== 'cathodic-first' && pol !== 'anodic-first') fail('invalid', "polarity must be 'cathodic-first' or 'anodic-first'");
-    const win = num(o.window_ms == null ? 200 : o.window_ms, 'window_ms', LIMITS.window, 'ms');
-    return { e, amp, ph, q, pulses, hz, pol, win };
-  }
-
-  function SimSession(org, o) {
-    const M = Organoid(org.id, o.seed == null ? undefined : o.seed), ls = {}, waits = [], sched = [];
-    const id = `bc-${++seq}`;
-    const S = { id, org, M, ls, busy: null, closed: false, speed: o.speed || 1, paused: false, pop: 0, popT: 0, inBurst: null, rateAcc: new Array(NEL).fill(0), rateT: M.t, stims: [], rewards: [], bursts: [] };
-    const emit = (type, e) => { const msg = note(type, { session: id, ...e }); (ls[type] || []).concat(ls['*'] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error('[Myo biocompute listener]', err); } }); };
-    M.onSpike = (sp) => { S.rateAcc[sp.e]++; if (ls.spike && ls.spike.length) emit('spike', { t_ms: sp.t - M.t0, electrode: sp.e + 1, amp_uv: sp.amp }); };
-    S.advance = function (ms) {
-      for (let k = 0; k < ms; k++) {
-        while (sched.length && sched[0].t <= M.t) { const p = sched.shift(); M.pulse(p.e, p.amp, p.ph); }
-        S.pop += M.step();
-        if (M.t - S.popT >= 25) {
-          if (!S.inBurst && S.pop > 30) S.inBurst = { t: S.popT, n: 0 };
-          if (S.inBurst) { S.inBurst.n += S.pop; if (S.pop < 8) { const b = { t_ms: S.inBurst.t - M.t0, duration_ms: M.t - S.inBurst.t, neurons_fired: S.inBurst.n }; S.bursts.push(b); if (S.bursts.length > 60) S.bursts.shift(); S.inBurst = null; emit('burst', b); } }
-          S.pop = 0; S.popT = M.t;
-        }
-        if (M.t - S.rateT >= 1000) { emit('rate', { t_ms: M.t - M.t0, rate_hz: S.rateAcc.slice() }); S.rateAcc.fill(0); S.rateT = M.t; }
-        for (let i = waits.length - 1; i >= 0; i--) if (M.t >= waits[i].until) { const w = waits.splice(i, 1)[0]; w.done(); }
-      }
-    };
-    const waitUntil = (until, fn) => new Promise((resolve, reject) => { waits.push({ until, done: () => { try { resolve(fn()); } catch (err) { reject(err); } }, reject }); ensureClock(); });
-    const live = () => { if (S.closed) fail('closed', 'this session is closed'); if (S.busy) fail('busy', `this session is running the ${S.busy} protocol`); };
-    const api = {
-      id, device: 'sim',
-      info() { return { id, device: 'sim', simulated: true, organoid: org.id, name: org.name, culture_day: org.day, electrodes: M.G.ex.map((x, i) => ({ electrode: i + 1, x: +x.toFixed(2), y: +M.G.ey[i].toFixed(2) })), sample_rate_hz: FS, t_ms: M.t - M.t0, speed: S.speed, paused: S.paused, plasticity: M.plastic, busy: S.busy, closed: S.closed }; },
-      stimulate(opts = {}) {
-        live(); const p = checkStim(opts), t0 = M.t + 1, gap = Math.max(1, Math.round(1000 / p.hz));
-        for (let k = 0; k < p.pulses; k++) sched.push({ t: t0 + k * gap, e: p.e, amp: p.amp, ph: p.ph });
-        sched.sort((a, b) => a.t - b.t);
-        const rec = { t_ms: t0 - M.t0, electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph, polarity: p.pol, pulses: p.pulses, frequency_hz: p.hz, charge_nc: +p.q.toFixed(3) };
-        S.stims.push({ t: t0, e: p.e }); if (S.stims.length > 200) S.stims.shift();
-        emit('stimulus', rec);
-        const end = t0 + (p.pulses - 1) * gap + p.win;
-        return waitUntil(end, () => {
-          const sp = M.since(t0 + 2, end), per = new Array(NEL).fill(0); sp.forEach((s) => per[s.e]++);
-          const res = { ...rec, window_ms: p.win, spikes: sp.length, per_electrode: per, first_latency_ms: sp.length ? sp[0].t - t0 : null };
-          emit('response', { t_ms: rec.t_ms, electrode: rec.electrode, spikes: res.spikes, first_latency_ms: res.first_latency_ms });
-          return res;
-        });
-      },
-      reward(opts = {}) {
-        live(); const dose = num(opts.dose == null ? 1 : opts.dose, 'dose', [0.1, 2]);
-        M.reward(dose); S.rewards.push({ t: M.t }); if (S.rewards.length > 200) S.rewards.shift();
-        const r = { t_ms: M.t - M.t0, dose, note: M.plastic ? 'Simulated dopamine: recent spike-timing traces become weight changes' : 'Plasticity is off, so nothing changes' };
-        emit('reward', r); return r;
-      },
-      record(opts = {}) {
-        live(); const ms = Math.round(num(opts.ms == null ? 1000 : opts.ms, 'ms', LIMITS.record, 'ms')), t0 = M.t;
-        return waitUntil(t0 + ms, () => {
-          const sp = M.since(t0, t0 + ms), per = new Array(NEL).fill(0); sp.forEach((s) => per[s.e]++);
-          return { t0_ms: t0 - M.t0, t1_ms: t0 + ms - M.t0, spikes: sp.map((s) => ({ t_ms: s.t - M.t0, electrode: s.e + 1, amp_uv: s.amp })), rate_hz: per.map((n) => +(n / (ms / 1000)).toFixed(2)), bursts: S.bursts.filter((b) => b.t_ms + M.t0 >= t0).length };
-        });
-      },
-      trace(opts = {}) {
-        if (S.closed) fail('closed', 'this session is closed');
-        const e = elec(opts.electrode == null ? 1 : opts.electrode), ms = Math.round(num(opts.ms == null ? 50 : opts.ms, 'ms', LIMITS.trace, 'ms'));
-        return { electrode: e + 1, sample_rate_hz: FS, unit: 'µV', t0_ms: M.t - ms - M.t0, samples: synth(M, e, M.t - ms, M.t) };
-      },
-      recent(opts = {}) {
-        const ms = Math.round(num(opts.ms == null ? 4000 : opts.ms, 'ms', [10, 10000], 'ms')), t0 = M.t - ms;
-        return { t_ms: M.t - M.t0, from_ms: t0 - M.t0, spikes: M.since(t0, M.t).map((s) => [s.t - M.t0, s.e + 1]), stimuli: S.stims.filter((x) => x.t >= t0).map((x) => [x.t - M.t0, x.e + 1]), rewards: S.rewards.filter((x) => x.t >= t0).map((x) => x.t - M.t0), bursts: S.bursts.filter((b) => b.t_ms + b.duration_ms + M.t0 >= t0), in_burst: !!S.inBurst };
-      },
-      set(opts = {}) {
-        if (S.closed) fail('closed', 'this session is closed');
-        if (opts.speed != null) S.speed = num(opts.speed, 'speed', [0.25, 8]);
-        if (opts.paused != null) { S.paused = !!opts.paused; ensureClock(); }
-        if (opts.plasticity != null) M.plastic = !!opts.plasticity;
-        if (opts.reset_learning) M.reset();
-        emit('state', { speed: S.speed, paused: S.paused, plasticity: M.plastic });
-        return api.info();
-      },
-      async run(name, opts = {}) {
-        live(); const P = PROTOCOLS[name]; if (!P) fail('unknown_protocol', `protocol must be one of ${Object.keys(PROTOCOLS).join(', ')}`);
-        const o2 = { ...opts }; o2.seed = Number.isInteger(opts.seed) ? opts.seed : Math.floor(Math.random() * 1e6);
-        o2.electrode = opts.electrode == null ? 0 : elec(opts.electrode);
-        if (opts.amplitude_ua != null) checkStim({ electrode: o2.electrode + 1, amplitude_ua: opts.amplitude_ua });
-        if (opts.trials != null) num(opts.trials, 'trials', name === 'readback' ? [40, 400] : [20, 400]);
-        if (opts.repeats != null) num(opts.repeats, 'repeats', [4, 40]);
-        const sig = opts.signal; S.busy = name; emit('state', { busy: name });
-        const t = Date.now();
-        try {
-          const out = await P(org, o2, async (f) => { if (sig && sig.aborted) fail('aborted', 'the run was stopped'); emit('progress', { protocol: name, fraction: +f.toFixed(3) }); await yieldUI(); });
-          const res = { protocol: name, organoid: org.id, culture_day: org.day, seed: o2.seed, simulated: true, compute_ms: Date.now() - t, ...out };
-          emit('result', { protocol: name, organoid: org.id, seed: o2.seed }); return res;
-        } finally { S.busy = null; emit('state', { busy: null }); }
-      },
-      on(type, fn) { if (typeof fn !== 'function') fail('invalid', 'listener must be a function'); (ls[type] = ls[type] || []).push(fn); return () => api.off(type, fn); },
-      off(type, fn) { ls[type] = (ls[type] || []).filter((f) => f !== fn); },
-      close() { if (S.closed) return; S.closed = true; waits.splice(0).forEach((w) => w.reject(new BiocomputeError('closed', 'the session was closed'))); SESS.delete(id); emit('state', { closed: true }); }
-    };
-    S.api = api; SESS.set(id, S);
-    return api;
-  }
-
-  function ensureClock() {
-    if (clock) return;
-    let last = performance.now();
-    clock = setInterval(() => {
-      const now = performance.now(), dt = Math.min(1000, now - last); last = now;
-      let any = false;
-      SESS.forEach((S) => { if (S.closed || S.busy || S.paused) return; any = true; S.carry = (S.carry || 0) + dt * S.speed; const ms = Math.floor(S.carry); S.carry -= ms; if (ms > 0) S.advance(ms); });
-      if (!SESS.size || (!any && ![...SESS.values()].some((S) => S.busy))) { clearInterval(clock); clock = null; }
-    }, 40);
-  }
-
-  /* adapters: a real in-vitro platform can plug in behind the same calls; limits are checked here first */
-  function wrapAdapter(A, s) {
-    const id = `bc-${++seq}`, ls = {};
-    const emit = (type, e) => { const msg = note(type, { session: id, device: A.id, ...e }); (ls[type] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error(err); } }); };
-    const has = (k) => typeof s[k] === 'function' ? s[k].bind(s) : () => fail('unsupported', `${A.name} does not support ${k}()`);
-    const api = {
-      id, device: A.id,
-      info: () => ({ id, device: A.id, simulated: false, ...(s.info ? s.info() : {}) }),
-      async stimulate(o = {}) { const p = checkStim(o); emit('stimulus', { electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph }); const r = await has('stimulate')({ electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph, polarity: p.pol, pulses: p.pulses, frequency_hz: p.hz, window_ms: p.win }); emit('response', { electrode: p.e + 1, spikes: r && r.spikes }); return r; },
-      reward: (o = {}) => has('reward')({ dose: num(o.dose == null ? 1 : o.dose, 'dose', [0.1, 2]) }),
-      record: (o = {}) => has('record')({ ms: Math.round(num(o.ms == null ? 1000 : o.ms, 'ms', LIMITS.record, 'ms')) }),
-      trace: (o = {}) => has('trace')({ electrode: elec(o.electrode == null ? 1 : o.electrode) + 1, ms: num(o.ms == null ? 50 : o.ms, 'ms', LIMITS.trace, 'ms') }),
-      recent: (o) => has('recent')(o), set: (o) => has('set')(o), run: () => fail('unsupported', 'protocols run on the simulator only'),
-      on(type, fn) { (ls[type] = ls[type] || []).push(fn); return () => { ls[type] = ls[type].filter((f) => f !== fn); }; },
-      off(type, fn) { ls[type] = (ls[type] || []).filter((f) => f !== fn); },
-      async close() { if (s.close) await s.close(); emit('state', { closed: true }); }
-    };
-    return api;
-  }
-
-  OS.biocompute = {
-    version: '1.0',
-    limits: { amplitude_ua: LIMITS.amp, phase_us: LIMITS.phase, charge_per_phase_nc: LIMITS.charge, pulses: LIMITS.pulses, frequency_hz: LIMITS.freq, window_ms: LIMITS.window, record_ms: LIMITS.record, trace_ms: LIMITS.trace },
-    protocols: Object.keys(PROTOCOLS),
-    errors: ['invalid', 'out_of_range', 'bad_device', 'bad_organoid', 'bad_electrode', 'closed', 'busy', 'unknown_protocol', 'aborted', 'unsupported', 'not_in_vitro', 'adapter_invalid'],
-    devices() {
-      return [{ id: 'sim', name: 'Myo organoid simulator', kind: 'in-vitro', simulated: true, organoids: ORGS.map((o) => ({ organoid: o.id, culture_day: o.day })), electrodes_per_organoid: NEL, sample_rate_hz: FS, status: 'ready' },
-        ...[...ADAPTERS.values()].map((A) => ({ id: A.id, name: A.name, kind: A.kind, simulated: false, organoids: A.organoids || null, electrodes_per_organoid: A.electrodes_per_organoid || null, sample_rate_hz: A.sample_rate_hz || null, status: 'adapter' }))];
-    },
-    async open(o = {}) {
-      const dev = o.device == null ? 'sim' : o.device;
-      if (dev !== 'sim') { const A = ADAPTERS.get(dev); if (!A) fail('bad_device', `no device called ${dev}`); const s = await A.open(o); const api = wrapAdapter(A, s); note('state', { session: api.id, device: A.id, opened: true }); return api; }
-      const org = ORGS.find((x) => x.id === (o.organoid == null ? 1 : o.organoid)); if (!org) fail('bad_organoid', `organoid must be 1–${ORGS.length}`);
-      if (o.speed != null) num(o.speed, 'speed', [0.25, 8]);
-      const api = SimSession(org, o); note('state', { session: api.id, organoid: org.id, opened: true }); ensureClock(); return api;
-    },
-    sessions() { return [...SESS.values()].map((S) => S.api.info()); },
-    registerAdapter(A) {
-      if (!A || typeof A !== 'object' || typeof A.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(A.id) || A.id === 'sim' || typeof A.name !== 'string' || typeof A.open !== 'function') fail('adapter_invalid', 'an adapter needs id (lowercase, not "sim"), name and open()');
-      if (A.kind !== 'in-vitro') fail('not_in_vitro', 'only in-vitro platforms (cells or organoids in a dish) can be connected. Myo never drives stimulation of a person.');
-      ADAPTERS.set(A.id, A); note('state', { adapter: A.id, registered: true });
-      return () => ADAPTERS.delete(A.id);
-    },
-    on(type, fn) { (GLOBAL[type] = GLOBAL[type] || []).push(fn); return () => { GLOBAL[type] = GLOBAL[type].filter((f) => f !== fn); }; },
-    log() { return LOG.slice(); },
-    Error: BiocomputeError
-  };
-})(typeof window !== 'undefined' ? window : null);
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — BIOCOMPUTING: computing with lab-grown neurons, a simulated organoid lab, and the Myo Biocompute API ═══
-   What it is   · wetware computing / organoid intelligence in plain words, one remote research platform by the
-                  numbers (FinalSpark's Neuroplatform, from its 2024 paper and site, cited), how it sits next to the Myo
-                  chip and the BCI lab, and what it means for health
-   Organoid lab · a live simulated organoid (js/organoid.js) on 8 electrodes: spike raster, a 30 kHz trace, rates,
-                  stimulation (charge-balanced biphasic pulses), simulated dopamine reward, plasticity, speed
-   Experiments  · three protocols run on copies of the organoid: stimulus–response threshold, closed-loop reward
-                  against a no-reward twin, and read-back (which input was given, by time window). Results stay in this
-                  browser; reward runs accumulate so one lucky run never stands alone
-   API          · OS.biocompute reference, try-it calls against the live session, event console, adapter contract
-   Ethics       · donors and consent, the awareness question, hype check, Myo's boundaries, sources
-   Myo is not affiliated with FinalSpark or any lab named here and uses no logos or data of theirs. Nothing here
-   involves living cells, and nothing stimulates a person. Education and research software, not medical advice. */
-(function () {
-  'use strict';
-  const { esc, icon, pill } = OS;
-  const E = window.MyoOrganoid;
-  const KEY = 'myo-biocompute';
-  const TABS = [['about', 'What it is'], ['lab', 'Organoid lab'], ['exp', 'Experiments'], ['api', 'Biocompute API'], ['ethics', 'Ethics and sources']];
-  const BX = { tab: 'about', org: 1, el: 1, amp: 4, ph: 200, pulses: 1, speed: 1, sess: null, opening: null, err: '', last: null, run: null, con: [], raf: 0, frame: 0, off: null, unsub: null, tries: [] };
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const store = (fn) => { const p = load(); fn(p); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ } };
-
-  const SRC = {
-    fs: ['FinalSpark, home page', 'https://finalspark.com/', 'Read 5 December 2026'],
-    np: ['FinalSpark, Neuroplatform page', 'https://finalspark.com/neuroplatform/', 'Read 5 December 2026'],
-    paper: ['Jordan FD, Kutter M, Comby J-M, Brozzi F, Kurtys E. "Open and remotely accessible Neuroplatform for research in wetware computing." Frontiers in Artificial Intelligence 7:1376042 (2024)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11097343/', 'Open access'],
-    docs: ['NeuroPlatform documentation (public copy; its README says the current version is available on request)', 'https://github.com/FinalSpark-np/np-docs', ''],
-    oi: ['Smirnova L, et al. "Organoid intelligence (OI): the new frontier in biocomputing and intelligence-in-a-dish." Frontiers in Science 1:1017235 (2023)', 'https://doi.org/10.3389/fsci.2023.1017235', 'Open access'],
-    bw: ['Cai H, et al. "Brain organoid reservoir computing for artificial intelligence." Nature Electronics 6 (2023)', 'https://www.nature.com/articles/s41928-023-01069-w', ''],
-    kg: ['Kagan BJ, et al. "In vitro neurons learn and exhibit sentience when embodied in a simulated game-world." Neuron 110 (2022)', 'https://doi.org/10.1016/j.neuron.2022.09.001', ''],
-    iz03: ['Izhikevich EM. "Simple model of spiking neurons." IEEE Transactions on Neural Networks 14(6) (2003)', 'https://doi.org/10.1109/TNN.2003.820440', 'The neuron model in the simulator'],
-    iz07: ['Izhikevich EM. "Solving the distal reward problem through linkage of STDP and dopamine signaling." Cerebral Cortex 17(10) (2007)', 'https://doi.org/10.1093/cercor/bhl152', 'The reward rule in the simulator']
-  };
-  const cite = (k, label) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${esc(label)}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
-  const org = () => E.ORGS.find((o) => o.id === BX.org) || E.ORGS[0];
-  const fmtMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
-
-  /* ── session: the page uses the same public API any app would ── */
-  async function ensureSession() {
-    if (BX.sess || BX.opening || !OS.biocompute) return;
-    BX.opening = OS.biocompute.open({ organoid: BX.org, speed: BX.speed }).then((s) => {
-      BX.sess = s; BX.opening = null; BX.err = '';
-      BX.unsub = s.on('*', (m) => { if (m.type === 'rate' || m.type === 'progress') return; BX.con.unshift(m); BX.con = BX.con.slice(0, 16); paintCon(); });
-      if (location.hash.slice(1) === 'biocompute') OS.render();
-    }).catch((e) => { BX.opening = null; BX.err = e.message; OS.render(); });
-  }
-  function closeSession() { if (BX.unsub) BX.unsub(); BX.unsub = null; if (BX.sess) BX.sess.close(); BX.sess = null; }
-  function paintCon() { const el = document.getElementById('bx-con'); if (el) el.textContent = BX.con.map((m) => JSON.stringify(m)).join('\n'); }
-
-  /* ── the array map: organoid disc and its 8 electrodes ── */
-  function arrayMap(sel, clickable) {
-    const cx = 110, cy = 110, R = 92;
-    const pos = Array.from({ length: E.NEL }, (_, e) => { const a = (e / E.NEL) * 2 * Math.PI - Math.PI / 2; return [cx + 0.58 * R * Math.cos(a), cy + 0.58 * R * Math.sin(a)]; });
-    return `<svg class="bx-map" viewBox="0 0 220 220" role="group" aria-label="Electrode array: an organoid over 8 electrodes${clickable ? '. Choose an electrode to stimulate' : ''}">
-      <circle cx="${cx}" cy="${cy}" r="${R}" class="bx-org"/>
-      ${pos.map(([x, y], e) => `<g class="bx-el${sel === e + 1 ? ' on' : ''}"${clickable ? ` data-act="bx-el" data-e="${e + 1}" role="button" tabindex="0" aria-pressed="${sel === e + 1}" aria-label="Electrode ${e + 1}"` : ''}>
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" class="bx-el-glow" id="bx-g${e + 1}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" class="bx-el-pad"/>
-        <text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" class="bx-el-t">${e + 1}</text></g>`).join('')}
-    </svg>`;
-  }
-
-  /* ══ tab: what it is ══ */
-  function aboutTab() {
-    const steps = [['Grow', 'Stem cells, often reprogrammed from donated skin or blood cells, are turned into neurons that clump into 3D brain organoids over weeks.'],
-      ['Connect', 'Each organoid sits on a multi-electrode array inside an incubator, fed by microfluidics that swap its nutrient medium.'],
-      ['Write', 'Software sends tiny charge-balanced electrical pulses (microamps, for hundreds of microseconds) to chosen electrodes.'],
-      ['Read', 'The neurons answer with spikes. Electrodes record them tens of thousands of times a second and software counts them per electrode.'],
-      ['Learn', 'Repeated stimulation and rewards, such as dopamine released by a flash of UV light, change the connections between neurons.'],
-      ['Decode', 'A read-out turns the spike pattern into an answer. The organoid is the "processor"; ordinary computers do the rest.']];
-    const nums = [['16', 'organoids on 4 electrode arrays', 'paper'], ['8', 'electrodes per organoid', 'paper'], ['30 kHz', 'recording, 16-bit', 'paper'], ['100 days', 'longest organoid lifetimes, up from a few hours', 'paper'], ['1,000', 'organoids studied over three years, with 18 TB of recordings (the site now says over 30 TB)', 'paper'], ['Python', 'remote access for research groups, 24/7', 'np']];
-    const cmp = [['Myo chip', 'chip', 'Silicon designed to work like spiking neurons (neuromorphic)', 'Concept in Myo'], ['BCI lab', 'bci', 'Reading signals from a person\'s own brain (EEG today)', 'Live in Myo, wellness only'], ['Biocomputing', 'biocompute', 'Computing with living neurons grown in a dish', 'This page: a simulator and an API']];
-    return `<section class="card"><div class="card-h"><h2>Computing with living neurons</h2></div>
-        <p>Biocomputing, also called wetware computing or organoid intelligence, uses living human neurons instead of silicon. Labs grow small 3D clusters of neurons called brain organoids, place them on electrodes, and talk to them with tiny electrical pulses. The neurons answer with spikes, and software turns those spikes into results.${cite('oi', 'OI')}</p>
-        <p class="small">Why bother: a human brain runs about 86 billion neurons on roughly 20 watts, far less power than silicon needs for brain-scale computing.${cite('fs', 'FinalSpark')} Living networks also rewire themselves as they learn. The honest catch: today's organoids are tiny and can only do simple tasks. Nobody has shown one beating a chip at useful work yet.</p></section>
-      <section class="card"><div class="card-h"><h2>How a biocomputer works</h2></div>
-        <div class="bx-how">${arrayMap(0, false)}<ol class="bx-steps">${steps.map(([t, d], i) => `<li><span class="bx-n">${i + 1}</span><div><b>${t}</b><p class="small">${esc(d)}</p></div></li>`).join('')}</ol></div></section>
-      <section class="card"><div class="card-h"><h2>One remote lab, by the numbers</h2><span class="muted small">FinalSpark's Neuroplatform, Switzerland</span></div>
-        <p class="small">Research groups rent remote access to living organoids and program experiments in Python.${cite('np', 'Neuroplatform')}${cite('paper', 'paper')}</p>
-        <div class="bx-nums">${nums.map(([n, l, k]) => `<div><b>${n}</b><span>${esc(l)}${cite(k, k === 'paper' ? 'paper' : 'site')}</span></div>`).join('')}</div>
-        <p class="fine">Myo is not affiliated with FinalSpark and uses none of its data. Figures are the company's own, from its 2024 paper and its website.</p></section>
-      <section class="card"><div class="card-h"><h2>Next to Myo's other neuro pages</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">How biocomputing differs from the Myo chip and the BCI lab</caption>
-        <thead><tr><th scope="col">Page</th><th scope="col">What computes</th><th scope="col">Status</th></tr></thead>
-        <tbody>${cmp.map(([n, r, d, st]) => `<tr><th scope="row">${r === 'biocompute' ? n : `<a href="#${r}">${n}</a>`}</th><td class="small">${esc(d)}</td><td class="small">${esc(st)}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card"><div class="card-h"><h2>What it means for your health</h2></div><ul class="small bc-ref">
-        <li>Organoids grown from donated cells are also used to study how the brain develops, to model brain diseases, and to test how medicines affect human neurons before people take them.</li>
-        <li>Biocomputing is lab research. It is not a treatment, and nothing in it connects to your body.</li>
-        <li>Read headlines carefully: energy comparisons describe the human brain, not today's tiny organoid systems.</li></ul>
-        <div class="st-go"><button class="btn" data-act="bx-tab" data-t="lab">${icon('play', 16)} Open the organoid lab</button><button class="btn ghost" data-act="bx-tab" data-t="api">See the API</button></div></section>`;
-  }
-
-  /* ══ tab: organoid lab ══ */
-  function labTab() {
-    const o = org(), S = BX.sess, L = BX.last;
-    const q = (BX.amp * BX.ph) / 1000, over = q > E.LIMITS.charge;
-    return `<div class="bx-orgs" role="group" aria-label="Choose an organoid">${E.ORGS.map((x) => `<button class="st-src ${x.id === BX.org ? 'on' : ''}" data-act="bx-org" data-o="${x.id}" aria-pressed="${x.id === BX.org}"><b>${x.name}</b><span>Day ${x.day} of culture</span><em>Answers at about ${x.amp50} µA</em></button>`).join('')}</div>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Stimulate</h2><span class="muted small">Electrode ${BX.el} selected</span></div>
-          <div class="bx-stim">${arrayMap(BX.el, true)}
-            <div class="bx-ctl">
-              <label>Strength <b class="num">${BX.amp} µA</b><input type="range" min="0.5" max="15" step="0.5" value="${BX.amp}" data-change="bx-amp" aria-label="Pulse strength in microamps"></label>
-              <label>Phase length <select data-change="bx-ph">${[100, 200, 300, 400, 500].map((v) => `<option value="${v}" ${BX.ph === v ? 'selected' : ''}>${v} µs</option>`).join('')}</select></label>
-              <label>Pulses <select data-change="bx-pulses">${[[1, 'Single pulse'], [5, '5 at 20 Hz'], [10, '10 at 20 Hz']].map(([v, l]) => `<option value="${v}" ${BX.pulses === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-              <p class="small ${over ? 'bx-bad' : 'muted'}">Charge ${q.toFixed(2)} nC per phase${over ? `, over the ${E.LIMITS.charge} nC limit. Lower the strength or the phase.` : ''}</p>
-              <div class="st-go"><button class="btn" data-act="bx-stim" ${!S || over || BX.run ? 'disabled' : ''}>${icon('bolt', 16)} Stimulate</button><button class="btn ghost" data-act="bx-reward" ${!S || BX.run ? 'disabled' : ''}>Reward (dopamine)</button></div>
-              ${L ? `<p class="small" aria-live="polite">Last: electrode ${L.electrode}, ${L.amplitude_ua} µA → <b>${L.spikes}</b> spikes in ${L.window_ms} ms${L.first_latency_ms != null ? `, first after ${L.first_latency_ms} ms` : ''}.</p>` : '<p class="small muted">Choose an electrode on the map, set a strength, then stimulate.</p>'}
-            </div></div></section>
-        <section class="card"><div class="card-h"><h2>Session</h2>${S ? pill('good', 'Live · simulated') : pill(BX.err ? 'bad' : 'muted', BX.err ? 'Error' : 'Starting')}</div>
-          ${BX.err ? `<p class="small bx-bad">${esc(BX.err)}</p>` : ''}
-          <dl class="bx-dl"><div><dt>Organoid</dt><dd>${o.name}, day ${o.day}</dd></div><div><dt>Time</dt><dd id="bx-time">—</dd></div><div><dt>Bursts</dt><dd id="bx-bursts">—</dd></div><div><dt>Mean rate</dt><dd id="bx-rate">—</dd></div></dl>
-          <div class="bx-ctl row"><label>Speed <select data-change="bx-speed">${[0.5, 1, 2, 4].map((v) => `<option value="${v}" ${BX.speed === v ? 'selected' : ''}>${v}×</option>`).join('')}</select></label>
-            <label class="bx-chk"><input type="checkbox" data-change="bx-plastic" ${!S || S.info().plasticity ? 'checked' : ''}> Plasticity (learning)</label>
-            <button class="btn ghost sm" data-act="bx-pause">${S && S.info().paused ? 'Resume' : 'Pause'}</button><button class="btn ghost sm" data-act="bx-resetw">Reset learning</button></div>
-          <p class="fine">A model: 160 simulated neurons (Izhikevich 2003${cite('iz03', 'model')}), 80% excitatory, wired by distance, with synapses that tire during bursts and a dopamine-gated learning rule${cite('iz07', 'rule')}. No living cells are involved.</p></section></div>
-      <section class="card"><div class="card-h"><h2>Spikes on each electrode</h2><span class="muted small">Last 4 seconds, newest on the right</span></div>
-        <div class="bx-plot bx-live"><canvas id="bx-raster" class="bx-raster" role="img" aria-label="Spike raster: one row per electrode, a tick for each detected spike, lines for stimulation and reward"></canvas><div class="bx-tip" hidden></div></div>
-        <ul class="bx-leg"><li><i class="bx-k spike"></i>Spike</li><li><i class="bx-k stim"></i>Stimulation</li><li><i class="bx-k rew"></i>Reward</li><li><i class="bx-k burst"></i>Network burst</li></ul></section>
-      <section class="card"><div class="card-h"><h2>Raw signal, electrode ${BX.el}</h2><span class="muted small">Last 100 ms at 30 kHz, ±150 µV</span></div>
-        <canvas id="bx-trace" class="bx-trace" role="img" aria-label="Simulated raw voltage on the selected electrode over the last 100 milliseconds"></canvas>
-        <p class="fine">Spikes are negative dips of tens of microvolts. Stimulation pulses are far larger and clip off the scale, so real systems blank the first milliseconds after each pulse.</p></section>`;
-  }
-
-  /* ══ tab: experiments ══ */
-  const runBtn = (p, label) => BX.run ? (BX.run.p === p ? `<div class="bx-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(BX.run.f * 100)}" aria-label="${label} progress"><i id="bx-prog-${p}" style="width:${Math.round(BX.run.f * 100)}%"></i></div><button class="btn ghost sm" data-act="bx-abort">Stop</button>` : `<button class="btn" disabled>${label}</button>`) : `<button class="btn" data-act="bx-run" data-p="${p}" ${BX.sess ? '' : 'disabled'}>${label}</button>`;
-  function expTab() {
-    const o = org(), R = load(), th = (R.threshold || {})[o.id], rw = (R.reward || {})[o.id], rb = (R.readback || {})[o.id], runs = ((R.rewardRuns || [])).filter((x) => x.org === o.id);
-    const wins = runs.filter((x) => x.r > x.c).length;
-    return `<p class="small muted">Each experiment runs on fresh copies of ${o.name} (day ${o.day}), faster than real time, and takes about 5 to 15 seconds. Choose another organoid in the lab to compare ages.</p>
-      <section class="card"><div class="card-h"><h2>1 · How much current does it take?</h2></div>
-        <p class="small">Stimulates electrode 1 twelve times at each of ten strengths and counts how often the network answers (3 or more extra spikes within 50 ms). In living organoids the current needed rises as they age.${cite('paper', 'paper')}</p>
-        <div class="st-go">${runBtn('threshold', 'Run the sweep')}</div>
-        ${th ? `${thChart(th)}<p class="small">${o.name} answers half the time at <b>${th.threshold_ua == null ? 'more than 15' : th.threshold_ua} µA</b>.</p>${table(['Strength (µA)', 'Answered', 'Extra spikes, mean'], th.points.map((p) => [p.amplitude_ua, `${Math.round(p.p * 100)}%`, p.mean_spikes]))}` : ''}</section>
-      <section class="card"><div class="card-h"><h2>2 · Can a reward teach it?</h2></div>
-        <p class="small">Stimulates electrode 1 a hundred times. Whenever the far-side electrodes (4, 5 and 6) answer more than their recent average, simulated dopamine is released, as some labs do by uncaging dopamine with UV light.${cite('paper', 'paper')} An identical twin gets the same pulses and no reward. Only a simulation can run a perfect twin.</p>
-        <div class="st-go">${runBtn('reward', runs.length ? 'Run again' : 'Run with a twin control')}</div>
-        ${rw ? `${rwChart(rw)}<p class="small">This run: far-side spikes changed by <b>${sign(rw.change_rewarded)}</b> with reward and <b>${sign(rw.change_control)}</b> without (last 25 trials against the first 25), after ${rw.rewards_given} rewards. Connection strength ended ${sign(rw.weight_change_pct)}% different from the twin.</p>
-          ${runs.length > 1 ? `<p class="small">Across your <b>${runs.length} runs</b> on ${o.name}: rewarded <b>${sign(+E.mean(runs.map((x) => x.r)).toFixed(1))}</b>, control <b>${sign(+E.mean(runs.map((x) => x.c)).toFixed(1))}</b> on average; the rewarded copy came out ahead in ${wins} of ${runs.length}.</p>` : '<p class="small muted">One run proves little. Run it a few more times to see the average.</p>'}
-          ${table(['Trials', 'Rewarded, mean far-side spikes', 'Control, mean far-side spikes'], [0, 25, 50, 75].map((a) => [`${a + 1}–${a + 25}`, E.mean(rw.rewarded.slice(a, a + 25)).toFixed(1), E.mean(rw.control.slice(a, a + 25)).toFixed(1)]))}` : ''}</section>
-      <section class="card"><div class="card-h"><h2>3 · Can we read back what we wrote?</h2></div>
-        <p class="small">Stimulates one of four electrodes (1, 3, 5 or 7) at random, 120 times. A simple decoder learns from the first 80 trials, then guesses which electrode was stimulated in the last 40, using spikes from four time windows. Reading an input back out is the first step of reservoir computing, the approach behind organoid speech-recognition tests.${cite('bw', 'Brainoware')}</p>
-        <div class="st-go">${runBtn('readback', 'Run the read-back test')}</div>
-        ${rb ? `${rbChart(rb)}<p class="small">The input can be read back <b>${Math.round(rb.windows[0].accuracy * 100)}%</b> of the time in the first 25 ms (chance is 25%), falling to <b>${Math.round(rb.windows[2].accuracy * 100)}%</b> by 75–150 ms as the network's own bursts wash it out. Holding information for longer is one of the field's open problems. In this model, cutting every connection makes the early read-back even more accurate: the network adds noise as well as power.</p>
-          ${table(['Window', 'Correct', 'Test trials'], rb.windows.map((w) => [`${w.from_ms}–${w.to_ms} ms`, `${Math.round(w.accuracy * 100)}%`, rb.test]))}` : ''}</section>
-      <p class="fine">Simulated results from a 160-neuron model, not measurements of living tissue. Results stay in this browser.</p>`;
-  }
-  const sign = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
-  const table = (head, rows) => `<details class="bx-tbl"><summary class="small">Show as a table</summary><div class="tbl-wrap"><table class="tbl compact"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => i ? `<td class="num">${esc(String(c))}</td>` : `<th scope="row">${esc(String(c))}</th>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
-
-  /* ── charts (one axis each, thin marks, hover tips, table views) ── */
-  function frame(W, H, l, t, r, b, yTicks, Y, xTicks, X, yFmt, xFmt) {
-    return yTicks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bx-grid"/><text x="${l - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="bx-ax">${yFmt(v)}</text>`).join('')
-      + xTicks.map((v) => `<text x="${X(v).toFixed(1)}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${xFmt(v)}</text>`).join('');
-  }
-  function thChart(r) {
-    const W = 600, H = 230, l = 44, t = 12, rr = 16, b = 40, X = (a) => l + (a / 15) * (W - l - rr), Y = (p) => t + (1 - p) * (H - t - b);
-    const pts = r.points, path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.amplitude_ua).toFixed(1)} ${Y(p.p).toFixed(1)}`).join(' ');
-    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Share of trials the organoid answered at each stimulation strength; half the time at ${r.threshold_ua == null ? 'over 15' : r.threshold_ua} microamps">
-      ${frame(W, H, l, t, rr, b, [0, 0.5, 1], Y, [0, 3, 6, 9, 12, 15], X, (v) => `${v * 100}%`, (v) => v)}
-      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Strength (µA)</text>
-      ${r.threshold_ua != null ? `<line x1="${X(r.threshold_ua).toFixed(1)}" x2="${X(r.threshold_ua).toFixed(1)}" y1="${t}" y2="${H - b}" class="bx-ref"/><text x="${(X(r.threshold_ua) + 5).toFixed(1)}" y="${t + 11}" class="bx-lab">${r.threshold_ua} µA</text>` : ''}
-      <path d="${path}" class="bx-line s1"/>
-      ${pts.map((p) => `<circle cx="${X(p.amplitude_ua).toFixed(1)}" cy="${Y(p.p).toFixed(1)}" r="4.5" class="bx-dot s1"/><circle cx="${X(p.amplitude_ua).toFixed(1)}" cy="${Y(p.p).toFixed(1)}" r="13" class="bx-hit" data-tip="${esc(`<b>${p.amplitude_ua} µA</b>Answered ${Math.round(p.p * r.repeats)} of ${r.repeats} (${Math.round(p.p * 100)}%)<br>${p.mean_spikes} ± ${p.sd} extra spikes`)}"/>`).join('')}
-    </svg><div class="bx-tip" hidden></div></div>`;
-  }
-  function roll(a, k) { return a.map((_, i) => E.mean(a.slice(Math.max(0, i - k + 1), i + 1))); }
-  function rwChart(r) {
-    const W = 600, H = 250, l = 40, t = 26, rr = 78, b = 40, n = r.rewarded.length, A = roll(r.rewarded, 10), B = roll(r.control, 10);
-    const top = Math.max(5, Math.ceil(Math.max(...A, ...B) / 5) * 5), X = (i) => l + (i / (n - 1)) * (W - l - rr), Y = (v) => t + (1 - v / top) * (H - t - b);
-    const line = (s) => s.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
-    let ya = Y(A[n - 1]), yb = Y(B[n - 1]); if (Math.abs(ya - yb) < 13) { const m = (ya + yb) / 2, s = ya <= yb ? -1 : 1; ya = m + s * 6.5; yb = m - s * 6.5; }
-    const cols = A.map((v, i) => `<rect x="${(X(i) - (W - l - rr) / (n - 1) / 2).toFixed(1)}" y="${t}" width="${((W - l - rr) / (n - 1)).toFixed(2)}" height="${H - t - b}" class="bx-col" data-x="${X(i).toFixed(1)}" data-tip="${esc(`<b>Trial ${i + 1}</b><span><i class="wv-key wv-oura"></i>Rewarded ${v.toFixed(1)}</span><span><i class="wv-key wv-whoop"></i>Control ${B[i].toFixed(1)}</span><em>far-side spikes, 10-trial average</em>`)}"/>`).join('');
-    return `<ul class="bx-leg"><li><i class="wv-key wv-oura"></i>Rewarded</li><li><i class="wv-key wv-whoop"></i>Control (no reward)</li></ul>
-      <div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Far-side spikes per trial, 10-trial average, for the rewarded organoid and its no-reward twin over ${n} trials">
-      ${frame(W, H, l, t, rr, b, [0, top / 2, top], Y, [0, 24, 49, 74, 99].filter((i) => i < n), X, (v) => v, (i) => i + 1)}
-      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Trial</text>
-      <line class="bx-cross" x1="0" x2="0" y1="${t}" y2="${H - b}" visibility="hidden"/>
-      <path d="${line(B)}" class="bx-line s2"/><path d="${line(A)}" class="bx-line s1"/>
-      <circle cx="${X(n - 1).toFixed(1)}" cy="${Y(B[n - 1]).toFixed(1)}" r="4" class="bx-dot s2"/><circle cx="${X(n - 1).toFixed(1)}" cy="${Y(A[n - 1]).toFixed(1)}" r="4" class="bx-dot s1"/>
-      <text x="${(X(n - 1) + 8).toFixed(1)}" y="${(ya + 4).toFixed(1)}" class="bx-lab">Rewarded</text><text x="${(X(n - 1) + 8).toFixed(1)}" y="${(yb + 4).toFixed(1)}" class="bx-lab">Control</text>
-      ${cols}</svg><div class="bx-tip" hidden></div></div>`;
-  }
-  function rbChart(r) {
-    const W = 600, H = 230, l = 44, t = 14, rr = 84, b = 40, n = r.windows.length, bw = 44, step = (W - l - rr) / n, Y = (v) => t + (1 - v) * (H - t - b), base = Y(0);
-    const bar = (w, i) => { const x = l + step * i + (step - bw) / 2, y = Y(w.accuracy), h = Math.max(0, base - y), rad = Math.min(4, h);
-      const d = `M${x} ${base}V${y + rad}Q${x} ${y} ${x + rad} ${y}H${x + bw - rad}Q${x + bw} ${y} ${x + bw} ${y + rad}V${base}Z`;
-      return `<path d="${d}" class="bx-bar"/><text x="${x + bw / 2}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="bx-lab">${Math.round(w.accuracy * 100)}%</text>
-        <text x="${x + bw / 2}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${w.from_ms}–${w.to_ms} ms</text>
-        <rect x="${(x - 10).toFixed(1)}" y="${t}" width="${bw + 20}" height="${H - t - b}" class="bx-col" data-tip="${esc(`<b>${w.from_ms}–${w.to_ms} ms after the pulse</b>${Math.round(w.accuracy * r.test)} of ${r.test} correct (${Math.round(w.accuracy * 100)}%)<em>chance is 25%</em>`)}"/>`; };
-    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Share of test trials where the decoder named the stimulated electrode, for four time windows after the pulse; chance is 25 percent">
-      ${frame(W, H, l, t, rr, b, [0, 0.5, 1], Y, [], () => 0, (v) => `${v * 100}%`, () => '')}
-      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Time window after the pulse</text>
-      ${r.windows.map(bar).join('')}
-      <line x1="${l}" x2="${W - rr}" y1="${Y(0.25).toFixed(1)}" y2="${Y(0.25).toFixed(1)}" class="bx-ref"/><text x="${W - rr + 6}" y="${(Y(0.25) + 4).toFixed(1)}" class="bx-lab muted">Chance 25%</text>
-    </svg><div class="bx-tip" hidden></div></div>`;
-  }
-
-  /* ══ tab: API ══ */
-  const API_SAMPLE = `const bc = OS.biocompute;                       // version ${OS.biocompute ? OS.biocompute.version : '1.0'}
-bc.devices();                                   // the simulator, plus any in-vitro adapters
-
-const s = await bc.open({ organoid: 2 });       // device 'sim' by default
-s.on('response', (r) => console.log(r.spikes)); // also: burst, stimulus, reward, rate, state, progress, spike
-
-const r = await s.stimulate({ electrode: 1, amplitude_ua: 4, phase_us: 200 });
-r.per_electrode;                                // spikes on each of the 8 electrodes in the window
-
-s.reward({ dose: 1 });                          // simulated dopamine
-const rec = await s.record({ ms: 1000 });       // spikes, rates, bursts
-const raw = s.trace({ electrode: 1, ms: 20 });  // 30 kHz samples in µV
-const res = await s.run('threshold');           // or 'reward', 'readback'
-s.close();`;
-  const ADAPTER = `OS.biocompute.registerAdapter({
-  id: 'my-lab', name: 'Our lab platform', kind: 'in-vitro',   // anything else is refused
-  organoids: 4, electrodes_per_organoid: 8, sample_rate_hz: 30000,
-  async open(opts) {                       // return an object with any of:
-    return { info, stimulate, record, trace, reward, close };   // Myo checks limits first
-  }
-});`;
-  function apiTab() {
-    const M = [['devices()', 'Lists devices: the simulator and any registered in-vitro adapters.'], ['open({ device, organoid, seed, speed })', 'Starts a session. Organoid 1–4 on the simulator; a seed makes runs repeatable.'],
-      ['session.info()', 'Organoid, culture day, electrode positions, sample rate, time, speed, plasticity.'], ['session.stimulate({ electrode, amplitude_ua, phase_us, pulses, frequency_hz, polarity, window_ms })', 'Charge-balanced biphasic pulses. Resolves with spikes per electrode and first latency after the window.'],
-      ['session.reward({ dose })', 'Releases simulated dopamine; with plasticity on, recent spike-timing traces become weight changes.'], ['session.record({ ms })', 'Resolves after ms of simulated time with every spike, rates per electrode and bursts.'],
-      ['session.trace({ electrode, ms })', 'Synthesised raw voltage at 30 kHz for the last ms, in microvolts.'], ['session.recent({ ms })', 'The last ms of spikes, stimuli, rewards and bursts, for live views.'],
-      ['session.run(protocol, options)', "Runs 'threshold', 'reward' or 'readback' on copies of the organoid; emits progress; accepts an AbortSignal."], ['session.set({ speed, paused, plasticity, reset_learning })', 'Changes how the session runs.'],
-      ['session.on(type, fn) / off', 'Events: spike, burst, stimulus, response, reward, rate (each second), progress, result, state.'], ['registerAdapter(adapter)', 'Connects a real in-vitro platform behind the same calls. Only kind "in-vitro" is accepted.']];
-    const L = OS.biocompute ? OS.biocompute.limits : {};
-    const lim = [['Strength', `${L.amplitude_ua[0]}–${L.amplitude_ua[1]} µA`], ['Phase length', `${L.phase_us[0]}–${L.phase_us[1]} µs`], ['Charge per phase', `up to ${L.charge_per_phase_nc} nC`], ['Pulses per call', `${L.pulses[0]}–${L.pulses[1]}`], ['Train frequency', `${L.frequency_hz[0]}–${L.frequency_hz[1]} Hz`], ['Response window', `${L.window_ms[0]}–${L.window_ms[1]} ms`]];
-    return `<section class="card"><div class="card-h"><h2>OS.biocompute</h2><span class="muted small">One interface for the simulator today and lab platforms later</span></div>
-        <pre class="bci-code"><code>${esc(API_SAMPLE)}</code></pre>
-        <p class="small">Times are simulated milliseconds since the session opened. Errors are thrown as <code>OS.biocompute.Error</code> with a <code>code</code>: ${OS.biocompute.errors.map((c) => `<code>${c}</code>`).join(', ')}.</p></section>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Try it</h2><span class="muted small">${BX.sess ? `Live session ${BX.sess.id}` : 'Starting a session…'}</span></div>
-          <div class="bx-try">${[['info', 'info()'], ['stim', `stimulate(${org().amp50 + 1} µA)`], ['rec', 'record(1 s)'], ['trace', 'trace(20 ms)'], ['reward', 'reward()'], ['bad', 'stimulate(15 µA, 500 µs)']].map(([k, l]) => `<button class="btn ghost sm" data-act="bx-try" data-k="${k}" ${BX.sess ? '' : 'disabled'}><code>${esc(l)}</code></button>`).join('')}</div>
-          <pre class="bci-con" id="bx-out" aria-live="polite">${esc(BX.tries.join('\n\n')) || 'Results appear here.'}</pre></section>
-        <section class="card"><div class="card-h"><h2>Live events</h2><span class="muted small">Newest first</span></div><pre class="bci-con" id="bx-con" aria-live="off">${esc(BX.con.map((m) => JSON.stringify(m)).join('\n'))}</pre></section></div>
-      <section class="card"><div class="card-h"><h2>Methods</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">OS.biocompute methods</caption><thead><tr><th scope="col">Call</th><th scope="col">What it does</th></tr></thead>
-        <tbody>${M.map(([c, d]) => `<tr><th scope="row"><code>${esc(c)}</code></th><td class="small">${esc(d)}</td></tr>`).join('')}</tbody></table></div></section>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Limits</h2><span class="muted small">Checked before any device sees a call</span></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Stimulation limits</caption><tbody>${lim.map(([a, b]) => `<tr><th scope="row">${a}</th><td class="num">${b}</td></tr>`).join('')}</tbody></table></div>
-          <p class="fine">Pulses are always charge-balanced (equal and opposite phases), which protects electrodes and tissue in real systems. These are simulator limits, not a lab safety protocol.</p></section>
-        <section class="card"><div class="card-h"><h2>Connecting a lab platform</h2></div><pre class="bci-code small"><code>${esc(ADAPTER)}</code></pre>
-          <p class="small">A research group with access to a remote organoid platform can wrap that platform's own client in an adapter and reuse Myo's pages and protocols. Myo ships no adapter for any company's platform.</p></section></div>`;
-  }
-
-  /* ══ tab: ethics and sources ══ */
-  function ethicsTab() {
-    return `<div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Donors and consent</h2></div><p class="small">Organoids start from stem cells, usually reprogrammed from donated skin or blood cells. Donors should know their cells may be used to build computing systems, and be able to say no. Researchers proposing organoid intelligence call for ethics to be built into the work from the start.${cite('oi', 'OI')}</p></section>
-        <section class="card"><div class="card-h"><h2>Could an organoid feel anything?</h2></div><p class="small">Today's organoids are a few millimetres across, with no senses, no blood supply and none of the brain structures linked to awareness. There is no evidence they are conscious. A 2022 study that taught neurons in a dish to play a simple game called them "sentient",${cite('kg', 'study')} a word many scientists disputed. As organoids grow more complex, the question needs ongoing, independent review.</p></section>
-        <section class="card"><div class="card-h"><h2>Hype check</h2></div><ul class="small bc-ref"><li>The brain's efficiency is real; today's organoid systems are tiny and do simple tasks.</li><li>Learning results in living cultures are small and vary from run to run, so they need controls and repeats.</li><li>Organoids still live for weeks to months, so experiments must be rebuilt as they are replaced.${cite('paper', 'paper')}</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Myo's boundaries</h2></div><ul class="small bc-ref"><li>Everything on this page is a simulation. No living cells are involved.</li><li>Myo never stimulates a person. The API accepts adapters for in-vitro platforms only.</li><li>Myo is not affiliated with FinalSpark or any lab named here, and uses none of their data or logos.</li><li>Education and research software, not medical advice.</li></ul></section></div>
-      <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="ai-src">${Object.keys(SRC).map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol></section>`;
-  }
-
-  /* ── live drawing: raster, trace, map glow, readouts ── */
-  function colors() { const cs = getComputedStyle(document.documentElement); const g = (n, d) => (cs.getPropertyValue(n) || d).trim() || d; return { fg: g('--fg', '#1f2a44'), muted: g('--muted', '#6b7280'), line: g('--line', '#e5e7eb'), card2: g('--card-2', '#f3f4f6'), stim: g('--wv-oura', '#2a78d6'), rew: g('--wv-health', '#0f8a68') }; }
-  function fit(c, h) { const r = window.devicePixelRatio || 1, w = c.clientWidth; if (!w) return null; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); return { x, w, h }; }
-  function draw() {
-    BX.raf = requestAnimationFrame(draw);
-    if (++BX.frame % 3) return;                                   // about 20 fps
-    const S = BX.sess; if (!S || location.hash.slice(1) !== 'biocompute') return;
-    const rc = document.getElementById('bx-raster'); if (!rc) return;
-    const C = colors(), rec = S.recent({ ms: 4000 }), now = rec.t_ms, rowH = 22, top = 6, lab = 30, H = top + rowH * 8 + 20;
-    const R = fit(rc, H); if (!R) return; const { x, w } = R, X = (t) => lab + ((t - (now - 4000)) / 4000) * (w - lab - 6);
-    x.fillStyle = C.stim; x.globalAlpha = 0.14; rec.bursts.forEach((b) => { const a = Math.max(lab, X(b.t_ms)), z = X(b.t_ms + b.duration_ms); if (z > a) x.fillRect(a, top, z - a, rowH * 8); });
-    if (rec.in_burst) { x.fillRect(X(now - 60), top, w - 6 - X(now - 60), rowH * 8); } x.globalAlpha = 1;
-    x.strokeStyle = C.line; x.lineWidth = 1; for (let e = 0; e <= 8; e++) { x.beginPath(); x.moveTo(lab, top + e * rowH + 0.5); x.lineTo(w - 6, top + e * rowH + 0.5); x.stroke(); }
-    x.fillStyle = C.muted; x.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'; x.textBaseline = 'middle';
-    for (let e = 0; e < 8; e++) x.fillText(`E${e + 1}`, 2, top + e * rowH + rowH / 2);
-    x.textBaseline = 'alphabetic'; [0, 1, 2, 3, 4].forEach((s) => { const xx = X(now - s * 1000); x.fillText(s ? `−${s} s` : 'now', Math.min(w - 30, Math.max(lab, xx - 10)), H - 4); });
-    x.strokeStyle = C.fg; x.globalAlpha = 0.75; x.beginPath();
-    rec.spikes.forEach(([t, e]) => { const xx = Math.round(X(t)) + 0.5, y = top + (e - 1) * rowH; x.moveTo(xx, y + 4); x.lineTo(xx, y + rowH - 4); }); x.stroke(); x.globalAlpha = 1;
-    x.lineWidth = 2; x.strokeStyle = C.stim; rec.stimuli.forEach(([t, e]) => { const xx = X(t); x.beginPath(); x.moveTo(xx, top); x.lineTo(xx, top + rowH * 8); x.stroke(); x.fillStyle = C.stim; x.beginPath(); x.arc(xx, top + (e - 0.5) * rowH, 4, 0, 7); x.fill(); });
-    x.strokeStyle = C.rew; x.setLineDash([4, 3]); rec.rewards.forEach((t) => { const xx = X(t); x.beginPath(); x.moveTo(xx, top); x.lineTo(xx, top + rowH * 8); x.stroke(); }); x.setLineDash([]);
-    BX.rec = rec; BX.rasterX = { lab, w, top, rowH, now };
-    // trace
-    const tc = document.getElementById('bx-trace');
-    if (tc) {
-      const T = fit(tc, 120); if (T) { const tr = S.trace({ electrode: BX.el, ms: 100 }), s = tr.samples, n = s.length, cols = Math.max(1, T.w), mid = 60, k = 55 / 150;
-        T.x.strokeStyle = C.line; T.x.beginPath(); T.x.moveTo(0, mid + 0.5); T.x.lineTo(T.w, mid + 0.5); T.x.stroke();
-        T.x.strokeStyle = C.fg; T.x.lineWidth = 1; T.x.beginPath();
-        for (let c = 0; c < cols; c++) { let lo = Infinity, hi = -Infinity; const a = Math.floor((c / cols) * n), z = Math.max(a + 1, Math.floor(((c + 1) / cols) * n)); for (let i = a; i < z; i++) { const v = s[i]; if (v < lo) lo = v; if (v > hi) hi = v; } const cl = (v) => Math.max(-150, Math.min(150, v)); T.x.moveTo(c + 0.5, mid - cl(hi) * k); T.x.lineTo(c + 0.5, mid - cl(lo) * k + 1); }
-        T.x.stroke(); T.x.fillStyle = C.muted; T.x.font = '11px ui-monospace, monospace'; T.x.fillText('+150 µV', 4, 12); T.x.fillText('−150 µV', 4, 116); T.x.fillText('100 ms', T.w - 46, 116); }
-    }
-    // map glow and readouts, once a second is plenty for the numbers
-    const per = new Array(8).fill(0); rec.spikes.forEach(([t, e]) => { if (t > now - 1000) per[e - 1]++; });
-    per.forEach((r, e) => { const g = document.getElementById(`bx-g${e + 1}`); if (g) g.style.opacity = Math.min(1, r / 40).toFixed(2); });
-    if (BX.frame % 30 === 0) {
-      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      set('bx-time', fmtMs(now)); set('bx-bursts', `${rec.bursts.length} in the last 4 s`); set('bx-rate', `${(E.mean(per)).toFixed(1)} spikes/s per electrode`);
-    }
-  }
-
-  /* ── tooltips for charts and the raster ── */
-  function onMove(ev) {
-    const plot = ev.target.closest && ev.target.closest('.bx-plot'); if (!plot) return;
-    const tip = plot.querySelector('.bx-tip'), box = plot.getBoundingClientRect();
-    if (plot.classList.contains('bx-live')) {
-      const R = BX.rasterX, rec = BX.rec; if (!R || !rec) return;
-      const px = ev.clientX - box.left, py = ev.clientY - box.top, e = Math.floor((py - R.top) / R.rowH) + 1;
-      if (px < R.lab || e < 1 || e > 8) { tip.hidden = true; return; }
-      const t = R.now - 4000 + ((px - R.lab) / (R.w - R.lab - 6)) * 4000, n = rec.spikes.filter(([s, el]) => el === e && Math.abs(s - t) <= 50).length;
-      tip.innerHTML = `<b>Electrode ${e}</b>${((R.now - t) / 1000).toFixed(1)} s ago<span>${n} spike${n === 1 ? '' : 's'} within ±50 ms</span>`;
-    } else {
-      const el = ev.target.closest('[data-tip]'); const cross = plot.querySelector('.bx-cross');
-      if (!el) { tip.hidden = true; if (cross) cross.setAttribute('visibility', 'hidden'); return; }
-      tip.innerHTML = el.dataset.tip;
-      if (cross && el.dataset.x) { cross.setAttribute('x1', el.dataset.x); cross.setAttribute('x2', el.dataset.x); cross.setAttribute('visibility', 'visible'); }
-    }
-    tip.hidden = false; const tw = tip.offsetWidth, x = ev.clientX - box.left + 14; tip.style.left = `${Math.max(0, x + tw > box.width ? x - tw - 28 : x)}px`; tip.style.top = `${Math.max(0, ev.clientY - box.top - 10)}px`;
-  }
-  function onLeave(ev) { const plot = ev.target.closest && ev.target.closest('.bx-plot'); if (!plot || plot.contains(ev.relatedTarget)) return; const tip = plot.querySelector('.bx-tip'); if (tip) tip.hidden = true; const c = plot.querySelector('.bx-cross'); if (c) c.setAttribute('visibility', 'hidden'); }
-
-  /* ── register ── */
-  OS.register('biocompute', {
-    title: 'Biocomputing', icon: 'organoid',
-    render() {
-      if (!E || !OS.biocompute) return `${OS.ui.head('Biocomputing', 'Biocomputing', '')}<section class="card"><p>The organoid engine did not load. Reload the page.</p></section>`;
-      const body = BX.tab === 'lab' ? labTab() : BX.tab === 'exp' ? expTab() : BX.tab === 'api' ? apiTab() : BX.tab === 'ethics' ? ethicsTab() : aboutTab();
-      return `${OS.ui.head('Biocomputing · living neurons as computers', 'Biocomputing', 'How labs compute with lab-grown human neurons, a simulated organoid you can stimulate and teach, and the Myo Biocompute API.')}
-        <div class="bx"><div class="seg kt-tabs" role="tablist" aria-label="Biocomputing">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${BX.tab === k}" data-act="bx-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}
-        <p class="fine">Simulation and education. Myo is not affiliated with any biocomputing company, involves no living cells, and never stimulates a person.</p></div>`;
-    },
-    mount(root) {
-      if (!E || !OS.biocompute) return;
-      ensureSession();
-      if (!BX.raf) BX.raf = requestAnimationFrame(draw);
-      root.addEventListener('pointermove', onMove); root.addEventListener('pointerout', onLeave);
-      return () => {
-        root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerout', onLeave);
-        if (location.hash.slice(1) !== 'biocompute') { cancelAnimationFrame(BX.raf); BX.raf = 0; if (BX.run && BX.run.ac) BX.run.ac.abort(); closeSession(); }
-      };
-    }
-  });
-
-  OS.act('bx-tab', (el) => { BX.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'about'; OS.render(); window.scrollTo(0, 0); const m = document.getElementById('main'); if (m) m.scrollTop = 0; });
-  OS.act('bx-org', (el) => { const id = +el.dataset.o; if (id === BX.org || BX.run) return; BX.org = id; BX.last = null; BX.amp = Math.min(15, org().amp50 + 1); closeSession(); OS.render(); });
-  OS.act('bx-el', (el) => { BX.el = Math.min(8, Math.max(1, +el.dataset.e || 1)); OS.render(); });
-  OS.change('bx-amp', (el) => { BX.amp = +el.value || 4; OS.render(); });
-  OS.change('bx-ph', (el) => { BX.ph = +el.value || 200; OS.render(); });
-  OS.change('bx-pulses', (el) => { BX.pulses = +el.value || 1; });
-  OS.change('bx-speed', (el) => { BX.speed = +el.value || 1; if (BX.sess) BX.sess.set({ speed: BX.speed }); });
-  OS.change('bx-plastic', (el) => { if (BX.sess) BX.sess.set({ plasticity: el.checked }); });
-  OS.act('bx-pause', () => { if (!BX.sess) return; BX.sess.set({ paused: !BX.sess.info().paused }); OS.render(); });
-  OS.act('bx-resetw', () => { if (!BX.sess) return; BX.sess.set({ reset_learning: true }); OS.toast('Learning reset: connections are back to where they started'); });
-  OS.act('bx-stim', async () => {
-    if (!BX.sess) return;
-    try { BX.last = await BX.sess.stimulate({ electrode: BX.el, amplitude_ua: BX.amp, phase_us: BX.ph, pulses: BX.pulses, frequency_hz: 20 }); if (location.hash.slice(1) === 'biocompute' && BX.tab === 'lab') OS.render(); } catch (e) { OS.toast(e.message); }
-  });
-  OS.act('bx-reward', () => { if (!BX.sess) return; try { const r = BX.sess.reward({ dose: 1 }); OS.toast(r.note); } catch (e) { OS.toast(e.message); } });
-  OS.act('bx-run', async (el) => {
-    const p = el.dataset.p; if (!BX.sess || BX.run || !['threshold', 'reward', 'readback'].includes(p)) return;
-    const ac = new AbortController(), oid = BX.org; BX.run = { p, f: 0, ac };
-    const off = BX.sess.on('progress', (m) => { if (!BX.run) return; BX.run.f = m.fraction; const bar = document.getElementById(`bx-prog-${p}`); if (bar) { bar.style.width = `${Math.round(m.fraction * 100)}%`; bar.parentElement.setAttribute('aria-valuenow', Math.round(m.fraction * 100)); } });
-    OS.render();
-    try {
-      const res = await BX.sess.run(p, { electrode: 1, signal: ac.signal });
-      store((d) => { d[p] = d[p] || {}; d[p][oid] = res; if (p === 'reward') d.rewardRuns = (d.rewardRuns || []).concat([{ org: oid, r: res.change_rewarded, c: res.change_control, seed: res.seed }]).slice(-60); });
-      OS.toast(p === 'threshold' ? 'Sweep finished' : p === 'reward' ? 'Reward run finished' : 'Read-back test finished');
-    } catch (e) { if (e.code !== 'aborted') OS.toast(e.message); } finally { off(); BX.run = null; if (location.hash.slice(1) === 'biocompute') OS.render(); }
-  });
-  OS.act('bx-abort', () => { if (BX.run) BX.run.ac.abort(); });
-  OS.act('bx-try', async (el) => {
-    const S = BX.sess; if (!S) return; const k = el.dataset.k, a = org().amp50 + 1;
-    const call = { info: 's.info()', stim: `await s.stimulate({ electrode: 1, amplitude_ua: ${a} })`, rec: 'await s.record({ ms: 1000 })', trace: 's.trace({ electrode: 1, ms: 20 })', reward: 's.reward({ dose: 1 })', bad: 'await s.stimulate({ electrode: 1, amplitude_ua: 15, phase_us: 500 })' }[k];
-    let out;
-    try {
-      const r = k === 'info' ? S.info() : k === 'stim' ? await S.stimulate({ electrode: 1, amplitude_ua: a }) : k === 'rec' ? await S.record({ ms: 1000 }) : k === 'trace' ? S.trace({ electrode: 1, ms: 20 }) : k === 'reward' ? S.reward({ dose: 1 }) : await S.stimulate({ electrode: 1, amplitude_ua: 15, phase_us: 500 });
-      const show = k === 'rec' ? { ...r, spikes: `[${r.spikes.length} spikes] ${JSON.stringify(r.spikes.slice(0, 2))} …` } : k === 'trace' ? { ...r, samples: `Float32Array(${r.samples.length}) [${Array.from(r.samples.slice(0, 4), (v) => v.toFixed(1)).join(', ')}, …]` } : k === 'info' ? { ...r, electrodes: `[${r.electrodes.length} electrodes]` } : r;
-      out = `> ${call}\n${JSON.stringify(show, null, 1)}`;
-    } catch (e) { out = `> ${call}\n${e.name} (${e.code}): ${e.message}`; }
-    BX.tries.unshift(out); BX.tries = BX.tries.slice(0, 4);
-    const pre = document.getElementById('bx-out'); if (pre) pre.textContent = BX.tries.join('\n\n');
-  });
-
-  OS.biocomputePage = { status() { const R = load(), n = (R.rewardRuns || []).length + Object.keys(R.threshold || {}).length + Object.keys(R.readback || {}).length; return n ? [`${n} simulated experiment${n > 1 ? 's' : ''} run`, 'good'] : null; } };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+/* Myo page scripts, bundle 3: 28 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[3] = [[4,"spikebrain.js"],[469,"brainai.js"],[1074,"insights.js"],[1268,"proof.js"],[1560,"cycle.js"],[1702,"env.js"],[1845,"care.js"],[2056,"cases.js"],[2319,"academy.js"],[2471,"face.js"],[2776,"cancer.js"],[3029,"learn.js"],[3417,"explorer.js"],[3611,"lifedash.js"],[3818,"aibio.js"],[4031,"record.js"],[4500,"scorecard.js"],[4717,"meds.js"],[4875,"journal.js"],[5087,"graph.js"],[5368,"optimize.js"],[5699,"learning.js"],[5904,"areas.js"],[6594,"whole.js"],[6742,"neuro.js"],[7143,"market.js"],[7339,"compass.js"],[8020,"secretary.js"]];
 try {
 /* ═══ MYO — SPIKING BRAIN ENGINE: a small brain-inspired spiking network that learns to steer a body, and OS.brain ═══
    Regions   · sensory (Poisson neurons tuned to a direction or a value), command (which goal is active), association
@@ -3853,7 +3066,7 @@ try {
       ['Insulin and glucagon', 'After a meal, insulin from the pancreas moves glucose into muscle, liver and fat. Between meals, glucagon tells the liver to release it.'],
       ['Blood sugar over months', 'HbA1c measures glucose stuck to hemoglobin. Red blood cells live about 120 days, so it reflects roughly the last 3 months.'],
       ['Carrying fat', 'Fats travel in lipoproteins. Each LDL, VLDL or Lp(a) particle carries one ApoB protein, so ApoB counts the particles that can lodge in artery walls.']
-    ], ['biochem', 'biology', 'fuel'], [
+    ], ['pathways', 'biochem', 'biology', 'fuel'], [
       ['Why does HbA1c reflect about 3 months of blood sugar?', ['Red blood cells live about 120 days', 'The liver stores sugar for 3 months', 'Insulin lasts 3 months', 'Labs average 90 tests'], 0, 'Glucose sticks to hemoglobin for the life of the red cell, about 120 days.'],
       ['How many ApoB proteins does each LDL particle carry?', ['None', 'One', 'Ten', 'It depends on diet'], 1, 'One per particle, which is why ApoB is a particle count.'],
       ['Which hormone lowers blood glucose?', ['Glucagon', 'Cortisol', 'Insulin', 'Adrenaline'], 2, 'Insulin lowers glucose; the others raise it.']
@@ -3996,6 +3209,7 @@ try {
   const qid = (u, i, q) => (q && q[4]) || `${u[0]}:${i}`;
   function question(s, id) {
     if (id.startsWith('labs:')) { const lu = labsUnit(s); return lu[6].find((q) => q[4] === id) || null; }
+    if (id.startsWith('pw:')) return OS.pathways ? OS.pathways.question(id) : null;   // missed on the Metabolic pathways page
     const [u, i] = id.split(':'), x = unit(u); return x ? x[6][+i] || null : null;
   }
   const dueCards = (s) => { const t = dayKey(new Date()), C = L(s).cards; return Object.keys(C).filter((k) => C[k].due <= t && question(s, k)); };
@@ -4015,6 +3229,7 @@ try {
     return `<button class="link small le-back" data-act="le-back">← All units</button>
       <section class="card le-lesson"><div class="card-h"><h2>${icon(ic, 20)} ${esc(t)}</h2><span class="muted small">${esc(sum)}</span></div>
         <ol class="le-pts">${pts.map(([h, x, st]) => `<li${st ? ` class="st-${esc(st)}"` : ''}><b>${esc(h)}</b><p class="small">${esc(x)}</p></li>`).join('')}</ol>
+        ${id === 'cells' ? '<p class="small">See a cell in 3D: <a href="https://med.nexframe.de/apps/zelle" target="_blank" rel="noopener noreferrer">Zell-Atlas by med.nexframe<span class="sr"> (opens a new tab)</span></a>, free and in German. Myo isn’t affiliated with it.</p>' : ''}
         ${links.length ? `<p class="small">See it in Myo: ${links.map((n) => `<a href="#${n}">${esc(OS.views[n].title)}</a>`).join(' · ')}</p>` : ''}</section>
       ${qs.length ? `<section class="card le-quiz"><div class="card-h"><h2>Check yourself</h2><span class="muted small">${qs.length} questions${R ? ` · ${R.right} of ${qs.length} right` : ''}</span></div>
         <form data-submit="le-quiz" data-u="${id}">${qs.map((q, i) => { const pick = R ? R.picks[i] : null; return `<fieldset class="le-q ${R ? (pick === q[2] ? 'ok' : 'no') : ''}"><legend>${i + 1}. ${esc(q[0])}</legend>${q[1].map((o, j) => `<label class="le-o ${R && j === q[2] ? 'right' : ''}"><input type="radio" name="q${i}" value="${j}" ${pick === j ? 'checked' : ''} ${R ? 'disabled' : ''} required> ${esc(o)}</label>`).join('')}${R ? `<p class="small le-why">${pick === q[2] ? '✓' : '✗'} ${esc(q[3])}</p>` : ''}</fieldset>`; }).join('')}
@@ -4624,14 +3839,16 @@ try {
   const store = (fn) => { const p = load(); fn(p); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ } };
 
   const SRC = {
-    iso: ['Isomorphic Labs, home page', 'https://www.isomorphiclabs.com/', 'Read 2 December 2026'],
+    iso: ['Isomorphic Labs, home page', 'https://www.isomorphiclabs.com/', 'Read 23 December 2026'],
+    msd: ['Isomorphic Labs, research collaboration with MSD', 'https://www.isomorphiclabs.com/articles/isomorphic-labs-enters-into-a-research-collaboration-with-msd', 'Read 23 December 2026'],
+    vbi: ['Isomorphic Labs, Virtual Biology Initiative', 'https://www.isomorphiclabs.com/articles/isomorphic-labs-joins-the-virtual-biology-initiative', 'Read 23 December 2026'],
     cg: ['Google, "CellGemma: Predicting cell responses to help accelerate cancer research" (S. Azizi and J. Barral, Google DeepMind)', 'https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/', 'Published 1 December 2026'],
     pre: ['CellGemma preprint: "Predicting Transcriptional Responses to Diverse Perturbations with CellGemma"', 'https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf', 'PDF'],
     card: ['CellGemma model card and benchmarks', 'https://gemma.ai/models/cellgemma/model-card/', ''],
     hf: ['CellGemma weights on Hugging Face (google/cellgemma-e4b)', 'https://huggingface.co/google/cellgemma-e4b', 'Apache 2.0']
   };
   const ext = (k, label, cls = 'btn ghost sm') => `<a class="${cls}" href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(label)} <span aria-hidden="true">↗</span><span class="sr"> (opens a new tab)</span></a>`;
-  const cite = (k) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${k === 'iso' ? 'Isomorphic Labs' : 'Google'}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
+  const cite = (k) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${['iso', 'msd', 'vbi'].includes(k) ? 'Isomorphic Labs' : 'Google'}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
 
   const SECTIONS = [['why', 'Why AI for biology'], ['proteins', 'Proteins and their shapes'], ['design', 'Designing a medicine'], ['cells', 'Cells as sentences'], ['lab', 'From prediction to the lab'], ['you', 'What it means for you'], ['myo', 'In Myo, sources and a check']];
 
@@ -4714,6 +3931,7 @@ try {
   function design() {
     const i = clamp(AI.step, 0, PIPE.length - 1), [t, d, ai] = PIPE[i];
     return `<p>Making a medicine is a long chain of steps. Isomorphic Labs combines its own AI with lab science, and brings its predictive and generative models together in what it calls the Isomorphic Labs Drug Design Engine (IsoDDE).${cite('iso')} It says its lead internal programmes are now advancing towards the clinic, which means they have not yet been tested in people.${cite('iso')}</p>
+      <p>Two recent steps, in the company’s own words: a research collaboration with the drug maker MSD, pairing its AI with MSD’s data and lab experience,${cite('msd')} and joining the Virtual Biology Initiative, a shared effort to create open biology data for training AI models.${cite('vbi')} Neither is a medicine you can get today.</p>
       <ol class="ai-pipe" aria-label="Steps in making a medicine">${PIPE.map(([pt], j) => `<li><button type="button" class="${j === i ? 'on' : ''} ${j < i ? 'past' : ''}" aria-current="${j === i ? 'step' : 'false'}" data-act="ai-step" data-i="${j}"><b>${j + 1}</b><span>${esc(pt)}</span></button></li>`).join('')}</ol>
       <div class="ai-stepcard" aria-live="polite"><h3>${i + 1} · ${esc(t)}</h3><dl><dt>What happens</dt><dd>${esc(d)}</dd><dt>Where AI helps</dt><dd>${esc(ai)}</dd></dl>
         <div class="st-go"><button type="button" class="btn ghost sm" data-act="ai-step" data-i="${i - 1}" ${i === 0 ? 'disabled' : ''}><span aria-hidden="true">←</span> Back</button><button type="button" class="btn ghost sm" data-act="ai-step" data-i="${i + 1}" ${i === PIPE.length - 1 ? 'disabled' : ''}>Next step <span aria-hidden="true">→</span></button></div></div>
@@ -4764,11 +3982,11 @@ try {
     const q = AI.quiz, best = P.quiz;
     return `<h3>Can Myo connect to these models?</h3>
       <ul class="cs-list">
-        <li><b>Isomorphic Labs</b><span class="small">Its drug design engine is used inside the company. There is no public tool to connect, and Myo does not claim any link to it.</span></li>
+        <li><b>Isomorphic Labs</b><span class="small">Its drug design engine is used inside the company. There is no public tool to connect, and Myo does not claim any link to it. Myo never sells medicines, from this company or any other.</span></li>
         <li><b>CellGemma</b> ${pill('muted', 'Open model, Apache 2.0')}<span class="small">The weights are free to download, and Google offers demos on Hugging Face, Google Colab and Google AI Studio.${cite('cg')} Wiring it into Myo would need three things Myo does not have today: gene-activity data from single cells (Myo stores blood test results, which are not cell sentences), a GPU server to run it (it cannot run in a phone or browser tab), and a research setting with ethics approval, because predicting treatment responses for a real person would be a medical claim. For now Myo explains it and links to it; nothing is sent to any model.</span></li></ul>
       <div class="st-go">${ext('hf', 'CellGemma on Hugging Face')}${ext('card', 'Model card')}</div>
       <h3>Sources</h3>
-      <ol class="ai-src">${['iso', 'cg', 'pre'].map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol>
+      <ol class="ai-src">${['iso', 'msd', 'vbi', 'cg', 'pre'].map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol>
       <p class="fine">Myo is not affiliated with, endorsed by or partnered with Isomorphic Labs, Google or Google DeepMind. Their names are used only to describe their published research.</p>
       <h3>Check yourself</h3>
       <form data-submit="ai-quiz">${QUIZ.map(([qq, opts, a], i) => `<fieldset class="ac-q"><legend>${i + 1}. ${esc(qq)}</legend>${opts.map((o, j) => `<label class="${q ? (j === a ? 'ac-right' : q.picks[i] === j ? 'ac-wrong' : '') : ''}"><input type="radio" name="q${i}" value="${j}" ${q && q.picks[i] === j ? 'checked' : ''}> ${esc(o)}</label>`).join('')}${q ? `<p class="small">${esc(QUIZ[i][3])}</p>` : ''}</fieldset>`).join('')}
@@ -7932,6 +7150,9 @@ try {
    appear only after review against the standards on the Sell on Myo tab. No paid placement: matches come from
    your data and the evidence. Never sold here: prescription medicines, peptides, hormones, SARMs, or anything that
    claims to diagnose, treat, cure or prevent disease. Myo never suggests a medicine or an interaction.
+   Ahmed's rule (2026-12-23): Myo gives guidance and access to marketplaces and never sells a medicine or drug. The
+   online clinic and pharmacy listing helps a member check one; it names no company and no medicine, is never picked
+   from a member's data, and earns nothing.
    Privacy: saved items stay on this device (localStorage "myo-market"). */
 (function () {
   'use strict';
@@ -7997,7 +7218,9 @@ try {
     L('sleepdoc', 'people', 'Sleep specialist', 'Insomnia that lasts, snoring with tiredness, or a body clock that won’t shift.', null, null,
       ['Accredited sleep centres'], 'sleep', null, ['Find a sleep centre (AASM)', 'https://sleepeducation.org/sleep-center/']),
     L('doctor', 'people', 'Primary care doctor', 'Brings your labs, scans and prescriptions together. Myo’s visit sheet helps you make the most of the visit.', null, null,
-      ['Your insurer’s directory, or a direct primary care or concierge practice'], 'care')
+      ['Your insurer’s directory, or a direct primary care or concierge practice'], 'care'),
+    L('onlinerx', 'people', 'Online clinic or pharmacy: how to check one', 'If you and a licensed prescriber decide on a medicine, you may use an online clinic or pharmacy. Myo doesn’t sell medicines, recommend one or take a fee. It helps you check who you’re dealing with.', null, null,
+      ['It asks for a prescription from your doctor, or a licensed clinician reviews you properly first', 'The pharmacy is licensed where you live: look it up with your state board of pharmacy', 'It gives a physical address and phone number in the US, and a licensed pharmacist can answer questions'], 'meds', 'Leave any site that skips the prescription, or sells medicines, peptides or SARMs “for research”: what’s in them isn’t checked for people.', ['Check an online pharmacy (FDA BeSafeRx)', 'https://www.fda.gov/drugs/buying-using-medicine-safely/besaferx-your-source-online-pharmacy-information'])
   ];
   const byId = Object.fromEntries(LIST.map((x) => [x.id, x]));
 
@@ -8078,7 +7301,7 @@ try {
           <li>Clear prices, shipping and refund terms. HSA or FSA eligibility only where it’s true.</li>
           <li>Any referral fee is shown on the listing. No paid placement: matches come from the member’s data and the evidence.</li>
           <li>Sellers never receive a member’s data. A member chooses what to share with each order.</li></ul></section>
-      <section class="card"><div class="card-h"><h2>Never sold on Myo</h2></div>
+      <section class="card"><div class="card-h"><h2>Never sold or advertised on Myo</h2></div>
         <ul class="nr-list"><li>Prescription medicines, peptides, hormones (including testosterone and growth hormone) and SARMs</li>
           <li>Anything that claims to diagnose, treat, cure or prevent a disease</li>
           <li>Food-sensitivity (IgG) tests, and “toxin” panels without a known exposure</li>
@@ -8095,7 +7318,7 @@ try {
     render(s) {
       const body = { you, tests: shelf('tests'), supps, devices: shelf('devices'), people: shelf('people'), sell }[K.tab](s);
       return `${OS.ui.head('Tests · supplements · devices · people', 'Marketplace', 'What’s worth buying for your health, matched to your data and graded by evidence, with honest ways to get it.')}
-        <div class="banner mk-honest"><strong>Myo doesn’t sell anything yet.</strong> Each listing says what to look for and how to get it today. Partner offers will appear here only after they pass Myo’s review. Nothing is paid placement.</div>
+        <div class="banner mk-honest"><strong>Myo guides you and points you to marketplaces. It never sells medicines or drugs.</strong> Nothing is sold here yet: each listing says what to look for and how to get it today. Partner offers will appear here only after they pass Myo’s review. Nothing is paid placement.</div>
         <div class="seg kt-tabs" role="tablist" aria-label="Marketplace">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${K.tab === k}" data-act="mk-tab" data-t="${k}">${l}</button>`).join('')}</div>
         ${body}`;
     }
@@ -8793,4 +8016,764 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-3.3998d811e3.js.map
+try {
+/* ═══ MYO — LIFE MANAGER: a personal secretary for tasks, life admin, money and habits ═══
+   Today   · a briefing from across Myo (tasks due, overdue, bills and renewals this week, appointments and routines,
+             medicine refills, habits, goals, how your body is today), a life-load meter that turns open loops into one
+             number with what to do about each, today's top three, capture in plain words ("pay rent on the 1st of
+             every month $1,200"), habits with if-then cues, and an evening list for tomorrow.
+   Tasks   · inbox, overdue, today, next 7 days, later, no date and waiting on others; an urgent/important matrix;
+             batches by context (calls, errands, computer, home); repeats; "Lighten today" moves flexible tasks to the
+             quietest days when today holds more than the room you have (less after short sleep or a low HRV).
+   Life admin · the register of things that come round again: bills, subscriptions, renewals and documents, home and
+             car upkeep, health admin, people's dates and pets; a starter set; a reminder lead time; one calendar file
+             with repeats and alarms.
+   Money   · your own numbers, organised: fixed costs a month, their share of take-home pay, subscriptions a year with
+             a "still worth it?" check, a buffer in months, bills due in 30 days; a bank or card CSV read on this device
+             for spending by category and charges that look recurring. No advice, no bank logins, long numbers masked.
+   Review  · a weekly review: empty your head, inbox, wins, overdue, the next two weeks, waiting on, admin and money,
+             habits, goals and the week's focus.
+   Privacy: everything here stays on this device (localStorage "myo-secretary"): never synced, never sent to Myo AI.
+   It is in "Download my data" and removed by "Delete my data". Habits stay where they live (the Life page); only
+   their if-then cues are kept here. Myo gives no financial, legal or tax advice. */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey, addDays, clamp, uid } = OS;
+  const KEY = 'myo-secretary';
+  const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { OS.toast('This device is out of room, so Myo couldn’t save that.'); } };
+  const save = (fn) => { const d = read(); const r = fn(d); write(d); return r; };
+  const num = (v) => { if (v == null || v === '') return null; const x = +String(v).replace(/[$,\s]/g, ''); return Number.isFinite(x) ? x : null; };
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const pad = (n) => String(n).padStart(2, '0');
+  const TABS = [['today', 'Today'], ['tasks', 'Tasks'], ['admin', 'Life admin'], ['money', 'Money'], ['review', 'Weekly review'], ['how', 'How it works']];
+  const X = { tab: 'today', view: 'list', ctx: 'all', edit: null, redit: null, tip: '' };
+
+  /* ── dates ── */
+  const DAYMS = 864e5;
+  const Dt = (k) => new Date(`${k}T12:00:00`);
+  const diff = (a, b) => Math.round((Dt(a) - Dt(b)) / DAYMS);
+  const plus = (k, n) => dayKey(addDays(Dt(k), n));
+  // how long you have been waiting, from the local day the task was added
+  const waited = (x, k) => { const n = x.at ? diff(k, dayKey(new Date(x.at))) : 0; return n <= 0 ? "since today" : n === 1 ? "for 1 day" : `for ${n} days`; };
+  const fmt = (k) => { const d = Dt(k); return d.toLocaleDateString(undefined, d.getFullYear() !== new Date().getFullYear() ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' }); };
+  const dueLbl = (k) => { const n = diff(k, dayKey()); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : n < 0 ? `${-n} days late` : n < 7 ? Dt(k).toLocaleDateString(undefined, { weekday: 'long' }) : fmt(k); };
+  // for sentences: "today", "tomorrow", "on Friday", "on Jan 5", "2 days late"
+  const when = (k) => { const n = diff(k, dayKey()); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n < 0 ? `${-n} days late` : `on ${dueLbl(k)}`; };
+  const money = (v, cents) => { if (v == null || !Number.isFinite(+v)) return '–'; const a = Math.abs(+v); return `${v < 0 ? '−' : ''}$${a.toLocaleString(undefined, { minimumFractionDigits: cents && a % 1 ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })}`; };
+  const mins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+  const weekOf = (k) => { const d = Dt(k); return plus(k, -((d.getDay() + 6) % 7)); };
+
+  /* ── repeats: { n, u: d|w|m|y, dom } ── */
+  const REPS = [['', 'Does not repeat'], ['1d', 'Every day'], ['1k', 'Every weekday'], ['1w', 'Every week'], ['2w', 'Every 2 weeks'], ['1m', 'Every month'], ['3m', 'Every 3 months'], ['6m', 'Every 6 months'], ['1y', 'Every year'], ['2y', 'Every 2 years'], ['5y', 'Every 5 years'], ['10y', 'Every 10 years']];
+  const repOf = (c) => { const m = /^(\d+)([dkwmy])$/.exec(c || ''); return m ? { n: +m[1], u: m[2] } : null; };
+  const repCode = (r) => (r ? `${r.n}${r.u}` : '');
+  const repTxt = (r) => { if (!r) return ''; const U = { d: ['day', 'days'], k: ['weekday', 'weekdays'], w: ['week', 'weeks'], m: ['month', 'months'], y: ['year', 'years'] }[r.u]; return r.n === 1 ? `Every ${U[0]}` : `Every ${r.n} ${U[1]}`; };
+  const perMonth = (r) => (!r ? 0 : r.u === 'd' ? 30.44 / r.n : r.u === 'k' ? 21.74 / r.n : r.u === 'w' ? 4.348 / r.n : r.u === 'm' ? 1 / r.n : 1 / (12 * r.n));
+  const RRULE = (r) => (!r ? '' : r.u === 'k' ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : `FREQ=${{ d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY', y: 'YEARLY' }[r.u]};INTERVAL=${r.n}`);
+  const isWd = (k) => ![0, 6].includes(Dt(k).getDay());
+  function step(k, r) {
+    if (!r) return k;
+    if (r.u === 'd') return plus(k, r.n);
+    if (r.u === 'k') { let c = k, left = r.n; while (left > 0) { c = plus(c, 1); if (isWd(c)) left--; } return c; }
+    if (r.u === 'w') return plus(k, 7 * r.n);
+    const d = Dt(k), dom = r.dom || d.getDate(), t = new Date(d.getFullYear(), d.getMonth() + (r.u === 'y' ? 12 : 1) * r.n, 1, 12);
+    t.setDate(Math.min(dom, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()));
+    return dayKey(t);
+  }
+  const anchor = (r, k) => (r && (r.u === 'm' || r.u === 'y') && k ? { ...r, dom: r.dom || Dt(k).getDate() } : r);
+
+  /* ── privacy: long digit runs look like card or account numbers; keep the last four ── */
+  const mask = (t) => String(t || '').replace(/\d[\d -]{10,}\d/g, (m) => { const d = m.replace(/\D/g, ''); return d.length >= 12 ? `••••${d.slice(-4)}` : m; });
+
+  /* ── parts of life and contexts ── */
+  const LIFE = () => (OS.whole && OS.whole.LIFE) || [];
+  const areaName = (k) => (LIFE().find((x) => x[0] === k) || [null, 'General'])[1];
+  const CTX = [['calls', 'Calls', /\b(call|phone|ring|text|voicemail|whatsapp)\b/i], ['errands', 'Errands', /\b(buy|pick ?up|drop ?off|return|collect|groceries|grocery|pharmacy|post office|shop for)\b/i], ['computer', 'Computer', /\b(e-?mail|online|pay|book|order|form|apply|renew|file|submit|update|sign up|cancel|reply|invoice|upload|print|transfer)\b/i], ['home', 'Home', /\b(clean|fix|laundry|tidy|repair|wash|vacuum|cook|declutter|garden|mow|dishes|bins?)\b/i]];
+  const ctxName = (k) => (CTX.find((c) => c[0] === k) || [null, 'Anywhere'])[1];
+  const AREA_RX = [
+    ['money', /\b(pay|bill|rent|mortgage|tax(es)?|bank|budget|insurance|invoice|loan|credit|debt|savings?|refund|subscription)\b|\$/i],
+    ['prevent', /\b(doctor|dentist|gp|clinic|appointment|prescription|refill|check-?up|screening|vaccine|physio|optician|eye exam)\b/i],
+    ['family', /\b(kids?|son|daughter|school|daycare|childcare|parents?|mum|mom|dad|grandma|grandpa|family)\b/i],
+    ['people', /\b(friend|birthday|gift|anniversary|wedding|party|catch up)\b/i],
+    ['home', /\b(clean|fix|laundry|tidy|repair|vacuum|declutter|garden|mow|dishes|landlord|plumber|boiler|hvac|filter)\b/i],
+    ['work', /\b(work|meeting|report|boss|client|deadline|project|presentation|slides|interview|resume|course|study|exam)\b/i],
+    ['move', /\b(gym|run|walk|workout|train|swim|yoga|bike)\b/i],
+    ['food', /\b(groceries|meal|cook|recipe)\b/i],
+    ['ahead', /\b(will|estate|pension|retirement|power of attorney)\b/i],
+    ['play', /\b(holiday|vacation|trip|concert|museum|hike)\b/i]
+  ];
+
+  /* ── capture in plain words ── */
+  const WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const WORDN = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const U = { day: 'd', days: 'd', week: 'w', weeks: 'w', month: 'm', months: 'm', year: 'y', years: 'y' };
+  const nextWd = (k, w, incl) => { const g = (w - Dt(k).getDay() + 7) % 7; return plus(k, g === 0 && !incl ? 7 : g); };
+  const nextDom = (k, dom) => { const d = Dt(k); for (let i = 0; i < 3; i++) { const t = new Date(d.getFullYear(), d.getMonth() + i, 1, 12); t.setDate(Math.min(dom, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); const c = dayKey(t); if (c >= k) return c; } return k; };
+  const ymd = (y, m, dd) => { const t = new Date(y, m, dd, 12); return t.getMonth() === m && t.getDate() === dd ? dayKey(t) : null; };
+  const nextMD = (k, m, dd) => { const y = Dt(k).getFullYear(), a = ymd(y, m, dd); return a && a >= k ? a : ymd(y + 1, m, dd); };
+  const PRE = '(?:(on|by|before|due(?: on| by)?|from)\\s+)?';
+  const MONRX = '(january|february|march|april|may|june|july|august|september|october|november|december|sept|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\\b\\.?';
+  function parse(raw, base) {
+    const k = base || dayKey(), plain = String(raw || '').replace(/\s+/g, ' ').trim(), src = mask(plain);
+    let t = ` ${src} `, m, wdRep = null, domRep = null;
+    const o = { t: '', due: '', time: '', rep: null, amt: null, imp: false, hard: false, est: null, wait: '', ctx: '', area: '', masked: src !== plain };
+    const take = (re) => { const x = re.exec(t); if (x) t = `${t.slice(0, x.index)} ${t.slice(x.index + x[0].length)}`; return x; };
+    const hardIf = (p) => { if (p && /by|before|due/i.test(p)) o.hard = true; };
+    if (/!/.test(t)) { o.imp = true; t = t.replace(/!+/g, ' '); }
+    if (take(/\b(urgent|asap|important|high priority)\b/i)) o.imp = true;
+    if (take(/\b(hard deadline|fixed date|deadline)\b/i)) o.hard = true;
+    if ((m = take(/\$\s?(\d[\d,]*(?:\.\d{1,2})?)(?!\d)/))) o.amt = num(m[1]);
+    else if ((m = take(/\b(\d[\d,]*(?:\.\d{1,2})?)\s?(?:dollars|usd)\b/i))) o.amt = num(m[1]);
+    // time of day
+    if ((m = take(/(?:\bat |@ ?)?\b(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.|p\.m\.)(?=[\s,.;]|$)/i)) && +m[1] >= 1 && +m[1] <= 12) { let h = +m[1] % 12; if (/p/i.test(m[3])) h += 12; o.time = `${pad(h)}:${m[2] || '00'}`; }
+    else if ((m = take(/(?:\bat |@ ?)?\b([01]?\d|2[0-3]):([0-5]\d)\b/i))) o.time = `${pad(+m[1])}:${m[2]}`;
+    else if (take(/\b(?:at )?noon\b/i)) o.time = '12:00';
+    else if ((m = take(/\bat (\d{1,2})\b(?!\s*(?:days?|weeks?|%|[/.:]))/i)) && +m[1] >= 1 && +m[1] <= 12) o.time = `${pad(+m[1] <= 7 ? +m[1] + 12 : +m[1])}:00`;
+    // how long it takes
+    if ((m = take(/\b(?:for |takes |~)?(\d+(?:\.\d+)?)\s?(?:h|hr|hrs|hours?)\b/i))) o.est = clamp(Math.round(+m[1] * 60), 5, 960);
+    else if ((m = take(/\b(?:for |takes |~)?(\d+)\s?(?:m|min|mins|minutes?)\b/i))) o.est = clamp(+m[1], 1, 960);
+    // repeats
+    if ((m = take(/\bevery (\d+|other) (days?|weeks?|months?|years?)\b/i))) o.rep = { n: m[1].toLowerCase() === 'other' ? 2 : clamp(+m[1], 1, 99), u: U[m[2].toLowerCase()] };
+    else if ((m = take(/\b(?:on )?the (\d{1,2})(?:st|nd|rd|th)?(?: day)? of (?:every|each|the) month\b/i))) { o.rep = { n: 1, u: 'm' }; domRep = clamp(+m[1], 1, 31); }
+    else if ((m = take(/\b(?:every (sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?|(?:on )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s)\b/i))) { o.rep = { n: 1, u: 'w' }; wdRep = WD.indexOf((m[1] || m[2]).toLowerCase()); }
+    if (!o.rep && (m = take(/\bevery (day|week|month|year|quarter|weekday)\b/i))) { const w = m[1].toLowerCase(); o.rep = w === 'quarter' ? { n: 3, u: 'm' } : w === 'weekday' ? { n: 1, u: 'k' } : { n: 1, u: U[w] }; }
+    else if (!o.rep && (m = take(/\b(daily|weekly|fortnightly|biweekly|monthly|quarterly|yearly|annually)\b/i))) o.rep = { daily: { n: 1, u: 'd' }, weekly: { n: 1, u: 'w' }, fortnightly: { n: 2, u: 'w' }, biweekly: { n: 2, u: 'w' }, monthly: { n: 1, u: 'm' }, quarterly: { n: 3, u: 'm' }, yearly: { n: 1, u: 'y' }, annually: { n: 1, u: 'y' } }[m[1].toLowerCase()];
+    // dates
+    const R = (s) => new RegExp(s, 'i');
+    if ((m = take(R(`\\b${PRE}(\\d{4})-(\\d{2})-(\\d{2})\\b`)))) { o.due = ymd(+m[2], +m[3] - 1, +m[4]) || ''; hardIf(m[1]); }
+    else if ((m = take(R(`\\b${PRE}(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?\\b`)))) { let y = m[4] ? +m[4] : null; if (y && y < 100) y += 2000; o.due = (y ? ymd(y, +m[2] - 1, +m[3]) : nextMD(k, +m[2] - 1, +m[3])) || ''; hardIf(m[1]); }
+    else if ((m = take(R(`\\b${PRE}${MONRX} (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?\\b`)))) { const mo = MON.indexOf(m[2].slice(0, 3).toLowerCase()); o.due = (m[4] ? ymd(+m[4], mo, +m[3]) : nextMD(k, mo, +m[3])) || ''; hardIf(m[1]); }
+    else if ((m = take(R(`\\b${PRE}(?:the )?(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${MONRX}(?:,? (\\d{4}))?\\b`)))) { const mo = MON.indexOf(m[3].slice(0, 3).toLowerCase()); o.due = (m[4] ? ymd(+m[4], mo, +m[2]) : nextMD(k, mo, +m[2])) || ''; hardIf(m[1]); }
+    else if ((m = take(R(`\\b${PRE}(today|tonight|this evening)\\b`)))) { o.due = k; if (/night|evening/i.test(m[2]) && !o.time) o.time = '19:00'; hardIf(m[1]); }
+    else if ((m = take(R(`\\b${PRE}(?:the )?day after tomorrow\\b`)))) { o.due = plus(k, 2); hardIf(m[1]); }
+    else if ((m = take(R(`\\b${PRE}(tomorrow|tmrw|tmr)\\b`)))) { o.due = plus(k, 1); hardIf(m[1]); }
+    else if ((m = take(/\bin (\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (days?|weeks?|months?)\b/i))) { const n = WORDN[m[1].toLowerCase()] || +m[1], u = U[m[2].toLowerCase()]; o.due = u === 'd' ? plus(k, n) : u === 'w' ? plus(k, 7 * n) : step(k, { n, u: 'm' }); }
+    else if ((m = take(R(`\\b${PRE}(?:the )?end of (?:the )?month\\b`)))) { const d = Dt(k); o.due = dayKey(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); hardIf(m[1]); }
+    else if ((m = take(R(`\\b${PRE}(?:the )?end of (?:the )?week\\b`)))) { o.due = nextWd(k, 5, true); hardIf(m[1]); }
+    else if (take(/\bnext week\b/i)) o.due = nextWd(k, 1, false);
+    else if (take(/\bnext month\b/i)) { const d = Dt(k); o.due = dayKey(new Date(d.getFullYear(), d.getMonth() + 1, 1, 12)); }
+    else if (take(/\b(?:this |at the |on the |over the )?weekend\b/i)) o.due = nextWd(k, 6, true);
+    else if ((m = take(R(`\\b${PRE}(?:(?:this|next) )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\\b`)))) { o.due = nextWd(k, WD.indexOf(m[2].toLowerCase()), false); hardIf(m[1]); }
+    else if ((m = take(/\b(on|by|before|next|this) (mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b\.?/i))) { o.due = nextWd(k, ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(m[2].slice(0, 3).toLowerCase()), false); hardIf(m[1]); }
+    else if ((m = take(R(`\\b${PRE}the (\\d{1,2})(?:st|nd|rd|th)\\b`)))) { o.due = nextDom(k, clamp(+m[2], 1, 31)); hardIf(m[1]); }
+    // the rest of the sentence
+    const C = CTX.find((c) => c[2].test(src)), A = AREA_RX.find((a) => a[1].test(src));
+    o.ctx = C ? C[0] : ''; o.area = A ? A[0] : o.amt != null ? 'money' : '';
+    if ((m = /\bwaiting (?:on|for) @?([^\s,.;]+)/i.exec(src))) o.wait = m[1];
+    let ti = t.replace(/\s+/g, ' ').trim().replace(/[\s,;:–-]+$/, '').replace(/^(on|by|at|due|the|and)\s+/i, '');
+    while (/\s(on|by|at|every|due|before|from|in|for|the|and|of)$/i.test(ti)) ti = ti.replace(/\s+\S+$/, '');
+    ti = ti.replace(/[\s,;:–-]+$/, '').trim() || src;
+    o.t = ti.charAt(0).toUpperCase() + ti.slice(1);
+    if (domRep) { o.due = o.due || nextDom(k, domRep); o.rep.dom = domRep; }
+    else if (wdRep != null) o.due = o.due || nextWd(k, wdRep, true);
+    else if (o.rep && !o.due) o.due = o.rep.u === 'k' && !isWd(k) ? step(k, o.rep) : k;
+    if (o.time && !o.due) { const now = new Date(), [hh, mm] = o.time.split(':').map(Number); o.due = hh * 60 + mm > now.getHours() * 60 + now.getMinutes() ? k : plus(k, 1); }
+    o.rep = anchor(o.rep, o.due);
+    return o;
+  }
+  const describe = (o) => [o.due ? `${dueLbl(o.due)}${o.time ? ` at ${o.time}` : ''}` : 'no date, so it goes to the inbox', o.rep ? repTxt(o.rep).toLowerCase() : '', o.amt != null ? money(o.amt, true) : '', o.est ? mins(o.est) : '', o.imp ? 'important' : '', o.hard ? 'fixed date' : '', o.ctx ? ctxName(o.ctx) : '', o.area ? areaName(o.area) : '', o.wait ? `waiting on ${o.wait}` : ''].filter(Boolean).join(' · ');
+  const mkTask = (o, extra = {}) => ({ id: uid(), t: String(o.t || '').slice(0, 120), due: o.due || '', time: o.time || '', rep: o.rep || null, amt: o.amt ?? null, est: o.est ?? null, imp: !!o.imp, hard: !!o.hard, wait: o.wait || '', ctx: o.ctx || '', area: o.area || '', note: '', inbox: !o.due && !o.ctx && !o.wait, star: false, moved: 0, at: new Date().toISOString(), done: null, ...extra });
+
+  /* ── tasks ── */
+  const tasks = (d) => d.tasks || [];
+  const open = (d) => tasks(d).filter((x) => !x.done);
+  const est = (x) => x.est || 15;
+  function score(x, k) {
+    let v = 0; const dd = x.due ? diff(x.due, k) : null;
+    if (dd != null) v += dd < 0 ? 50 + Math.min(20, -dd * 2) : dd === 0 ? 40 : dd <= 2 ? 22 : dd <= 7 ? 10 : 2;
+    if (x.imp) v += 25; if (x.hard) v += 10; if (x.star) v += 100; if (x.wait) v -= 40; if (x.est && x.est <= 2) v += 6;
+    return v;
+  }
+  const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '99').localeCompare(b.time || '99') || score(b, dayKey()) - score(a, dayKey());
+  function complete(x) {
+    const k = dayKey(); x.log = (x.log || []).concat([k]).slice(-60);
+    if (x.rep && x.due) { let n = step(x.due, x.rep); while (n <= k) n = step(n, x.rep); x.due = n; x.moved = 0; return 'next'; }
+    x.done = k; return 'done';
+  }
+  const urgent = (x, k) => !!x.due && x.due <= plus(k, 2);
+
+  /* ── how much room today ── */
+  function body(s) {
+    const V = s.vitals || {}, M = ((s.life && s.life.mood) || {})[dayKey()] || {}, why = []; let f = 1;
+    if (num(V.sleepH) != null && V.sleepH < 6) { f = Math.min(f, 0.75); why.push(`you slept ${V.sleepH} h`); }
+    if (num(V.hrv) != null && num(V.hrvBase) && V.hrv < V.hrvBase * 0.85) { f = Math.min(f, 0.8); why.push('your HRV is below your baseline'); }
+    if (num(M.stress) != null && M.stress >= 4) { f = Math.min(f, 0.85); why.push('stress is high today'); }
+    return { f, why };
+  }
+  const ROOM = { wd: 90, we: 150 };
+  function room(s, d, k = dayKey()) {
+    const C = d.room || ROOM, base = [0, 6].includes(Dt(k).getDay()) ? C.we : C.wd;
+    if (k !== dayKey()) return base;
+    const H = new Date().getHours() + new Date().getMinutes() / 60, left = H < 8 ? 1 : clamp((22 - H) / 14, 0, 1);
+    return Math.round((base * left * body(s).f) / 5) * 5;
+  }
+  function load(s, d) {
+    const k = dayKey(), T = open(d), act = T.filter((x) => !x.wait && !x.inbox);
+    const late = act.filter((x) => x.due && x.due < k), today = act.filter((x) => x.due === k), inbox = T.filter((x) => x.inbox), wait = T.filter((x) => x.wait);
+    const Rs = (d.resp || []).filter((r) => !r.off && r.next), rlate = Rs.filter((r) => r.next < k), rsoon = Rs.filter((r) => r.next >= k && diff(r.next, k) <= 7);
+    const need = Math.round([...late, ...today].reduce((t, x) => t + est(x), 0) * 1.25), cap = room(s, d);
+    const rev = d.review && d.review.last ? diff(k, d.review.last) : null;
+    const pts = late.length * 8 + rlate.length * 8 + today.length * 3 + rsoon.length * 3 + inbox.length * 2 + wait.length + Math.max(0, T.length - 25) * 0.5 + (rev == null ? (T.length > 8 ? 6 : 0) : rev > 10 ? 6 : 0) + Math.max(0, need - cap) / 10;
+    const v = Math.round(clamp(pts, 0, 100)), band = v < 15 ? ['Light', 'good'] : v < 35 ? ['Manageable', 'good'] : v < 60 ? ['Heavy', 'warn'] : ['Overloaded', 'bad'];
+    const two = act.filter((x) => x.est && x.est <= 2), batch = CTX.map(([c, n]) => [n, act.filter((x) => x.ctx === c && x.due && x.due <= plus(k, 7)).length]).filter(([, n]) => n >= 3);
+    const flex = [...late, ...today].filter((x) => !x.hard && !x.imp && !x.star), stuck = act.filter((x) => (x.moved || 0) >= 3);
+    return { v, band, late, today, inbox, wait, rlate, rsoon, need, cap, rev, two, batch, flex, stuck, n: T.length };
+  }
+  function lighten(s, d) {
+    const k = dayKey(), L = load(s, d); let over = L.need - L.cap;
+    const flex = L.flex.sort((a, b) => score(a, k) - score(b, k)), dayMin = {}, moved = [];
+    for (let i = 1; i <= 7; i++) { const dk = plus(k, i); dayMin[dk] = open(d).filter((x) => x.due === dk).reduce((t, x) => t + est(x), 0); }
+    for (const x of flex) {
+      if (over <= 0) break;
+      const tgt = Object.keys(dayMin).sort((a, b) => dayMin[a] / Math.max(30, room(s, d, a)) - dayMin[b] / Math.max(30, room(s, d, b)) || a.localeCompare(b))[0];
+      x.due = tgt; x.moved = (x.moved || 0) + 1; dayMin[tgt] += est(x); over -= est(x) * 1.25; moved.push(x);
+    }
+    return moved;
+  }
+  function top3(d) {
+    const k = dayKey();
+    return open(d).filter((x) => !x.wait && !x.inbox && (x.star || x.imp || (x.due && x.due <= plus(k, 2)))).sort((a, b) => score(b, k) - score(a, k) || byDue(a, b)).slice(0, 3);
+  }
+
+  /* ── life admin ── */
+  const KINDS = [['bill', 'Bills'], ['sub', 'Subscriptions'], ['renew', 'Renewals and documents'], ['upkeep', 'Home and car upkeep'], ['health', 'Health admin'], ['people', 'Birthdays and dates'], ['pets', 'Pets'], ['other', 'Other']];
+  const kindName = (k) => (KINDS.find((x) => x[0] === k) || KINDS[7])[1];
+  const LEADS = [[0, 'On the day'], [1, '1 day before'], [3, '3 days before'], [7, 'A week before'], [14, 'Two weeks before'], [30, 'A month before'], [60, 'Two months before']];
+  const WHO = [['me', 'Me'], ['shared', 'Shared'], ['other', 'Someone else']];
+  const STARTER = [
+    ['Renting', [['Rent', 'bill', '1m'], ['Renters insurance', 'renew', '1y'], ['Lease renewal', 'renew', '1y'], ['Test the smoke alarms', 'upkeep', '1m']]],
+    ['Owning a home', [['Mortgage', 'bill', '1m'], ['Home insurance', 'renew', '1y'], ['Property tax', 'bill', '6m'], ['Change the HVAC filter', 'upkeep', '3m'], ['Clean the gutters', 'upkeep', '6m'], ['Smoke alarm batteries', 'upkeep', '1y']]],
+    ['Utilities and phone', [['Electricity', 'bill', '1m'], ['Water', 'bill', '1m'], ['Internet', 'bill', '1m'], ['Phone plan', 'bill', '1m']]],
+    ['A car', [['Car insurance', 'renew', '6m'], ['Car registration', 'renew', '1y'], ['Oil change', 'upkeep', '6m'], ['Tire rotation', 'upkeep', '6m'], ['Driver’s license renewal', 'renew', '']]],
+    ['Health admin', [['Dental check-up', 'health', '6m'], ['Eye exam', 'health', '1y'], ['Yearly physical', 'health', '1y'], ['Health insurance open enrollment', 'renew', '1y'], ['Use FSA money before it expires', 'health', '1y']]],
+    ['Money and documents', [['File taxes', 'renew', '1y'], ['Check my credit reports', 'renew', '1y'], ['Review my subscriptions', 'renew', '6m'], ['Passport renewal', 'renew', '10y'], ['Review my will and beneficiaries', 'renew', '2y'], ['Back up my phone photos', 'upkeep', '1m']]],
+    ['Family and pets', [['School forms and fees', 'other', '1y'], ['Vet check-up', 'pets', '1y'], ['Flea and tick treatment', 'pets', '1m'], ['Pet insurance', 'pets', '1y']]]
+  ];
+  const resp = (d) => (d.resp || []).filter((r) => !r.off);
+  function occur(r, days) {
+    if (!r.next) return [];
+    const k = dayKey(), until = plus(k, days), out = []; let n = r.next, i = 0;
+    while (n <= until && i < 12) { out.push(n); if (!r.rep) break; n = step(n, r.rep); i++; }
+    return out;
+  }
+  function paid(r) {
+    const k = dayKey(); r.log = (r.log || []).concat([k]).slice(-60);
+    if (!r.rep || !r.next) { r.off = k; return 'off'; }
+    let n = step(r.next, r.rep); while (n < k) n = step(n, r.rep); r.next = n; return 'next';
+  }
+
+  /* ── money ── */
+  // repeating costs: life-admin items with an amount, plus repeating tasks with an amount ("pay rent every month $1,200")
+  // unless a life-admin item with an amount already covers the same thing
+  const words = (t) => new Set(String(t).toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2 && !["pay", "the", "for", "bill", "and", "my"].includes(w)));
+  const fixedMonth = (d) => {
+    const R = resp(d).filter((r) => r.amt != null && r.rep && !r.cancel), RW = R.map((r) => words(r.n));
+    const T = open(d).filter((x) => x.amt != null && x.rep && !RW.some((w) => [...words(x.t)].some((v) => w.has(v))));
+    return R.reduce((t, r) => t + r.amt * perMonth(r.rep), 0) + T.reduce((t, x) => t + x.amt * perMonth(x.rep), 0);
+  };
+  const subsYear = (d) => resp(d).filter((r) => r.kind === 'sub' && r.amt != null && r.rep).reduce((t, r) => t + r.amt * perMonth(r.rep) * 12, 0);
+  const USED = [['often', 'Often'], ['some', 'Sometimes'], ['rarely', 'Rarely'], ['never', 'Not at all']];
+  const CATS = [
+    ['housing', 'Rent and housing', /\b(rent|mortgage|landlord|property|hoa|letting)\b/i],
+    ['utilities', 'Utilities and phone', /\b(electric|energy|power|water|utility|utilities|internet|broadband|comcast|xfinity|verizon|at&t|t-mobile|tmobile|spectrum|phone)\b/i],
+    ['subs', 'Subscriptions', /\b(netflix|spotify|hulu|disney|hbo|apple\.com|icloud|google storage|youtube|prime video|amazon prime|audible|patreon|adobe|microsoft|dropbox|chatgpt|openai|subscription|membership|gym|fitness)\b/i],
+    ['groceries', 'Groceries', /\b(grocery|groceries|supermarket|whole foods|trader joe|kroger|safeway|aldi|lidl|costco|publix|wegmans|heb|food lion|tesco|sainsbury)\b/i],
+    ['eating', 'Eating out and coffee', /\b(restaurant|cafe|café|coffee|starbucks|dunkin|mcdonald|burger|pizza|chipotle|subway|doordash|uber eats|ubereats|grubhub|deliveroo|bar|pub|grill|taco|sushi|bakery)\b/i],
+    ['transport', 'Transport and fuel', /\b(uber|lyft|taxi|transit|metro|mta|rail|amtrak|bus|parking|toll|shell|chevron|exxon|mobil|bp|fuel|gas station|petrol|ev charg)\b/i],
+    ['health', 'Health and pharmacy', /\b(pharmacy|cvs|walgreens|rite aid|doctor|dental|dentist|clinic|hospital|medical|health|optician|vision|therapy|lab)\b/i],
+    ['insurance', 'Insurance', /\b(insurance|geico|progressive|state farm|allstate|aetna|cigna|blue cross|lemonade)\b/i],
+    ['shopping', 'Shopping', /\b(amazon|amzn|ebay|etsy|walmart|target|store|shop|best buy|ikea|home depot|lowe'?s|apparel|clothing)\b/i],
+    ['fun', 'Fun and entertainment', /\b(cinema|movie|theatre|theater|concert|ticketmaster|tickets?|steam|playstation|xbox|nintendo)\b/i],
+    ['travel', 'Travel', /\b(airline|airlines|hotel|airbnb|booking\.com|expedia|delta|united air|american air|southwest|jetblue|marriott|hilton)\b/i],
+    ['cash', 'Cash and transfers out', /\b(atm|cash|withdrawal|transfer|zelle|venmo|paypal|cash app|wire)\b/i],
+    ['fees', 'Fees and interest', /\b(fee|interest|overdraft|late charge)\b/i]
+  ];
+  const catName = (c) => (c === 'income' ? 'Money in' : (CATS.find((x) => x[0] === c) || [null, 'Other'])[1]);
+  const catOf = (desc, amt) => (amt > 0 ? 'income' : (CATS.find((c) => c[2].test(desc)) || ['other'])[0]);
+  function csvRows(text) {
+    const first = (text.split(/\r?\n/).find((l) => l.trim()) || ''), dl = [',', ';', '\t'].map((c) => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === dl) { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+      else f += c;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows.filter((r) => r.some((c) => c.trim()));
+  }
+  const amtOf = (v) => { if (v == null) return null; let s = String(v).trim(); if (!s) return null; let neg = /^\(.*\)$/.test(s) || /-$/.test(s) || /\bDR\b/i.test(s); s = s.replace(/[()$£€,\s]|CR|DR/gi, '').replace(/-$/, ''); if (s.startsWith('-')) { neg = !neg; s = s.slice(1); } const x = +s; return Number.isFinite(x) && s !== '' ? (neg ? -x : x) : null; };
+  function dateOf(v) {
+    const s = String(v || '').trim(); let m;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return ymd(+m[1], +m[2] - 1, +m[3]);
+    if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/.exec(s))) { let y = +m[3]; if (y < 100) y += 2000; const a = +m[1], b = +m[2]; return a > 12 ? ymd(y, b - 1, a) : ymd(y, a - 1, b); }
+    const t = Date.parse(s); return Number.isFinite(t) ? dayKey(new Date(t)) : null;
+  }
+  function importCSV(text) {
+    const rows = csvRows(text), hi = rows.slice(0, 20).findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /amount|debit|credit|withdraw|deposit|paid out|paid in|money out|money in/i.test(c)));
+    if (hi < 0) return { err: 'Myo couldn’t find a header row with a date and an amount. Export the file as CSV from your bank’s website and try again.' };
+    const H = rows[hi].map((c) => c.trim().toLowerCase()), col = (re, not) => H.findIndex((h) => re.test(h) && !(not && not.test(h)));
+    const cd = col(/date/, /value date|post(ed|ing) date/) >= 0 ? col(/date/, /value date|post(ed|ing) date/) : col(/date/);
+    const cs = col(/description|merchant|payee|details|memo|narrative|name|reference|transaction/, /date|type|id$|amount|category|balance/);
+    const ca = col(/amount/, /balance/), cdb = col(/debit|withdraw|paid out|money out/), ccr = col(/credit|deposit|paid in|money in/, /card|limit/);
+    if (cd < 0 || (ca < 0 && cdb < 0 && ccr < 0)) return { err: 'Myo found the header but not a date and an amount column.' };
+    let tx = rows.slice(hi + 1).map((r) => {
+      const d = dateOf(r[cd]); if (!d) return null;
+      const a = ca >= 0 ? amtOf(r[ca]) : (amtOf(r[ccr]) || 0) - Math.abs(amtOf(r[cdb]) || 0); if (a == null || a === 0) return null;
+      const desc = mask(String(cs >= 0 ? r[cs] : r.filter((_, i) => i !== cd && i !== ca).join(' ')).replace(/\s+/g, ' ').trim()).replace(/\d{6,}/g, (x) => `••${x.slice(-4)}`).slice(0, 70);
+      return { d, desc, amt: r2(a) };
+    }).filter(Boolean);
+    if (!tx.length) return { err: 'Myo read the file but found no transactions in it.' };
+    // card statements list spending as positive amounts: if most are positive and there's a single amount column, flip
+    const flip = ca >= 0 && tx.filter((x) => x.amt > 0).length / tx.length > 0.7;
+    if (flip) tx = tx.map((x) => ({ ...x, amt: -x.amt }));
+    const last = tx.reduce((a, x) => (x.d > a ? x.d : a), '0000'), from = plus(last, -400);
+    tx = tx.filter((x) => x.d >= from).sort((a, b) => a.d.localeCompare(b.d)).slice(-3000).map((x) => ({ ...x, cat: catOf(x.desc, x.amt) }));
+    return { tx, flip };
+  }
+  const merch = (s) => String(s).split(',')[0].toLowerCase().replace(/••\d+|\d+/g, ' ').replace(/[^a-z& ]/g, ' ').replace(/\b(pos|debit|card|purchase|recurring|payment|online|ach|www|com|inc|llc|ltd|co|us|usa|sq|tst|pp)\b/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
+  const median = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
+  // everyday spending repeats too (groceries every week) but is not a bill to be reminded of
+  const HABIT = new Set(['groceries', 'eating', 'transport', 'shopping', 'cash', 'fun', 'income']);
+  function recurring(d) {
+    const M = d.money || {}, tx = M.tx || [], G = {}, have = resp(d).map((r) => r.n.toLowerCase()), skip = new Set(M.dismiss || []);
+    tx.filter((x) => x.amt < 0).forEach((x) => { const k = merch(x.desc); if (k.length >= 3) (G[k] = G[k] || []).push(x); });
+    return Object.entries(G).map(([k, L]) => {
+      if (L.length < 2 || skip.has(k) || L.filter((x) => HABIT.has(x.cat)).length > L.length / 2 || have.some((h) => h.includes(k) || k.includes(h))) return null;
+      const gaps = L.slice(1).map((x, i) => diff(x.d, L[i].d)).filter((g) => g > 0), med = median(gaps), amts = L.map((x) => -x.amt), mean = amts.reduce((a, b) => a + b, 0) / amts.length;
+      const sd = Math.sqrt(amts.reduce((a, b) => a + (b - mean) ** 2, 0) / amts.length);
+      let rep = null;
+      if (med >= 26 && med <= 35) rep = { n: 1, u: 'm' }; else if (med >= 6 && med <= 8 && L.length >= 3) rep = { n: 1, u: 'w' }; else if (med >= 13 && med <= 16 && L.length >= 3) rep = { n: 2, u: 'w' }; else if (med >= 350 && med <= 380) rep = { n: 1, u: 'y' };
+      if (!rep || !gaps.length || sd / mean > 0.2 || gaps.some((g) => Math.abs(g - med) > med * 0.4)) return null;
+      const last = L[L.length - 1], name = k.replace(/\b\w/g, (c) => c.toUpperCase());
+      return { k, name, amt: r2(-last.amt), rep: anchor(rep, last.d), last: last.d, next: step(last.d, anchor(rep, last.d)), n: L.length, kind: last.cat === 'subs' ? 'sub' : 'bill' };
+    }).filter(Boolean).sort((a, b) => b.amt * perMonth(b.rep) - a.amt * perMonth(a.rep)).slice(0, 12);
+  }
+  function spend(d) {
+    const tx = ((d.money || {}).tx) || []; if (!tx.length) return null;
+    const end = tx[tx.length - 1].d, start = plus(end, -29), pstart = plus(end, -59), first = tx[0].d;
+    const cur = tx.filter((x) => x.d >= start && x.amt < 0), prev = first <= pstart ? tx.filter((x) => x.d >= pstart && x.d < start && x.amt < 0) : null;
+    const by = {}; cur.forEach((x) => { by[x.cat] = (by[x.cat] || 0) + -x.amt; });
+    const total = cur.reduce((t, x) => t - x.amt, 0), inn = tx.filter((x) => x.d >= start && x.amt > 0).reduce((t, x) => t + x.amt, 0);
+    return { start, end, total, inn, prev: prev ? prev.reduce((t, x) => t - x.amt, 0) : null, cats: Object.entries(by).sort((a, b) => b[1] - a[1]), n: tx.length, first };
+  }
+
+  /* ── what else Myo knows today ── */
+  function brief(s, d) {
+    const k = dayKey(), L = load(s, d), out = [];
+    const tm = L.today.reduce((t, x) => t + est(x), 0);
+    out.push(['check', L.today.length ? `${L.today.length} task${L.today.length > 1 ? 's' : ''} due today, about ${mins(tm)}` : 'Nothing due today', 'tasks']);
+    if (L.late.length) out.push(['alert', `${L.late.length} overdue`, 'tasks', 'warn']);
+    const R = resp(d).filter((r) => r.next && r.next <= plus(k, 7)).sort((a, b) => a.next.localeCompare(b.next));
+    if (R.length) out.push(['calendar', `${R.slice(0, 3).map((r) => `${r.n}${r.amt != null ? ` ${money(r.amt)}` : ''} ${r.next < k ? `(${when(r.next)})` : when(r.next)}`).join(', ')}${R.length > 3 ? ` and ${R.length - 3} more` : ''}`, 'admin', R.some((r) => r.next < k) ? 'warn' : null]);
+    if (OS.care) { try { const E = OS.care.upcoming(s, 0).filter((e) => e.d === k && e.go !== 'secretary'); const ap = E.filter((e) => e.cat !== 'Routine'), ro = E.filter((e) => e.cat === 'Routine'); if (ap.length) out.push(['calendar', ap.slice(0, 3).map((e) => `${e.title}${e.time ? ` at ${e.time}` : ''}`).join(', '), 'care']); if (ro.length) out.push(['rotate', `${ro.length} routine${ro.length > 1 ? 's' : ''} today`, 'care']); } catch { /* the calendar never blocks the brief */ } }
+    if (OS.meds) { try { const m = OS.meds.status(s); if (m && m[1] === 'warn') out.push(['meds', m[0], 'meds', 'warn']); } catch { /* optional */ } }
+    const H = (s.life && s.life.habits) || []; if (H.length) { const n = H.filter((h) => (h.log || {})[k]).length; out.push(['target', `${n} of ${H.length} habit${H.length > 1 ? 's' : ''} ticked today`, null]); }
+    if (OS.compass) { try { const c = OS.compass.status(s); if (c && !/^Set a goal/.test(c[0])) out.push(['compass', `Goals: ${c[0]}`, 'compass']); } catch { /* optional */ } }
+    const B = body(s); if (B.why.length) out.push(['heart', `Go easier today: ${B.why.join(', ')}. Myo counts less room for tasks.`, null, 'warn']);
+    return out;
+  }
+
+  /* ── pieces ── */
+  const chip = (t, cls = '') => `<span class="sx-chip${cls ? ` ${cls}` : ''}">${t}</span>`;
+  function taskRow(x, k, opts = {}) {
+    const late = x.due && x.due < k, chips = [
+      x.due ? chip(`${esc(dueLbl(x.due))}${x.time ? ` ${esc(x.time)}` : ''}`, late ? 'late' : '') : '',
+      x.rep ? chip(`${icon('rotate', 11)} ${esc(repTxt(x.rep))}`) : '', x.amt != null ? chip(esc(money(x.amt, true))) : '', x.est ? chip(esc(mins(x.est))) : '',
+      x.imp ? chip('Important', 'imp') : '', x.hard ? chip('Fixed date') : '', x.ctx ? chip(esc(ctxName(x.ctx))) : '', x.area ? chip(esc(areaName(x.area))) : '',
+      x.wait ? chip(`Waiting on ${esc(x.wait)} ${waited(x, k)}`) : '', (x.moved || 0) >= 3 ? chip(`Moved ${x.moved} times`, 'late') : '', x.est && x.est <= 2 ? chip('Two minutes: do it now', 'imp') : ''
+    ].filter(Boolean).join('');
+    return `<li class="sx-task${x.star ? ' star' : ''}"><button class="sx-tick" data-act="sx-done" data-id="${esc(x.id)}" aria-label="Done: ${esc(x.t)}">${icon('check', 14)}</button>
+      <div class="sx-tb"><span class="sx-tt">${esc(x.t)}</span>${chips ? `<span class="sx-chips">${chips}</span>` : ''}${x.note ? `<span class="fine block">${esc(x.note)}</span>` : ''}</div>
+      ${opts.min ? '' : `<span class="sx-ta"><button class="icon-btn" data-act="sx-star" data-id="${esc(x.id)}" aria-pressed="${!!x.star}" aria-label="${x.star ? 'Remove from' : 'Add to'} today’s top three">${x.star ? '★' : '☆'}</button>
+      ${x.due === k && !x.inbox ? `<button class="btn ghost sm" data-act="sx-move" data-id="${esc(x.id)}" data-n="1">Tomorrow</button>` : `<button class="btn ghost sm" data-act="sx-move" data-id="${esc(x.id)}" data-n="0">Today</button>`}
+      <button class="btn ghost sm" data-act="sx-edit" data-id="${esc(x.id)}">Edit</button><button class="icon-btn" data-act="sx-del" data-id="${esc(x.id)}" aria-label="Delete ${esc(x.t)}">${icon('x', 14)}</button></span>`}</li>`;
+  }
+  const capture = (id, ph) => `<form data-submit="sx-cap" class="sx-cap"><label class="sr" for="${id}">Add anything, the way you’d say it</label>
+      <input id="${id}" name="q" class="sx-q" autocomplete="off" maxlength="200" placeholder="${esc(ph)}"><button class="btn">${icon('plus', 16)} Add</button></form>
+      <p class="fine sx-prev" aria-live="polite">Try “pay rent on the 1st of every month $1,200”, “call the dentist tomorrow at 10am” or “renew passport by March 1 !”.</p>`;
+  function roomForm(d) {
+    const C = d.room || ROOM;
+    return `<form data-submit="sx-room" class="sx-room"><span class="small">Room for tasks each day</span>
+      <label class="field" for="sx-rwd"><span>Weekdays (minutes)</span><input id="sx-rwd" name="wd" type="number" min="0" max="720" step="15" value="${C.wd}"></label>
+      <label class="field" for="sx-rwe"><span>Weekends (minutes)</span><input id="sx-rwe" name="we" type="number" min="0" max="720" step="15" value="${C.we}"></label>
+      <button class="btn ghost sm">Save</button></form>`;
+  }
+
+  /* ── Today ── */
+  function todayTab(s, d) {
+    const k = dayKey(), L = load(s, d), B = brief(s, d), T3 = top3(d), F = d.focus && d.focus.w === weekOf(k) ? open(d).filter((x) => (d.focus.ids || []).includes(x.id)) : [];
+    const h = new Date().getHours(), hi = h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    const tips = [];
+    if (L.late.length) tips.push(`<li><b>${L.late.length} overdue.</b> For each one: do it, give it an honest new date, or drop it. Unfinished tasks keep tugging at attention until they have a plan.</li>`);
+    if (L.rlate.length) tips.push(`<li><b>${L.rlate.map((r) => esc(r.n)).slice(0, 3).join(', ')}</b> ${L.rlate.length > 1 ? 'are' : 'is'} past due on <button class="linklike" data-act="sx-tab" data-t="admin">Life admin</button>.</li>`);
+    if (L.need > L.cap && L.flex.length) tips.push(`<li>${L.cap ? `<b>Today holds about ${mins(L.need)}</b> (estimates plus a 25% buffer) against about ${mins(L.cap)} of room.` : `<b>The day is nearly done</b> and about ${mins(L.need)} is still on it.`} <button class="btn sm" data-act="sx-lighten">Lighten today</button> moves ${L.flex.length > 1 ? 'flexible tasks' : 'the flexible task'} to the quietest days this week.</li>`);
+    if (L.inbox.length) tips.push(`<li><b>Inbox: ${L.inbox.length}.</b> Give each a date, a place (calls, errands, computer, home) or delete it. <button class="linklike" data-act="sx-tab" data-t="tasks">Sort the inbox</button></li>`);
+    if (L.two.length) tips.push(`<li><b>${L.two.length} take two minutes or less.</b> Doing them now is quicker than tracking them.</li>`);
+    L.batch.forEach(([n, c]) => tips.push(`<li><b>${c} ${n.toLowerCase()} this week.</b> Do them in one block: switching between kinds of task costs attention.</li>`));
+    if (L.stuck.length) tips.push(`<li><b>${esc(L.stuck[0].t)}</b>${L.stuck.length > 1 ? ` and ${L.stuck.length - 1} more have` : ' has'} been moved three times or more. Make it smaller, ask for help, or let it go.</li>`);
+    if (L.wait.length >= 3) tips.push(`<li><b>Waiting on others: ${L.wait.length}.</b> A short nudge to each clears your head.</li>`);
+    if (L.rev == null ? L.n > 8 : L.rev > 7) tips.push(`<li><b>Weekly review ${L.rev == null ? 'not done yet' : `last done ${L.rev} days ago`}.</b> Twenty minutes to clear the decks. <button class="linklike" data-act="sx-tab" data-t="review">Start it</button></li>`);
+    return `<div class="banner sx-intro"><strong>${hi}. Here’s your day.</strong> Myo gathers what’s due across your tasks, bills and renewals, calendar, medicines, habits and goals, so you don’t have to hold it all in your head. What you add here stays on this device.</div>
+      <div class="grid g-2-1"><section class="card"><div class="card-h"><h2>Your briefing</h2><span class="muted small">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</span></div>
+        <ul class="sx-brief">${B.map(([ic, txt, go, st]) => `<li${st ? ` class="${st}"` : ''}>${icon(ic, 16)}<span>${go === 'tasks' || go === 'admin' ? `<button class="linklike" data-act="sx-tab" data-t="${go}">${esc(txt)}</button>` : go ? `<a href="#${go}">${esc(txt)}</a>` : esc(txt)}</span></li>`).join('')}</ul></section>
+      <section class="card sx-loadc"><div class="card-h"><h2>Life load</h2>${pill(L.band[1], L.band[0])}</div>
+        <div class="sx-load"><b class="num">${L.v}</b><span class="muted small">of 100</span></div>
+        <span class="cp-bar sx-lbar" role="img" aria-label="Life load ${L.v} of 100, ${L.band[0]}"><i class="${L.band[1]}" style="width:${L.v}%"></i></span>
+        <p class="fine">Open loops, overdue and due-soon items, the inbox, things you’re waiting on, and today’s tasks against your room${body(s).f < 1 ? ', which is lower today' : ''}.</p></section></div>
+      ${tips.length ? `<section class="card"><div class="card-h"><h2>What would lighten the load</h2></div><ul class="sx-tips">${tips.join('')}</ul></section>` : ''}
+      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Today’s top three</h2><span class="muted small">Star a task to put it here</span></div>
+        ${T3.length ? `<ul class="sx-list">${T3.map((x) => taskRow(x, k, { min: true })).join('')}</ul>` : '<p class="small">Nothing pressing. Star a task (☆) to make it one of today’s three.</p>'}
+        ${F.length ? `<h3 class="cp-sub">This week’s focus</h3><ul class="sx-list">${F.map((x) => taskRow(x, k, { min: true })).join('')}</ul>` : ''}</section>
+      <section class="card"><div class="card-h"><h2>Add anything</h2><span class="muted small">Plain words work</span></div>${capture('sx-q1', 'Pay rent on the 1st of every month $1,200')}</section></div>
+      <div class="grid g-2">${habitsCard(s, d)}${h >= 18 || h < 4 ? `<section class="card"><div class="card-h"><h2>Tomorrow, out of your head</h2><span class="muted small">Before bed</span></div>
+        <p class="small">Write tomorrow’s to-dos, one per line. In a sleep-lab study, people who wrote a specific to-do list before bed fell asleep faster than people who wrote about what they’d done.</p>
+        <form data-submit="sx-dump" data-due="1" class="stack-sm"><label class="field" for="sx-dump1"><span class="sr">Tomorrow’s to-dos, one per line</span><textarea id="sx-dump1" name="lines" rows="4" maxlength="2000" placeholder="Email Sam the quote&#10;Pick up dry cleaning&#10;Book the vet"></textarea></label>
+        <div class="row"><button class="btn sm">Add for tomorrow</button></div></form></section>` : `<section class="card"><div class="card-h"><h2>Room today</h2><span class="muted small">${mins(L.cap)} left</span></div>
+        <p class="small">Myo compares today’s tasks with the time you have for them, and plans for a quarter more than your estimates: people underestimate how long tasks take, even ones they’ve done before.${body(s).why.length ? ` Less today because ${esc(body(s).why.join(' and '))}.` : ''}</p>${roomForm(d)}</section>`}</div>`;
+  }
+  function habitsCard(s, d) {
+    const H = (s.life && s.life.habits) || [], k = dayKey(), cue = d.cue || {};
+    const streak = (h) => { let n = 0; for (let i = 0; i < 400; i++) { if ((h.log || {})[dayKey(addDays(new Date(), -i))]) n++; else if (i > 0) break; } return n; };
+    const wk = (h) => Array.from({ length: 7 }, (_, i) => dayKey(addDays(new Date(), -i))).filter((x) => (h.log || {})[x]).length;
+    return `<section class="card"><div class="card-h"><h2>Habits today</h2><a class="small" href="#life">On the Life page</a></div>
+      ${H.length ? `<ul class="sx-habs">${H.map((h) => { const on = !!(h.log || {})[k]; return `<li><button class="sx-tick${on ? ' on' : ''}" data-act="habit" data-id="${esc(h.id)}" data-day="${k}" aria-pressed="${on}" aria-label="${esc(h.name)} today">${icon('check', 14)}</button>
+        <div class="sx-tb"><span class="sx-tt">${esc(h.name)}</span><span class="fine block">${cue[h.id] ? `${esc(cue[h.id])} · ` : ''}${wk(h)} of the last 7 days · streak ${streak(h)}</span>
+        <details class="sx-cue"><summary>${cue[h.id] ? 'Change the cue' : 'Tie it to something you already do'}</summary><form data-submit="sx-cue" data-id="${esc(h.id)}" class="row"><label class="sr" for="sx-cue-${esc(h.id)}">Cue for ${esc(h.name)}</label><input id="sx-cue-${esc(h.id)}" name="c" maxlength="80" value="${esc(cue[h.id] || '')}" placeholder="After I pour my morning coffee"><button class="btn ghost sm">Save</button></form></details></div></li>`; }).join('')}</ul>` : '<p class="small">No habits yet.</p>'}
+      <form data-submit="habit-add" class="row sx-hadd"><label class="sr" for="sx-hab-n">New habit</label><input id="sx-hab-n" name="n" maxlength="60" placeholder="New habit" required><button class="btn ghost sm">${icon('plus', 14)} Add habit</button></form>
+      <p class="fine">An if-then cue (“after I pour my coffee, I’ll take my vitamins”) links a new habit to one you already have, and makes it more likely to happen.</p></section>`;
+  }
+
+  /* ── Tasks ── */
+  function taskForm(d) {
+    const x = X.edit ? tasks(d).find((y) => y.id === X.edit) : null, v = (f, dflt = '') => esc(String(x && x[f] != null ? x[f] : dflt)), sel = (a, b) => (a === b ? 'selected' : '');
+    return `<details class="sx-more" id="sx-form" ${x ? 'open' : ''}><summary>${x ? `Edit “${esc(x.t)}”` : 'Add with all the details'}</summary>
+      <form data-submit="sx-save" ${x ? `data-id="${esc(x.id)}"` : ''} class="stack-sm cp-form"><div class="form-grid">
+        <label class="field sx-wide" for="sx-t"><span>Task</span><input id="sx-t" name="t" maxlength="120" required value="${v('t')}"></label>
+        <label class="field" for="sx-due"><span>Date</span><input id="sx-due" name="due" type="date" value="${v('due')}"></label>
+        <label class="field" for="sx-time"><span>Time (optional)</span><input id="sx-time" name="time" type="time" value="${v('time')}"></label>
+        <label class="field" for="sx-est"><span>Takes about (minutes)</span><input id="sx-est" name="est" type="number" min="1" max="960" value="${v('est')}"></label>
+        <label class="field" for="sx-rep"><span>Repeats</span><select id="sx-rep" name="rep">${REPS.map(([c, l]) => `<option value="${c}" ${sel(c, repCode(x && x.rep))}>${l}</option>`).join('')}</select></label>
+        <label class="field" for="sx-area"><span>Part of life</span><select id="sx-area" name="area"><option value="">General</option>${LIFE().map(([a, n]) => `<option value="${esc(a)}" ${sel(a, x && x.area)}>${esc(n)}</option>`).join('')}</select></label>
+        <label class="field" for="sx-ctx"><span>Where or how</span><select id="sx-ctx" name="ctx"><option value="">Anywhere</option>${CTX.map(([c, n]) => `<option value="${c}" ${sel(c, x && x.ctx)}>${n}</option>`).join('')}</select></label>
+        <label class="field" for="sx-wait"><span>Waiting on (name)</span><input id="sx-wait" name="wait" maxlength="40" value="${v('wait')}"></label>
+        <label class="field" for="sx-amt"><span>Amount ($, optional)</span><input id="sx-amt" name="amt" type="number" step="0.01" min="0" value="${v('amt')}"></label></div>
+        <div class="row"><label class="nr-check"><input type="checkbox" name="imp" ${x && x.imp ? 'checked' : ''}> Important</label><label class="nr-check"><input type="checkbox" name="hard" ${x && x.hard ? 'checked' : ''}> Fixed date (Myo won’t move it)</label></div>
+        <label class="field" for="sx-note"><span>Note</span><input id="sx-note" name="note" maxlength="200" value="${v('note')}"></label>
+        <div class="row"><button class="btn sm">${x ? 'Save changes' : 'Add task'}</button>${x ? '<button type="button" class="btn ghost sm" data-act="sx-edit-x">Cancel</button>' : ''}</div></form></details>`;
+  }
+  function tasksTab(s, d) {
+    const k = dayKey(), T = open(d), F = X.ctx === 'all' ? T : T.filter((x) => (x.ctx || 'any') === X.ctx), q = (fn) => F.filter(fn).sort(byDue);
+    const act = (x) => !x.inbox && !x.wait;
+    const G = [['Inbox', 'To sort: give each a date or a place, or delete it.', q((x) => x.inbox)], ['Overdue', '', q((x) => act(x) && x.due && x.due < k)], ['Today', '', q((x) => act(x) && x.due === k)], ['Next 7 days', '', q((x) => act(x) && x.due > k && x.due <= plus(k, 7))], ['Later', '', q((x) => act(x) && x.due > plus(k, 7))], ['No date', 'Someday, maybe. Give one a date when it matters.', q((x) => act(x) && !x.due)], ['Waiting on others', '', q((x) => x.wait)]];
+    const done = tasks(d).filter((x) => x.done && diff(k, x.done) <= 7).sort((a, b) => b.done.localeCompare(a.done));
+    const cnt = (c) => T.filter((x) => (x.ctx || 'any') === c).length;
+    const isImp = (x) => x.imp || x.star; // a starred task is one you have said matters today
+    const quad = [['Do now', 'Important and due within two days', (x) => isImp(x) && urgent(x, k)], ['Schedule', 'Important but not urgent: give it a date', (x) => isImp(x) && !urgent(x, k)], ['Batch or hand off', 'Urgent but not important: batch it, or ask someone', (x) => !isImp(x) && urgent(x, k)], ['Later or drop', 'Neither: does it need doing at all?', (x) => !isImp(x) && !urgent(x, k)]];
+    return `<section class="card"><div class="card-h"><h2>Add a task</h2><span class="muted small">${T.length} open</span></div>${capture('sx-q2', 'Call the dentist tomorrow at 10am')}${taskForm(d)}</section>
+      <div class="sx-bar"><div class="sx-filters" role="group" aria-label="Show tasks for">${[['all', 'All', T.length], ...CTX.map(([c, n]) => [c, n, cnt(c)]), ['any', 'Anywhere', cnt('any')]].map(([c, n, m]) => `<button class="chip-btn${X.ctx === c ? ' on' : ''}" data-act="sx-ctx" data-c="${c}" aria-pressed="${X.ctx === c}">${n} <span class="muted">${m}</span></button>`).join('')}</div>
+        <div class="seg" role="group" aria-label="View"><button class="${X.view === 'list' ? 'on' : ''}" data-act="sx-view" data-v="list" aria-pressed="${X.view === 'list'}">List</button><button class="${X.view === 'matrix' ? 'on' : ''}" data-act="sx-view" data-v="matrix" aria-pressed="${X.view === 'matrix'}">Urgent / important</button></div></div>
+      ${X.view === 'matrix' ? `<div class="sx-matrix">${quad.map(([h, sub, fn]) => { const L = F.filter((x) => !x.wait && fn(x)).sort(byDue); return `<section class="card sx-q4"><div class="card-h"><h2>${h}</h2><span class="muted small">${L.length}</span></div><p class="fine">${sub}</p>${L.length ? `<ul class="sx-list">${L.map((x) => taskRow(x, k, { min: true })).join('')}</ul>` : '<p class="small muted">Nothing here.</p>'}</section>`; }).join('')}</div><p class="fine">Urgent means due within two days. Important means starred, or marked Important in its details.</p>`
+        : G.filter(([, , L]) => L.length).map(([h, sub, L]) => `<section class="card"><div class="card-h"><h2>${h}</h2><span class="muted small">${L.length}${h === 'Today' ? ` · about ${mins(L.reduce((t, x) => t + est(x), 0))}` : ''}</span></div>${sub ? `<p class="fine">${sub}</p>` : ''}<ul class="sx-list">${L.map((x) => taskRow(x, k)).join('')}</ul></section>`).join('') || `<section class="card"><p class="small">${T.length ? 'Nothing in this group.' : 'No tasks yet. Add one above, the way you’d say it.'}</p></section>`}
+      ${done.length ? `<details class="card sx-done"><summary>Done in the last 7 days (${done.length})</summary><ul class="sx-list">${done.map((x) => `<li class="sx-task done"><button class="sx-tick on" data-act="sx-undo" data-id="${esc(x.id)}" aria-label="Not done: ${esc(x.t)}">${icon('check', 14)}</button><div class="sx-tb"><span class="sx-tt">${esc(x.t)}</span><span class="fine block">${esc(fmt(x.done))}</span></div></li>`).join('')}</ul></details>` : ''}
+      <section class="card">${roomForm(d)}<p class="fine">Myo uses this to warn when a day holds more than it can, and gives you less room after short sleep, a low HRV or a high-stress day.</p></section>`;
+  }
+
+  /* ── Life admin ── */
+  function respRow(r, k) {
+    const late = r.next && r.next < k;
+    return `<li class="sx-task"><button class="sx-tick" data-act="sx-r-done" data-id="${esc(r.id)}" aria-label="${r.kind === 'bill' || r.kind === 'sub' ? 'Paid' : 'Done'}: ${esc(r.n)}">${icon('check', 14)}</button>
+      <div class="sx-tb"><span class="sx-tt">${esc(r.n)}</span><span class="sx-chips">${r.next ? chip(esc(dueLbl(r.next)), late ? 'late' : '') : ''}${r.rep ? chip(`${icon('rotate', 11)} ${esc(repTxt(r.rep))}`) : ''}${r.amt != null ? chip(esc(money(r.amt, true))) : ''}${chip(esc(kindName(r.kind)))}${r.who && r.who !== 'me' ? chip(esc((WHO.find((w) => w[0] === r.who) || [0, ''])[1])) : ''}${r.lead ? chip(`Reminder ${esc((LEADS.find((l) => l[0] === r.lead) || [0, `${r.lead} days before`])[1].toLowerCase())}`) : ''}${r.cancel ? chip('Cancelling', 'late') : ''}</span>${r.note ? `<span class="fine block">${esc(r.note)}</span>` : ''}</div>
+      <span class="sx-ta">${r.next ? '' : `<form data-submit="sx-r-date" data-id="${esc(r.id)}" class="row"><label class="sr" for="sx-rd-${esc(r.id)}">Next date for ${esc(r.n)}</label><input id="sx-rd-${esc(r.id)}" name="d" type="date" required><button class="btn ghost sm">Set</button></form>`}<button class="btn ghost sm" data-act="sx-r-edit" data-id="${esc(r.id)}">Edit</button><button class="icon-btn" data-act="sx-r-del" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.n)}">${icon('x', 14)}</button></span></li>`;
+  }
+  function respForm(d) {
+    const r = X.redit ? (d.resp || []).find((y) => y.id === X.redit) : null, v = (f) => esc(String(r && r[f] != null ? r[f] : '')), sel = (a, b) => (String(a) === String(b) ? 'selected' : '');
+    return `<details class="sx-more" id="sx-rform" ${r ? 'open' : ''}><summary>${r ? `Edit “${esc(r.n)}”` : 'Add a bill, renewal or date'}</summary>
+      <form data-submit="sx-r-save" ${r ? `data-id="${esc(r.id)}"` : ''} class="stack-sm cp-form"><div class="form-grid">
+        <label class="field sx-wide" for="sx-rn"><span>Name</span><input id="sx-rn" name="n" maxlength="80" required value="${v('n')}" placeholder="Car insurance"></label>
+        <label class="field" for="sx-rk"><span>Kind</span><select id="sx-rk" name="kind">${KINDS.map(([c, l]) => `<option value="${c}" ${sel(c, r ? r.kind : 'bill')}>${l}</option>`).join('')}</select></label>
+        <label class="field" for="sx-rnx"><span>Next due</span><input id="sx-rnx" name="next" type="date" value="${v('next')}"></label>
+        <label class="field" for="sx-rr"><span>Repeats</span><select id="sx-rr" name="rep">${REPS.map(([c, l]) => `<option value="${c}" ${sel(c, r ? repCode(r.rep) : '1m')}>${l}</option>`).join('')}</select></label>
+        <label class="field" for="sx-ra"><span>Amount ($, optional)</span><input id="sx-ra" name="amt" type="number" step="0.01" min="0" value="${v('amt')}"></label>
+        <label class="field" for="sx-rw"><span>Whose job</span><select id="sx-rw" name="who">${WHO.map(([c, l]) => `<option value="${c}" ${sel(c, r ? r.who : 'me')}>${l}</option>`).join('')}</select></label>
+        <label class="field" for="sx-rl"><span>Remind me</span><select id="sx-rl" name="lead">${LEADS.map(([c, l]) => `<option value="${c}" ${sel(c, r ? r.lead : 3)}>${l}</option>`).join('')}</select></label></div>
+        <label class="field" for="sx-rnt"><span>Note (no account numbers or passwords)</span><input id="sx-rnt" name="note" maxlength="160" value="${v('note')}" placeholder="Paid from the joint account; documents in the blue folder"></label>
+        <div class="row"><button class="btn sm">${r ? 'Save changes' : 'Add'}</button>${r ? '<button type="button" class="btn ghost sm" data-act="sx-r-edit-x">Cancel</button>' : ''}</div></form></details>`;
+  }
+  function adminTab(s, d) {
+    const k = dayKey(), R = resp(d), soon = R.filter((r) => r.next && diff(r.next, k) <= 30).sort((a, b) => a.next.localeCompare(b.next)), nod = R.filter((r) => !r.next), have = new Set(R.map((r) => r.n.toLowerCase()));
+    const groups = KINDS.map(([c, l]) => [l, R.filter((r) => r.kind === c && r.next && diff(r.next, k) > 30).sort((a, b) => a.next.localeCompare(b.next))]).filter(([, L]) => L.length);
+    return `<div class="banner sx-intro"><strong>The things that come round again.</strong> Bills, renewals, upkeep and the dates that matter, in one register with reminders, so none of it lives only in your head. Keep names and dates here, never account numbers or passwords.</div>
+      <section class="card"><div class="card-h"><h2>Due in the next 30 days</h2><span class="muted small">${soon.length}${soon.some((r) => r.amt != null) ? ` · ${money(soon.reduce((t, r) => t + (r.amt || 0), 0))}` : ''}</span></div>
+        ${soon.length ? `<ul class="sx-list">${soon.map((r) => respRow(r, k)).join('')}</ul>` : '<p class="small">Nothing due in the next 30 days.</p>'}
+        <div class="row">${respForm(d)}</div></section>
+      ${nod.length ? `<section class="card"><div class="card-h"><h2>Needs a date</h2><span class="muted small">${nod.length}</span></div><p class="fine">Set when each is next due and Myo will remind you and roll it on after you tick it off.</p><ul class="sx-list">${nod.map((r) => respRow(r, k)).join('')}</ul></section>` : ''}
+      ${groups.map(([l, L]) => `<section class="card"><div class="card-h"><h2>${l}</h2><span class="muted small">${L.length}</span></div><ul class="sx-list">${L.map((r) => respRow(r, k)).join('')}</ul></section>`).join('')}
+      <section class="card"><div class="card-h"><h2>Starter set</h2><span class="muted small">Things adults most often forget</span></div>
+        <form data-submit="sx-starter" class="stack-sm"><div class="sx-starter">${STARTER.map(([g, L], gi) => `<fieldset class="nr-checks"><legend>${g}</legend>${L.map(([n, , rp], ii) => `<label class="nr-check"><input type="checkbox" name="s${gi}_${ii}" ${have.has(n.toLowerCase()) ? 'checked disabled' : ''}> ${esc(n)}${rp ? ` <span class="muted small">${esc(repTxt(repOf(rp)).toLowerCase())}</span>` : ''}</label>`).join('')}</fieldset>`).join('')}</div>
+        <div class="row"><button class="btn sm">Add the ones I picked</button></div></form></section>
+      <section class="card"><div class="card-h"><h2>In your phone’s calendar</h2></div><p class="small">One file with every bill, renewal and dated task: repeats included, each with its reminder. Open it to add them to any calendar. Bills and dates also show on <a href="#care">Care and calendar</a>.</p>
+        <button class="btn ghost" data-act="sx-ics" ${R.some((r) => r.next) || open(d).some((x) => x.due) ? '' : 'disabled'}>${icon('calendar', 16)} Add to my calendar</button></section>`;
+  }
+
+  /* ── Money ── */
+  function moneyTab(s, d) {
+    const k = dayKey(), M = d.money || {}, inc = num(M.income), sav = num(M.savings), fx = fixedMonth(d), sy = subsYear(d), R = resp(d);
+    const subs = R.filter((r) => r.kind === 'sub'), save$ = subs.filter((r) => (r.used === 'rarely' || r.used === 'never') && r.amt != null && r.rep).reduce((t, r) => t + r.amt * perMonth(r.rep) * 12, 0);
+    const due = [...R.filter((r) => r.amt != null).flatMap((r) => occur(r, 30).map((x) => ({ d: x, n: r.n, amt: r.amt }))), ...open(d).filter((x) => x.amt != null && x.due && diff(x.due, k) <= 30).map((x) => ({ d: x.due, n: x.t, amt: x.amt }))].sort((a, b) => a.d.localeCompare(b.d));
+    const S = spend(d), C = recurring(d), mx = S && S.cats.length ? S.cats[0][1] : 1;
+    const tile = (l, v, sub) => `<div class="sx-tile"><span>${l}</span><b class="num">${v}</b>${sub ? `<small class="muted">${sub}</small>` : ''}</div>`;
+    return `<div class="banner sx-intro"><strong>Your own numbers, organised.</strong> Myo doesn’t give financial advice, never asks for bank logins, account numbers or passwords, and reads any bank file you import on this device only.</div>
+      <div class="sx-tiles">${tile('Fixed costs a month', money(fx), fx ? 'repeating bills, subscriptions and tasks' : 'add amounts on Life admin')}
+        ${tile('Share of take-home', inc && fx ? `${Math.round((fx / inc) * 100)}%` : '–', inc ? `of ${money(inc)} a month` : 'add your monthly take-home below')}
+        ${tile('Subscriptions a year', money(sy), save$ ? `${money(save$)} on ones you rarely use` : `${subs.length} tracked`)}
+        ${tile('Buffer', sav != null && fx ? `${(sav / fx).toFixed(1)} months` : '–', sav != null ? `${money(sav)} set aside, against fixed costs` : 'add what you have set aside')}</div>
+      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Bills in the next 30 days</h2><span class="muted small">${due.length ? money(due.reduce((t, x) => t + x.amt, 0)) : ''}</span></div>
+        ${due.length ? `<ul class="sx-due">${due.map((x) => `<li><span class="small muted">${esc(dueLbl(x.d))}</span><span>${esc(x.n)}</span><b class="num">${esc(money(x.amt, true))}</b></li>`).join('')}</ul>` : `<p class="small">No amounts due in the next 30 days. Add amounts to bills on <button class="linklike" data-act="sx-tab" data-t="admin">Life admin</button>.</p>`}</section>
+      <section class="card"><div class="card-h"><h2>Your numbers</h2><span class="muted small">Optional, on this device</span></div>
+        <form data-submit="sx-m-set" class="stack-sm"><div class="form-grid"><label class="field" for="sx-inc"><span>Take-home pay a month ($)</span><input id="sx-inc" name="income" type="number" min="0" step="1" value="${inc ?? ''}"></label>
+          <label class="field" for="sx-sav"><span>Set aside for emergencies ($)</span><input id="sx-sav" name="savings" type="number" min="0" step="1" value="${sav ?? ''}"></label></div>
+          <div class="row"><button class="btn ghost sm">Save</button></div></form>
+        <p class="fine">A buffer of a few months of essential costs is a common guideline; what’s right depends on your job, health and family. Money stress affects sleep and health: the <a href="#work">money stress check</a> on Work and money is three minutes.</p></section></div>
+      <section class="card"><div class="card-h"><h2>Subscriptions</h2><span class="muted small">${subs.length ? `${money(sy)} a year` : ''}</span></div>
+        ${subs.length ? `<ul class="sx-subs">${subs.map((r) => { const yr = r.amt != null && r.rep ? r.amt * perMonth(r.rep) * 12 : null; return `<li><span><b>${esc(r.n)}</b><span class="fine block">${r.amt != null ? `${esc(money(r.amt, true))} ${esc(repTxt(r.rep).toLowerCase())}${yr != null ? ` · ${esc(money(yr))} a year` : ''}` : 'No amount yet'}</span></span>
+          <label class="field sx-used" for="sx-u-${esc(r.id)}"><span class="sr">How much do you use ${esc(r.n)}?</span><select id="sx-u-${esc(r.id)}" data-change="sx-used" data-id="${esc(r.id)}"><option value="">How much do you use it?</option>${USED.map(([c, l]) => `<option value="${c}" ${r.used === c ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          ${r.cancel ? pill('warn', 'Cancel task added') : r.used === 'rarely' || r.used === 'never' ? `<button class="btn ghost sm" data-act="sx-cancel" data-id="${esc(r.id)}">Plan to cancel</button>` : '<span></span>'}</li>`; }).join('')}</ul>${save$ ? `<p class="small">Cancelling the ones you rarely or never use would free about <b>${money(save$)} a year</b>.</p>` : ''}` : '<p class="small">None yet. Add them on Life admin, or import a bank file below and Myo will spot charges that repeat.</p>'}
+        <p class="fine">Subscriptions renew by default, and people keep paying for ones they don’t use. A twice-yearly check is in the starter set.</p></section>
+      <section class="card"><div class="card-h"><h2>Import a bank or card statement</h2><span class="muted small">CSV, read on this device</span></div>
+        ${S ? `<p class="small">${S.n} transactions from ${esc(fmt(S.first))} to ${esc(fmt(S.end))}. Money out is shown as spending${M.flipped ? ' (signs flipped)' : ''}. <button class="linklike" data-act="sx-flip">Flip money in and out</button> · <button class="linklike" data-act="sx-tx-x">Remove imported transactions</button></p>` : '<p class="small">Download a CSV of your transactions from your bank’s or card’s website (most have “Export” or “Download”), then choose it here. Myo reads it in your browser: the file isn’t uploaded anywhere, long numbers are masked, and only the date, a short description and the amount are kept.</p>'}
+        <label class="field sx-file" for="sx-csv"><span>${S ? 'Import another file (replaces this one)' : 'Choose a CSV file'}</span><input id="sx-csv" type="file" accept=".csv,text/csv,text/plain" data-change="sx-csv"></label>
+        ${X.tip ? `<p class="small" role="status">${esc(X.tip)}</p>` : ''}</section>
+      ${S ? `<section class="card"><div class="card-h"><h2>Spending, last 30 days of the file</h2><span class="muted small">${esc(fmt(S.start))} to ${esc(fmt(S.end))}</span></div>
+        <p class="small">Out <b>${esc(money(S.total))}</b>${S.inn ? ` · in ${esc(money(S.inn))}` : ''}${S.prev != null ? ` · the 30 days before: ${esc(money(S.prev))} (${S.total >= S.prev ? '+' : '−'}${esc(money(Math.abs(S.total - S.prev)))})` : ''}</p>
+        <ul class="sx-bars">${S.cats.map(([c, v]) => `<li title="${esc(catName(c))}: ${esc(money(v))}, ${Math.round((v / S.total) * 100)}% of spending"><span class="sx-bl">${esc(catName(c))}</span><span class="sx-bt"><i style="width:${Math.max(1, Math.round((v / mx) * 100))}%"></i></span><span class="num small">${esc(money(v))}</span></li>`).join('')}</ul>
+        <details><summary class="small">Show as a table</summary><table class="cp-tbl"><thead><tr><th scope="col">Category</th><th scope="col">Spent</th><th scope="col">Share</th></tr></thead><tbody>${S.cats.map(([c, v]) => `<tr><td>${esc(catName(c))}</td><td>${esc(money(v, true))}</td><td>${Math.round((v / S.total) * 100)}%</td></tr>`).join('')}</tbody></table></details>
+        <p class="fine">Categories come from words in each description, so some will land in Other or the wrong group. Myo doesn’t judge the spending; it only shows where it went.</p></section>` : ''}
+      ${C.length ? `<section class="card"><div class="card-h"><h2>Charges that look recurring</h2><span class="muted small">${C.length}</span></div><p class="fine">Same merchant, similar amount, at a regular gap. Add the real ones so Myo can remind you and count them.</p>
+        <ul class="sx-subs">${C.map((c) => `<li><span><b>${esc(c.name)}</b><span class="fine block">${esc(money(c.amt, true))} ${esc(repTxt(c.rep).toLowerCase())} · seen ${c.n} times · last ${esc(fmt(c.last))}</span></span><button class="btn ghost sm" data-act="sx-rec-add" data-k="${esc(c.k)}">Add as ${c.kind === 'sub' ? 'subscription' : 'bill'}</button><button class="btn ghost sm" data-act="sx-rec-x" data-k="${esc(c.k)}">Not recurring</button></li>`).join('')}</ul></section>` : ''}`;
+  }
+
+  /* ── Weekly review ── */
+  function reviewTab(s, d) {
+    const k = dayKey(), L = load(s, d), Rv = d.review || {}, cur = Rv.w === weekOf(k) ? Rv.steps || {} : {}, T = open(d);
+    const done7 = tasks(d).filter((x) => (x.log || []).some((y) => diff(k, y) <= 7)), H = (s.life && s.life.habits) || [];
+    let up = []; if (OS.care) { try { up = OS.care.upcoming(s, 14).filter((e) => e.cat !== 'Routine').slice(0, 14); } catch { /* optional */ } }
+    const R30 = resp(d).filter((r) => r.next && diff(r.next, k) <= 30), subsChk = resp(d).filter((r) => r.kind === 'sub' && !r.used);
+    const stepH = (i, h, body) => `<li class="sx-step${cur[i] ? ' done' : ''}"><label class="nr-check"><input type="checkbox" data-change="sx-step" data-i="${i}" ${cur[i] ? 'checked' : ''}> <b>${h}</b></label><div class="sx-sb">${body}</div></li>`;
+    const steps = [
+      ['Empty your head', `<p class="small">Everything on your mind, one per line: tasks, worries, ideas, things to buy. It all goes to the inbox.</p><form data-submit="sx-dump" data-due="0" class="stack-sm"><label class="field" for="sx-dump2"><span class="sr">Everything on your mind, one per line</span><textarea id="sx-dump2" name="lines" rows="4" maxlength="4000"></textarea></label><div class="row"><button class="btn ghost sm">Add to the inbox</button></div></form>`],
+      [`Sort the inbox (${L.inbox.length})`, L.inbox.length ? `<ul class="sx-list">${L.inbox.map((x) => taskRow(x, k)).join('')}</ul>` : '<p class="small">Inbox empty.</p>'],
+      [`Wins this week (${done7.length})`, done7.length ? `<p class="small">${done7.slice(0, 10).map((x) => esc(x.t)).join(' · ')}${done7.length > 10 ? ' …' : ''}</p>` : '<p class="small">Nothing ticked off this week yet. That happens; pick one small thing for next week.</p>'],
+      [`Overdue (${L.late.length})`, L.late.length ? `<p class="fine">Do it, give it an honest new date, or drop it.</p><ul class="sx-list">${L.late.map((x) => taskRow(x, k)).join('')}</ul>` : '<p class="small">Nothing overdue.</p>'],
+      ['The next two weeks', up.length ? `<ul class="sx-due">${up.map((e) => `<li><span class="small muted">${esc(dueLbl(e.d))}</span><span>${esc(e.title)}</span><span class="small muted">${esc(e.cat)}</span></li>`).join('')}</ul>` : '<p class="small">Nothing dated in the next two weeks.</p>'],
+      [`Waiting on others (${L.wait.length})`, L.wait.length ? `<ul class="sx-list">${L.wait.map((x) => `<li class="sx-task"><div class="sx-tb"><span class="sx-tt">${esc(x.t)}</span><span class="fine block">Waiting on ${esc(x.wait)} ${waited(x, k)}</span></div><span class="sx-ta"><button class="btn ghost sm" data-act="sx-nudge" data-id="${esc(x.id)}">Follow up today</button><button class="btn ghost sm" data-act="sx-done" data-id="${esc(x.id)}">Got it</button></span></li>`).join('')}</ul>` : '<p class="small">Not waiting on anyone.</p>'],
+      [`Bills and admin in the next 30 days (${R30.length})`, `${R30.length ? `<p class="small">${R30.sort((a, b) => a.next.localeCompare(b.next)).map((r) => `${esc(r.n)} ${esc(when(r.next))}${r.amt != null ? ` (${esc(money(r.amt))})` : ''}`).join(' · ')}</p>` : '<p class="small">Nothing due.</p>'}${subsChk.length ? `<p class="small">${subsChk.length} subscription${subsChk.length > 1 ? 's' : ''} without a “how much do you use it?” answer on <button class="linklike" data-act="sx-tab" data-t="money">Money</button>.</p>` : ''}`],
+      ['Habits', H.length ? `<p class="small">${H.map((h) => `${esc(h.name)}: ${Array.from({ length: 7 }, (_, i) => dayKey(addDays(new Date(), -i))).filter((x) => (h.log || {})[x]).length} of 7`).join(' · ')}</p>` : '<p class="small">No habits yet. Add one on the Today tab.</p>'],
+      ['Goals', `<p class="small">${OS.compass ? `${esc((OS.compass.status(s) || [''])[0])}. <a href="#compass">Plan your week of goal actions</a>.` : 'Goals live on Goals and decisions.'}</p>`],
+      ['Pick the week’s focus', T.filter((x) => !x.wait).length ? `<form data-submit="sx-focus" class="stack-sm"><fieldset class="nr-checks"><legend class="sr">Up to three tasks to focus on this week</legend>${T.filter((x) => !x.wait).sort((a, b) => score(b, k) - score(a, k)).slice(0, 12).map((x) => `<label class="nr-check"><input type="checkbox" name="f_${esc(x.id)}" ${d.focus && d.focus.w === weekOf(k) && (d.focus.ids || []).includes(x.id) ? 'checked' : ''}> ${esc(x.t)}</label>`).join('')}</fieldset><div class="row"><button class="btn ghost sm">Set the focus (up to three)</button></div></form>` : '<p class="small">No open tasks to pick from.</p>']
+    ];
+    const n = steps.filter((_, i) => cur[i]).length;
+    return `<div class="banner sx-intro"><strong>Twenty minutes, once a week.</strong> Clearing every open loop and choosing what matters next is what lets a list be trusted, so your mind can let go of it. ${Rv.last ? `Last review: ${diff(k, Rv.last) === 0 ? 'today' : diff(k, Rv.last) === 1 ? 'yesterday' : `${esc(fmt(Rv.last))}, ${diff(k, Rv.last)} days ago`}.` : 'You haven’t done one yet.'}</div>
+      <section class="card"><div class="card-h"><h2>This week’s review</h2><span class="muted small">${n} of ${steps.length} steps</span></div>
+        <ol class="sx-steps">${steps.map(([h, b], i) => stepH(i, h, b)).join('')}</ol>
+        <div class="row"><button class="btn" data-act="sx-review-done">Finish the review</button></div></section>`;
+  }
+
+  /* ── How it works ── */
+  const SOURCES = [
+    ['Masicampo EJ, Baumeister RF. Consider it done! Plan making can eliminate the cognitive effects of unfulfilled goals. J Pers Soc Psychol 2011.', 'pm'],
+    ['Scullin MK, Krueger ML, Ballard HK, Pruett N, Bliwise DL. The effects of bedtime writing on difficulty falling asleep: a polysomnographic study comparing to-do lists and completed activity lists. J Exp Psychol Gen 2018.', 'pm'],
+    ['Gollwitzer PM, Sheeran P. Implementation intentions and goal achievement: a meta-analysis of effects and processes. Adv Exp Soc Psychol 2006.', 'gs'],
+    ['Buehler R, Griffin D, Ross M. Exploring the "planning fallacy": why people underestimate their task completion times. J Pers Soc Psychol 1994.', 'gs'],
+    ['Risko EF, Gilbert SJ. Cognitive offloading. Trends Cogn Sci 2016.', 'pm'],
+    ['Heylighen F, Vidal C. Getting Things Done: the science behind stress-free productivity. Long Range Planning 2008.', 'gs'],
+    ['Leroy S. Why is it so hard to do my work? The challenge of attention residue when switching between work tasks. Organ Behav Hum Decis Process 2009.', 'gs'],
+    ['Steel P. The nature of procrastination: a meta-analytic and theoretical review of quintessential self-regulatory failure. Psychol Bull 2007.', 'pm'],
+    ['Lally P, van Jaarsveld CHM, Potts HWW, Wardle J. How are habits formed: modelling habit formation in the real world. Eur J Soc Psychol 2010.', 'gs'],
+    ['Wood W, Rünger D. Psychology of habit. Annu Rev Psychol 2016.', 'pm'],
+    ['Daminger A. The cognitive dimension of household labor. Am Sociol Rev 2019.', 'gs'],
+    ['Mani A, Mullainathan S, Shafir E, Zhao J. Poverty impedes cognitive function. Science 2013.', 'pm'],
+    ['Sweet E, Nandi A, Adam EK, McDade TW. The high price of debt: household financial debt and its impact on mental and physical health. Soc Sci Med 2013.', 'pm'],
+    ['Thaler RH, Benartzi S. Save More Tomorrow: using behavioral economics to increase employee saving. J Polit Econ 2004.', 'gs']
+  ];
+  function how() {
+    const link = ([t, w]) => { const q = encodeURIComponent(t.replace(/^[^.]+\.\s*/, '').replace(/\.\s*[^.]*\d{4}\.$/, '')); return w === 'pm' ? `https://pubmed.ncbi.nlm.nih.gov/?term=${q}` : `https://scholar.google.com/scholar?q=${q}`; };
+    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Why a secretary helps</h2></div><ul class="sx-how">
+        <li><span><b>Open loops cost attention.</b> Unfinished tasks keep coming back to mind until there’s a plan for them. Writing down a specific plan, even without doing the task, stops most of the intrusions. That is why everything you capture gets a date, a place or the inbox.</span></li>
+        <li><span><b>Offloading frees the mind.</b> Storing reminders outside your head (a list, a calendar) is a normal, effective strategy. The aim is one trusted place, which is why Myo pulls tasks, bills, appointments, medicines, habits and goals together.</span></li>
+        <li><span><b>A list before bed.</b> In a sleep-lab study, writing a specific to-do list for tomorrow helped people fall asleep faster than writing about what they had already done. Myo offers it in the evening.</span></li>
+        <li><span><b>We all underestimate.</b> People expect tasks to take less time than they do, even familiar ones (the planning fallacy). Myo adds a quarter to your estimates and warns when a day holds more than your room.</span></li>
+        <li><span><b>Body first.</b> After short sleep, a low HRV or a high-stress day, Myo counts less room for tasks, and “Lighten today” moves flexible ones, never fixed dates or important ones.</span></li>
+        <li><span><b>Batching.</b> Switching between kinds of task leaves attention behind on the last one, so Myo groups calls, errands, computer jobs and home jobs.</span></li>
+        <li><span><b>Moved three times?</b> A task that keeps slipping is usually too big, unclear or unwanted. Myo flags it so you can make it smaller, ask for help or drop it.</span></li>
+        <li><span><b>Habits on cues.</b> If-then plans tied to something you already do make new habits more likely; habits take weeks to months to feel automatic.</span></li>
+        <li><span><b>Invisible work.</b> Anticipating, planning and remembering household needs is real work, and often falls to one person. Life admin can mark a job as shared or someone else’s.</span></li>
+        <li><span><b>Money and bandwidth.</b> Money worries take up mental capacity and are linked with worse health. Seeing your fixed costs, a buffer and forgotten subscriptions in one place makes the picture smaller.</span></li></ul></section>
+      <section class="card"><div class="card-h"><h2>What Myo does and doesn’t do</h2></div><ul class="sx-how">
+        <li><span><b>Plain words, read on your device.</b> “Pay rent on the 1st of every month $1,200” becomes a monthly task with an amount. The reading is simple rules, not AI, and you can correct anything in the details.</span></li>
+        <li><span><b>Tools, not research.</b> The urgent/important matrix and the two-minute rule are planning tools from productivity writing, not study findings; use them if they help.</span></li>
+        <li><span><b>No financial, legal or tax advice.</b> Money shows your own numbers. For decisions about debt, taxes or investments, talk to a qualified professional.</span></li>
+        <li><span><b>No bank connection.</b> Myo never asks for bank logins, account numbers, card numbers or passwords. A bank file you import is read in your browser; long numbers are masked and only the date, a short description and the amount are kept.</span></li>
+        <li><span><b>Private.</b> Tasks, life admin, money and reviews stay on this device. They aren’t synced or sent to Myo AI, are in Download my data, and are removed by Delete my data. Habits are the ones on your Life page.</span></li>
+        <li><span><b>Reminders.</b> Myo shows what’s due while it’s open; for alerts when it’s closed, add the calendar file from Life admin to your phone.</span></li></ul>
+        <h3 class="cp-sub">Sources</h3><ol class="sx-src">${SOURCES.map((x) => `<li><a href="${link(x)}" target="_blank" rel="noopener noreferrer">${esc(x[0])}</a></li>`).join('')}</ol></section></div>`;
+  }
+
+  OS.register('secretary', {
+    title: 'Life manager', icon: 'secretary',
+    render(s) {
+      const d = read(), body = { today: todayTab, tasks: tasksTab, admin: adminTab, money: moneyTab, review: reviewTab, how }[X.tab](s, d);
+      return `${OS.ui.head('Your personal secretary', 'Life manager', 'Tasks, bills, renewals, money and habits in one place, with a daily briefing from everything Myo knows, so you can stop carrying it all in your head. It stays on this device.')}
+        <div class="seg kt-tabs" role="tablist" aria-label="Life manager">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${X.tab === k}" data-act="sx-tab" data-t="${k}">${l}</button>`).join('')}</div>
+        ${body}`;
+    },
+    mount(root) {
+      const ins = [...root.querySelectorAll('.sx-q')], fns = ins.map((inp) => {
+        const out = inp.closest('form').nextElementSibling, f = () => { const v = inp.value.trim(); if (out) out.textContent = v ? `Myo reads: ${parse(v).t} · ${describe(parse(v))}${parse(v).masked ? ' · a long number was hidden' : ''}` : 'Try “pay rent on the 1st of every month $1,200”, “call the dentist tomorrow at 10am” or “renew passport by March 1 !”.'; };
+        inp.addEventListener('input', f); return [inp, f];
+      });
+      return () => fns.forEach(([inp, f]) => inp.removeEventListener('input', f));
+    }
+  });
+
+  /* ── actions ── */
+  const go = (t) => { X.tab = t; X.tip = ''; OS.render(); window.scrollTo({ top: 0 }); };
+  OS.act('sx-tab', (el, e) => { if (e) e.preventDefault(); go(el.dataset.t); });
+  OS.act('sx-cap', (f) => {
+    const q = String(new FormData(f).get('q') || '').trim(); if (!q) return;
+    const o = parse(q), x = mkTask(o);
+    save((d) => { d.tasks = tasks(d).concat([x]).slice(-800); });
+    OS.render(); OS.toast(`Added: ${x.t}${x.due ? ` · ${dueLbl(x.due)}` : ' · to the inbox'}${x.rep ? ` · ${repTxt(x.rep).toLowerCase()}` : ''}${o.masked ? ' (a long number was hidden)' : ''}`);
+    const n = document.getElementById(f.querySelector('input').id); if (n) n.focus();
+  });
+  OS.act('sx-dump', (f) => {
+    const lines = String(new FormData(f).get('lines') || '').split(/\r?\n/).map((l) => l.replace(/^[\s•*-]+/, '').trim()).filter(Boolean).slice(0, 60), tm = f.dataset.due === '1' ? plus(dayKey(), 1) : '';
+    if (!lines.length) return;
+    save((d) => { d.tasks = tasks(d).concat(lines.map((l) => { const o = parse(l); if (tm && !o.due) o.due = tm; return mkTask(o, tm ? {} : { inbox: !o.due }); })).slice(-800); });
+    OS.render(); OS.toast(`${lines.length} added${tm ? ' for tomorrow' : ' to the inbox'}. Now let it go until then.`);
+  });
+  OS.act('sx-done', (el) => {
+    let msg = 'Done';
+    save((d) => {
+      const x = tasks(d).find((y) => y.id === el.dataset.id); if (!x) return;
+      const r = complete(x); msg = r === 'next' ? `Done. Next: ${dueLbl(x.due)}` : 'Done. One less thing to hold.';
+      if (x.respId && r === 'done') { const rp = (d.resp || []).find((y) => y.id === x.respId); if (rp) { rp.off = dayKey(); msg = `Cancelled ${rp.n}${rp.amt != null && rp.rep ? `: about ${money(rp.amt * perMonth(rp.rep) * 12)} a year back` : ''}`; } }
+    });
+    OS.render(); OS.toast(msg);
+  });
+  OS.act('sx-undo', (el) => { save((d) => { const x = tasks(d).find((y) => y.id === el.dataset.id); if (x) { x.done = null; x.log = (x.log || []).slice(0, -1); } }); OS.render(); });
+  OS.act('sx-star', (el) => { save((d) => { const x = tasks(d).find((y) => y.id === el.dataset.id); if (x) x.star = !x.star; }); OS.render(); });
+  OS.act('sx-move', (el) => { save((d) => { const x = tasks(d).find((y) => y.id === el.dataset.id); if (!x) return; const was = x.due; x.due = plus(dayKey(), +el.dataset.n || 0); x.inbox = false; if (was && was <= dayKey() && x.due > was) x.moved = (x.moved || 0) + 1; }); OS.render(); });
+  OS.act('sx-del', (el) => { if (!confirm('Delete this task?')) return; save((d) => { d.tasks = tasks(d).filter((y) => y.id !== el.dataset.id); }); OS.render(); });
+  OS.act('sx-edit', (el) => { X.edit = el.dataset.id; X.tab = 'tasks'; OS.render(); const f = document.getElementById('sx-form'); if (f) { f.scrollIntoView({ block: 'start' }); const t = document.getElementById('sx-t'); if (t) t.focus(); } });
+  OS.act('sx-edit-x', () => { X.edit = null; OS.render(); });
+  OS.act('sx-save', (f) => {
+    const fd = new FormData(f), g = (k, n) => String(fd.get(k) || '').trim().slice(0, n), t = mask(g('t', 120)); if (!t) return;
+    const due = /^\d{4}-\d{2}-\d{2}$/.test(g('due', 10)) ? g('due', 10) : '', time = /^\d{2}:\d{2}$/.test(g('time', 5)) ? g('time', 5) : '';
+    const v = { t, due, time, rep: anchor(repOf(g('rep', 4)), due), est: num(fd.get('est')) != null ? clamp(Math.round(num(fd.get('est'))), 1, 960) : null, area: g('area', 20), ctx: CTX.some((c) => c[0] === g('ctx', 12)) ? g('ctx', 12) : '', wait: g('wait', 40), amt: num(fd.get('amt')) != null ? r2(Math.abs(num(fd.get('amt')))) : null, imp: !!fd.get('imp'), hard: !!fd.get('hard'), note: mask(g('note', 200)) };
+    v.inbox = !v.due && !v.ctx && !v.wait;
+    save((d) => { const x = f.dataset.id && tasks(d).find((y) => y.id === f.dataset.id); if (x) Object.assign(x, v); else d.tasks = tasks(d).concat([{ ...mkTask({ t }), ...v }]).slice(-800); });
+    X.edit = null; OS.render(); OS.toast(f.dataset.id ? 'Saved' : 'Task added');
+  });
+  OS.act('sx-ctx', (el) => { X.ctx = el.dataset.c; OS.render(); });
+  OS.act('sx-view', (el) => { X.view = el.dataset.v; OS.render(); });
+  OS.act('sx-room', (f) => { const fd = new FormData(f), g = (k) => clamp(Math.round((num(fd.get(k)) ?? 0) / 5) * 5, 0, 720); save((d) => { d.room = { wd: g('wd'), we: g('we') }; }); OS.render(); OS.toast('Saved'); });
+  OS.act('sx-lighten', () => {
+    const s = OS.state; let moved = [];
+    save((d) => { moved = lighten(s, d).map((x) => `${x.t} → ${dueLbl(x.due)}`); });
+    OS.render(); OS.toast(moved.length ? `Moved ${moved.length}: ${moved.slice(0, 3).join('; ')}${moved.length > 3 ? '…' : ''}` : 'Nothing flexible to move. Fixed-date and important tasks stay put.');
+  });
+  OS.act('sx-nudge', (el) => { save((d) => { const x = tasks(d).find((y) => y.id === el.dataset.id); if (x) d.tasks.push(mkTask({ t: `Follow up with ${x.wait}: ${x.t}`.slice(0, 120), due: dayKey(), ctx: 'calls', area: x.area })); }); OS.render(); OS.toast('Follow-up added for today'); });
+  OS.act('sx-cue', (f) => { const c = String(new FormData(f).get('c') || '').trim().slice(0, 80); save((d) => { d.cue = d.cue || {}; if (c) d.cue[f.dataset.id] = c; else delete d.cue[f.dataset.id]; }); OS.render(); OS.toast('Cue saved'); });
+  // life admin
+  OS.act('sx-r-save', (f) => {
+    const fd = new FormData(f), g = (k, n) => String(fd.get(k) || '').trim().slice(0, n), n = mask(g('n', 80)); if (!n) return;
+    const next = /^\d{4}-\d{2}-\d{2}$/.test(g('next', 10)) ? g('next', 10) : '';
+    const v = { n, kind: KINDS.some((x) => x[0] === g('kind', 10)) ? g('kind', 10) : 'other', next, rep: anchor(repOf(g('rep', 4)), next), amt: num(fd.get('amt')) != null ? r2(Math.abs(num(fd.get('amt')))) : null, who: WHO.some((w) => w[0] === g('who', 8)) ? g('who', 8) : 'me', lead: clamp(Math.round(num(fd.get('lead')) ?? 3), 0, 60), note: mask(g('note', 160)) };
+    save((d) => { const r = f.dataset.id && (d.resp || []).find((y) => y.id === f.dataset.id); if (r) Object.assign(r, v); else d.resp = (d.resp || []).concat([{ id: uid(), ...v, log: [], at: new Date().toISOString() }]).slice(-400); });
+    X.redit = null; OS.render(); OS.toast(f.dataset.id ? 'Saved' : `Added ${n}`);
+  });
+  OS.act('sx-r-done', (el) => { let msg = ''; save((d) => { const r = (d.resp || []).find((y) => y.id === el.dataset.id); if (!r) return; const w = paid(r); msg = w === 'next' ? `${r.n}: next due ${when(r.next)}` : `${r.n}: done`; }); OS.render(); OS.toast(msg); });
+  OS.act('sx-r-date', (f) => { const v = String(new FormData(f).get('d') || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; save((d) => { const r = (d.resp || []).find((y) => y.id === f.dataset.id); if (r) { r.next = v; r.rep = anchor(r.rep, v); } }); OS.render(); });
+  OS.act('sx-r-edit', (el) => { X.redit = el.dataset.id; OS.render(); const f = document.getElementById('sx-rform'); if (f) { f.scrollIntoView({ block: 'start' }); const n = document.getElementById('sx-rn'); if (n) n.focus(); } });
+  OS.act('sx-r-edit-x', () => { X.redit = null; OS.render(); });
+  OS.act('sx-r-del', (el) => { if (!confirm('Delete this from Life admin?')) return; save((d) => { d.resp = (d.resp || []).filter((y) => y.id !== el.dataset.id); }); OS.render(); });
+  OS.act('sx-starter', (f) => {
+    const fd = new FormData(f), add = [];
+    STARTER.forEach(([, L], gi) => L.forEach(([n, kind, rp], ii) => { if (fd.get(`s${gi}_${ii}`)) add.push({ id: uid(), n, kind, next: '', rep: repOf(rp), amt: null, who: 'me', lead: kind === 'renew' ? 30 : 3, note: '', log: [], at: new Date().toISOString() }); }));
+    if (!add.length) { OS.toast('Tick the ones that apply to you first'); return; }
+    save((d) => { const have = new Set((d.resp || []).filter((r) => !r.off).map((r) => r.n.toLowerCase())); d.resp = (d.resp || []).concat(add.filter((a) => !have.has(a.n.toLowerCase()))).slice(-400); });
+    OS.render(); OS.toast(`${add.length} added. Give each its next date under “Needs a date”.`);
+  });
+  OS.act('sx-ics', () => {
+    if (!OS.care) return;
+    const d = read(), evs = [];
+    // all-day items: a reminder "N days before" fires at 9:00 that day (the trigger counts back from midnight)
+    resp(d).filter((r) => r.next).forEach((r) => evs.push({ d: r.next, title: `${r.n}${r.amt != null ? ` · ${money(r.amt, true)}` : ''}`, desc: `${kindName(r.kind)}${r.note ? ` · ${r.note}` : ''} · from Myo Life manager`, rrule: RRULE(r.rep), alarm: r.lead ? r.lead * 1440 - 540 : 0, uid: `sx-${r.id}` }));
+    open(d).filter((x) => x.due).forEach((x) => evs.push({ d: x.due, time: x.time || '', dur: est(x), title: x.t, rrule: RRULE(x.rep), alarm: x.time ? 15 : 0, uid: `sx-${x.id}` }));
+    const text = OS.care.ics(evs), dl = OS.caps && OS.caps.downloads;
+    if (dl) { dl.save({ filename: 'myo-life-admin.ics', data: text }).then(() => OS.toast('Calendar file saved'), () => {}); return; }
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), a = document.createElement('a'); a.href = url; a.download = 'myo-life-admin.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    OS.toast(`Calendar file downloaded: ${evs.length} item${evs.length > 1 ? 's' : ''}. Open it to add them.`);
+  });
+  // money
+  OS.act('sx-m-set', (f) => { const fd = new FormData(f), a = num(fd.get('income')), b = num(fd.get('savings')); save((d) => { d.money = { ...(d.money || {}), income: a != null ? Math.abs(a) : null, savings: b != null ? Math.abs(b) : null }; }); OS.render(); OS.toast('Saved on this device'); });
+  OS.change('sx-used', (el) => { save((d) => { const r = (d.resp || []).find((y) => y.id === el.dataset.id); if (r) r.used = el.value || null; }); OS.render(); });
+  OS.act('sx-cancel', (el) => {
+    save((d) => { const r = (d.resp || []).find((y) => y.id === el.dataset.id); if (!r || r.cancel) return; r.cancel = true; const yr = r.amt != null && r.rep ? ` (about ${money(r.amt * perMonth(r.rep) * 12)} a year)` : ''; d.tasks = tasks(d).concat([mkTask({ t: `Cancel ${r.n}${yr}`, due: r.next && r.next > dayKey() ? plus(r.next, -1) : dayKey(), ctx: 'computer', area: 'money', imp: true }, { respId: r.id })]); });
+    OS.render(); OS.toast('Added a task to cancel it before it renews');
+  });
+  OS.change('sx-csv', async (el) => {
+    const file = el.files && el.files[0]; if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { X.tip = 'That file is over 8 MB. Export a shorter date range and try again.'; OS.render(); return; }
+    let res; try { res = importCSV(await file.text()); } catch (e) { res = { err: 'Myo couldn’t read that file.' }; }
+    if (res.err) { X.tip = res.err; OS.render(); return; }
+    save((d) => { d.money = { ...(d.money || {}), tx: res.tx, flipped: res.flip, imported: dayKey() }; });
+    X.tip = `Read ${res.tx.length} transactions on this device${res.flip ? '. Most amounts were positive, so Myo treated them as spending (a card statement?); flip them if that’s wrong.' : '.'}`;
+    OS.render();
+  });
+  OS.act('sx-flip', () => { save((d) => { const M = d.money || {}; M.tx = (M.tx || []).map((x) => ({ ...x, amt: -x.amt, cat: catOf(x.desc, -x.amt) })); M.flipped = !M.flipped; d.money = M; }); OS.render(); });
+  OS.act('sx-tx-x', () => { if (!confirm('Remove the imported transactions from this device?')) return; save((d) => { if (d.money) { delete d.money.tx; delete d.money.flipped; delete d.money.imported; } }); X.tip = ''; OS.render(); });
+  OS.act('sx-rec-add', (el) => {
+    let nm = '';
+    save((d) => { const c = recurring(d).find((x) => x.k === el.dataset.k); if (!c) return; nm = c.name; d.resp = (d.resp || []).concat([{ id: uid(), n: c.name, kind: c.kind, next: c.next < dayKey() ? (() => { let n = c.next; while (n < dayKey()) n = step(n, c.rep); return n; })() : c.next, rep: c.rep, amt: c.amt, who: 'me', lead: 3, note: 'From your bank file', log: [], at: new Date().toISOString() }]); });
+    OS.render(); if (nm) OS.toast(`Added ${nm} to Life admin`);
+  });
+  OS.act('sx-rec-x', (el) => { save((d) => { d.money = d.money || {}; d.money.dismiss = (d.money.dismiss || []).concat([el.dataset.k]).slice(-200); }); OS.render(); });
+  // review
+  OS.change('sx-step', (el) => { save((d) => { const w = weekOf(dayKey()); if (!d.review || d.review.w !== w) d.review = { ...(d.review || {}), w, steps: {} }; d.review.steps[el.dataset.i] = el.checked; }); OS.render(); });
+  OS.act('sx-focus', (f) => { const fd = new FormData(f), ids = [...fd.keys()].filter((k) => k.startsWith('f_')).map((k) => k.slice(2)).slice(0, 3); save((d) => { d.focus = { w: weekOf(dayKey()), ids }; }); OS.render(); OS.toast(ids.length ? `Focus set: ${ids.length} for this week` : 'Focus cleared'); });
+  OS.act('sx-review-done', () => { save((d) => { d.review = { ...(d.review || {}), last: dayKey() }; }); OS.render(); OS.toast('Review done. Your list can be trusted again.'); });
+
+  OS.secretary = {
+    read, parse,
+    // plain words in, a task out (the Twin secretary captures with this)
+    capture(q) {
+      const o = parse(q), x = mkTask(o); if (!x.t) return null;
+      save((d) => { d.tasks = tasks(d).concat([x]).slice(-800); });
+      return { t: x.t, due: x.due ? dueLbl(x.due) : '', time: x.time || '', rep: x.rep ? repTxt(x.rep).toLowerCase() : '', amt: x.amt, masked: o.masked };
+    },
+    // the top open tasks right now: overdue and today first, then by importance (titles and due labels only)
+    next(n = 3) {
+      const k = dayKey(); return open(read()).filter((x) => !x.wait && !x.inbox).sort((a, b) => score(b, k) - score(a, k)).slice(0, n).map((x) => ({ t: x.t, due: x.due ? dueLbl(x.due) : '', late: !!x.due && x.due < k }));
+    },
+    status(s) {
+      const d = read(), T = open(d); if (!T.length && !resp(d).length) return ['Tasks, bills and life admin', 'muted'];
+      const L = load(s, d), late = L.late.length + L.rlate.length;
+      return [late ? `${late} overdue · ${L.today.length} due today` : L.today.length ? `${L.today.length} due today · load ${L.band[0].toLowerCase()}` : `Nothing due today · ${T.length} open`, late ? 'warn' : L.band[1] === 'bad' ? 'warn' : 'good'];
+    },
+    // dated items for the Care calendar
+    calendar() {
+      const d = read(), out = [];
+      open(d).forEach((x) => { if (x.due) out.push({ d: x.due, title: x.t, cat: 'Task', time: x.time || undefined }); });
+      resp(d).forEach((r) => occur(r, 120).forEach((k) => out.push({ d: k, title: `${r.n}${r.amt != null ? ` · ${money(r.amt, true)}` : ''}`, cat: r.kind === 'bill' || r.kind === 'sub' ? 'Bill' : 'Life admin' })));
+      return out;
+    }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+//# sourceMappingURL=myo-3.9ea295787f.js.map

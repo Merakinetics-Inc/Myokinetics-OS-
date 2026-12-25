@@ -24,9 +24,9 @@
   const MARKER_TOPIC = { apob: 'apob', ldl: 'apob', tg: 'omega3', vitd: 'vitd', o3: 'omega3', crp: 'omega3', ins: 'insulin', glu: 'insulin', a1c: 'insulin', mg: 'magnesium', hcy: 'homocysteine', cort: 'sleep', ft: 'sleep' };
   // Myo's protocol rules with the grade of evidence behind them and when a person last reviewed them
   const RULES = {
-    'p-vitd': ['Vitamin D3 + K2 when 25-OH D is under 40', 'A', '2026-11-22'], 'p-o3': ['Omega-3 2 g EPA + DHA when the index is under 8%', 'A', '2026-11-22'],
-    'p-mg': ['Magnesium glycinate at bedtime', 'B', '2026-11-22'], 'p-z2': ['Zone 2 cardio for ApoB or insulin', 'A', '2026-11-22'], 'p-fiber': ['Fibre 35 g with 10 g soluble', 'A', '2026-11-22'],
-    'p-crp': ['Oily fish and greens while hs-CRP is above 1', 'B', '2026-11-22'], 'p-hcy': ['Methylated B-complex for homocysteine', 'B', '2026-11-22'],
+    'p-vitd': ['Ask a clinician about vitamin D when 25-OH D is under 40', 'A', '2026-11-22'], 'p-o3': ['Omega-3 foods when the index is under 8%', 'A', '2026-11-22'],
+    'p-mg': ['Magnesium-rich food when RBC magnesium is low', 'B', '2026-11-22'], 'p-z2': ['Zone 2 cardio for ApoB or insulin', 'A', '2026-11-22'], 'p-fiber': ['Fibre 35 g with 10 g soluble', 'A', '2026-11-22'],
+    'p-crp': ['Oily fish and greens while hs-CRP is above 1', 'B', '2026-11-22'], 'p-hcy': ['Folate-rich food for homocysteine', 'B', '2026-11-22'],
     'p-cort': ['Fixed 8-hour sleep window', 'A', '2026-11-22'], 'p-light': ['Morning light, 10 minutes', 'B', '2026-11-22'], 'p-breath': ['Box breathing before sleep', 'B', '2026-11-22'], 'p-prot': ['Protein 2.0 g/kg across four meals', 'A', '2026-11-22']
   };
   const E = { busy: false, err: '', feed: {}, open: null };

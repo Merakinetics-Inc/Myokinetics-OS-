@@ -74,13 +74,13 @@
   const light = (p) => (p <= 2 ? ['good', 'Green: keep going'] : p <= 5 ? ['warn', 'Amber: hold the load'] : ['bad', 'Red: reduce the load']);
 
   OS.register('pt', {
-    title: 'Physical therapy', icon: 'pt',
+    title: 'Recovery exercise', icon: 'pt',
     render(s) {
       const P = ensure(s), reg = R[P.region] || R.knee, ph = Math.max(0, Math.min(3, P.phase || 0));
       const flagged = FLAGS.filter(([k]) => P.flags[k]), worst = flagged.some((f) => f[2] === 'emergency') ? 'emergency' : flagged.length ? 'urgent' : null;
       const logs = P.logs.filter((l) => l.region === P.region).slice(-14), last = logs[logs.length - 1];
       const trend = logs.length > 1 ? spark(logs.map((l) => l.pain), 160, 36, { min: 0, max: 10 }) : '';
-      return `${OS.ui.head('Body · rehab', 'Physical therapy', 'Exercise-based rehab with pain monitoring. Myo guides recovery exercise; it does not diagnose. If pain is severe or getting worse, see a physiotherapist or doctor.',
+      return `${OS.ui.head('Body · recovery', 'Recovery exercise', 'Exercise plans for common aches, with pain monitoring. Myo guides recovery exercise; it does not diagnose. If pain is severe or getting worse, see a physiotherapist or doctor.',
         `<div class="hstat"><span>Region</span><b>${esc(reg.name)}</b></div><div class="hstat"><span>Phase</span><b class="num">${ph + 1} · ${PHASES[ph]}</b></div>${last ? `<div class="hstat"><span>Pain today</span><b class="num">${last.pain}/10</b></div>` : ''}`)}
       ${worst ? `<div class="redflag" role="alert"><div class="rf-h">${icon('biology', 18)}<b>${worst === 'emergency' ? 'Call your local emergency number or go to an emergency department now' : 'Get assessed by a doctor or physiotherapist before exercising this'}</b></div><ul>${flagged.map(([, l]) => `<li>${esc(l)}</li>`).join('')}</ul><p>Myo has paused the exercise plan for this region until a clinician has checked you.</p></div>` : ''}
       <div class="pt-regions" role="group" aria-label="Body region">${REG_KEYS.map((k) => `<button class="chip-btn ${k === P.region ? 'on' : ''}" data-act="pt-region" data-k="${k}" aria-pressed="${k === P.region}">${esc(R[k].name)}</button>`).join('')}</div>

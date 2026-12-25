@@ -349,7 +349,7 @@
     out.forEach((f) => { f.why = PAUSE_WHY; });
     return out;
   }
-  const TERMS = 'Myo, built on Myokinetics OS, is a physician-optional performance and wellness system. It measures, scores and optimises your physiology toward peak ranges and runs your protocol for you. It does not diagnose or treat disease, and it does not start, stop or dose prescription medications or hormones. If a lab value or vital is outside the range Myo plans around, Myo stops building plans for it and says so. A healthcare professional can help you understand any reading or result. In an emergency, call 911 or your local emergency number.'
+  const TERMS = 'Myo, built on Myokinetics OS, is a wellness and performance system to use alongside your own care. It measures, scores and optimises your physiology toward peak ranges and runs your protocol for you. It does not diagnose or treat disease, and it does not start, stop or dose prescription medications or hormones. If a lab value or vital is outside the range Myo plans around, Myo stops building plans for it and says so. A healthcare professional can help you understand any reading or result. In an emergency, call 911 or your local emergency number.'
   // one plain safety line for pages that show readings or results (launch plan item r0c): never triggered by a value
   const PAUSE_WHY = 'Outside the range Myo plans around, so Myo has paused plans for it';
   const SAFETY = 'Readings and results in Myo are for wellness, not diagnosis. A healthcare professional can help you understand them. If you feel very unwell, or in an emergency, call 911 or your local emergency number.';
@@ -440,13 +440,13 @@
 
   /* ── protocol engine: biomarkers + readiness → today's plan ─────── */
   const RULES = [
-    { id: 'p-vitd', when: (g) => g('vitd') < 40, cat: 'supplement', time: 'Breakfast', title: 'Vitamin D3 5,000 IU + K2 100 mcg', detail: 'Take with a meal that has fat. Retest in 90 days, target 40–60 ng/mL.', marker: 'vitd' },
-    { id: 'p-o3', when: (g) => g('o3') < 8, cat: 'supplement', time: 'Dinner', title: 'Omega-3, 2 g EPA + DHA', detail: 'Supports Omega-3 index toward 8%+ and lowers triglycerides.', marker: 'o3' },
-    { id: 'p-mg', when: (g) => g('mg') < 5.2, cat: 'supplement', time: 'Bedtime', title: 'Magnesium glycinate, 400 mg', detail: 'Before bed. Supports sleep quality and RBC magnesium.', marker: 'mg' },
+    { id: 'p-vitd', when: (g) => g('vitd') < 40, cat: 'supplement', time: 'Any time', title: 'Vitamin D: ask your clinician or pharmacist', detail: 'Your level is under the range Myo aims for. Whether to supplement, and how much, depends on you. Oily fish, eggs and fortified foods add some. Retest in about 3 months.', marker: 'vitd' },
+    { id: 'p-o3', when: (g) => g('o3') < 8, cat: 'nutrition', time: 'Dinner', title: 'Oily fish, or another omega-3 food', detail: 'Salmon, sardines, mackerel, walnuts or flaxseed. Aim for oily fish twice a week. Ask a clinician or pharmacist before taking a supplement.', marker: 'o3' },
+    { id: 'p-mg', when: (g) => g('mg') < 5.2, cat: 'nutrition', time: 'All day', title: 'Magnesium-rich food today', detail: 'Pumpkin seeds, almonds, spinach, beans or whole grains. Ask a clinician or pharmacist before taking a supplement.', marker: 'mg' },
     { id: 'p-z2', when: (g) => g('apob') > 80 || g('ins') > 6, cat: 'training', time: 'Evening', title: 'Zone 2 cardio, 30 min', detail: 'Conversational pace (about 60–70% HRmax). Builds insulin sensitivity and supports lipids. 150 min a week.', marker: 'apob' },
     { id: 'p-fiber', when: (g) => g('ldl') > 100 || g('apob') > 80, cat: 'nutrition', time: 'All day', title: 'Fiber 35 g, including 10 g soluble', detail: 'Oats, beans, psyllium, berries. Lowers LDL and ApoB over 8–12 weeks.', marker: 'ldl' },
     { id: 'p-crp', when: (g) => g('crp') > 1, cat: 'nutrition', time: 'All day', title: 'Two servings oily fish or leafy greens', detail: 'Anti-inflammatory pattern while hs-CRP is above 1.0 mg/L.', marker: 'crp' },
-    { id: 'p-hcy', when: (g) => g('hcy') > 8, cat: 'supplement', time: 'Breakfast', title: 'Methylated B-complex', detail: 'Folate, B6 and B12 support homocysteine clearance.', marker: 'hcy' },
+    { id: 'p-hcy', when: (g) => g('hcy') > 8, cat: 'nutrition', time: 'All day', title: 'Leafy greens and beans for folate', detail: 'Folate, B6 and B12 help clear homocysteine. Ask your clinician whether to test B12 and folate before taking a supplement.', marker: 'hcy' },
     { id: 'p-cort', when: (g) => g('cort') > 18 || g('ft') < 15, cat: 'sleep', time: '22:30', title: 'Sleep window 22:30 → 06:30', detail: 'Eight hours in bed. Sleep debt suppresses testosterone and raises AM cortisol.', marker: 'ft' },
     { id: 'p-light', when: () => true, cat: 'sleep', time: '06:45', title: 'Morning light, 10 minutes outdoors', detail: 'Anchors circadian rhythm. Improves sleep onset tonight.', marker: null },
     { id: 'p-breath', when: (g) => g('cort') > 16, cat: 'mind', time: '21:45', title: 'Box breathing, 4-4-4-4 for 5 minutes', detail: 'Downshifts the nervous system before sleep.', marker: 'cort' }
@@ -522,7 +522,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.11.0', BUILD: 108, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.11.1', BUILD: 109, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

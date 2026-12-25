@@ -140,7 +140,7 @@
           <section class="card"><div class="card-h"><h2>Data Myo ingests</h2></div><ul class="ath-list">${P.data.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
             <p class="fine">Every feed is opt-in per data type and can be revoked. Device data joins the same health graph as labs, wearables and machines.</p></section></div>`;
       }
-      return `${OS.ui.head('Human augmentation · integration protocols', 'Ascend', 'The human operating system: from baseline to peak human, then machines, neural links and integrated devices, each step real, measured and safe.',
+      return `${OS.ui.head('Human augmentation · integration protocols', 'Ascend', 'The human operating system: from baseline to peak human, then machines, neural links and integrated devices, each step real and measured, with its limits stated.',
         `<div class="hstat"><span>Your tier</span><b>${T.cur.id} · ${esc(T.cur.name)}</b></div>`)}
       <div class="seg au-tabs">${TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="au-tab" data-t="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
       ${body}`;

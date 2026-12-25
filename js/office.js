@@ -286,7 +286,7 @@
   }
   function summaryBlocks(s) {
     const F = facts(s), { C, sc } = F, B = [{ title: 'Health summary' }, { small: `Made with Myo ${OS.VERSION || ''} on ${F.day}. ${s.sample ? 'This file shows sample data, not yours. ' : ''}It lists your own data and Myo’s plan. It is not a diagnosis.` }];
-    if (F.flags.length) { B.push({ h1: 'Needs in-person care' }); F.flags.forEach((f) => B.push({ bullet: `${f.name} ${f.value} ${f.unit}: ${f.why}.`, bold: true })); }
+    if (F.flags.length) { B.push({ h1: 'Plans paused for these results' }, { small: 'Outside the range Myo plans around. A healthcare professional can help you understand them. In an emergency, call 911 or your local emergency number.' }); F.flags.forEach((f) => B.push({ bullet: `${f.name} ${f.value} ${f.unit}: ${f.why}.`, bold: true })); }
     if (sc) B.push({ h1: 'Scores' }, { table: { cols: [{ h: 'Score', w: 3 }, { h: 'Out of 100', w: 1 }], rows: [['Myo Score', dash(sc.mk)], ['Readiness', dash(sc.readiness)], ...PARTS.map(([k, l]) => [l, sc.parts && sc.parts[k] != null ? Math.round(sc.parts[k]) : '—'])] } });
     B.push({ h1: 'Lab results' }, C.latest.length ? { table: { cols: [{ h: 'Test', w: 3 }, { h: 'Result', w: 1.2 }, { h: 'Unit', w: 1.2 }, { h: 'Normal range', w: 1.6 }, { h: 'Date', w: 1.4 }, { h: 'Status', w: 1.6 }], rows: C.latest.map((l) => [l.name, l.v, l.u, l.range, l.d, l.st]) } } : { p: 'No lab results yet.' });
     B.push({ h1: 'Vital signs' }, { table: { cols: [{ h: 'Measure', w: 2 }, { h: 'Latest', w: 2 }], rows: F.vitals.map(([l, v]) => [l, v || '—']) } });
@@ -305,7 +305,7 @@
   function deckSlides(s) {
     const F = facts(s), { C, sc } = F, foot = `Myo · ${F.day} · ${s.sample ? 'Sample data · ' : ''}Not a diagnosis`;
     const watch = C.latest.filter((l) => l.st === 'Out of range' || l.st === 'Outside optimal').slice(0, 8);
-    const asks = [...F.flags.map((f) => `${f.name} ${f.value} ${f.unit}: needs in-person care`), ...C.questions, ...F.up.map((a) => `${a.d}${a.time ? ` ${a.time}` : ''}: ${a.title || 'Appointment'}`)].slice(0, 7);
+    const asks = [...F.flags.map((f) => `${f.name} ${f.value} ${f.unit}: plans paused, ask about it`), ...C.questions, ...F.up.map((a) => `${a.d}${a.time ? ` ${a.time}` : ''}: ${a.title || 'Appointment'}`)].slice(0, 7);
     return [
       { dark: 1, title: 'Health summary', sub: [F.day, `Made with Myo ${OS.VERSION || ''}${s.sample ? ' · sample data' : ''}`], foot },
       { title: 'Scores', bars: sc ? [['Myo Score', sc.mk], ...PARTS.map(([k, l]) => [l, sc.parts && sc.parts[k]])] : [], note: 'Scores run from 0 to 100 and come from your own labs, wearables and logs.', foot },

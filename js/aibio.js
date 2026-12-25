@@ -22,14 +22,16 @@
   const store = (fn) => { const p = load(); fn(p); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ } };
 
   const SRC = {
-    iso: ['Isomorphic Labs, home page', 'https://www.isomorphiclabs.com/', 'Read 2 December 2026'],
+    iso: ['Isomorphic Labs, home page', 'https://www.isomorphiclabs.com/', 'Read 23 December 2026'],
+    msd: ['Isomorphic Labs, research collaboration with MSD', 'https://www.isomorphiclabs.com/articles/isomorphic-labs-enters-into-a-research-collaboration-with-msd', 'Read 23 December 2026'],
+    vbi: ['Isomorphic Labs, Virtual Biology Initiative', 'https://www.isomorphiclabs.com/articles/isomorphic-labs-joins-the-virtual-biology-initiative', 'Read 23 December 2026'],
     cg: ['Google, "CellGemma: Predicting cell responses to help accelerate cancer research" (S. Azizi and J. Barral, Google DeepMind)', 'https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/', 'Published 1 December 2026'],
     pre: ['CellGemma preprint: "Predicting Transcriptional Responses to Diverse Perturbations with CellGemma"', 'https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf', 'PDF'],
     card: ['CellGemma model card and benchmarks', 'https://gemma.ai/models/cellgemma/model-card/', ''],
     hf: ['CellGemma weights on Hugging Face (google/cellgemma-e4b)', 'https://huggingface.co/google/cellgemma-e4b', 'Apache 2.0']
   };
   const ext = (k, label, cls = 'btn ghost sm') => `<a class="${cls}" href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(label)} <span aria-hidden="true">↗</span><span class="sr"> (opens a new tab)</span></a>`;
-  const cite = (k) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${k === 'iso' ? 'Isomorphic Labs' : 'Google'}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
+  const cite = (k) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${['iso', 'msd', 'vbi'].includes(k) ? 'Isomorphic Labs' : 'Google'}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
 
   const SECTIONS = [['why', 'Why AI for biology'], ['proteins', 'Proteins and their shapes'], ['design', 'Designing a medicine'], ['cells', 'Cells as sentences'], ['lab', 'From prediction to the lab'], ['you', 'What it means for you'], ['myo', 'In Myo, sources and a check']];
 
@@ -112,6 +114,7 @@
   function design() {
     const i = clamp(AI.step, 0, PIPE.length - 1), [t, d, ai] = PIPE[i];
     return `<p>Making a medicine is a long chain of steps. Isomorphic Labs combines its own AI with lab science, and brings its predictive and generative models together in what it calls the Isomorphic Labs Drug Design Engine (IsoDDE).${cite('iso')} It says its lead internal programmes are now advancing towards the clinic, which means they have not yet been tested in people.${cite('iso')}</p>
+      <p>Two recent steps, in the company’s own words: a research collaboration with the drug maker MSD, pairing its AI with MSD’s data and lab experience,${cite('msd')} and joining the Virtual Biology Initiative, a shared effort to create open biology data for training AI models.${cite('vbi')} Neither is a medicine you can get today.</p>
       <ol class="ai-pipe" aria-label="Steps in making a medicine">${PIPE.map(([pt], j) => `<li><button type="button" class="${j === i ? 'on' : ''} ${j < i ? 'past' : ''}" aria-current="${j === i ? 'step' : 'false'}" data-act="ai-step" data-i="${j}"><b>${j + 1}</b><span>${esc(pt)}</span></button></li>`).join('')}</ol>
       <div class="ai-stepcard" aria-live="polite"><h3>${i + 1} · ${esc(t)}</h3><dl><dt>What happens</dt><dd>${esc(d)}</dd><dt>Where AI helps</dt><dd>${esc(ai)}</dd></dl>
         <div class="st-go"><button type="button" class="btn ghost sm" data-act="ai-step" data-i="${i - 1}" ${i === 0 ? 'disabled' : ''}><span aria-hidden="true">←</span> Back</button><button type="button" class="btn ghost sm" data-act="ai-step" data-i="${i + 1}" ${i === PIPE.length - 1 ? 'disabled' : ''}>Next step <span aria-hidden="true">→</span></button></div></div>
@@ -162,11 +165,11 @@
     const q = AI.quiz, best = P.quiz;
     return `<h3>Can Myo connect to these models?</h3>
       <ul class="cs-list">
-        <li><b>Isomorphic Labs</b><span class="small">Its drug design engine is used inside the company. There is no public tool to connect, and Myo does not claim any link to it.</span></li>
+        <li><b>Isomorphic Labs</b><span class="small">Its drug design engine is used inside the company. There is no public tool to connect, and Myo does not claim any link to it. Myo never sells medicines, from this company or any other.</span></li>
         <li><b>CellGemma</b> ${pill('muted', 'Open model, Apache 2.0')}<span class="small">The weights are free to download, and Google offers demos on Hugging Face, Google Colab and Google AI Studio.${cite('cg')} Wiring it into Myo would need three things Myo does not have today: gene-activity data from single cells (Myo stores blood test results, which are not cell sentences), a GPU server to run it (it cannot run in a phone or browser tab), and a research setting with ethics approval, because predicting treatment responses for a real person would be a medical claim. For now Myo explains it and links to it; nothing is sent to any model.</span></li></ul>
       <div class="st-go">${ext('hf', 'CellGemma on Hugging Face')}${ext('card', 'Model card')}</div>
       <h3>Sources</h3>
-      <ol class="ai-src">${['iso', 'cg', 'pre'].map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol>
+      <ol class="ai-src">${['iso', 'msd', 'vbi', 'cg', 'pre'].map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol>
       <p class="fine">Myo is not affiliated with, endorsed by or partnered with Isomorphic Labs, Google or Google DeepMind. Their names are used only to describe their published research.</p>
       <h3>Check yourself</h3>
       <form data-submit="ai-quiz">${QUIZ.map(([qq, opts, a], i) => `<fieldset class="ac-q"><legend>${i + 1}. ${esc(qq)}</legend>${opts.map((o, j) => `<label class="${q ? (j === a ? 'ac-right' : q.picks[i] === j ? 'ac-wrong' : '') : ''}"><input type="radio" name="q${i}" value="${j}" ${q && q.picks[i] === j ? 'checked' : ''}> ${esc(o)}</label>`).join('')}${q ? `<p class="small">${esc(QUIZ[i][3])}</p>` : ''}</fieldset>`).join('')}

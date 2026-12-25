@@ -38,7 +38,7 @@
       ['Insulin and glucagon', 'After a meal, insulin from the pancreas moves glucose into muscle, liver and fat. Between meals, glucagon tells the liver to release it.'],
       ['Blood sugar over months', 'HbA1c measures glucose stuck to hemoglobin. Red blood cells live about 120 days, so it reflects roughly the last 3 months.'],
       ['Carrying fat', 'Fats travel in lipoproteins. Each LDL, VLDL or Lp(a) particle carries one ApoB protein, so ApoB counts the particles that can lodge in artery walls.']
-    ], ['biochem', 'biology', 'fuel'], [
+    ], ['pathways', 'biochem', 'biology', 'fuel'], [
       ['Why does HbA1c reflect about 3 months of blood sugar?', ['Red blood cells live about 120 days', 'The liver stores sugar for 3 months', 'Insulin lasts 3 months', 'Labs average 90 tests'], 0, 'Glucose sticks to hemoglobin for the life of the red cell, about 120 days.'],
       ['How many ApoB proteins does each LDL particle carry?', ['None', 'One', 'Ten', 'It depends on diet'], 1, 'One per particle, which is why ApoB is a particle count.'],
       ['Which hormone lowers blood glucose?', ['Glucagon', 'Cortisol', 'Insulin', 'Adrenaline'], 2, 'Insulin lowers glucose; the others raise it.']
@@ -181,6 +181,7 @@
   const qid = (u, i, q) => (q && q[4]) || `${u[0]}:${i}`;
   function question(s, id) {
     if (id.startsWith('labs:')) { const lu = labsUnit(s); return lu[6].find((q) => q[4] === id) || null; }
+    if (id.startsWith('pw:')) return OS.pathways ? OS.pathways.question(id) : null;   // missed on the Metabolic pathways page
     const [u, i] = id.split(':'), x = unit(u); return x ? x[6][+i] || null : null;
   }
   const dueCards = (s) => { const t = dayKey(new Date()), C = L(s).cards; return Object.keys(C).filter((k) => C[k].due <= t && question(s, k)); };
@@ -200,6 +201,7 @@
     return `<button class="link small le-back" data-act="le-back">← All units</button>
       <section class="card le-lesson"><div class="card-h"><h2>${icon(ic, 20)} ${esc(t)}</h2><span class="muted small">${esc(sum)}</span></div>
         <ol class="le-pts">${pts.map(([h, x, st]) => `<li${st ? ` class="st-${esc(st)}"` : ''}><b>${esc(h)}</b><p class="small">${esc(x)}</p></li>`).join('')}</ol>
+        ${id === 'cells' ? '<p class="small">See a cell in 3D: <a href="https://med.nexframe.de/apps/zelle" target="_blank" rel="noopener noreferrer">Zell-Atlas by med.nexframe<span class="sr"> (opens a new tab)</span></a>, free and in German. Myo isn’t affiliated with it.</p>' : ''}
         ${links.length ? `<p class="small">See it in Myo: ${links.map((n) => `<a href="#${n}">${esc(OS.views[n].title)}</a>`).join(' · ')}</p>` : ''}</section>
       ${qs.length ? `<section class="card le-quiz"><div class="card-h"><h2>Check yourself</h2><span class="muted small">${qs.length} questions${R ? ` · ${R.right} of ${qs.length} right` : ''}</span></div>
         <form data-submit="le-quiz" data-u="${id}">${qs.map((q, i) => { const pick = R ? R.picks[i] : null; return `<fieldset class="le-q ${R ? (pick === q[2] ? 'ok' : 'no') : ''}"><legend>${i + 1}. ${esc(q[0])}</legend>${q[1].map((o, j) => `<label class="le-o ${R && j === q[2] ? 'right' : ''}"><input type="radio" name="q${i}" value="${j}" ${pick === j ? 'checked' : ''} ${R ? 'disabled' : ''} required> ${esc(o)}</label>`).join('')}${R ? `<p class="small le-why">${pick === q[2] ? '✓' : '✗'} ${esc(q[3])}</p>` : ''}</fieldset>`; }).join('')}

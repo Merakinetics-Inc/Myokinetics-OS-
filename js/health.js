@@ -200,7 +200,7 @@
       const m = i.title.match(doseRe), name = m ? m[1] : i.title, dose = m ? m[2] : '';
       return `<li><button class="cc-supp ${done[i.id] ? 'is-done' : ''}" data-act="proto-toggle" data-id="${esc(i.id)}" aria-pressed="${!!done[i.id]}">
         <span class="cc-supp-top"><b>${esc(name)}</b><span class="num">${esc(dose)}</span></span>
-        <span class="cc-supp-sub">${done[i.id] ? 'Taken' : esc(i.time || '')} · ${esc((i.detail || '').split('.')[0])}</span></button></li>`;
+        <span class="cc-supp-sub">${done[i.id] ? 'Done' : esc(i.time || '')} · ${esc((i.detail || '').split('.')[0])}</span></button></li>`;
     }).join('');
     const sync = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
     const SC = OS.Scan, systems = systemsOf(s, sc), fig = `${OS.anatomy.bodyMap(systems, null, 'go-sys')}<div class="cc-scan" aria-hidden="true"></div>`;
@@ -568,7 +568,7 @@
           <div class="card-h"><h2>About you</h2></div>
           <form data-submit="profile-save" class="form-grid">
             ${f('pf-name', 'Name', `<input id="pf-name" name="name" value="${esc(p.name)}">`)}
-            ${f('pf-age', 'Age', `<input id="pf-age" name="age" type="number" min="14" max="99" value="${p.age}">`)}
+            ${f('pf-age', 'Age', `<input id="pf-age" name="age" type="number" min="18" max="110" value="${p.age}">`)}
             ${f('pf-sex', 'Sex (for reference ranges)', `<select id="pf-sex" name="sex"><option value="M" ${p.sex === 'M' ? 'selected' : ''}>Male</option><option value="F" ${p.sex === 'F' ? 'selected' : ''}>Female</option></select>`)}
             ${f('pf-w', 'Weight (kg)', `<input id="pf-w" name="w" type="number" step="0.1" value="${p.weightKg}">`)}
             ${f('pf-h', 'Height (cm)', `<input id="pf-h" name="h" type="number" value="${p.heightCm}">`)}
@@ -590,7 +590,8 @@
     }
   });
   OS.act('profile-save', (f) => {
-    const e = f.elements;
+    const e = f.elements, age = +e.age.value;
+    if (age && (age < 18 || age > 110)) { OS.toast('Myo is for adults: enter an age from 18 to 110.'); return; }
     OS.update((s) => { const p = s.profile; p.name = e.name.value.trim() || p.name; p.initials = p.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(); p.age = +e.age.value || p.age; p.sex = e.sex.value; p.weightKg = +e.w.value || p.weightKg; p.heightCm = +e.h.value || p.heightCm; p.goal = e.goal.value; p.activity = +e.act.value; delete p.unset; p.filled = { age: true, h: true, w: true }; if (e.sex.value === 'F' || e.sex.value === 'M') delete p.sexUnset; s.sample = false; });
     OS.toast('Profile saved. Targets recalculated.');
   });

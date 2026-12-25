@@ -419,7 +419,7 @@
     title: 'Heart', icon: 'heart',
     render(s, sc) {
       const body = { anatomy, cycle, rhythm, coronary, you }[H.tab](s, sc);
-      return `${OS.ui.head('Cardiovascular · anatomy to your numbers', 'Heart', 'How your heart is built, how one beat works, how its rhythm reads, how cardiologists see the coronary arteries, and the numbers that matter for yours.')}
+      return `${OS.ui.head('Cardiovascular · anatomy to your numbers', 'Heart', 'How your heart is built, how one beat works, what a rhythm trace shows, how cardiologists see the coronary arteries, and the numbers that matter for yours.')}
         <div class="seg kt-tabs" role="tablist" aria-label="Heart">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${H.tab === k}" data-act="ht-tab" data-t="${k}">${l}</button>`).join('')}</div>
         <div class="ht">${body}</div>`;
     },

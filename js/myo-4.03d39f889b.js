@@ -1,765 +1,5 @@
-/* Myo page scripts, bundle 4: 21 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"secretary.js"],[764,"bodyscan.js"],[1558,"bodycheck.js"],[2170,"neuromotor.js"],[3145,"symmetry.js"],[3731,"doctor.js"],[4176,"practice.js"],[4937,"beta.js"],[5093,"brainrec.js"],[5791,"moveanat.js"],[6268,"mindset.js"],[6612,"ephem.js"],[6736,"design.js"],[6930,"afterdeath.js"],[7080,"facility.js"],[7635,"education.js"],[7745,"governance.js"],[7826,"biomech.js"],[7968,"emotions.js"],[8084,"engine.js"],[8570,"gut.js"]];
-try {
-/* ═══ MYO — LIFE MANAGER: a personal secretary for tasks, life admin, money and habits ═══
-   Today   · a briefing from across Myo (tasks due, overdue, bills and renewals this week, appointments and routines,
-             medicine refills, habits, goals, how your body is today), a life-load meter that turns open loops into one
-             number with what to do about each, today's top three, capture in plain words ("pay rent on the 1st of
-             every month $1,200"), habits with if-then cues, and an evening list for tomorrow.
-   Tasks   · inbox, overdue, today, next 7 days, later, no date and waiting on others; an urgent/important matrix;
-             batches by context (calls, errands, computer, home); repeats; "Lighten today" moves flexible tasks to the
-             quietest days when today holds more than the room you have (less after short sleep or a low HRV).
-   Life admin · the register of things that come round again: bills, subscriptions, renewals and documents, home and
-             car upkeep, health admin, people's dates and pets; a starter set; a reminder lead time; one calendar file
-             with repeats and alarms.
-   Money   · your own numbers, organised: fixed costs a month, their share of take-home pay, subscriptions a year with
-             a "still worth it?" check, a buffer in months, bills due in 30 days; a bank or card CSV read on this device
-             for spending by category and charges that look recurring. No advice, no bank logins, long numbers masked.
-   Review  · a weekly review: empty your head, inbox, wins, overdue, the next two weeks, waiting on, admin and money,
-             habits, goals and the week's focus.
-   Privacy: everything here stays on this device (localStorage "myo-secretary"): never synced, never sent to Myo AI.
-   It is in "Download my data" and removed by "Delete my data". Habits stay where they live (the Life page); only
-   their if-then cues are kept here. Myo gives no financial, legal or tax advice. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey, addDays, clamp, uid } = OS;
-  const KEY = 'myo-secretary';
-  const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { OS.toast('This device is out of room, so Myo couldn’t save that.'); } };
-  const save = (fn) => { const d = read(); const r = fn(d); write(d); return r; };
-  const num = (v) => { if (v == null || v === '') return null; const x = +String(v).replace(/[$,\s]/g, ''); return Number.isFinite(x) ? x : null; };
-  const r2 = (v) => Math.round(v * 100) / 100;
-  const pad = (n) => String(n).padStart(2, '0');
-  const TABS = [['today', 'Today'], ['tasks', 'Tasks'], ['admin', 'Life admin'], ['money', 'Money'], ['review', 'Weekly review'], ['how', 'How it works']];
-  const X = { tab: 'today', view: 'list', ctx: 'all', edit: null, redit: null, tip: '' };
-
-  /* ── dates ── */
-  const DAYMS = 864e5;
-  const Dt = (k) => new Date(`${k}T12:00:00`);
-  const diff = (a, b) => Math.round((Dt(a) - Dt(b)) / DAYMS);
-  const plus = (k, n) => dayKey(addDays(Dt(k), n));
-  // how long you have been waiting, from the local day the task was added
-  const waited = (x, k) => { const n = x.at ? diff(k, dayKey(new Date(x.at))) : 0; return n <= 0 ? "since today" : n === 1 ? "for 1 day" : `for ${n} days`; };
-  const fmt = (k) => { const d = Dt(k); return d.toLocaleDateString(undefined, d.getFullYear() !== new Date().getFullYear() ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' }); };
-  const dueLbl = (k) => { const n = diff(k, dayKey()); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : n < 0 ? `${-n} days late` : n < 7 ? Dt(k).toLocaleDateString(undefined, { weekday: 'long' }) : fmt(k); };
-  // for sentences: "today", "tomorrow", "on Friday", "on Jan 5", "2 days late"
-  const when = (k) => { const n = diff(k, dayKey()); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n < 0 ? `${-n} days late` : `on ${dueLbl(k)}`; };
-  const money = (v, cents) => { if (v == null || !Number.isFinite(+v)) return '–'; const a = Math.abs(+v); return `${v < 0 ? '−' : ''}$${a.toLocaleString(undefined, { minimumFractionDigits: cents && a % 1 ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })}`; };
-  const mins = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
-  const weekOf = (k) => { const d = Dt(k); return plus(k, -((d.getDay() + 6) % 7)); };
-
-  /* ── repeats: { n, u: d|w|m|y, dom } ── */
-  const REPS = [['', 'Does not repeat'], ['1d', 'Every day'], ['1k', 'Every weekday'], ['1w', 'Every week'], ['2w', 'Every 2 weeks'], ['1m', 'Every month'], ['3m', 'Every 3 months'], ['6m', 'Every 6 months'], ['1y', 'Every year'], ['2y', 'Every 2 years'], ['5y', 'Every 5 years'], ['10y', 'Every 10 years']];
-  const repOf = (c) => { const m = /^(\d+)([dkwmy])$/.exec(c || ''); return m ? { n: +m[1], u: m[2] } : null; };
-  const repCode = (r) => (r ? `${r.n}${r.u}` : '');
-  const repTxt = (r) => { if (!r) return ''; const U = { d: ['day', 'days'], k: ['weekday', 'weekdays'], w: ['week', 'weeks'], m: ['month', 'months'], y: ['year', 'years'] }[r.u]; return r.n === 1 ? `Every ${U[0]}` : `Every ${r.n} ${U[1]}`; };
-  const perMonth = (r) => (!r ? 0 : r.u === 'd' ? 30.44 / r.n : r.u === 'k' ? 21.74 / r.n : r.u === 'w' ? 4.348 / r.n : r.u === 'm' ? 1 / r.n : 1 / (12 * r.n));
-  const RRULE = (r) => (!r ? '' : r.u === 'k' ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : `FREQ=${{ d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY', y: 'YEARLY' }[r.u]};INTERVAL=${r.n}`);
-  const isWd = (k) => ![0, 6].includes(Dt(k).getDay());
-  function step(k, r) {
-    if (!r) return k;
-    if (r.u === 'd') return plus(k, r.n);
-    if (r.u === 'k') { let c = k, left = r.n; while (left > 0) { c = plus(c, 1); if (isWd(c)) left--; } return c; }
-    if (r.u === 'w') return plus(k, 7 * r.n);
-    const d = Dt(k), dom = r.dom || d.getDate(), t = new Date(d.getFullYear(), d.getMonth() + (r.u === 'y' ? 12 : 1) * r.n, 1, 12);
-    t.setDate(Math.min(dom, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()));
-    return dayKey(t);
-  }
-  const anchor = (r, k) => (r && (r.u === 'm' || r.u === 'y') && k ? { ...r, dom: r.dom || Dt(k).getDate() } : r);
-
-  /* ── privacy: long digit runs look like card or account numbers; keep the last four ── */
-  const mask = (t) => String(t || '').replace(/\d[\d -]{10,}\d/g, (m) => { const d = m.replace(/\D/g, ''); return d.length >= 12 ? `••••${d.slice(-4)}` : m; });
-
-  /* ── parts of life and contexts ── */
-  const LIFE = () => (OS.whole && OS.whole.LIFE) || [];
-  const areaName = (k) => (LIFE().find((x) => x[0] === k) || [null, 'General'])[1];
-  const CTX = [['calls', 'Calls', /\b(call|phone|ring|text|voicemail|whatsapp)\b/i], ['errands', 'Errands', /\b(buy|pick ?up|drop ?off|return|collect|groceries|grocery|pharmacy|post office|shop for)\b/i], ['computer', 'Computer', /\b(e-?mail|online|pay|book|order|form|apply|renew|file|submit|update|sign up|cancel|reply|invoice|upload|print|transfer)\b/i], ['home', 'Home', /\b(clean|fix|laundry|tidy|repair|wash|vacuum|cook|declutter|garden|mow|dishes|bins?)\b/i]];
-  const ctxName = (k) => (CTX.find((c) => c[0] === k) || [null, 'Anywhere'])[1];
-  const AREA_RX = [
-    ['money', /\b(pay|bill|rent|mortgage|tax(es)?|bank|budget|insurance|invoice|loan|credit|debt|savings?|refund|subscription)\b|\$/i],
-    ['prevent', /\b(doctor|dentist|gp|clinic|appointment|prescription|refill|check-?up|screening|vaccine|physio|optician|eye exam)\b/i],
-    ['family', /\b(kids?|son|daughter|school|daycare|childcare|parents?|mum|mom|dad|grandma|grandpa|family)\b/i],
-    ['people', /\b(friend|birthday|gift|anniversary|wedding|party|catch up)\b/i],
-    ['home', /\b(clean|fix|laundry|tidy|repair|vacuum|declutter|garden|mow|dishes|landlord|plumber|boiler|hvac|filter)\b/i],
-    ['work', /\b(work|meeting|report|boss|client|deadline|project|presentation|slides|interview|resume|course|study|exam)\b/i],
-    ['move', /\b(gym|run|walk|workout|train|swim|yoga|bike)\b/i],
-    ['food', /\b(groceries|meal|cook|recipe)\b/i],
-    ['ahead', /\b(will|estate|pension|retirement|power of attorney)\b/i],
-    ['play', /\b(holiday|vacation|trip|concert|museum|hike)\b/i]
-  ];
-
-  /* ── capture in plain words ── */
-  const WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-  const WORDN = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-  const U = { day: 'd', days: 'd', week: 'w', weeks: 'w', month: 'm', months: 'm', year: 'y', years: 'y' };
-  const nextWd = (k, w, incl) => { const g = (w - Dt(k).getDay() + 7) % 7; return plus(k, g === 0 && !incl ? 7 : g); };
-  const nextDom = (k, dom) => { const d = Dt(k); for (let i = 0; i < 3; i++) { const t = new Date(d.getFullYear(), d.getMonth() + i, 1, 12); t.setDate(Math.min(dom, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); const c = dayKey(t); if (c >= k) return c; } return k; };
-  const ymd = (y, m, dd) => { const t = new Date(y, m, dd, 12); return t.getMonth() === m && t.getDate() === dd ? dayKey(t) : null; };
-  const nextMD = (k, m, dd) => { const y = Dt(k).getFullYear(), a = ymd(y, m, dd); return a && a >= k ? a : ymd(y + 1, m, dd); };
-  const PRE = '(?:(on|by|before|due(?: on| by)?|from)\\s+)?';
-  const MONRX = '(january|february|march|april|may|june|july|august|september|october|november|december|sept|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\\b\\.?';
-  function parse(raw, base) {
-    const k = base || dayKey(), plain = String(raw || '').replace(/\s+/g, ' ').trim(), src = mask(plain);
-    let t = ` ${src} `, m, wdRep = null, domRep = null;
-    const o = { t: '', due: '', time: '', rep: null, amt: null, imp: false, hard: false, est: null, wait: '', ctx: '', area: '', masked: src !== plain };
-    const take = (re) => { const x = re.exec(t); if (x) t = `${t.slice(0, x.index)} ${t.slice(x.index + x[0].length)}`; return x; };
-    const hardIf = (p) => { if (p && /by|before|due/i.test(p)) o.hard = true; };
-    if (/!/.test(t)) { o.imp = true; t = t.replace(/!+/g, ' '); }
-    if (take(/\b(urgent|asap|important|high priority)\b/i)) o.imp = true;
-    if (take(/\b(hard deadline|fixed date|deadline)\b/i)) o.hard = true;
-    if ((m = take(/\$\s?(\d[\d,]*(?:\.\d{1,2})?)(?!\d)/))) o.amt = num(m[1]);
-    else if ((m = take(/\b(\d[\d,]*(?:\.\d{1,2})?)\s?(?:dollars|usd)\b/i))) o.amt = num(m[1]);
-    // time of day
-    if ((m = take(/(?:\bat |@ ?)?\b(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.|p\.m\.)(?=[\s,.;]|$)/i)) && +m[1] >= 1 && +m[1] <= 12) { let h = +m[1] % 12; if (/p/i.test(m[3])) h += 12; o.time = `${pad(h)}:${m[2] || '00'}`; }
-    else if ((m = take(/(?:\bat |@ ?)?\b([01]?\d|2[0-3]):([0-5]\d)\b/i))) o.time = `${pad(+m[1])}:${m[2]}`;
-    else if (take(/\b(?:at )?noon\b/i)) o.time = '12:00';
-    else if ((m = take(/\bat (\d{1,2})\b(?!\s*(?:days?|weeks?|%|[/.:]))/i)) && +m[1] >= 1 && +m[1] <= 12) o.time = `${pad(+m[1] <= 7 ? +m[1] + 12 : +m[1])}:00`;
-    // how long it takes
-    if ((m = take(/\b(?:for |takes |~)?(\d+(?:\.\d+)?)\s?(?:h|hr|hrs|hours?)\b/i))) o.est = clamp(Math.round(+m[1] * 60), 5, 960);
-    else if ((m = take(/\b(?:for |takes |~)?(\d+)\s?(?:m|min|mins|minutes?)\b/i))) o.est = clamp(+m[1], 1, 960);
-    // repeats
-    if ((m = take(/\bevery (\d+|other) (days?|weeks?|months?|years?)\b/i))) o.rep = { n: m[1].toLowerCase() === 'other' ? 2 : clamp(+m[1], 1, 99), u: U[m[2].toLowerCase()] };
-    else if ((m = take(/\b(?:on )?the (\d{1,2})(?:st|nd|rd|th)?(?: day)? of (?:every|each|the) month\b/i))) { o.rep = { n: 1, u: 'm' }; domRep = clamp(+m[1], 1, 31); }
-    else if ((m = take(/\b(?:every (sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?|(?:on )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s)\b/i))) { o.rep = { n: 1, u: 'w' }; wdRep = WD.indexOf((m[1] || m[2]).toLowerCase()); }
-    if (!o.rep && (m = take(/\bevery (day|week|month|year|quarter|weekday)\b/i))) { const w = m[1].toLowerCase(); o.rep = w === 'quarter' ? { n: 3, u: 'm' } : w === 'weekday' ? { n: 1, u: 'k' } : { n: 1, u: U[w] }; }
-    else if (!o.rep && (m = take(/\b(daily|weekly|fortnightly|biweekly|monthly|quarterly|yearly|annually)\b/i))) o.rep = { daily: { n: 1, u: 'd' }, weekly: { n: 1, u: 'w' }, fortnightly: { n: 2, u: 'w' }, biweekly: { n: 2, u: 'w' }, monthly: { n: 1, u: 'm' }, quarterly: { n: 3, u: 'm' }, yearly: { n: 1, u: 'y' }, annually: { n: 1, u: 'y' } }[m[1].toLowerCase()];
-    // dates
-    const R = (s) => new RegExp(s, 'i');
-    if ((m = take(R(`\\b${PRE}(\\d{4})-(\\d{2})-(\\d{2})\\b`)))) { o.due = ymd(+m[2], +m[3] - 1, +m[4]) || ''; hardIf(m[1]); }
-    else if ((m = take(R(`\\b${PRE}(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?\\b`)))) { let y = m[4] ? +m[4] : null; if (y && y < 100) y += 2000; o.due = (y ? ymd(y, +m[2] - 1, +m[3]) : nextMD(k, +m[2] - 1, +m[3])) || ''; hardIf(m[1]); }
-    else if ((m = take(R(`\\b${PRE}${MONRX} (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?\\b`)))) { const mo = MON.indexOf(m[2].slice(0, 3).toLowerCase()); o.due = (m[4] ? ymd(+m[4], mo, +m[3]) : nextMD(k, mo, +m[3])) || ''; hardIf(m[1]); }
-    else if ((m = take(R(`\\b${PRE}(?:the )?(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${MONRX}(?:,? (\\d{4}))?\\b`)))) { const mo = MON.indexOf(m[3].slice(0, 3).toLowerCase()); o.due = (m[4] ? ymd(+m[4], mo, +m[2]) : nextMD(k, mo, +m[2])) || ''; hardIf(m[1]); }
-    else if ((m = take(R(`\\b${PRE}(today|tonight|this evening)\\b`)))) { o.due = k; if (/night|evening/i.test(m[2]) && !o.time) o.time = '19:00'; hardIf(m[1]); }
-    else if ((m = take(R(`\\b${PRE}(?:the )?day after tomorrow\\b`)))) { o.due = plus(k, 2); hardIf(m[1]); }
-    else if ((m = take(R(`\\b${PRE}(tomorrow|tmrw|tmr)\\b`)))) { o.due = plus(k, 1); hardIf(m[1]); }
-    else if ((m = take(/\bin (\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (days?|weeks?|months?)\b/i))) { const n = WORDN[m[1].toLowerCase()] || +m[1], u = U[m[2].toLowerCase()]; o.due = u === 'd' ? plus(k, n) : u === 'w' ? plus(k, 7 * n) : step(k, { n, u: 'm' }); }
-    else if ((m = take(R(`\\b${PRE}(?:the )?end of (?:the )?month\\b`)))) { const d = Dt(k); o.due = dayKey(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); hardIf(m[1]); }
-    else if ((m = take(R(`\\b${PRE}(?:the )?end of (?:the )?week\\b`)))) { o.due = nextWd(k, 5, true); hardIf(m[1]); }
-    else if (take(/\bnext week\b/i)) o.due = nextWd(k, 1, false);
-    else if (take(/\bnext month\b/i)) { const d = Dt(k); o.due = dayKey(new Date(d.getFullYear(), d.getMonth() + 1, 1, 12)); }
-    else if (take(/\b(?:this |at the |on the |over the )?weekend\b/i)) o.due = nextWd(k, 6, true);
-    else if ((m = take(R(`\\b${PRE}(?:(?:this|next) )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\\b`)))) { o.due = nextWd(k, WD.indexOf(m[2].toLowerCase()), false); hardIf(m[1]); }
-    else if ((m = take(/\b(on|by|before|next|this) (mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b\.?/i))) { o.due = nextWd(k, ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(m[2].slice(0, 3).toLowerCase()), false); hardIf(m[1]); }
-    else if ((m = take(R(`\\b${PRE}the (\\d{1,2})(?:st|nd|rd|th)\\b`)))) { o.due = nextDom(k, clamp(+m[2], 1, 31)); hardIf(m[1]); }
-    // the rest of the sentence
-    const C = CTX.find((c) => c[2].test(src)), A = AREA_RX.find((a) => a[1].test(src));
-    o.ctx = C ? C[0] : ''; o.area = A ? A[0] : o.amt != null ? 'money' : '';
-    if ((m = /\bwaiting (?:on|for) @?([^\s,.;]+)/i.exec(src))) o.wait = m[1];
-    let ti = t.replace(/\s+/g, ' ').trim().replace(/[\s,;:–-]+$/, '').replace(/^(on|by|at|due|the|and)\s+/i, '');
-    while (/\s(on|by|at|every|due|before|from|in|for|the|and|of)$/i.test(ti)) ti = ti.replace(/\s+\S+$/, '');
-    ti = ti.replace(/[\s,;:–-]+$/, '').trim() || src;
-    o.t = ti.charAt(0).toUpperCase() + ti.slice(1);
-    if (domRep) { o.due = o.due || nextDom(k, domRep); o.rep.dom = domRep; }
-    else if (wdRep != null) o.due = o.due || nextWd(k, wdRep, true);
-    else if (o.rep && !o.due) o.due = o.rep.u === 'k' && !isWd(k) ? step(k, o.rep) : k;
-    if (o.time && !o.due) { const now = new Date(), [hh, mm] = o.time.split(':').map(Number); o.due = hh * 60 + mm > now.getHours() * 60 + now.getMinutes() ? k : plus(k, 1); }
-    o.rep = anchor(o.rep, o.due);
-    return o;
-  }
-  const describe = (o) => [o.due ? `${dueLbl(o.due)}${o.time ? ` at ${o.time}` : ''}` : 'no date, so it goes to the inbox', o.rep ? repTxt(o.rep).toLowerCase() : '', o.amt != null ? money(o.amt, true) : '', o.est ? mins(o.est) : '', o.imp ? 'important' : '', o.hard ? 'fixed date' : '', o.ctx ? ctxName(o.ctx) : '', o.area ? areaName(o.area) : '', o.wait ? `waiting on ${o.wait}` : ''].filter(Boolean).join(' · ');
-  const mkTask = (o, extra = {}) => ({ id: uid(), t: String(o.t || '').slice(0, 120), due: o.due || '', time: o.time || '', rep: o.rep || null, amt: o.amt ?? null, est: o.est ?? null, imp: !!o.imp, hard: !!o.hard, wait: o.wait || '', ctx: o.ctx || '', area: o.area || '', note: '', inbox: !o.due && !o.ctx && !o.wait, star: false, moved: 0, at: new Date().toISOString(), done: null, ...extra });
-
-  /* ── tasks ── */
-  const tasks = (d) => d.tasks || [];
-  const open = (d) => tasks(d).filter((x) => !x.done);
-  const est = (x) => x.est || 15;
-  function score(x, k) {
-    let v = 0; const dd = x.due ? diff(x.due, k) : null;
-    if (dd != null) v += dd < 0 ? 50 + Math.min(20, -dd * 2) : dd === 0 ? 40 : dd <= 2 ? 22 : dd <= 7 ? 10 : 2;
-    if (x.imp) v += 25; if (x.hard) v += 10; if (x.star) v += 100; if (x.wait) v -= 40; if (x.est && x.est <= 2) v += 6;
-    return v;
-  }
-  const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '99').localeCompare(b.time || '99') || score(b, dayKey()) - score(a, dayKey());
-  function complete(x) {
-    const k = dayKey(); x.log = (x.log || []).concat([k]).slice(-60);
-    if (x.rep && x.due) { let n = step(x.due, x.rep); while (n <= k) n = step(n, x.rep); x.due = n; x.moved = 0; return 'next'; }
-    x.done = k; return 'done';
-  }
-  const urgent = (x, k) => !!x.due && x.due <= plus(k, 2);
-
-  /* ── how much room today ── */
-  function body(s) {
-    const V = s.vitals || {}, M = ((s.life && s.life.mood) || {})[dayKey()] || {}, why = []; let f = 1;
-    if (num(V.sleepH) != null && V.sleepH < 6) { f = Math.min(f, 0.75); why.push(`you slept ${V.sleepH} h`); }
-    if (num(V.hrv) != null && num(V.hrvBase) && V.hrv < V.hrvBase * 0.85) { f = Math.min(f, 0.8); why.push('your HRV is below your baseline'); }
-    if (num(M.stress) != null && M.stress >= 4) { f = Math.min(f, 0.85); why.push('stress is high today'); }
-    return { f, why };
-  }
-  const ROOM = { wd: 90, we: 150 };
-  function room(s, d, k = dayKey()) {
-    const C = d.room || ROOM, base = [0, 6].includes(Dt(k).getDay()) ? C.we : C.wd;
-    if (k !== dayKey()) return base;
-    const H = new Date().getHours() + new Date().getMinutes() / 60, left = H < 8 ? 1 : clamp((22 - H) / 14, 0, 1);
-    return Math.round((base * left * body(s).f) / 5) * 5;
-  }
-  function load(s, d) {
-    const k = dayKey(), T = open(d), act = T.filter((x) => !x.wait && !x.inbox);
-    const late = act.filter((x) => x.due && x.due < k), today = act.filter((x) => x.due === k), inbox = T.filter((x) => x.inbox), wait = T.filter((x) => x.wait);
-    const Rs = (d.resp || []).filter((r) => !r.off && r.next), rlate = Rs.filter((r) => r.next < k), rsoon = Rs.filter((r) => r.next >= k && diff(r.next, k) <= 7);
-    const need = Math.round([...late, ...today].reduce((t, x) => t + est(x), 0) * 1.25), cap = room(s, d);
-    const rev = d.review && d.review.last ? diff(k, d.review.last) : null;
-    const pts = late.length * 8 + rlate.length * 8 + today.length * 3 + rsoon.length * 3 + inbox.length * 2 + wait.length + Math.max(0, T.length - 25) * 0.5 + (rev == null ? (T.length > 8 ? 6 : 0) : rev > 10 ? 6 : 0) + Math.max(0, need - cap) / 10;
-    const v = Math.round(clamp(pts, 0, 100)), band = v < 15 ? ['Light', 'good'] : v < 35 ? ['Manageable', 'good'] : v < 60 ? ['Heavy', 'warn'] : ['Overloaded', 'bad'];
-    const two = act.filter((x) => x.est && x.est <= 2), batch = CTX.map(([c, n]) => [n, act.filter((x) => x.ctx === c && x.due && x.due <= plus(k, 7)).length]).filter(([, n]) => n >= 3);
-    const flex = [...late, ...today].filter((x) => !x.hard && !x.imp && !x.star), stuck = act.filter((x) => (x.moved || 0) >= 3);
-    return { v, band, late, today, inbox, wait, rlate, rsoon, need, cap, rev, two, batch, flex, stuck, n: T.length };
-  }
-  function lighten(s, d) {
-    const k = dayKey(), L = load(s, d); let over = L.need - L.cap;
-    const flex = L.flex.sort((a, b) => score(a, k) - score(b, k)), dayMin = {}, moved = [];
-    for (let i = 1; i <= 7; i++) { const dk = plus(k, i); dayMin[dk] = open(d).filter((x) => x.due === dk).reduce((t, x) => t + est(x), 0); }
-    for (const x of flex) {
-      if (over <= 0) break;
-      const tgt = Object.keys(dayMin).sort((a, b) => dayMin[a] / Math.max(30, room(s, d, a)) - dayMin[b] / Math.max(30, room(s, d, b)) || a.localeCompare(b))[0];
-      x.due = tgt; x.moved = (x.moved || 0) + 1; dayMin[tgt] += est(x); over -= est(x) * 1.25; moved.push(x);
-    }
-    return moved;
-  }
-  function top3(d) {
-    const k = dayKey();
-    return open(d).filter((x) => !x.wait && !x.inbox && (x.star || x.imp || (x.due && x.due <= plus(k, 2)))).sort((a, b) => score(b, k) - score(a, k) || byDue(a, b)).slice(0, 3);
-  }
-
-  /* ── life admin ── */
-  const KINDS = [['bill', 'Bills'], ['sub', 'Subscriptions'], ['renew', 'Renewals and documents'], ['upkeep', 'Home and car upkeep'], ['health', 'Health admin'], ['people', 'Birthdays and dates'], ['pets', 'Pets'], ['other', 'Other']];
-  const kindName = (k) => (KINDS.find((x) => x[0] === k) || KINDS[7])[1];
-  const LEADS = [[0, 'On the day'], [1, '1 day before'], [3, '3 days before'], [7, 'A week before'], [14, 'Two weeks before'], [30, 'A month before'], [60, 'Two months before']];
-  const WHO = [['me', 'Me'], ['shared', 'Shared'], ['other', 'Someone else']];
-  const STARTER = [
-    ['Renting', [['Rent', 'bill', '1m'], ['Renters insurance', 'renew', '1y'], ['Lease renewal', 'renew', '1y'], ['Test the smoke alarms', 'upkeep', '1m']]],
-    ['Owning a home', [['Mortgage', 'bill', '1m'], ['Home insurance', 'renew', '1y'], ['Property tax', 'bill', '6m'], ['Change the HVAC filter', 'upkeep', '3m'], ['Clean the gutters', 'upkeep', '6m'], ['Smoke alarm batteries', 'upkeep', '1y']]],
-    ['Utilities and phone', [['Electricity', 'bill', '1m'], ['Water', 'bill', '1m'], ['Internet', 'bill', '1m'], ['Phone plan', 'bill', '1m']]],
-    ['A car', [['Car insurance', 'renew', '6m'], ['Car registration', 'renew', '1y'], ['Oil change', 'upkeep', '6m'], ['Tire rotation', 'upkeep', '6m'], ['Driver’s license renewal', 'renew', '']]],
-    ['Health admin', [['Dental check-up', 'health', '6m'], ['Eye exam', 'health', '1y'], ['Yearly physical', 'health', '1y'], ['Health insurance open enrollment', 'renew', '1y'], ['Use FSA money before it expires', 'health', '1y']]],
-    ['Money and documents', [['File taxes', 'renew', '1y'], ['Check my credit reports', 'renew', '1y'], ['Review my subscriptions', 'renew', '6m'], ['Passport renewal', 'renew', '10y'], ['Review my will and beneficiaries', 'renew', '2y'], ['Back up my phone photos', 'upkeep', '1m']]],
-    ['Family and pets', [['School forms and fees', 'other', '1y'], ['Vet check-up', 'pets', '1y'], ['Flea and tick treatment', 'pets', '1m'], ['Pet insurance', 'pets', '1y']]]
-  ];
-  const resp = (d) => (d.resp || []).filter((r) => !r.off);
-  function occur(r, days) {
-    if (!r.next) return [];
-    const k = dayKey(), until = plus(k, days), out = []; let n = r.next, i = 0;
-    while (n <= until && i < 12) { out.push(n); if (!r.rep) break; n = step(n, r.rep); i++; }
-    return out;
-  }
-  function paid(r) {
-    const k = dayKey(); r.log = (r.log || []).concat([k]).slice(-60);
-    if (!r.rep || !r.next) { r.off = k; return 'off'; }
-    let n = step(r.next, r.rep); while (n < k) n = step(n, r.rep); r.next = n; return 'next';
-  }
-
-  /* ── money ── */
-  // repeating costs: life-admin items with an amount, plus repeating tasks with an amount ("pay rent every month $1,200")
-  // unless a life-admin item with an amount already covers the same thing
-  const words = (t) => new Set(String(t).toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2 && !["pay", "the", "for", "bill", "and", "my"].includes(w)));
-  const fixedMonth = (d) => {
-    const R = resp(d).filter((r) => r.amt != null && r.rep && !r.cancel), RW = R.map((r) => words(r.n));
-    const T = open(d).filter((x) => x.amt != null && x.rep && !RW.some((w) => [...words(x.t)].some((v) => w.has(v))));
-    return R.reduce((t, r) => t + r.amt * perMonth(r.rep), 0) + T.reduce((t, x) => t + x.amt * perMonth(x.rep), 0);
-  };
-  const subsYear = (d) => resp(d).filter((r) => r.kind === 'sub' && r.amt != null && r.rep).reduce((t, r) => t + r.amt * perMonth(r.rep) * 12, 0);
-  const USED = [['often', 'Often'], ['some', 'Sometimes'], ['rarely', 'Rarely'], ['never', 'Not at all']];
-  const CATS = [
-    ['housing', 'Rent and housing', /\b(rent|mortgage|landlord|property|hoa|letting)\b/i],
-    ['utilities', 'Utilities and phone', /\b(electric|energy|power|water|utility|utilities|internet|broadband|comcast|xfinity|verizon|at&t|t-mobile|tmobile|spectrum|phone)\b/i],
-    ['subs', 'Subscriptions', /\b(netflix|spotify|hulu|disney|hbo|apple\.com|icloud|google storage|youtube|prime video|amazon prime|audible|patreon|adobe|microsoft|dropbox|chatgpt|openai|subscription|membership|gym|fitness)\b/i],
-    ['groceries', 'Groceries', /\b(grocery|groceries|supermarket|whole foods|trader joe|kroger|safeway|aldi|lidl|costco|publix|wegmans|heb|food lion|tesco|sainsbury)\b/i],
-    ['eating', 'Eating out and coffee', /\b(restaurant|cafe|café|coffee|starbucks|dunkin|mcdonald|burger|pizza|chipotle|subway|doordash|uber eats|ubereats|grubhub|deliveroo|bar|pub|grill|taco|sushi|bakery)\b/i],
-    ['transport', 'Transport and fuel', /\b(uber|lyft|taxi|transit|metro|mta|rail|amtrak|bus|parking|toll|shell|chevron|exxon|mobil|bp|fuel|gas station|petrol|ev charg)\b/i],
-    ['health', 'Health and pharmacy', /\b(pharmacy|cvs|walgreens|rite aid|doctor|dental|dentist|clinic|hospital|medical|health|optician|vision|therapy|lab)\b/i],
-    ['insurance', 'Insurance', /\b(insurance|geico|progressive|state farm|allstate|aetna|cigna|blue cross|lemonade)\b/i],
-    ['shopping', 'Shopping', /\b(amazon|amzn|ebay|etsy|walmart|target|store|shop|best buy|ikea|home depot|lowe'?s|apparel|clothing)\b/i],
-    ['fun', 'Fun and entertainment', /\b(cinema|movie|theatre|theater|concert|ticketmaster|tickets?|steam|playstation|xbox|nintendo)\b/i],
-    ['travel', 'Travel', /\b(airline|airlines|hotel|airbnb|booking\.com|expedia|delta|united air|american air|southwest|jetblue|marriott|hilton)\b/i],
-    ['cash', 'Cash and transfers out', /\b(atm|cash|withdrawal|transfer|zelle|venmo|paypal|cash app|wire)\b/i],
-    ['fees', 'Fees and interest', /\b(fee|interest|overdraft|late charge)\b/i]
-  ];
-  const catName = (c) => (c === 'income' ? 'Money in' : (CATS.find((x) => x[0] === c) || [null, 'Other'])[1]);
-  const catOf = (desc, amt) => (amt > 0 ? 'income' : (CATS.find((c) => c[2].test(desc)) || ['other'])[0]);
-  function csvRows(text) {
-    const first = (text.split(/\r?\n/).find((l) => l.trim()) || ''), dl = [',', ';', '\t'].map((c) => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
-    const rows = []; let row = [], f = '', q = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
-      else if (c === '"') q = true;
-      else if (c === dl) { row.push(f); f = ''; }
-      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
-      else f += c;
-    }
-    if (f || row.length) { row.push(f); rows.push(row); }
-    return rows.filter((r) => r.some((c) => c.trim()));
-  }
-  const amtOf = (v) => { if (v == null) return null; let s = String(v).trim(); if (!s) return null; let neg = /^\(.*\)$/.test(s) || /-$/.test(s) || /\bDR\b/i.test(s); s = s.replace(/[()$£€,\s]|CR|DR/gi, '').replace(/-$/, ''); if (s.startsWith('-')) { neg = !neg; s = s.slice(1); } const x = +s; return Number.isFinite(x) && s !== '' ? (neg ? -x : x) : null; };
-  function dateOf(v) {
-    const s = String(v || '').trim(); let m;
-    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return ymd(+m[1], +m[2] - 1, +m[3]);
-    if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/.exec(s))) { let y = +m[3]; if (y < 100) y += 2000; const a = +m[1], b = +m[2]; return a > 12 ? ymd(y, b - 1, a) : ymd(y, a - 1, b); }
-    const t = Date.parse(s); return Number.isFinite(t) ? dayKey(new Date(t)) : null;
-  }
-  function importCSV(text) {
-    const rows = csvRows(text), hi = rows.slice(0, 20).findIndex((r) => r.some((c) => /date/i.test(c)) && r.some((c) => /amount|debit|credit|withdraw|deposit|paid out|paid in|money out|money in/i.test(c)));
-    if (hi < 0) return { err: 'Myo couldn’t find a header row with a date and an amount. Export the file as CSV from your bank’s website and try again.' };
-    const H = rows[hi].map((c) => c.trim().toLowerCase()), col = (re, not) => H.findIndex((h) => re.test(h) && !(not && not.test(h)));
-    const cd = col(/date/, /value date|post(ed|ing) date/) >= 0 ? col(/date/, /value date|post(ed|ing) date/) : col(/date/);
-    const cs = col(/description|merchant|payee|details|memo|narrative|name|reference|transaction/, /date|type|id$|amount|category|balance/);
-    const ca = col(/amount/, /balance/), cdb = col(/debit|withdraw|paid out|money out/), ccr = col(/credit|deposit|paid in|money in/, /card|limit/);
-    if (cd < 0 || (ca < 0 && cdb < 0 && ccr < 0)) return { err: 'Myo found the header but not a date and an amount column.' };
-    let tx = rows.slice(hi + 1).map((r) => {
-      const d = dateOf(r[cd]); if (!d) return null;
-      const a = ca >= 0 ? amtOf(r[ca]) : (amtOf(r[ccr]) || 0) - Math.abs(amtOf(r[cdb]) || 0); if (a == null || a === 0) return null;
-      const desc = mask(String(cs >= 0 ? r[cs] : r.filter((_, i) => i !== cd && i !== ca).join(' ')).replace(/\s+/g, ' ').trim()).replace(/\d{6,}/g, (x) => `••${x.slice(-4)}`).slice(0, 70);
-      return { d, desc, amt: r2(a) };
-    }).filter(Boolean);
-    if (!tx.length) return { err: 'Myo read the file but found no transactions in it.' };
-    // card statements list spending as positive amounts: if most are positive and there's a single amount column, flip
-    const flip = ca >= 0 && tx.filter((x) => x.amt > 0).length / tx.length > 0.7;
-    if (flip) tx = tx.map((x) => ({ ...x, amt: -x.amt }));
-    const last = tx.reduce((a, x) => (x.d > a ? x.d : a), '0000'), from = plus(last, -400);
-    tx = tx.filter((x) => x.d >= from).sort((a, b) => a.d.localeCompare(b.d)).slice(-3000).map((x) => ({ ...x, cat: catOf(x.desc, x.amt) }));
-    return { tx, flip };
-  }
-  const merch = (s) => String(s).split(',')[0].toLowerCase().replace(/••\d+|\d+/g, ' ').replace(/[^a-z& ]/g, ' ').replace(/\b(pos|debit|card|purchase|recurring|payment|online|ach|www|com|inc|llc|ltd|co|us|usa|sq|tst|pp)\b/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
-  const median = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
-  // everyday spending repeats too (groceries every week) but is not a bill to be reminded of
-  const HABIT = new Set(['groceries', 'eating', 'transport', 'shopping', 'cash', 'fun', 'income']);
-  function recurring(d) {
-    const M = d.money || {}, tx = M.tx || [], G = {}, have = resp(d).map((r) => r.n.toLowerCase()), skip = new Set(M.dismiss || []);
-    tx.filter((x) => x.amt < 0).forEach((x) => { const k = merch(x.desc); if (k.length >= 3) (G[k] = G[k] || []).push(x); });
-    return Object.entries(G).map(([k, L]) => {
-      if (L.length < 2 || skip.has(k) || L.filter((x) => HABIT.has(x.cat)).length > L.length / 2 || have.some((h) => h.includes(k) || k.includes(h))) return null;
-      const gaps = L.slice(1).map((x, i) => diff(x.d, L[i].d)).filter((g) => g > 0), med = median(gaps), amts = L.map((x) => -x.amt), mean = amts.reduce((a, b) => a + b, 0) / amts.length;
-      const sd = Math.sqrt(amts.reduce((a, b) => a + (b - mean) ** 2, 0) / amts.length);
-      let rep = null;
-      if (med >= 26 && med <= 35) rep = { n: 1, u: 'm' }; else if (med >= 6 && med <= 8 && L.length >= 3) rep = { n: 1, u: 'w' }; else if (med >= 13 && med <= 16 && L.length >= 3) rep = { n: 2, u: 'w' }; else if (med >= 350 && med <= 380) rep = { n: 1, u: 'y' };
-      if (!rep || !gaps.length || sd / mean > 0.2 || gaps.some((g) => Math.abs(g - med) > med * 0.4)) return null;
-      const last = L[L.length - 1], name = k.replace(/\b\w/g, (c) => c.toUpperCase());
-      return { k, name, amt: r2(-last.amt), rep: anchor(rep, last.d), last: last.d, next: step(last.d, anchor(rep, last.d)), n: L.length, kind: last.cat === 'subs' ? 'sub' : 'bill' };
-    }).filter(Boolean).sort((a, b) => b.amt * perMonth(b.rep) - a.amt * perMonth(a.rep)).slice(0, 12);
-  }
-  function spend(d) {
-    const tx = ((d.money || {}).tx) || []; if (!tx.length) return null;
-    const end = tx[tx.length - 1].d, start = plus(end, -29), pstart = plus(end, -59), first = tx[0].d;
-    const cur = tx.filter((x) => x.d >= start && x.amt < 0), prev = first <= pstart ? tx.filter((x) => x.d >= pstart && x.d < start && x.amt < 0) : null;
-    const by = {}; cur.forEach((x) => { by[x.cat] = (by[x.cat] || 0) + -x.amt; });
-    const total = cur.reduce((t, x) => t - x.amt, 0), inn = tx.filter((x) => x.d >= start && x.amt > 0).reduce((t, x) => t + x.amt, 0);
-    return { start, end, total, inn, prev: prev ? prev.reduce((t, x) => t - x.amt, 0) : null, cats: Object.entries(by).sort((a, b) => b[1] - a[1]), n: tx.length, first };
-  }
-
-  /* ── what else Myo knows today ── */
-  function brief(s, d) {
-    const k = dayKey(), L = load(s, d), out = [];
-    const tm = L.today.reduce((t, x) => t + est(x), 0);
-    out.push(['check', L.today.length ? `${L.today.length} task${L.today.length > 1 ? 's' : ''} due today, about ${mins(tm)}` : 'Nothing due today', 'tasks']);
-    if (L.late.length) out.push(['alert', `${L.late.length} overdue`, 'tasks', 'warn']);
-    const R = resp(d).filter((r) => r.next && r.next <= plus(k, 7)).sort((a, b) => a.next.localeCompare(b.next));
-    if (R.length) out.push(['calendar', `${R.slice(0, 3).map((r) => `${r.n}${r.amt != null ? ` ${money(r.amt)}` : ''} ${r.next < k ? `(${when(r.next)})` : when(r.next)}`).join(', ')}${R.length > 3 ? ` and ${R.length - 3} more` : ''}`, 'admin', R.some((r) => r.next < k) ? 'warn' : null]);
-    if (OS.care) { try { const E = OS.care.upcoming(s, 0).filter((e) => e.d === k && e.go !== 'secretary'); const ap = E.filter((e) => e.cat !== 'Routine'), ro = E.filter((e) => e.cat === 'Routine'); if (ap.length) out.push(['calendar', ap.slice(0, 3).map((e) => `${e.title}${e.time ? ` at ${e.time}` : ''}`).join(', '), 'care']); if (ro.length) out.push(['rotate', `${ro.length} routine${ro.length > 1 ? 's' : ''} today`, 'care']); } catch { /* the calendar never blocks the brief */ } }
-    if (OS.meds) { try { const m = OS.meds.status(s); if (m && m[1] === 'warn') out.push(['meds', m[0], 'meds', 'warn']); } catch { /* optional */ } }
-    const H = (s.life && s.life.habits) || []; if (H.length) { const n = H.filter((h) => (h.log || {})[k]).length; out.push(['target', `${n} of ${H.length} habit${H.length > 1 ? 's' : ''} ticked today`, null]); }
-    if (OS.compass) { try { const c = OS.compass.status(s); if (c && !/^Set a goal/.test(c[0])) out.push(['compass', `Goals: ${c[0]}`, 'compass']); } catch { /* optional */ } }
-    const B = body(s); if (B.why.length) out.push(['heart', `Go easier today: ${B.why.join(', ')}. Myo counts less room for tasks.`, null, 'warn']);
-    return out;
-  }
-
-  /* ── pieces ── */
-  const chip = (t, cls = '') => `<span class="sx-chip${cls ? ` ${cls}` : ''}">${t}</span>`;
-  function taskRow(x, k, opts = {}) {
-    const late = x.due && x.due < k, chips = [
-      x.due ? chip(`${esc(dueLbl(x.due))}${x.time ? ` ${esc(x.time)}` : ''}`, late ? 'late' : '') : '',
-      x.rep ? chip(`${icon('rotate', 11)} ${esc(repTxt(x.rep))}`) : '', x.amt != null ? chip(esc(money(x.amt, true))) : '', x.est ? chip(esc(mins(x.est))) : '',
-      x.imp ? chip('Important', 'imp') : '', x.hard ? chip('Fixed date') : '', x.ctx ? chip(esc(ctxName(x.ctx))) : '', x.area ? chip(esc(areaName(x.area))) : '',
-      x.wait ? chip(`Waiting on ${esc(x.wait)} ${waited(x, k)}`) : '', (x.moved || 0) >= 3 ? chip(`Moved ${x.moved} times`, 'late') : '', x.est && x.est <= 2 ? chip('Two minutes: do it now', 'imp') : ''
-    ].filter(Boolean).join('');
-    return `<li class="sx-task${x.star ? ' star' : ''}"><button class="sx-tick" data-act="sx-done" data-id="${esc(x.id)}" aria-label="Done: ${esc(x.t)}">${icon('check', 14)}</button>
-      <div class="sx-tb"><span class="sx-tt">${esc(x.t)}</span>${chips ? `<span class="sx-chips">${chips}</span>` : ''}${x.note ? `<span class="fine block">${esc(x.note)}</span>` : ''}</div>
-      ${opts.min ? '' : `<span class="sx-ta"><button class="icon-btn" data-act="sx-star" data-id="${esc(x.id)}" aria-pressed="${!!x.star}" aria-label="${x.star ? 'Remove from' : 'Add to'} today’s top three">${x.star ? '★' : '☆'}</button>
-      ${x.due === k && !x.inbox ? `<button class="btn ghost sm" data-act="sx-move" data-id="${esc(x.id)}" data-n="1">Tomorrow</button>` : `<button class="btn ghost sm" data-act="sx-move" data-id="${esc(x.id)}" data-n="0">Today</button>`}
-      <button class="btn ghost sm" data-act="sx-edit" data-id="${esc(x.id)}">Edit</button><button class="icon-btn" data-act="sx-del" data-id="${esc(x.id)}" aria-label="Delete ${esc(x.t)}">${icon('x', 14)}</button></span>`}</li>`;
-  }
-  const capture = (id, ph) => `<form data-submit="sx-cap" class="sx-cap"><label class="sr" for="${id}">Add anything, the way you’d say it</label>
-      <input id="${id}" name="q" class="sx-q" autocomplete="off" maxlength="200" placeholder="${esc(ph)}"><button class="btn">${icon('plus', 16)} Add</button></form>
-      <p class="fine sx-prev" aria-live="polite">Try “pay rent on the 1st of every month $1,200”, “call the dentist tomorrow at 10am” or “renew passport by March 1 !”.</p>`;
-  function roomForm(d) {
-    const C = d.room || ROOM;
-    return `<form data-submit="sx-room" class="sx-room"><span class="small">Room for tasks each day</span>
-      <label class="field" for="sx-rwd"><span>Weekdays (minutes)</span><input id="sx-rwd" name="wd" type="number" min="0" max="720" step="15" value="${C.wd}"></label>
-      <label class="field" for="sx-rwe"><span>Weekends (minutes)</span><input id="sx-rwe" name="we" type="number" min="0" max="720" step="15" value="${C.we}"></label>
-      <button class="btn ghost sm">Save</button></form>`;
-  }
-
-  /* ── Today ── */
-  function todayTab(s, d) {
-    const k = dayKey(), L = load(s, d), B = brief(s, d), T3 = top3(d), F = d.focus && d.focus.w === weekOf(k) ? open(d).filter((x) => (d.focus.ids || []).includes(x.id)) : [];
-    const h = new Date().getHours(), hi = h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-    const tips = [];
-    if (L.late.length) tips.push(`<li><b>${L.late.length} overdue.</b> For each one: do it, give it an honest new date, or drop it. Unfinished tasks keep tugging at attention until they have a plan.</li>`);
-    if (L.rlate.length) tips.push(`<li><b>${L.rlate.map((r) => esc(r.n)).slice(0, 3).join(', ')}</b> ${L.rlate.length > 1 ? 'are' : 'is'} past due on <button class="linklike" data-act="sx-tab" data-t="admin">Life admin</button>.</li>`);
-    if (L.need > L.cap && L.flex.length) tips.push(`<li>${L.cap ? `<b>Today holds about ${mins(L.need)}</b> (estimates plus a 25% buffer) against about ${mins(L.cap)} of room.` : `<b>The day is nearly done</b> and about ${mins(L.need)} is still on it.`} <button class="btn sm" data-act="sx-lighten">Lighten today</button> moves ${L.flex.length > 1 ? 'flexible tasks' : 'the flexible task'} to the quietest days this week.</li>`);
-    if (L.inbox.length) tips.push(`<li><b>Inbox: ${L.inbox.length}.</b> Give each a date, a place (calls, errands, computer, home) or delete it. <button class="linklike" data-act="sx-tab" data-t="tasks">Sort the inbox</button></li>`);
-    if (L.two.length) tips.push(`<li><b>${L.two.length} take two minutes or less.</b> Doing them now is quicker than tracking them.</li>`);
-    L.batch.forEach(([n, c]) => tips.push(`<li><b>${c} ${n.toLowerCase()} this week.</b> Do them in one block: switching between kinds of task costs attention.</li>`));
-    if (L.stuck.length) tips.push(`<li><b>${esc(L.stuck[0].t)}</b>${L.stuck.length > 1 ? ` and ${L.stuck.length - 1} more have` : ' has'} been moved three times or more. Make it smaller, ask for help, or let it go.</li>`);
-    if (L.wait.length >= 3) tips.push(`<li><b>Waiting on others: ${L.wait.length}.</b> A short nudge to each clears your head.</li>`);
-    if (L.rev == null ? L.n > 8 : L.rev > 7) tips.push(`<li><b>Weekly review ${L.rev == null ? 'not done yet' : `last done ${L.rev} days ago`}.</b> Twenty minutes to clear the decks. <button class="linklike" data-act="sx-tab" data-t="review">Start it</button></li>`);
-    return `<div class="banner sx-intro"><strong>${hi}. Here’s your day.</strong> Myo gathers what’s due across your tasks, bills and renewals, calendar, medicines, habits and goals, so you don’t have to hold it all in your head. What you add here stays on this device.</div>
-      <div class="grid g-2-1"><section class="card"><div class="card-h"><h2>Your briefing</h2><span class="muted small">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</span></div>
-        <ul class="sx-brief">${B.map(([ic, txt, go, st]) => `<li${st ? ` class="${st}"` : ''}>${icon(ic, 16)}<span>${go === 'tasks' || go === 'admin' ? `<button class="linklike" data-act="sx-tab" data-t="${go}">${esc(txt)}</button>` : go ? `<a href="#${go}">${esc(txt)}</a>` : esc(txt)}</span></li>`).join('')}</ul></section>
-      <section class="card sx-loadc"><div class="card-h"><h2>Life load</h2>${pill(L.band[1], L.band[0])}</div>
-        <div class="sx-load"><b class="num">${L.v}</b><span class="muted small">of 100</span></div>
-        <span class="cp-bar sx-lbar" role="img" aria-label="Life load ${L.v} of 100, ${L.band[0]}"><i class="${L.band[1]}" style="width:${L.v}%"></i></span>
-        <p class="fine">Open loops, overdue and due-soon items, the inbox, things you’re waiting on, and today’s tasks against your room${body(s).f < 1 ? ', which is lower today' : ''}.</p></section></div>
-      ${tips.length ? `<section class="card"><div class="card-h"><h2>What would lighten the load</h2></div><ul class="sx-tips">${tips.join('')}</ul></section>` : ''}
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Today’s top three</h2><span class="muted small">Star a task to put it here</span></div>
-        ${T3.length ? `<ul class="sx-list">${T3.map((x) => taskRow(x, k, { min: true })).join('')}</ul>` : '<p class="small">Nothing pressing. Star a task (☆) to make it one of today’s three.</p>'}
-        ${F.length ? `<h3 class="cp-sub">This week’s focus</h3><ul class="sx-list">${F.map((x) => taskRow(x, k, { min: true })).join('')}</ul>` : ''}</section>
-      <section class="card"><div class="card-h"><h2>Add anything</h2><span class="muted small">Plain words work</span></div>${capture('sx-q1', 'Pay rent on the 1st of every month $1,200')}</section></div>
-      <div class="grid g-2">${habitsCard(s, d)}${h >= 18 || h < 4 ? `<section class="card"><div class="card-h"><h2>Tomorrow, out of your head</h2><span class="muted small">Before bed</span></div>
-        <p class="small">Write tomorrow’s to-dos, one per line. In a sleep-lab study, people who wrote a specific to-do list before bed fell asleep faster than people who wrote about what they’d done.</p>
-        <form data-submit="sx-dump" data-due="1" class="stack-sm"><label class="field" for="sx-dump1"><span class="sr">Tomorrow’s to-dos, one per line</span><textarea id="sx-dump1" name="lines" rows="4" maxlength="2000" placeholder="Email Sam the quote&#10;Pick up dry cleaning&#10;Book the vet"></textarea></label>
-        <div class="row"><button class="btn sm">Add for tomorrow</button></div></form></section>` : `<section class="card"><div class="card-h"><h2>Room today</h2><span class="muted small">${mins(L.cap)} left</span></div>
-        <p class="small">Myo compares today’s tasks with the time you have for them, and plans for a quarter more than your estimates: people underestimate how long tasks take, even ones they’ve done before.${body(s).why.length ? ` Less today because ${esc(body(s).why.join(' and '))}.` : ''}</p>${roomForm(d)}</section>`}</div>`;
-  }
-  function habitsCard(s, d) {
-    const H = (s.life && s.life.habits) || [], k = dayKey(), cue = d.cue || {};
-    const streak = (h) => { let n = 0; for (let i = 0; i < 400; i++) { if ((h.log || {})[dayKey(addDays(new Date(), -i))]) n++; else if (i > 0) break; } return n; };
-    const wk = (h) => Array.from({ length: 7 }, (_, i) => dayKey(addDays(new Date(), -i))).filter((x) => (h.log || {})[x]).length;
-    return `<section class="card"><div class="card-h"><h2>Habits today</h2><a class="small" href="#life">On the Life page</a></div>
-      ${H.length ? `<ul class="sx-habs">${H.map((h) => { const on = !!(h.log || {})[k]; return `<li><button class="sx-tick${on ? ' on' : ''}" data-act="habit" data-id="${esc(h.id)}" data-day="${k}" aria-pressed="${on}" aria-label="${esc(h.name)} today">${icon('check', 14)}</button>
-        <div class="sx-tb"><span class="sx-tt">${esc(h.name)}</span><span class="fine block">${cue[h.id] ? `${esc(cue[h.id])} · ` : ''}${wk(h)} of the last 7 days · streak ${streak(h)}</span>
-        <details class="sx-cue"><summary>${cue[h.id] ? 'Change the cue' : 'Tie it to something you already do'}</summary><form data-submit="sx-cue" data-id="${esc(h.id)}" class="row"><label class="sr" for="sx-cue-${esc(h.id)}">Cue for ${esc(h.name)}</label><input id="sx-cue-${esc(h.id)}" name="c" maxlength="80" value="${esc(cue[h.id] || '')}" placeholder="After I pour my morning coffee"><button class="btn ghost sm">Save</button></form></details></div></li>`; }).join('')}</ul>` : '<p class="small">No habits yet.</p>'}
-      <form data-submit="habit-add" class="row sx-hadd"><label class="sr" for="sx-hab-n">New habit</label><input id="sx-hab-n" name="n" maxlength="60" placeholder="New habit" required><button class="btn ghost sm">${icon('plus', 14)} Add habit</button></form>
-      <p class="fine">An if-then cue (“after I pour my coffee, I’ll take my vitamins”) links a new habit to one you already have, and makes it more likely to happen.</p></section>`;
-  }
-
-  /* ── Tasks ── */
-  function taskForm(d) {
-    const x = X.edit ? tasks(d).find((y) => y.id === X.edit) : null, v = (f, dflt = '') => esc(String(x && x[f] != null ? x[f] : dflt)), sel = (a, b) => (a === b ? 'selected' : '');
-    return `<details class="sx-more" id="sx-form" ${x ? 'open' : ''}><summary>${x ? `Edit “${esc(x.t)}”` : 'Add with all the details'}</summary>
-      <form data-submit="sx-save" ${x ? `data-id="${esc(x.id)}"` : ''} class="stack-sm cp-form"><div class="form-grid">
-        <label class="field sx-wide" for="sx-t"><span>Task</span><input id="sx-t" name="t" maxlength="120" required value="${v('t')}"></label>
-        <label class="field" for="sx-due"><span>Date</span><input id="sx-due" name="due" type="date" value="${v('due')}"></label>
-        <label class="field" for="sx-time"><span>Time (optional)</span><input id="sx-time" name="time" type="time" value="${v('time')}"></label>
-        <label class="field" for="sx-est"><span>Takes about (minutes)</span><input id="sx-est" name="est" type="number" min="1" max="960" value="${v('est')}"></label>
-        <label class="field" for="sx-rep"><span>Repeats</span><select id="sx-rep" name="rep">${REPS.map(([c, l]) => `<option value="${c}" ${sel(c, repCode(x && x.rep))}>${l}</option>`).join('')}</select></label>
-        <label class="field" for="sx-area"><span>Part of life</span><select id="sx-area" name="area"><option value="">General</option>${LIFE().map(([a, n]) => `<option value="${esc(a)}" ${sel(a, x && x.area)}>${esc(n)}</option>`).join('')}</select></label>
-        <label class="field" for="sx-ctx"><span>Where or how</span><select id="sx-ctx" name="ctx"><option value="">Anywhere</option>${CTX.map(([c, n]) => `<option value="${c}" ${sel(c, x && x.ctx)}>${n}</option>`).join('')}</select></label>
-        <label class="field" for="sx-wait"><span>Waiting on (name)</span><input id="sx-wait" name="wait" maxlength="40" value="${v('wait')}"></label>
-        <label class="field" for="sx-amt"><span>Amount ($, optional)</span><input id="sx-amt" name="amt" type="number" step="0.01" min="0" value="${v('amt')}"></label></div>
-        <div class="row"><label class="nr-check"><input type="checkbox" name="imp" ${x && x.imp ? 'checked' : ''}> Important</label><label class="nr-check"><input type="checkbox" name="hard" ${x && x.hard ? 'checked' : ''}> Fixed date (Myo won’t move it)</label></div>
-        <label class="field" for="sx-note"><span>Note</span><input id="sx-note" name="note" maxlength="200" value="${v('note')}"></label>
-        <div class="row"><button class="btn sm">${x ? 'Save changes' : 'Add task'}</button>${x ? '<button type="button" class="btn ghost sm" data-act="sx-edit-x">Cancel</button>' : ''}</div></form></details>`;
-  }
-  function tasksTab(s, d) {
-    const k = dayKey(), T = open(d), F = X.ctx === 'all' ? T : T.filter((x) => (x.ctx || 'any') === X.ctx), q = (fn) => F.filter(fn).sort(byDue);
-    const act = (x) => !x.inbox && !x.wait;
-    const G = [['Inbox', 'To sort: give each a date or a place, or delete it.', q((x) => x.inbox)], ['Overdue', '', q((x) => act(x) && x.due && x.due < k)], ['Today', '', q((x) => act(x) && x.due === k)], ['Next 7 days', '', q((x) => act(x) && x.due > k && x.due <= plus(k, 7))], ['Later', '', q((x) => act(x) && x.due > plus(k, 7))], ['No date', 'Someday, maybe. Give one a date when it matters.', q((x) => act(x) && !x.due)], ['Waiting on others', '', q((x) => x.wait)]];
-    const done = tasks(d).filter((x) => x.done && diff(k, x.done) <= 7).sort((a, b) => b.done.localeCompare(a.done));
-    const cnt = (c) => T.filter((x) => (x.ctx || 'any') === c).length;
-    const isImp = (x) => x.imp || x.star; // a starred task is one you have said matters today
-    const quad = [['Do now', 'Important and due within two days', (x) => isImp(x) && urgent(x, k)], ['Schedule', 'Important but not urgent: give it a date', (x) => isImp(x) && !urgent(x, k)], ['Batch or hand off', 'Urgent but not important: batch it, or ask someone', (x) => !isImp(x) && urgent(x, k)], ['Later or drop', 'Neither: does it need doing at all?', (x) => !isImp(x) && !urgent(x, k)]];
-    return `<section class="card"><div class="card-h"><h2>Add a task</h2><span class="muted small">${T.length} open</span></div>${capture('sx-q2', 'Call the dentist tomorrow at 10am')}${taskForm(d)}</section>
-      <div class="sx-bar"><div class="sx-filters" role="group" aria-label="Show tasks for">${[['all', 'All', T.length], ...CTX.map(([c, n]) => [c, n, cnt(c)]), ['any', 'Anywhere', cnt('any')]].map(([c, n, m]) => `<button class="chip-btn${X.ctx === c ? ' on' : ''}" data-act="sx-ctx" data-c="${c}" aria-pressed="${X.ctx === c}">${n} <span class="muted">${m}</span></button>`).join('')}</div>
-        <div class="seg" role="group" aria-label="View"><button class="${X.view === 'list' ? 'on' : ''}" data-act="sx-view" data-v="list" aria-pressed="${X.view === 'list'}">List</button><button class="${X.view === 'matrix' ? 'on' : ''}" data-act="sx-view" data-v="matrix" aria-pressed="${X.view === 'matrix'}">Urgent / important</button></div></div>
-      ${X.view === 'matrix' ? `<div class="sx-matrix">${quad.map(([h, sub, fn]) => { const L = F.filter((x) => !x.wait && fn(x)).sort(byDue); return `<section class="card sx-q4"><div class="card-h"><h2>${h}</h2><span class="muted small">${L.length}</span></div><p class="fine">${sub}</p>${L.length ? `<ul class="sx-list">${L.map((x) => taskRow(x, k, { min: true })).join('')}</ul>` : '<p class="small muted">Nothing here.</p>'}</section>`; }).join('')}</div><p class="fine">Urgent means due within two days. Important means starred, or marked Important in its details.</p>`
-        : G.filter(([, , L]) => L.length).map(([h, sub, L]) => `<section class="card"><div class="card-h"><h2>${h}</h2><span class="muted small">${L.length}${h === 'Today' ? ` · about ${mins(L.reduce((t, x) => t + est(x), 0))}` : ''}</span></div>${sub ? `<p class="fine">${sub}</p>` : ''}<ul class="sx-list">${L.map((x) => taskRow(x, k)).join('')}</ul></section>`).join('') || `<section class="card"><p class="small">${T.length ? 'Nothing in this group.' : 'No tasks yet. Add one above, the way you’d say it.'}</p></section>`}
-      ${done.length ? `<details class="card sx-done"><summary>Done in the last 7 days (${done.length})</summary><ul class="sx-list">${done.map((x) => `<li class="sx-task done"><button class="sx-tick on" data-act="sx-undo" data-id="${esc(x.id)}" aria-label="Not done: ${esc(x.t)}">${icon('check', 14)}</button><div class="sx-tb"><span class="sx-tt">${esc(x.t)}</span><span class="fine block">${esc(fmt(x.done))}</span></div></li>`).join('')}</ul></details>` : ''}
-      <section class="card">${roomForm(d)}<p class="fine">Myo uses this to warn when a day holds more than it can, and gives you less room after short sleep, a low HRV or a high-stress day.</p></section>`;
-  }
-
-  /* ── Life admin ── */
-  function respRow(r, k) {
-    const late = r.next && r.next < k;
-    return `<li class="sx-task"><button class="sx-tick" data-act="sx-r-done" data-id="${esc(r.id)}" aria-label="${r.kind === 'bill' || r.kind === 'sub' ? 'Paid' : 'Done'}: ${esc(r.n)}">${icon('check', 14)}</button>
-      <div class="sx-tb"><span class="sx-tt">${esc(r.n)}</span><span class="sx-chips">${r.next ? chip(esc(dueLbl(r.next)), late ? 'late' : '') : ''}${r.rep ? chip(`${icon('rotate', 11)} ${esc(repTxt(r.rep))}`) : ''}${r.amt != null ? chip(esc(money(r.amt, true))) : ''}${chip(esc(kindName(r.kind)))}${r.who && r.who !== 'me' ? chip(esc((WHO.find((w) => w[0] === r.who) || [0, ''])[1])) : ''}${r.lead ? chip(`Reminder ${esc((LEADS.find((l) => l[0] === r.lead) || [0, `${r.lead} days before`])[1].toLowerCase())}`) : ''}${r.cancel ? chip('Cancelling', 'late') : ''}</span>${r.note ? `<span class="fine block">${esc(r.note)}</span>` : ''}</div>
-      <span class="sx-ta">${r.next ? '' : `<form data-submit="sx-r-date" data-id="${esc(r.id)}" class="row"><label class="sr" for="sx-rd-${esc(r.id)}">Next date for ${esc(r.n)}</label><input id="sx-rd-${esc(r.id)}" name="d" type="date" required><button class="btn ghost sm">Set</button></form>`}<button class="btn ghost sm" data-act="sx-r-edit" data-id="${esc(r.id)}">Edit</button><button class="icon-btn" data-act="sx-r-del" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.n)}">${icon('x', 14)}</button></span></li>`;
-  }
-  function respForm(d) {
-    const r = X.redit ? (d.resp || []).find((y) => y.id === X.redit) : null, v = (f) => esc(String(r && r[f] != null ? r[f] : '')), sel = (a, b) => (String(a) === String(b) ? 'selected' : '');
-    return `<details class="sx-more" id="sx-rform" ${r ? 'open' : ''}><summary>${r ? `Edit “${esc(r.n)}”` : 'Add a bill, renewal or date'}</summary>
-      <form data-submit="sx-r-save" ${r ? `data-id="${esc(r.id)}"` : ''} class="stack-sm cp-form"><div class="form-grid">
-        <label class="field sx-wide" for="sx-rn"><span>Name</span><input id="sx-rn" name="n" maxlength="80" required value="${v('n')}" placeholder="Car insurance"></label>
-        <label class="field" for="sx-rk"><span>Kind</span><select id="sx-rk" name="kind">${KINDS.map(([c, l]) => `<option value="${c}" ${sel(c, r ? r.kind : 'bill')}>${l}</option>`).join('')}</select></label>
-        <label class="field" for="sx-rnx"><span>Next due</span><input id="sx-rnx" name="next" type="date" value="${v('next')}"></label>
-        <label class="field" for="sx-rr"><span>Repeats</span><select id="sx-rr" name="rep">${REPS.map(([c, l]) => `<option value="${c}" ${sel(c, r ? repCode(r.rep) : '1m')}>${l}</option>`).join('')}</select></label>
-        <label class="field" for="sx-ra"><span>Amount ($, optional)</span><input id="sx-ra" name="amt" type="number" step="0.01" min="0" value="${v('amt')}"></label>
-        <label class="field" for="sx-rw"><span>Whose job</span><select id="sx-rw" name="who">${WHO.map(([c, l]) => `<option value="${c}" ${sel(c, r ? r.who : 'me')}>${l}</option>`).join('')}</select></label>
-        <label class="field" for="sx-rl"><span>Remind me</span><select id="sx-rl" name="lead">${LEADS.map(([c, l]) => `<option value="${c}" ${sel(c, r ? r.lead : 3)}>${l}</option>`).join('')}</select></label></div>
-        <label class="field" for="sx-rnt"><span>Note (no account numbers or passwords)</span><input id="sx-rnt" name="note" maxlength="160" value="${v('note')}" placeholder="Paid from the joint account; documents in the blue folder"></label>
-        <div class="row"><button class="btn sm">${r ? 'Save changes' : 'Add'}</button>${r ? '<button type="button" class="btn ghost sm" data-act="sx-r-edit-x">Cancel</button>' : ''}</div></form></details>`;
-  }
-  function adminTab(s, d) {
-    const k = dayKey(), R = resp(d), soon = R.filter((r) => r.next && diff(r.next, k) <= 30).sort((a, b) => a.next.localeCompare(b.next)), nod = R.filter((r) => !r.next), have = new Set(R.map((r) => r.n.toLowerCase()));
-    const groups = KINDS.map(([c, l]) => [l, R.filter((r) => r.kind === c && r.next && diff(r.next, k) > 30).sort((a, b) => a.next.localeCompare(b.next))]).filter(([, L]) => L.length);
-    return `<div class="banner sx-intro"><strong>The things that come round again.</strong> Bills, renewals, upkeep and the dates that matter, in one register with reminders, so none of it lives only in your head. Keep names and dates here, never account numbers or passwords.</div>
-      <section class="card"><div class="card-h"><h2>Due in the next 30 days</h2><span class="muted small">${soon.length}${soon.some((r) => r.amt != null) ? ` · ${money(soon.reduce((t, r) => t + (r.amt || 0), 0))}` : ''}</span></div>
-        ${soon.length ? `<ul class="sx-list">${soon.map((r) => respRow(r, k)).join('')}</ul>` : '<p class="small">Nothing due in the next 30 days.</p>'}
-        <div class="row">${respForm(d)}</div></section>
-      ${nod.length ? `<section class="card"><div class="card-h"><h2>Needs a date</h2><span class="muted small">${nod.length}</span></div><p class="fine">Set when each is next due and Myo will remind you and roll it on after you tick it off.</p><ul class="sx-list">${nod.map((r) => respRow(r, k)).join('')}</ul></section>` : ''}
-      ${groups.map(([l, L]) => `<section class="card"><div class="card-h"><h2>${l}</h2><span class="muted small">${L.length}</span></div><ul class="sx-list">${L.map((r) => respRow(r, k)).join('')}</ul></section>`).join('')}
-      <section class="card"><div class="card-h"><h2>Starter set</h2><span class="muted small">Things adults most often forget</span></div>
-        <form data-submit="sx-starter" class="stack-sm"><div class="sx-starter">${STARTER.map(([g, L], gi) => `<fieldset class="nr-checks"><legend>${g}</legend>${L.map(([n, , rp], ii) => `<label class="nr-check"><input type="checkbox" name="s${gi}_${ii}" ${have.has(n.toLowerCase()) ? 'checked disabled' : ''}> ${esc(n)}${rp ? ` <span class="muted small">${esc(repTxt(repOf(rp)).toLowerCase())}</span>` : ''}</label>`).join('')}</fieldset>`).join('')}</div>
-        <div class="row"><button class="btn sm">Add the ones I picked</button></div></form></section>
-      <section class="card"><div class="card-h"><h2>In your phone’s calendar</h2></div><p class="small">One file with every bill, renewal and dated task: repeats included, each with its reminder. Open it to add them to any calendar. Bills and dates also show on <a href="#care">Care and calendar</a>.</p>
-        <button class="btn ghost" data-act="sx-ics" ${R.some((r) => r.next) || open(d).some((x) => x.due) ? '' : 'disabled'}>${icon('calendar', 16)} Add to my calendar</button></section>`;
-  }
-
-  /* ── Money ── */
-  function moneyTab(s, d) {
-    const k = dayKey(), M = d.money || {}, inc = num(M.income), sav = num(M.savings), fx = fixedMonth(d), sy = subsYear(d), R = resp(d);
-    const subs = R.filter((r) => r.kind === 'sub'), save$ = subs.filter((r) => (r.used === 'rarely' || r.used === 'never') && r.amt != null && r.rep).reduce((t, r) => t + r.amt * perMonth(r.rep) * 12, 0);
-    const due = [...R.filter((r) => r.amt != null).flatMap((r) => occur(r, 30).map((x) => ({ d: x, n: r.n, amt: r.amt }))), ...open(d).filter((x) => x.amt != null && x.due && diff(x.due, k) <= 30).map((x) => ({ d: x.due, n: x.t, amt: x.amt }))].sort((a, b) => a.d.localeCompare(b.d));
-    const S = spend(d), C = recurring(d), mx = S && S.cats.length ? S.cats[0][1] : 1;
-    const tile = (l, v, sub) => `<div class="sx-tile"><span>${l}</span><b class="num">${v}</b>${sub ? `<small class="muted">${sub}</small>` : ''}</div>`;
-    return `<div class="banner sx-intro"><strong>Your own numbers, organised.</strong> Myo doesn’t give financial advice, never asks for bank logins, account numbers or passwords, and reads any bank file you import on this device only.</div>
-      <div class="sx-tiles">${tile('Fixed costs a month', money(fx), fx ? 'repeating bills, subscriptions and tasks' : 'add amounts on Life admin')}
-        ${tile('Share of take-home', inc && fx ? `${Math.round((fx / inc) * 100)}%` : '–', inc ? `of ${money(inc)} a month` : 'add your monthly take-home below')}
-        ${tile('Subscriptions a year', money(sy), save$ ? `${money(save$)} on ones you rarely use` : `${subs.length} tracked`)}
-        ${tile('Buffer', sav != null && fx ? `${(sav / fx).toFixed(1)} months` : '–', sav != null ? `${money(sav)} set aside, against fixed costs` : 'add what you have set aside')}</div>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Bills in the next 30 days</h2><span class="muted small">${due.length ? money(due.reduce((t, x) => t + x.amt, 0)) : ''}</span></div>
-        ${due.length ? `<ul class="sx-due">${due.map((x) => `<li><span class="small muted">${esc(dueLbl(x.d))}</span><span>${esc(x.n)}</span><b class="num">${esc(money(x.amt, true))}</b></li>`).join('')}</ul>` : `<p class="small">No amounts due in the next 30 days. Add amounts to bills on <button class="linklike" data-act="sx-tab" data-t="admin">Life admin</button>.</p>`}</section>
-      <section class="card"><div class="card-h"><h2>Your numbers</h2><span class="muted small">Optional, on this device</span></div>
-        <form data-submit="sx-m-set" class="stack-sm"><div class="form-grid"><label class="field" for="sx-inc"><span>Take-home pay a month ($)</span><input id="sx-inc" name="income" type="number" min="0" step="1" value="${inc ?? ''}"></label>
-          <label class="field" for="sx-sav"><span>Set aside for emergencies ($)</span><input id="sx-sav" name="savings" type="number" min="0" step="1" value="${sav ?? ''}"></label></div>
-          <div class="row"><button class="btn ghost sm">Save</button></div></form>
-        <p class="fine">A buffer of a few months of essential costs is a common guideline; what’s right depends on your job, health and family. Money stress affects sleep and health: the <a href="#work">money stress check</a> on Work and money is three minutes.</p></section></div>
-      <section class="card"><div class="card-h"><h2>Subscriptions</h2><span class="muted small">${subs.length ? `${money(sy)} a year` : ''}</span></div>
-        ${subs.length ? `<ul class="sx-subs">${subs.map((r) => { const yr = r.amt != null && r.rep ? r.amt * perMonth(r.rep) * 12 : null; return `<li><span><b>${esc(r.n)}</b><span class="fine block">${r.amt != null ? `${esc(money(r.amt, true))} ${esc(repTxt(r.rep).toLowerCase())}${yr != null ? ` · ${esc(money(yr))} a year` : ''}` : 'No amount yet'}</span></span>
-          <label class="field sx-used" for="sx-u-${esc(r.id)}"><span class="sr">How much do you use ${esc(r.n)}?</span><select id="sx-u-${esc(r.id)}" data-change="sx-used" data-id="${esc(r.id)}"><option value="">How much do you use it?</option>${USED.map(([c, l]) => `<option value="${c}" ${r.used === c ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          ${r.cancel ? pill('warn', 'Cancel task added') : r.used === 'rarely' || r.used === 'never' ? `<button class="btn ghost sm" data-act="sx-cancel" data-id="${esc(r.id)}">Plan to cancel</button>` : '<span></span>'}</li>`; }).join('')}</ul>${save$ ? `<p class="small">Cancelling the ones you rarely or never use would free about <b>${money(save$)} a year</b>.</p>` : ''}` : '<p class="small">None yet. Add them on Life admin, or import a bank file below and Myo will spot charges that repeat.</p>'}
-        <p class="fine">Subscriptions renew by default, and people keep paying for ones they don’t use. A twice-yearly check is in the starter set.</p></section>
-      <section class="card"><div class="card-h"><h2>Import a bank or card statement</h2><span class="muted small">CSV, read on this device</span></div>
-        ${S ? `<p class="small">${S.n} transactions from ${esc(fmt(S.first))} to ${esc(fmt(S.end))}. Money out is shown as spending${M.flipped ? ' (signs flipped)' : ''}. <button class="linklike" data-act="sx-flip">Flip money in and out</button> · <button class="linklike" data-act="sx-tx-x">Remove imported transactions</button></p>` : '<p class="small">Download a CSV of your transactions from your bank’s or card’s website (most have “Export” or “Download”), then choose it here. Myo reads it in your browser: the file isn’t uploaded anywhere, long numbers are masked, and only the date, a short description and the amount are kept.</p>'}
-        <label class="field sx-file" for="sx-csv"><span>${S ? 'Import another file (replaces this one)' : 'Choose a CSV file'}</span><input id="sx-csv" type="file" accept=".csv,text/csv,text/plain" data-change="sx-csv"></label>
-        ${X.tip ? `<p class="small" role="status">${esc(X.tip)}</p>` : ''}</section>
-      ${S ? `<section class="card"><div class="card-h"><h2>Spending, last 30 days of the file</h2><span class="muted small">${esc(fmt(S.start))} to ${esc(fmt(S.end))}</span></div>
-        <p class="small">Out <b>${esc(money(S.total))}</b>${S.inn ? ` · in ${esc(money(S.inn))}` : ''}${S.prev != null ? ` · the 30 days before: ${esc(money(S.prev))} (${S.total >= S.prev ? '+' : '−'}${esc(money(Math.abs(S.total - S.prev)))})` : ''}</p>
-        <ul class="sx-bars">${S.cats.map(([c, v]) => `<li title="${esc(catName(c))}: ${esc(money(v))}, ${Math.round((v / S.total) * 100)}% of spending"><span class="sx-bl">${esc(catName(c))}</span><span class="sx-bt"><i style="width:${Math.max(1, Math.round((v / mx) * 100))}%"></i></span><span class="num small">${esc(money(v))}</span></li>`).join('')}</ul>
-        <details><summary class="small">Show as a table</summary><table class="cp-tbl"><thead><tr><th scope="col">Category</th><th scope="col">Spent</th><th scope="col">Share</th></tr></thead><tbody>${S.cats.map(([c, v]) => `<tr><td>${esc(catName(c))}</td><td>${esc(money(v, true))}</td><td>${Math.round((v / S.total) * 100)}%</td></tr>`).join('')}</tbody></table></details>
-        <p class="fine">Categories come from words in each description, so some will land in Other or the wrong group. Myo doesn’t judge the spending; it only shows where it went.</p></section>` : ''}
-      ${C.length ? `<section class="card"><div class="card-h"><h2>Charges that look recurring</h2><span class="muted small">${C.length}</span></div><p class="fine">Same merchant, similar amount, at a regular gap. Add the real ones so Myo can remind you and count them.</p>
-        <ul class="sx-subs">${C.map((c) => `<li><span><b>${esc(c.name)}</b><span class="fine block">${esc(money(c.amt, true))} ${esc(repTxt(c.rep).toLowerCase())} · seen ${c.n} times · last ${esc(fmt(c.last))}</span></span><button class="btn ghost sm" data-act="sx-rec-add" data-k="${esc(c.k)}">Add as ${c.kind === 'sub' ? 'subscription' : 'bill'}</button><button class="btn ghost sm" data-act="sx-rec-x" data-k="${esc(c.k)}">Not recurring</button></li>`).join('')}</ul></section>` : ''}`;
-  }
-
-  /* ── Weekly review ── */
-  function reviewTab(s, d) {
-    const k = dayKey(), L = load(s, d), Rv = d.review || {}, cur = Rv.w === weekOf(k) ? Rv.steps || {} : {}, T = open(d);
-    const done7 = tasks(d).filter((x) => (x.log || []).some((y) => diff(k, y) <= 7)), H = (s.life && s.life.habits) || [];
-    let up = []; if (OS.care) { try { up = OS.care.upcoming(s, 14).filter((e) => e.cat !== 'Routine').slice(0, 14); } catch { /* optional */ } }
-    const R30 = resp(d).filter((r) => r.next && diff(r.next, k) <= 30), subsChk = resp(d).filter((r) => r.kind === 'sub' && !r.used);
-    const stepH = (i, h, body) => `<li class="sx-step${cur[i] ? ' done' : ''}"><label class="nr-check"><input type="checkbox" data-change="sx-step" data-i="${i}" ${cur[i] ? 'checked' : ''}> <b>${h}</b></label><div class="sx-sb">${body}</div></li>`;
-    const steps = [
-      ['Empty your head', `<p class="small">Everything on your mind, one per line: tasks, worries, ideas, things to buy. It all goes to the inbox.</p><form data-submit="sx-dump" data-due="0" class="stack-sm"><label class="field" for="sx-dump2"><span class="sr">Everything on your mind, one per line</span><textarea id="sx-dump2" name="lines" rows="4" maxlength="4000"></textarea></label><div class="row"><button class="btn ghost sm">Add to the inbox</button></div></form>`],
-      [`Sort the inbox (${L.inbox.length})`, L.inbox.length ? `<ul class="sx-list">${L.inbox.map((x) => taskRow(x, k)).join('')}</ul>` : '<p class="small">Inbox empty.</p>'],
-      [`Wins this week (${done7.length})`, done7.length ? `<p class="small">${done7.slice(0, 10).map((x) => esc(x.t)).join(' · ')}${done7.length > 10 ? ' …' : ''}</p>` : '<p class="small">Nothing ticked off this week yet. That happens; pick one small thing for next week.</p>'],
-      [`Overdue (${L.late.length})`, L.late.length ? `<p class="fine">Do it, give it an honest new date, or drop it.</p><ul class="sx-list">${L.late.map((x) => taskRow(x, k)).join('')}</ul>` : '<p class="small">Nothing overdue.</p>'],
-      ['The next two weeks', up.length ? `<ul class="sx-due">${up.map((e) => `<li><span class="small muted">${esc(dueLbl(e.d))}</span><span>${esc(e.title)}</span><span class="small muted">${esc(e.cat)}</span></li>`).join('')}</ul>` : '<p class="small">Nothing dated in the next two weeks.</p>'],
-      [`Waiting on others (${L.wait.length})`, L.wait.length ? `<ul class="sx-list">${L.wait.map((x) => `<li class="sx-task"><div class="sx-tb"><span class="sx-tt">${esc(x.t)}</span><span class="fine block">Waiting on ${esc(x.wait)} ${waited(x, k)}</span></div><span class="sx-ta"><button class="btn ghost sm" data-act="sx-nudge" data-id="${esc(x.id)}">Follow up today</button><button class="btn ghost sm" data-act="sx-done" data-id="${esc(x.id)}">Got it</button></span></li>`).join('')}</ul>` : '<p class="small">Not waiting on anyone.</p>'],
-      [`Bills and admin in the next 30 days (${R30.length})`, `${R30.length ? `<p class="small">${R30.sort((a, b) => a.next.localeCompare(b.next)).map((r) => `${esc(r.n)} ${esc(when(r.next))}${r.amt != null ? ` (${esc(money(r.amt))})` : ''}`).join(' · ')}</p>` : '<p class="small">Nothing due.</p>'}${subsChk.length ? `<p class="small">${subsChk.length} subscription${subsChk.length > 1 ? 's' : ''} without a “how much do you use it?” answer on <button class="linklike" data-act="sx-tab" data-t="money">Money</button>.</p>` : ''}`],
-      ['Habits', H.length ? `<p class="small">${H.map((h) => `${esc(h.name)}: ${Array.from({ length: 7 }, (_, i) => dayKey(addDays(new Date(), -i))).filter((x) => (h.log || {})[x]).length} of 7`).join(' · ')}</p>` : '<p class="small">No habits yet. Add one on the Today tab.</p>'],
-      ['Goals', `<p class="small">${OS.compass ? `${esc((OS.compass.status(s) || [''])[0])}. <a href="#compass">Plan your week of goal actions</a>.` : 'Goals live on Goals and decisions.'}</p>`],
-      ['Pick the week’s focus', T.filter((x) => !x.wait).length ? `<form data-submit="sx-focus" class="stack-sm"><fieldset class="nr-checks"><legend class="sr">Up to three tasks to focus on this week</legend>${T.filter((x) => !x.wait).sort((a, b) => score(b, k) - score(a, k)).slice(0, 12).map((x) => `<label class="nr-check"><input type="checkbox" name="f_${esc(x.id)}" ${d.focus && d.focus.w === weekOf(k) && (d.focus.ids || []).includes(x.id) ? 'checked' : ''}> ${esc(x.t)}</label>`).join('')}</fieldset><div class="row"><button class="btn ghost sm">Set the focus (up to three)</button></div></form>` : '<p class="small">No open tasks to pick from.</p>']
-    ];
-    const n = steps.filter((_, i) => cur[i]).length;
-    return `<div class="banner sx-intro"><strong>Twenty minutes, once a week.</strong> Clearing every open loop and choosing what matters next is what lets a list be trusted, so your mind can let go of it. ${Rv.last ? `Last review: ${diff(k, Rv.last) === 0 ? 'today' : diff(k, Rv.last) === 1 ? 'yesterday' : `${esc(fmt(Rv.last))}, ${diff(k, Rv.last)} days ago`}.` : 'You haven’t done one yet.'}</div>
-      <section class="card"><div class="card-h"><h2>This week’s review</h2><span class="muted small">${n} of ${steps.length} steps</span></div>
-        <ol class="sx-steps">${steps.map(([h, b], i) => stepH(i, h, b)).join('')}</ol>
-        <div class="row"><button class="btn" data-act="sx-review-done">Finish the review</button></div></section>`;
-  }
-
-  /* ── How it works ── */
-  const SOURCES = [
-    ['Masicampo EJ, Baumeister RF. Consider it done! Plan making can eliminate the cognitive effects of unfulfilled goals. J Pers Soc Psychol 2011.', 'pm'],
-    ['Scullin MK, Krueger ML, Ballard HK, Pruett N, Bliwise DL. The effects of bedtime writing on difficulty falling asleep: a polysomnographic study comparing to-do lists and completed activity lists. J Exp Psychol Gen 2018.', 'pm'],
-    ['Gollwitzer PM, Sheeran P. Implementation intentions and goal achievement: a meta-analysis of effects and processes. Adv Exp Soc Psychol 2006.', 'gs'],
-    ['Buehler R, Griffin D, Ross M. Exploring the "planning fallacy": why people underestimate their task completion times. J Pers Soc Psychol 1994.', 'gs'],
-    ['Risko EF, Gilbert SJ. Cognitive offloading. Trends Cogn Sci 2016.', 'pm'],
-    ['Heylighen F, Vidal C. Getting Things Done: the science behind stress-free productivity. Long Range Planning 2008.', 'gs'],
-    ['Leroy S. Why is it so hard to do my work? The challenge of attention residue when switching between work tasks. Organ Behav Hum Decis Process 2009.', 'gs'],
-    ['Steel P. The nature of procrastination: a meta-analytic and theoretical review of quintessential self-regulatory failure. Psychol Bull 2007.', 'pm'],
-    ['Lally P, van Jaarsveld CHM, Potts HWW, Wardle J. How are habits formed: modelling habit formation in the real world. Eur J Soc Psychol 2010.', 'gs'],
-    ['Wood W, Rünger D. Psychology of habit. Annu Rev Psychol 2016.', 'pm'],
-    ['Daminger A. The cognitive dimension of household labor. Am Sociol Rev 2019.', 'gs'],
-    ['Mani A, Mullainathan S, Shafir E, Zhao J. Poverty impedes cognitive function. Science 2013.', 'pm'],
-    ['Sweet E, Nandi A, Adam EK, McDade TW. The high price of debt: household financial debt and its impact on mental and physical health. Soc Sci Med 2013.', 'pm'],
-    ['Thaler RH, Benartzi S. Save More Tomorrow: using behavioral economics to increase employee saving. J Polit Econ 2004.', 'gs']
-  ];
-  function how() {
-    const link = ([t, w]) => { const q = encodeURIComponent(t.replace(/^[^.]+\.\s*/, '').replace(/\.\s*[^.]*\d{4}\.$/, '')); return w === 'pm' ? `https://pubmed.ncbi.nlm.nih.gov/?term=${q}` : `https://scholar.google.com/scholar?q=${q}`; };
-    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Why a secretary helps</h2></div><ul class="sx-how">
-        <li><span><b>Open loops cost attention.</b> Unfinished tasks keep coming back to mind until there’s a plan for them. Writing down a specific plan, even without doing the task, stops most of the intrusions. That is why everything you capture gets a date, a place or the inbox.</span></li>
-        <li><span><b>Offloading frees the mind.</b> Storing reminders outside your head (a list, a calendar) is a normal, effective strategy. The aim is one trusted place, which is why Myo pulls tasks, bills, appointments, medicines, habits and goals together.</span></li>
-        <li><span><b>A list before bed.</b> In a sleep-lab study, writing a specific to-do list for tomorrow helped people fall asleep faster than writing about what they had already done. Myo offers it in the evening.</span></li>
-        <li><span><b>We all underestimate.</b> People expect tasks to take less time than they do, even familiar ones (the planning fallacy). Myo adds a quarter to your estimates and warns when a day holds more than your room.</span></li>
-        <li><span><b>Body first.</b> After short sleep, a low HRV or a high-stress day, Myo counts less room for tasks, and “Lighten today” moves flexible ones, never fixed dates or important ones.</span></li>
-        <li><span><b>Batching.</b> Switching between kinds of task leaves attention behind on the last one, so Myo groups calls, errands, computer jobs and home jobs.</span></li>
-        <li><span><b>Moved three times?</b> A task that keeps slipping is usually too big, unclear or unwanted. Myo flags it so you can make it smaller, ask for help or drop it.</span></li>
-        <li><span><b>Habits on cues.</b> If-then plans tied to something you already do make new habits more likely; habits take weeks to months to feel automatic.</span></li>
-        <li><span><b>Invisible work.</b> Anticipating, planning and remembering household needs is real work, and often falls to one person. Life admin can mark a job as shared or someone else’s.</span></li>
-        <li><span><b>Money and bandwidth.</b> Money worries take up mental capacity and are linked with worse health. Seeing your fixed costs, a buffer and forgotten subscriptions in one place makes the picture smaller.</span></li></ul></section>
-      <section class="card"><div class="card-h"><h2>What Myo does and doesn’t do</h2></div><ul class="sx-how">
-        <li><span><b>Plain words, read on your device.</b> “Pay rent on the 1st of every month $1,200” becomes a monthly task with an amount. The reading is simple rules, not AI, and you can correct anything in the details.</span></li>
-        <li><span><b>Tools, not research.</b> The urgent/important matrix and the two-minute rule are planning tools from productivity writing, not study findings; use them if they help.</span></li>
-        <li><span><b>No financial, legal or tax advice.</b> Money shows your own numbers. For decisions about debt, taxes or investments, talk to a qualified professional.</span></li>
-        <li><span><b>No bank connection.</b> Myo never asks for bank logins, account numbers, card numbers or passwords. A bank file you import is read in your browser; long numbers are masked and only the date, a short description and the amount are kept.</span></li>
-        <li><span><b>Private.</b> Tasks, life admin, money and reviews stay on this device. They aren’t synced or sent to Myo AI, are in Download my data, and are removed by Delete my data. Habits are the ones on your Life page.</span></li>
-        <li><span><b>Reminders.</b> Myo shows what’s due while it’s open; for alerts when it’s closed, add the calendar file from Life admin to your phone.</span></li></ul>
-        <h3 class="cp-sub">Sources</h3><ol class="sx-src">${SOURCES.map((x) => `<li><a href="${link(x)}" target="_blank" rel="noopener noreferrer">${esc(x[0])}</a></li>`).join('')}</ol></section></div>`;
-  }
-
-  OS.register('secretary', {
-    title: 'Life manager', icon: 'secretary',
-    render(s) {
-      const d = read(), body = { today: todayTab, tasks: tasksTab, admin: adminTab, money: moneyTab, review: reviewTab, how }[X.tab](s, d);
-      return `${OS.ui.head('Your personal secretary', 'Life manager', 'Tasks, bills, renewals, money and habits in one place, with a daily briefing from everything Myo knows, so you can stop carrying it all in your head. It stays on this device.')}
-        <div class="seg kt-tabs" role="tablist" aria-label="Life manager">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${X.tab === k}" data-act="sx-tab" data-t="${k}">${l}</button>`).join('')}</div>
-        ${body}`;
-    },
-    mount(root) {
-      const ins = [...root.querySelectorAll('.sx-q')], fns = ins.map((inp) => {
-        const out = inp.closest('form').nextElementSibling, f = () => { const v = inp.value.trim(); if (out) out.textContent = v ? `Myo reads: ${parse(v).t} · ${describe(parse(v))}${parse(v).masked ? ' · a long number was hidden' : ''}` : 'Try “pay rent on the 1st of every month $1,200”, “call the dentist tomorrow at 10am” or “renew passport by March 1 !”.'; };
-        inp.addEventListener('input', f); return [inp, f];
-      });
-      return () => fns.forEach(([inp, f]) => inp.removeEventListener('input', f));
-    }
-  });
-
-  /* ── actions ── */
-  const go = (t) => { X.tab = t; X.tip = ''; OS.render(); window.scrollTo({ top: 0 }); };
-  OS.act('sx-tab', (el, e) => { if (e) e.preventDefault(); go(el.dataset.t); });
-  OS.act('sx-cap', (f) => {
-    const q = String(new FormData(f).get('q') || '').trim(); if (!q) return;
-    const o = parse(q), x = mkTask(o);
-    save((d) => { d.tasks = tasks(d).concat([x]).slice(-800); });
-    OS.render(); OS.toast(`Added: ${x.t}${x.due ? ` · ${dueLbl(x.due)}` : ' · to the inbox'}${x.rep ? ` · ${repTxt(x.rep).toLowerCase()}` : ''}${o.masked ? ' (a long number was hidden)' : ''}`);
-    const n = document.getElementById(f.querySelector('input').id); if (n) n.focus();
-  });
-  OS.act('sx-dump', (f) => {
-    const lines = String(new FormData(f).get('lines') || '').split(/\r?\n/).map((l) => l.replace(/^[\s•*-]+/, '').trim()).filter(Boolean).slice(0, 60), tm = f.dataset.due === '1' ? plus(dayKey(), 1) : '';
-    if (!lines.length) return;
-    save((d) => { d.tasks = tasks(d).concat(lines.map((l) => { const o = parse(l); if (tm && !o.due) o.due = tm; return mkTask(o, tm ? {} : { inbox: !o.due }); })).slice(-800); });
-    OS.render(); OS.toast(`${lines.length} added${tm ? ' for tomorrow' : ' to the inbox'}. Now let it go until then.`);
-  });
-  OS.act('sx-done', (el) => {
-    let msg = 'Done';
-    save((d) => {
-      const x = tasks(d).find((y) => y.id === el.dataset.id); if (!x) return;
-      const r = complete(x); msg = r === 'next' ? `Done. Next: ${dueLbl(x.due)}` : 'Done. One less thing to hold.';
-      if (x.respId && r === 'done') { const rp = (d.resp || []).find((y) => y.id === x.respId); if (rp) { rp.off = dayKey(); msg = `Cancelled ${rp.n}${rp.amt != null && rp.rep ? `: about ${money(rp.amt * perMonth(rp.rep) * 12)} a year back` : ''}`; } }
-    });
-    OS.render(); OS.toast(msg);
-  });
-  OS.act('sx-undo', (el) => { save((d) => { const x = tasks(d).find((y) => y.id === el.dataset.id); if (x) { x.done = null; x.log = (x.log || []).slice(0, -1); } }); OS.render(); });
-  OS.act('sx-star', (el) => { save((d) => { const x = tasks(d).find((y) => y.id === el.dataset.id); if (x) x.star = !x.star; }); OS.render(); });
-  OS.act('sx-move', (el) => { save((d) => { const x = tasks(d).find((y) => y.id === el.dataset.id); if (!x) return; const was = x.due; x.due = plus(dayKey(), +el.dataset.n || 0); x.inbox = false; if (was && was <= dayKey() && x.due > was) x.moved = (x.moved || 0) + 1; }); OS.render(); });
-  OS.act('sx-del', (el) => { if (!confirm('Delete this task?')) return; save((d) => { d.tasks = tasks(d).filter((y) => y.id !== el.dataset.id); }); OS.render(); });
-  OS.act('sx-edit', (el) => { X.edit = el.dataset.id; X.tab = 'tasks'; OS.render(); const f = document.getElementById('sx-form'); if (f) { f.scrollIntoView({ block: 'start' }); const t = document.getElementById('sx-t'); if (t) t.focus(); } });
-  OS.act('sx-edit-x', () => { X.edit = null; OS.render(); });
-  OS.act('sx-save', (f) => {
-    const fd = new FormData(f), g = (k, n) => String(fd.get(k) || '').trim().slice(0, n), t = mask(g('t', 120)); if (!t) return;
-    const due = /^\d{4}-\d{2}-\d{2}$/.test(g('due', 10)) ? g('due', 10) : '', time = /^\d{2}:\d{2}$/.test(g('time', 5)) ? g('time', 5) : '';
-    const v = { t, due, time, rep: anchor(repOf(g('rep', 4)), due), est: num(fd.get('est')) != null ? clamp(Math.round(num(fd.get('est'))), 1, 960) : null, area: g('area', 20), ctx: CTX.some((c) => c[0] === g('ctx', 12)) ? g('ctx', 12) : '', wait: g('wait', 40), amt: num(fd.get('amt')) != null ? r2(Math.abs(num(fd.get('amt')))) : null, imp: !!fd.get('imp'), hard: !!fd.get('hard'), note: mask(g('note', 200)) };
-    v.inbox = !v.due && !v.ctx && !v.wait;
-    save((d) => { const x = f.dataset.id && tasks(d).find((y) => y.id === f.dataset.id); if (x) Object.assign(x, v); else d.tasks = tasks(d).concat([{ ...mkTask({ t }), ...v }]).slice(-800); });
-    X.edit = null; OS.render(); OS.toast(f.dataset.id ? 'Saved' : 'Task added');
-  });
-  OS.act('sx-ctx', (el) => { X.ctx = el.dataset.c; OS.render(); });
-  OS.act('sx-view', (el) => { X.view = el.dataset.v; OS.render(); });
-  OS.act('sx-room', (f) => { const fd = new FormData(f), g = (k) => clamp(Math.round((num(fd.get(k)) ?? 0) / 5) * 5, 0, 720); save((d) => { d.room = { wd: g('wd'), we: g('we') }; }); OS.render(); OS.toast('Saved'); });
-  OS.act('sx-lighten', () => {
-    const s = OS.state; let moved = [];
-    save((d) => { moved = lighten(s, d).map((x) => `${x.t} → ${dueLbl(x.due)}`); });
-    OS.render(); OS.toast(moved.length ? `Moved ${moved.length}: ${moved.slice(0, 3).join('; ')}${moved.length > 3 ? '…' : ''}` : 'Nothing flexible to move. Fixed-date and important tasks stay put.');
-  });
-  OS.act('sx-nudge', (el) => { save((d) => { const x = tasks(d).find((y) => y.id === el.dataset.id); if (x) d.tasks.push(mkTask({ t: `Follow up with ${x.wait}: ${x.t}`.slice(0, 120), due: dayKey(), ctx: 'calls', area: x.area })); }); OS.render(); OS.toast('Follow-up added for today'); });
-  OS.act('sx-cue', (f) => { const c = String(new FormData(f).get('c') || '').trim().slice(0, 80); save((d) => { d.cue = d.cue || {}; if (c) d.cue[f.dataset.id] = c; else delete d.cue[f.dataset.id]; }); OS.render(); OS.toast('Cue saved'); });
-  // life admin
-  OS.act('sx-r-save', (f) => {
-    const fd = new FormData(f), g = (k, n) => String(fd.get(k) || '').trim().slice(0, n), n = mask(g('n', 80)); if (!n) return;
-    const next = /^\d{4}-\d{2}-\d{2}$/.test(g('next', 10)) ? g('next', 10) : '';
-    const v = { n, kind: KINDS.some((x) => x[0] === g('kind', 10)) ? g('kind', 10) : 'other', next, rep: anchor(repOf(g('rep', 4)), next), amt: num(fd.get('amt')) != null ? r2(Math.abs(num(fd.get('amt')))) : null, who: WHO.some((w) => w[0] === g('who', 8)) ? g('who', 8) : 'me', lead: clamp(Math.round(num(fd.get('lead')) ?? 3), 0, 60), note: mask(g('note', 160)) };
-    save((d) => { const r = f.dataset.id && (d.resp || []).find((y) => y.id === f.dataset.id); if (r) Object.assign(r, v); else d.resp = (d.resp || []).concat([{ id: uid(), ...v, log: [], at: new Date().toISOString() }]).slice(-400); });
-    X.redit = null; OS.render(); OS.toast(f.dataset.id ? 'Saved' : `Added ${n}`);
-  });
-  OS.act('sx-r-done', (el) => { let msg = ''; save((d) => { const r = (d.resp || []).find((y) => y.id === el.dataset.id); if (!r) return; const w = paid(r); msg = w === 'next' ? `${r.n}: next due ${when(r.next)}` : `${r.n}: done`; }); OS.render(); OS.toast(msg); });
-  OS.act('sx-r-date', (f) => { const v = String(new FormData(f).get('d') || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; save((d) => { const r = (d.resp || []).find((y) => y.id === f.dataset.id); if (r) { r.next = v; r.rep = anchor(r.rep, v); } }); OS.render(); });
-  OS.act('sx-r-edit', (el) => { X.redit = el.dataset.id; OS.render(); const f = document.getElementById('sx-rform'); if (f) { f.scrollIntoView({ block: 'start' }); const n = document.getElementById('sx-rn'); if (n) n.focus(); } });
-  OS.act('sx-r-edit-x', () => { X.redit = null; OS.render(); });
-  OS.act('sx-r-del', (el) => { if (!confirm('Delete this from Life admin?')) return; save((d) => { d.resp = (d.resp || []).filter((y) => y.id !== el.dataset.id); }); OS.render(); });
-  OS.act('sx-starter', (f) => {
-    const fd = new FormData(f), add = [];
-    STARTER.forEach(([, L], gi) => L.forEach(([n, kind, rp], ii) => { if (fd.get(`s${gi}_${ii}`)) add.push({ id: uid(), n, kind, next: '', rep: repOf(rp), amt: null, who: 'me', lead: kind === 'renew' ? 30 : 3, note: '', log: [], at: new Date().toISOString() }); }));
-    if (!add.length) { OS.toast('Tick the ones that apply to you first'); return; }
-    save((d) => { const have = new Set((d.resp || []).filter((r) => !r.off).map((r) => r.n.toLowerCase())); d.resp = (d.resp || []).concat(add.filter((a) => !have.has(a.n.toLowerCase()))).slice(-400); });
-    OS.render(); OS.toast(`${add.length} added. Give each its next date under “Needs a date”.`);
-  });
-  OS.act('sx-ics', () => {
-    if (!OS.care) return;
-    const d = read(), evs = [];
-    // all-day items: a reminder "N days before" fires at 9:00 that day (the trigger counts back from midnight)
-    resp(d).filter((r) => r.next).forEach((r) => evs.push({ d: r.next, title: `${r.n}${r.amt != null ? ` · ${money(r.amt, true)}` : ''}`, desc: `${kindName(r.kind)}${r.note ? ` · ${r.note}` : ''} · from Myo Life manager`, rrule: RRULE(r.rep), alarm: r.lead ? r.lead * 1440 - 540 : 0, uid: `sx-${r.id}` }));
-    open(d).filter((x) => x.due).forEach((x) => evs.push({ d: x.due, time: x.time || '', dur: est(x), title: x.t, rrule: RRULE(x.rep), alarm: x.time ? 15 : 0, uid: `sx-${x.id}` }));
-    const text = OS.care.ics(evs), dl = OS.caps && OS.caps.downloads;
-    if (dl) { dl.save({ filename: 'myo-life-admin.ics', data: text }).then(() => OS.toast('Calendar file saved'), () => {}); return; }
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), a = document.createElement('a'); a.href = url; a.download = 'myo-life-admin.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-    OS.toast(`Calendar file downloaded: ${evs.length} item${evs.length > 1 ? 's' : ''}. Open it to add them.`);
-  });
-  // money
-  OS.act('sx-m-set', (f) => { const fd = new FormData(f), a = num(fd.get('income')), b = num(fd.get('savings')); save((d) => { d.money = { ...(d.money || {}), income: a != null ? Math.abs(a) : null, savings: b != null ? Math.abs(b) : null }; }); OS.render(); OS.toast('Saved on this device'); });
-  OS.change('sx-used', (el) => { save((d) => { const r = (d.resp || []).find((y) => y.id === el.dataset.id); if (r) r.used = el.value || null; }); OS.render(); });
-  OS.act('sx-cancel', (el) => {
-    save((d) => { const r = (d.resp || []).find((y) => y.id === el.dataset.id); if (!r || r.cancel) return; r.cancel = true; const yr = r.amt != null && r.rep ? ` (about ${money(r.amt * perMonth(r.rep) * 12)} a year)` : ''; d.tasks = tasks(d).concat([mkTask({ t: `Cancel ${r.n}${yr}`, due: r.next && r.next > dayKey() ? plus(r.next, -1) : dayKey(), ctx: 'computer', area: 'money', imp: true }, { respId: r.id })]); });
-    OS.render(); OS.toast('Added a task to cancel it before it renews');
-  });
-  OS.change('sx-csv', async (el) => {
-    const file = el.files && el.files[0]; if (!file) return;
-    if (file.size > 8 * 1024 * 1024) { X.tip = 'That file is over 8 MB. Export a shorter date range and try again.'; OS.render(); return; }
-    let res; try { res = importCSV(await file.text()); } catch (e) { res = { err: 'Myo couldn’t read that file.' }; }
-    if (res.err) { X.tip = res.err; OS.render(); return; }
-    save((d) => { d.money = { ...(d.money || {}), tx: res.tx, flipped: res.flip, imported: dayKey() }; });
-    X.tip = `Read ${res.tx.length} transactions on this device${res.flip ? '. Most amounts were positive, so Myo treated them as spending (a card statement?); flip them if that’s wrong.' : '.'}`;
-    OS.render();
-  });
-  OS.act('sx-flip', () => { save((d) => { const M = d.money || {}; M.tx = (M.tx || []).map((x) => ({ ...x, amt: -x.amt, cat: catOf(x.desc, -x.amt) })); M.flipped = !M.flipped; d.money = M; }); OS.render(); });
-  OS.act('sx-tx-x', () => { if (!confirm('Remove the imported transactions from this device?')) return; save((d) => { if (d.money) { delete d.money.tx; delete d.money.flipped; delete d.money.imported; } }); X.tip = ''; OS.render(); });
-  OS.act('sx-rec-add', (el) => {
-    let nm = '';
-    save((d) => { const c = recurring(d).find((x) => x.k === el.dataset.k); if (!c) return; nm = c.name; d.resp = (d.resp || []).concat([{ id: uid(), n: c.name, kind: c.kind, next: c.next < dayKey() ? (() => { let n = c.next; while (n < dayKey()) n = step(n, c.rep); return n; })() : c.next, rep: c.rep, amt: c.amt, who: 'me', lead: 3, note: 'From your bank file', log: [], at: new Date().toISOString() }]); });
-    OS.render(); if (nm) OS.toast(`Added ${nm} to Life admin`);
-  });
-  OS.act('sx-rec-x', (el) => { save((d) => { d.money = d.money || {}; d.money.dismiss = (d.money.dismiss || []).concat([el.dataset.k]).slice(-200); }); OS.render(); });
-  // review
-  OS.change('sx-step', (el) => { save((d) => { const w = weekOf(dayKey()); if (!d.review || d.review.w !== w) d.review = { ...(d.review || {}), w, steps: {} }; d.review.steps[el.dataset.i] = el.checked; }); OS.render(); });
-  OS.act('sx-focus', (f) => { const fd = new FormData(f), ids = [...fd.keys()].filter((k) => k.startsWith('f_')).map((k) => k.slice(2)).slice(0, 3); save((d) => { d.focus = { w: weekOf(dayKey()), ids }; }); OS.render(); OS.toast(ids.length ? `Focus set: ${ids.length} for this week` : 'Focus cleared'); });
-  OS.act('sx-review-done', () => { save((d) => { d.review = { ...(d.review || {}), last: dayKey() }; }); OS.render(); OS.toast('Review done. Your list can be trusted again.'); });
-
-  OS.secretary = {
-    read, parse,
-    // plain words in, a task out (the Twin secretary captures with this)
-    capture(q) {
-      const o = parse(q), x = mkTask(o); if (!x.t) return null;
-      save((d) => { d.tasks = tasks(d).concat([x]).slice(-800); });
-      return { t: x.t, due: x.due ? dueLbl(x.due) : '', time: x.time || '', rep: x.rep ? repTxt(x.rep).toLowerCase() : '', amt: x.amt, masked: o.masked };
-    },
-    // the top open tasks right now: overdue and today first, then by importance (titles and due labels only)
-    next(n = 3) {
-      const k = dayKey(); return open(read()).filter((x) => !x.wait && !x.inbox).sort((a, b) => score(b, k) - score(a, k)).slice(0, n).map((x) => ({ t: x.t, due: x.due ? dueLbl(x.due) : '', late: !!x.due && x.due < k }));
-    },
-    status(s) {
-      const d = read(), T = open(d); if (!T.length && !resp(d).length) return ['Tasks, bills and life admin', 'muted'];
-      const L = load(s, d), late = L.late.length + L.rlate.length;
-      return [late ? `${late} overdue · ${L.today.length} due today` : L.today.length ? `${L.today.length} due today · load ${L.band[0].toLowerCase()}` : `Nothing due today · ${T.length} open`, late ? 'warn' : L.band[1] === 'bad' ? 'warn' : 'good'];
-    },
-    // dated items for the Care calendar
-    calendar() {
-      const d = read(), out = [];
-      open(d).forEach((x) => { if (x.due) out.push({ d: x.due, title: x.t, cat: 'Task', time: x.time || undefined }); });
-      resp(d).forEach((r) => occur(r, 120).forEach((k) => out.push({ d: k, title: `${r.n}${r.amt != null ? ` · ${money(r.amt, true)}` : ''}`, cat: r.kind === 'bill' || r.kind === 'sub' ? 'Bill' : 'Life admin' })));
-      return out;
-    }
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+/* Myo page scripts, bundle 4: 25 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"bodyscan.js"],[798,"bodycheck.js"],[1410,"neuromotor.js"],[2385,"symmetry.js"],[2971,"doctor.js"],[3416,"practice.js"],[4177,"beta.js"],[4333,"brainrec.js"],[5031,"moveanat.js"],[5508,"mindset.js"],[5852,"ephem.js"],[5976,"design.js"],[6170,"afterdeath.js"],[6320,"facility.js"],[6875,"education.js"],[6993,"governance.js"],[7075,"biomech.js"],[7217,"emotions.js"],[7333,"engine.js"],[7819,"gut.js"],[8071,"eatout.js"],[8205,"glp.js"],[8321,"wbscan.js"],[8519,"citations.js"],[8524,"watch.js"]];
 try {
 /* ═══ MYO — 3D BODY SCAN: your measured shape, which your digital twin takes on ═══
    Photo scan   · a front and a side photo (chosen, or taken with Myo's 10-second camera timer) and your height. MediaPipe Pose
@@ -7646,7 +6886,7 @@ try {
   'use strict';
   const { esc, icon, pill } = OS;
   const PATHS = [
-    ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D, understand your emotions and read your own results.', ['learn', 'atlas', 'body', 'explorer', 'emotions', 'doctor', 'aibio', 'record']],
+    ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D, understand your emotions and read your own results.', ['learn', 'pathways', 'atlas', 'body', 'explorer', 'emotions', 'doctor', 'aibio', 'record']],
     ['move', 'Training and movement', 'How muscles, joints and the nervous system work, how to measure movement, and how to train well.', ['moveanat', 'exercises', 'ar', 'biomech', 'neuromotor', 'symmetry', 'techlab']],
     ['staff', 'Clinicians, coaches and staff', 'The clinical view of each system, the case-assessment process and running a facility safely.', ['doctor', 'academy', 'cases', 'facility', 'evidence']],
     ['org', 'Organizations', 'What adopting Myo takes, the standards it uses, and how programs check their own claims.', ['adopt', 'consult', 'facility', 'governance']]
@@ -7666,15 +6906,23 @@ try {
       ['Atlas of Emotions', 'https://atlasofemotions.org/', 'Paul and Eve Ekman’s interactive map of five emotion families and how an emotional episode runs, from trigger to response.', 'Anyone', 'Free', 'emotions'],
       ['Art Emotions Map', 'https://artsexperiments.withgoogle.com/art-emotions-map/', 'Google Arts & Culture and UC Berkeley: 25 feelings that about 1,300 people reported from roughly 1,500 artworks, mapped.', 'Anyone', 'Free', 'emotions']]],
     ['Cells, molecules and medicines', [
+      ['Zell-Atlas', 'https://med.nexframe.de/apps/zelle', 'A human cell in 3D that zooms from the whole cell down to single proteins, with more than 100 parts to turn one by one and a real cell seen by electron microscope. By med.nexframe (Viktor Bossert).', 'Anyone, students', 'Free · in German', 'pathways'],
       ['SciSim', 'https://scisim.org/', '360 interactive 3D simulations across biology, chemistry, physics and neuroscience, with quizzes and worksheets.', 'Anyone, students, teachers', 'Free', 'learn'],
       ['BioMed Explorer', 'https://biomedexplorer.org/', 'Follow 30 medicines through the body in 3D: how each is absorbed, carried, broken down and cleared.', 'Students', 'Free', 'meds'],
       ['AlphaFold Protein Structure Database', 'https://alphafold.ebi.ac.uk/', 'AI-predicted 3D structures for more than 200 million proteins, from Google DeepMind and EMBL-EBI.', 'Students, researchers', 'Free', 'aibio'],
       ['The Human Protein Atlas', 'https://www.proteinatlas.org/', 'Where each protein is made and found, organ by organ and inside the cell.', 'Students, researchers', 'Free', 'aibio'],
       ['Cellucid', 'https://www.cellucid.com/', 'A browser viewer for single-cell datasets of up to 100 million cells; files stay on your computer.', 'Researchers', 'Free, open source', 'aibio']]],
+    ['Chemistry, machines and making', [
+      ['NOBOOK Chemistry', 'https://chemistry-en.nobook.com/console/templates/resource', 'A virtual chemistry lab with 138 school experiments you can run on screen, from preparing oxygen to electrolysis, with no real chemicals or flames.', 'Students, teachers', 'Some free, some paid', 'pathways'],
+      ['Animagraffs', 'https://www.youtube.com/animagraffs', 'Jake O’Neal’s detailed 3D animations of how machines work, such as car engines, jet airliners and nuclear power stations.', 'Anyone', 'Free videos on YouTube', 'machines'],
+      ['Tinkered', 'https://www.tinkered.ai/simulate', 'Learn electronics by building on a virtual breadboard and running real code on simulated Arduino, ESP32, Raspberry Pi Pico and STM32 boards. A teaching tool here: don’t use it to build something you rely on for your health.', 'Makers, students', 'Free simulator, sign-in needed to build', 'machines']]],
     ['Movement and rehab', [
       ['OpenCap', 'https://www.opencap.ai/', 'Stanford and the University of Utah: 3D motion and the forces behind it from smartphone video. Open its files in Myo’s Biomechanics lab.', 'Rehab, coaches, researchers', 'Free for research and education', 'biomech'],
       ['Physiopedia', 'https://www.physio-pedia.com/', 'More than 6,000 free pages on conditions, assessment and rehabilitation.', 'Rehab, students', 'Free pages', 'pt'],
-      ['PEDro', 'https://pedro.org.au/', 'More than 60,000 physiotherapy trials, reviews and guidelines, each rated for quality.', 'Rehab, clinicians', 'Free', 'evidence']]],
+      ['PEDro', 'https://pedro.org.au/', 'More than 60,000 physiotherapy trials, reviews and guidelines, each rated for quality.', 'Rehab, clinicians', 'Free', 'evidence'],
+      ['Bein live', 'https://med.nexframe.de/apps/bein', 'A moving side view of the whole leg: bend the hip, knee and ankle with sliders or your own movement on camera, and watch the kneecap glide and the lever arms change. A teaching model, not a measuring tool. By med.nexframe.', 'Students, coaches, rehab', 'Free · English available', 'moveanat'],
+      ['Zeigefinger live', 'https://med.nexframe.de/apps/finger', 'How the tendons and pulleys of a finger work together, moved by your own hand on camera. A teaching model, not a measuring tool. By med.nexframe.', 'Students, hand rehab', 'Free · in German', 'moveanat'],
+      ['Studien visualisiert', 'https://med.nexframe.de/studien', 'Published trials and reviews in sport, orthopedics, heart health and medicine, each explained as one question, one answer and one picture. By med.nexframe.', 'Rehab, clinicians, students', 'Free · in German', 'evidence']]],
     ['Clinical skills', [
       ['Open Sim Lab', 'https://opensimlab.com/', '256 clinical simulation scenarios across 16 specialties, from emergency medicine to oncology. No account; works offline.', 'Clinicians, students', 'Free', 'cases'],
       ['OcuLearning', 'https://www.oculearning.com/', 'A virtual eye exam, the visual pathways shown with what the patient sees, and more than 130 eye-condition guides.', 'Clinicians, students', 'Free', 'senses'],
@@ -7701,12 +6949,12 @@ try {
   };
   function library() {
     const go = (r) => (have(r) ? `<a class="link small" href="#${r}">With ${esc(OS.views[r].title)} →</a>` : '');
-    return `<section class="card" id="edu-library"><div class="card-h"><h2>Library</h2><span class="muted small">${LIBRARY.reduce((a, [, L]) => a + L.length, 0)} free tools on other sites</span></div>
-      <p class="small">Some of the best free science learning on the web, chosen for quality. Each opens in a new tab.</p>
+    return `<section class="card" id="edu-library"><div class="card-h"><h2>Library</h2><span class="muted small">${LIBRARY.reduce((a, [, L]) => a + L.length, 0)} tools on other sites, most of them free</span></div>
+      <p class="small">Some of the best science learning on the web, chosen for quality. Each entry says what it costs. Each opens in a new tab.</p>
       ${LIBRARY.map(([sec, L]) => `<h3 class="edu-lib-h">${esc(sec)}</h3><ul class="edu-lib">${L.map(([n, url, d, who, free, r]) => `<li><a class="edu-lib-a" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b> <span aria-hidden="true">↗</span></a><span class="small">${esc(d)}</span><span class="edu-lib-m"><span class="chip">${esc(who)}</span><span class="chip">${esc(free)}</span>${go(r)}</span></li>`).join('')}</ul>`).join('')}
       <p class="fine">Run by others: Myo isn’t affiliated with them, doesn’t endorse them and sends them nothing. Check each site’s own terms, especially for commercial use.</p></section>`;
   }
-  const TEACH = ['biomech', 'emotions', 'learn', 'atlas', 'explorer', 'doctor', 'aibio', 'moveanat', 'exercises', 'brainrec', 'brainai', 'biocompute', 'biochem', 'practice', 'mindset', 'academy', 'evidence', 'watch', 'engine', 'techlab', 'consult', 'adopt', 'lifeos', 'whole'];
+  const TEACH = ['biomech', 'emotions', 'learn', 'pathways', 'atlas', 'explorer', 'doctor', 'aibio', 'moveanat', 'exercises', 'brainrec', 'brainai', 'biocompute', 'biochem', 'practice', 'mindset', 'academy', 'evidence', 'watch', 'engine', 'techlab', 'consult', 'adopt', 'lifeos', 'whole'];
   const have = (r) => !!OS.views[r] && (!OS.canSee || OS.canSee(r)) && !(OS.OMITTED || []).includes(r);
   const link = (r) => `<a href="#${r}"><span class="su-ic">${icon(OS.views[r].icon, 18)}</span><span><b>${esc(OS.views[r].title)}</b><span class="small muted block">${esc((OS.navDesc || {})[r] || '')}</span></span></a>`;
 
@@ -7714,7 +6962,7 @@ try {
     const L = OS.learn && OS.learn.status ? OS.learn.status(s) : null, A = OS.academy && OS.academy.status && have('academy') ? OS.academy.status() : null;
     const row = (t, st, r) => `<li><a href="#${r}"><span><b>${esc(t)}</b></span>${st ? pill(st[1], st[0]) : pill('muted', 'Not started')}</a></li>`;
     return `<section class="card"><div class="card-h"><h2>Your learning</h2></div>
-      <ul class="edu-prog">${L ? row('Learn biology', L, 'learn') : ''}${have('academy') ? row('Myo Academy (staff)', A, 'academy') : ''}</ul>
+      <ul class="edu-prog">${L ? row('Learn biology', L, 'learn') : ''}${OS.pathways && have('pathways') ? row('Metabolic pathways', OS.pathways.status(s), 'pathways') : ''}${have('academy') ? row('Myo Academy (staff)', A, 'academy') : ''}</ul>
       <p class="fine">Learn biology brings back every question you missed on a spaced schedule (1, 3, 7, then 21 days) until it sticks.</p></section>`;
   }
 
@@ -7785,6 +7033,7 @@ try {
 
   const RULES = [
     ['No diagnosis, no medicine changes', 'Myo is for wellness and performance. It never diagnoses, and never starts, stops or doses a medicine or hormone. A clinician helps with any reading or result.'],
+    ['Guidance, never a seller of medicines', 'Myo gives guidance and points to marketplaces. It never sells a medicine or drug, never picks one for you and earns nothing from one. Sellers of unapproved drugs, such as SARMs and “research” peptides, are kept out.'],
     ['Pauses, not alarms', 'When a result is outside the range Myo plans around, Myo stops planning for it and says so in neutral words. It doesn’t raise urgent warnings from a number.'],
     ['Emergencies go to people', 'Readings and results point to your local emergency number for anything urgent, and the Emergency page has first-aid steps and a CPR coach.'],
     ['Surgery comes first', 'For 42 days after a surgery you record, or until your surgical team clears you, hard training is paused everywhere in Myo.'],
@@ -8818,4 +8067,875 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.76aeb1ca92.js.map
+try {
+/* ═══ MYO — EATING OUT: order well from any restaurant, for your goals and your gut ═══
+   Picks    · 16 cuisines, four good orders each plus what to watch and what to ask for, ranked for your goals (more
+              protein, lighter, gut-friendly, less salt, plant-based). Gut-friendly uses your Digestion lab map.
+   Menu     · paste a menu (or a few lines of it): Myo scores every dish here on the device from the words used
+              (grilled vs fried, protein, vegetables, salty foods, your trigger foods) and explains each score.
+   Science  · what restaurant meals hold, portion size, menu labels, and the sources.
+   Myo never places orders, shows prices, or takes a cut from a restaurant. Estimates from dish names, not nutrition
+   facts. Menu text is read here and not stored. Choices you mark stay on this device (localStorage "myo-eatout"). */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey } = OS;
+  const KEY = 'myo-eatout';
+  let MEM = null;
+  const read = () => { if (MEM) return MEM; try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); MEM = null; } catch { MEM = d; } };
+  function data() { const d = read(); d.goals = Array.isArray(d.goals) ? d.goals : ['protein']; d.log = Array.isArray(d.log) ? d.log : []; return d; }
+  const EO = { tab: 'picks', c: 'mexican', menu: '', scored: null };
+  const GOALS = [['protein', 'More protein'], ['light', 'Lighter'], ['gut', 'Gut-friendly'], ['salt', 'Less salt'], ['plant', 'Plant-based']];
+  // cuisine: [key, name, picks [dish, tags (P protein, L lighter, S salty, V plant), FODMAP groups], watch, ask]
+  const C = [
+    ['mexican', 'Mexican', [['Chicken or fish fajitas, corn tortillas on the side', 'PL', ['fructO']], ['Burrito bowl: chicken or tofu, half rice, salsa, lettuce', 'P', ['fructO', 'gos']], ['Grilled fish tacos on corn tortillas', 'PL', ['fructO']], ['Black bean soup', 'V', ['gos', 'fructO']]], 'Chimichangas, nachos and queso: fried and heavy on cheese.', 'Corn tortillas, salsa instead of sour cream, beans or rice rather than both.'],
+    ['indian', 'Indian', [['Tandoori chicken or fish with salad', 'PL', ['fructO', 'lactose']], ['Chana masala or dal with half rice', 'V', ['gos', 'fructO']], ['Chicken tikka (dry) with raita', 'P', ['lactose', 'fructO']], ['Vegetable sabzi with one roti', 'VL', ['fructW', 'fructO']]], 'Korma, butter chicken, pakoras and naan: cream, ghee and frying add up.', 'Tandoor or dry dishes, plain rice over pilau, one bread to share.'],
+    ['italian', 'Italian', [['Grilled fish or chicken with vegetables', 'PL', ['fructO']], ['Minestrone', 'VL', ['gos', 'fructO', 'fructW']], ['Starter-size pasta in tomato sauce with a side salad', 'V', ['fructW', 'fructO']], ['Seafood or chicken salad, dressing on the side', 'PL', []]], 'Carbonara, alfredo, lasagne and fried calamari. Italian meals were among the highest in energy in a US study.', 'Starter-size pasta, tomato rather than cream sauces, the bread basket away.'],
+    ['pizza', 'Pizza', [['Thin crust with chicken and vegetables, two slices', 'P', ['fructW', 'fructO']], ['Half a pizza plus a large salad', 'L', ['fructW']], ['Margherita, thin crust', 'V', ['fructW']], ['Gluten-free base with vegetables (lower in wheat fructans)', 'V', ['fructO']]], 'Stuffed crust, extra cheese, pepperoni and sausage are salt-heavy.', 'Thin crust, half the cheese, vegetables on top.'],
+    ['burgers', 'Burgers', [['Grilled chicken burger with a side salad', 'PL', ['fructW']], ['Single beef patty in a lettuce wrap', 'PL', []], ['Bean or veggie burger', 'V', ['gos', 'fructW']], ['Junior burger with a side salad', 'L', ['fructW']]], 'Double patties, bacon, cheese and large fries.', 'One patty, salad or fruit as the side, water to drink.'],
+    ['med', 'Mediterranean', [['Chicken or fish souvlaki plate with salad', 'PL', ['fructO', 'lactose']], ['Lentil soup', 'VL', ['gos', 'fructO']], ['Greek salad with grilled chicken or halloumi', 'P', []], ['Falafel bowl with tabbouleh', 'V', ['gos', 'fructW', 'fructO']]], 'Gyros with fries in a pita, moussaka.', 'A plate rather than a wrap, extra salad, hummus as the dip.'],
+    ['sandwich', 'Sandwiches', [['Turkey or chicken on wholegrain with salad', 'P', ['fructW']], ['Half a tuna or egg sandwich with a soup', 'P', ['fructW']], ['Hummus and roast vegetable wrap', 'V', ['gos', 'fructW', 'fructO']], ['The same fillings as a salad bowl', 'L', []]], 'Cured meats (salami, ham), melts and paninis with extra cheese.', 'Wholegrain bread, mustard rather than mayo, add salad.'],
+    ['bakery', 'Bakery and café', [['Egg and vegetable frittata', 'P', ['fructO']], ['Greek yogurt pot with fruit', 'P', ['lactose']], ['Sourdough toast with eggs', 'P', ['fructW']], ['Oat porridge', 'VL', []]], 'Pastries, muffins and cakes: mostly sugar and refined flour.', 'Share a sweet, or have it after a meal with protein.'],
+    ['healthy', 'Healthy and salads', [['Grain bowl with chicken, tofu or salmon', 'P', []], ['Big salad with eggs or beans, dressing on the side', 'PV', ['gos']], ['Poke bowl with brown rice', 'P', []], ['Soup and a side salad', 'L', ['fructO']]], 'Salads with crispy toppings, candied nuts and creamy dressings can out-eat a burger.', 'Extra protein or extra greens, dressing on the side.'],
+    ['breakfast', 'Breakfast', [['Eggs with wholegrain toast and tomatoes', 'P', ['fructW']], ['Greek yogurt with berries and nuts', 'P', ['lactose']], ['Vegetable omelette', 'PL', ['fructO', 'mannitol']], ['Oatmeal with fruit', 'V', []]], 'Pancakes with syrup; fry-ups with sausage and bacon.', 'Swap hash browns for fruit or grilled tomatoes.'],
+    ['sushi', 'Sushi and Japanese', [['Sashimi with seaweed salad', 'PL', []], ['Salmon or tuna rolls with brown rice', 'P', []], ['Chicken teriyaki, sauce on the side, and miso soup', 'PS', []], ['Vegetable and tofu rolls', 'V', []]], 'Tempura, spicy-mayo and cream-cheese rolls. Soy sauce is very salty.', 'Low-salt soy sauce, sashimi or nigiri, one tempura item to share.'],
+    ['chinese', 'Chinese', [['Steamed fish or chicken with vegetables', 'PL', ['fructO']], ['Stir-fried tofu and greens with plain rice', 'V', ['fructO']], ['Chicken and broccoli, sauce on the side', 'P', ['fructO']], ['Hot and sour soup', 'LS', ['fructO']]], 'Sweet and sour, crispy duck, fried rice and noodles: fried and salty. Chinese meals were among the highest in energy in a US study.', 'Steamed rather than fried, plain rice, sauces on the side.'],
+    ['thai', 'Thai', [['Chicken or prawn stir-fry with vegetables', 'P', ['fructO']], ['Tom yum soup', 'LS', ['fructO']], ['Larb or grilled meat salad', 'PL', ['fructO']], ['Tofu and vegetable curry, half rice', 'V', ['fructO']]], 'Pad thai and coconut curries are rich; fish sauce is salty.', 'Clear soups and salads, steamed rice, less sauce.'],
+    ['chicken', 'Chicken', [['Rotisserie chicken, skin off, with salad', 'PL', []], ['Grilled chicken wrap', 'P', ['fructW']], ['Chicken soup', 'L', ['fructO']], ['Quarter chicken with corn and greens', 'P', []]], 'Fried and breaded chicken; wings in sauce.', 'Grilled, skin off, vegetable sides.'],
+    ['bbq', 'Barbecue', [['Smoked chicken or turkey breast with slaw', 'P', []], ['Small lean brisket with greens', 'PS', []], ['Grilled vegetables and corn', 'VL', []], ['Pulled pork, sauce on the side', 'PS', ['fructose', 'fructO']]], 'Ribs, burnt ends, sausages and mac and cheese.', 'Sauce on the side, vegetable sides, a half portion.'],
+    ['seafood', 'Seafood', [['Grilled or baked fish with vegetables', 'PL', []], ['Steamed mussels or prawns', 'PL', ['fructO']], ['Tomato-based fish stew', 'P', ['fructO']], ['Salmon with salad', 'PL', []]], 'Fish and chips, battered seafood, creamy chowders.', 'Grilled or steamed, lemon rather than tartare sauce.']
+  ];
+  const triggers = () => { try { return OS.gut ? OS.gut.triggers() : []; } catch { return []; } };
+  const GNAME = { lactose: 'lactose', fructose: 'fructose', fructW: 'wheat', fructO: 'onion or garlic', gos: 'beans or lentils', sorbitol: 'sorbitol', mannitol: 'mushrooms or cauliflower' };
+  function rankPicks(cu, goals) {
+    const T = triggers(), tk = T.map((t) => t.k);
+    return cu[2].map(([dish, tags, groups]) => {
+      let sc = 0; const why = [], warn = [];
+      if (goals.includes('protein')) { if (tags.includes('P')) { sc += 2; why.push('Protein-rich'); } }
+      if (goals.includes('light')) { if (tags.includes('L')) { sc += 2; why.push('Lighter'); } }
+      if (goals.includes('plant')) { if (tags.includes('V')) { sc += 2; why.push('Plant-based'); } else sc -= 1; }
+      if (goals.includes('salt') && tags.includes('S')) { sc -= 2; warn.push('Salty'); }
+      if (goals.includes('gut')) { const hit = groups.filter((g) => (tk.length ? tk.includes(g) : true)); if (hit.length) { sc -= tk.length ? 2 * hit.length : 0.5 * hit.length; warn.push(`Often has ${hit.map((g) => GNAME[g]).join(', ')}${tk.length ? ' (on your trigger list)' : ''}`); } else { sc += 1; why.push(tk.length ? 'Clear of your triggers' : 'Lower in FODMAPs'); } }
+      return { dish, tags, groups, sc, why, warn };
+    }).sort((a, b) => b.sc - a.sc);
+  }
+  // menu check: scored from the words, never sent anywhere
+  const RX = {
+    light: /\b(grilled|baked|steamed|roasted|poached|broiled|seared|raw|fresh|salad|sashimi|nigiri|tandoori|rotisserie|charred|plancha)\b/i,
+    heavy: /\b(fried|deep[- ]fried|crispy|crunchy|battered|breaded|tempura|creamy|cream sauce|alfredo|carbonara|loaded|smothered|stuffed crust|double|triple|cheese sauce|queso|mayo|aioli|korma|butter chicken|tikka masala|mac and cheese|fries|chips|nachos)\b/i,
+    protein: /\b(chicken|fish|salmon|tuna|cod|haddock|halibut|shrimp|prawns?|scallops?|mussels|beef|steak|sirloin|turkey|eggs?|omelette|tofu|tempeh|lentils?|chickpeas?|beans?|paneer|yogurt|yoghurt|lamb|pork loin|seafood|octopus|squid|edamame)\b/i,
+    veg: /\b(vegetables?|veg|salad|greens|spinach|broccoli|kale|tomato(es)?|peppers?|zucchini|courgette|aubergine|eggplant|cabbage|carrots?|asparagus|green beans|bok choy|salsa|slaw)\b/i,
+    salt: /\b(soy sauce|soy|teriyaki|bacon|ham|salami|pepperoni|chorizo|sausages?|cured|pickled|miso|gravy|ramen|parmesan|anchov(y|ies)|fish sauce|hot dog|jerky|smoked)\b/i,
+    animal: /\b(chicken|fish|salmon|tuna|cod|shrimp|prawns?|beef|steak|turkey|eggs?|lamb|pork|bacon|ham|salami|pepperoni|sausages?|cheese|paneer|yogurt|cream|butter|anchov|seafood|mussels|duck)\b/i
+  };
+  function scoreLine(line, goals, T) {
+    const t = ` ${line.toLowerCase()} `, why = [], warn = []; let sc = 0;
+    if (RX.light.test(t)) { sc += goals.includes('light') ? 2 : 1; why.push('Cooked lighter'); }
+    if (RX.heavy.test(t)) { sc -= goals.includes('light') ? 2.5 : 1.5; warn.push(`${(t.match(RX.heavy) || [''])[0].trim()}: heavier`); }
+    if (RX.protein.test(t)) { sc += goals.includes('protein') ? 2 : 1; why.push(`Protein: ${(t.match(RX.protein) || [''])[0].trim()}`); }
+    if (RX.veg.test(t)) { sc += 1; why.push('Vegetables'); }
+    if (RX.salt.test(t)) { sc -= goals.includes('salt') ? 2 : 0.5; warn.push(`${(t.match(RX.salt) || [''])[0].trim()}: salty`); }
+    if (goals.includes('plant')) { if (RX.animal.test(t)) sc -= 2; else if (RX.veg.test(t) || /\b(tofu|tempeh|lentil|chickpea|bean)/.test(t)) { sc += 2; why.push('Plant-based'); } }
+    const hits = T.filter((g) => g.words.some((w) => t.includes(w)));
+    if (hits.length) { sc -= 2 * hits.length; warn.push(`May have ${hits.map((h) => h.name.toLowerCase()).join(', ')} (your trigger)`); }
+    else if (goals.includes('gut') && !T.length && OS.gut) { const g = OS.gut.spot(line); if (g.length) { sc -= 0.5 * g.length; warn.push(`Common FODMAP sources: ${g.map((k) => GNAME[k]).join(', ')}`); } }
+    return { line, sc: Math.round(sc * 10) / 10, why, warn };
+  }
+  function scoreMenu(text, goals) {
+    const T = triggers();
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/[$£€]\s?\d+([.,]\d{1,2})?/g, '').replace(/\s{2,}/g, ' ').trim()).filter((l) => l.length >= 4 && l.length <= 200 && /[a-z]/i.test(l));
+    return lines.slice(0, 120).map((l) => scoreLine(l, goals, T));
+  }
+  const SRC = [['26803805', 'Urban et al. 2016', 'Energy contents of frequently ordered restaurant meals', 'J Acad Nutr Diet'], ['23700076', 'Urban et al. 2013', 'The energy content of restaurant foods without stated calorie information', 'JAMA Intern Med'],
+    ['22106948', 'Lachat et al. 2012', 'Eating out of home and its association with dietary intake: a systematic review', 'Obes Rev'], ['26368271', 'Hollands et al. 2015', 'Portion, package or tableware size for changing selection and consumption', 'Cochrane Database Syst Rev'],
+    ['29482264', 'Crockett et al. 2018', 'Nutritional labelling for healthier food purchasing and consumption', 'Cochrane Database Syst Rev'], ['24499144', 'Nago et al. 2014', 'Out-of-home eating and changes in body weight: a systematic review of prospective studies', 'Crit Rev Food Sci Nutr']];
+
+  function goalChips(d) { return `<div class="gt-chips" role="group" aria-label="Your goals for eating out">${GOALS.map(([k, l]) => `<button class="chip" data-act="eo-goal" data-k="${k}" aria-pressed="${d.goals.includes(k)}">${l}</button>`).join('')}</div>`; }
+  function picksTab() {
+    const d = data(), cu = C.find((c) => c[0] === EO.c) || C[0], P = rankPicks(cu, d.goals), T = triggers();
+    return `<section class="card"><div class="card-h"><h2>Where are you eating?</h2></div>
+        <div class="eo-cuis" role="group" aria-label="Cuisine">${C.map(([k, n]) => `<button class="chip" data-act="eo-c" data-k="${k}" aria-pressed="${EO.c === k}">${esc(n)}</button>`).join('')}</div>
+        <h3 class="small muted">Your goals</h3>${goalChips(d)}
+        ${d.goals.includes('gut') ? `<p class="fine">${T.length ? `Using your Digestion lab map: ${esc(T.map((t) => t.name).join(', '))}.` : 'No trigger map yet, so Myo flags the common FODMAP sources. <a class="link" href="#digest">Build your map</a>'}</p>` : ''}</section>
+      <section class="card"><div class="card-h"><h2>${esc(cu[1])}: good orders for you</h2></div>
+        <ol class="eo-picks">${P.map((x) => `<li><div><b>${esc(x.dish)}</b><span class="small block">${x.why.map((w) => pill('good', w)).join(' ')} ${x.warn.map((w) => pill('warn', w)).join(' ')}</span></div><button class="btn ghost sm" data-act="eo-had" data-t="${esc(x.dish)}">I had this</button></li>`).join('')}</ol>
+        <p class="small"><b>Watch:</b> ${esc(cu[3])}</p><p class="small"><b>Ask for:</b> ${esc(cu[4])}</p></section>
+      <section class="card"><div class="card-h"><h2>Anywhere</h2></div>
+        <ul class="small"><li>Decide before you open the menu or app: a plan beats a hungry scroll.</li><li>Protein and vegetables first; one starch, not two.</li><li>Sauces and dressings on the side.</li><li>Box half when it arrives, or share a main and add a side salad.</li><li>Water or unsweetened drinks; share dessert.</li></ul>
+        <p class="fine">Myo doesn't place orders, show prices or take anything from restaurants. Dishes are general guides: recipes differ, so ask if you need to know.</p></section>`;
+  }
+  function menuTab() {
+    const d = data(), R = EO.scored, best = R ? R.filter((x) => x.sc >= 1).sort((a, b) => b.sc - a.sc).slice(0, 6) : [], watch = R ? R.filter((x) => x.sc < 0).sort((a, b) => a.sc - b.sc).slice(0, 6) : [], mid = R ? R.length - best.length - watch.length : 0;
+    return `<section class="card"><div class="card-h"><h2>Check a menu</h2></div>
+        <form data-submit="eo-menu"><label class="small" for="eo-m">Paste the menu, one dish per line</label><textarea id="eo-m" name="m" rows="7" maxlength="8000" placeholder="Grilled salmon, quinoa, greens&#10;Crispy chicken sandwich, fries&#10;Mushroom risotto">${esc(EO.menu)}</textarea>
+          <h3 class="small muted">Your goals</h3>${goalChips(d)}<div class="row"><button class="btn">${icon('search', 16)} Score the dishes</button></div></form>
+        <p class="fine">Read here on your device and not saved or sent. Scores come from the words in each dish name, so they are rough guides.</p></section>
+      ${R ? `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Best fits</h2></div>${best.length ? `<ol class="eo-picks">${best.map((x) => `<li><div><b>${esc(x.line)}</b><span class="small block">${x.why.map((w) => pill('good', w)).join(' ')} ${x.warn.map((w) => pill('warn', w)).join(' ')}</span></div><span class="num small">+${x.sc}</span></li>`).join('')}</ol>` : '<p class="small muted">Nothing stood out. Look for grilled, steamed or roasted dishes with a protein and vegetables.</p>'}</section>
+        <section class="card"><div class="card-h"><h2>Think twice</h2></div>${watch.length ? `<ol class="eo-picks">${watch.map((x) => `<li><div><b>${esc(x.line)}</b><span class="small block">${x.warn.map((w) => pill('warn', w)).join(' ')}</span></div><span class="num small">${x.sc}</span></li>`).join('')}</ol>` : '<p class="small muted">No dish raised a flag.</p>'}</section></div>${mid > 0 ? `<p class="fine">${mid} other dish${mid === 1 ? '' : 'es'} came out in between, or the name gave too little to go on.</p>` : ''}` : ''}`;
+  }
+  function scienceTab() {
+    return `<section class="card"><div class="card-h"><h2>What the research says</h2></div>
+        <ul class="small"><li>Frequently ordered meals at small US restaurants held about 1,200 kcal on average, measured in a lab; 92% held more than a typical meal's energy needs. American, Italian and Chinese meals were the highest.</li>
+          <li>Eating out is linked with more energy and fat and fewer vitamins and minerals across the day (reviews of mostly cross-sectional studies).</li>
+          <li>People reliably eat more when served bigger portions, which is why boxing half or sharing works.</li>
+          <li>Calorie labels on menus may cut calories ordered a little (low-quality evidence).</li></ul>
+        <p class="small">Eating out isn't the problem; portion and cooking method are. A plan, a protein, vegetables and one starch get most of the way.</p></section>
+      <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="small bc-ref">${SRC.map(([p, a, t, j]) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">${esc(a)}</a>. ${esc(t)}. <i>${esc(j)}</i>.</li>`).join('')}</ol></section>`;
+  }
+  OS.register('eatout', {
+    title: 'Eating out', icon: 'fuel',
+    render() {
+      const TABS = [['picks', 'What to order'], ['menu', 'Check a menu'], ['science', 'Science']], d = data(), wk = d.log.filter((x) => x.d >= OS.dayKey(OS.addDays(new Date(), -6))).length;
+      return `${OS.ui.head('Restaurants · takeaway · delivery', 'Eating out', 'Order well anywhere: good picks for your goals in 16 cuisines, a menu checker that runs on your device, and your gut triggers flagged.')}
+        <div class="eo bc fl"><div class="row"><div class="seg kt-tabs" role="tablist" aria-label="Eating out">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${EO.tab === k}" data-act="eo-tab" data-t="${k}">${l}</button>`).join('')}</div>${wk ? `<span class="small muted">${wk} meal${wk === 1 ? '' : 's'} out this week</span>` : ''}</div>
+          ${{ picks: picksTab, menu: menuTab, science: scienceTab }[EO.tab]()}</div>`;
+    }
+  });
+  OS.act('eo-tab', (el) => { EO.tab = ['picks', 'menu', 'science'].includes(el.dataset.t) ? el.dataset.t : 'picks'; OS.render(); });
+  OS.act('eo-c', (el) => { if (C.some((c) => c[0] === el.dataset.k)) EO.c = el.dataset.k; OS.render(); });
+  OS.act('eo-goal', (el) => { const k = el.dataset.k; if (!GOALS.some((g) => g[0] === k)) return; const d = data(); d.goals = d.goals.includes(k) ? d.goals.filter((x) => x !== k) : d.goals.concat(k); write(d); if (EO.menu) EO.scored = scoreMenu(EO.menu, d.goals); OS.render(); });
+  OS.act('eo-menu', (f) => { EO.menu = String(f.elements.m.value || '').slice(0, 8000); EO.scored = scoreMenu(EO.menu, data().goals); OS.render(); });
+  OS.act('eo-had', (el) => { const d = data(); d.log.push({ d: dayKey(new Date()), c: EO.c, dish: String(el.dataset.t || '').slice(0, 120) }); d.log = d.log.slice(-400); write(d); OS.toast('Logged. Add it to Fuel if you track meals.'); OS.render(); });
+  OS.eatout = { KEY, C, read, write, data, rankPicks, scoreMenu, scoreLine,
+    status() { const d = data(), wk = d.log.filter((x) => x.d >= OS.dayKey(OS.addDays(new Date(), -6))).length; return wk ? [`${wk} meal${wk === 1 ? '' : 's'} out this week`, 'muted'] : ['Order well anywhere', 'muted']; },
+    summary() { const d = data(), wk = d.log.filter((x) => x.d >= OS.dayKey(OS.addDays(new Date(), -6))); return d.log.length ? { mealsOutLast7d: wk.length, goals: d.goals } : null; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — WEIGHT-LOSS MEDICINE SUPPORT: for people whose clinician has already prescribed one ═══
+   For GLP-1-type medicines (semaglutide, tirzepatide and others) that a prescriber chose. Myo helps with what sits
+   around the medicine: protecting muscle (protein at every meal, strength training two or three days a week), eating
+   well with a small appetite, a daily side-effect check, warning signs that need the prescriber or urgent care, what
+   to tell a surgical team, what the trials say about stopping, and questions for the next visit.
+   Myo never suggests, starts, stops, changes or doses a medicine, never says where to get one, and never talks about
+   compounded versions. Its daily log stays on this device (localStorage "myo-glp"). */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey, addDays, fmtDate, clamp } = OS;
+  const KEY = 'myo-glp';
+  let MEM = null;
+  const read = () => { if (MEM) return MEM; try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); MEM = null; } catch { MEM = d; } };
+  function data() { const d = read(); d.logs = d.logs && typeof d.logs === 'object' && !Array.isArray(d.logs) ? d.logs : {}; return d; }
+  const GL = { tab: 'week' };
+  const NAMES = /\b(semaglutide|tirzepatide|liraglutide|dulaglutide|exenatide|orforglipron|retatrutide|wegovy|ozempic|rybelsus|zepbound|mounjaro|saxenda|victoza|trulicity|foundayo)\b/i;
+  const SE = [['nausea', 'Nausea'], ['constip', 'Constipation'], ['reflux', 'Heartburn or reflux'], ['full', 'Too full to eat']];
+  const RED = [
+    ['Severe stomach pain that won’t go away, sometimes spreading to your back, with or without vomiting', 'Urgent care now'],
+    ['Pain in the upper right of your belly, fever, or yellow skin or eyes', 'Urgent care now'],
+    ['Vomiting or diarrhoea that stops you keeping fluids down, or very little urine', 'Call your prescriber today'],
+    ['Shaky, sweaty or confused, if you also take insulin or another medicine that lowers blood sugar', 'Treat the low, then call your prescriber'],
+    ['A lump or swelling in your neck, trouble swallowing, or a hoarse voice that lasts', 'Call your prescriber'],
+    ['Swelling of the face or throat, or trouble breathing', 'Emergency: call your local emergency number'],
+    ['Low mood that won’t lift, or thoughts of harming yourself', 'Tell your prescriber; if you are in danger, call a crisis line now']
+  ];
+  function onIt(s) { try { const M = OS.record ? OS.record.R(s).hist.meds : []; return M.filter((m) => m && NAMES.test(String(m.name || ''))).map((m) => m.name); } catch { return []; } }
+  function protein(s) {
+    const p = s.profile || {}, w = +p.weightKg || 75, h = +p.heightCm || 0, ref = h ? Math.min(w, Math.round(25 * (h / 100) ** 2)) : w;
+    return { ref, lo: Math.round(1.2 * ref), hi: Math.round(1.6 * ref), meal: Math.round((1.2 * ref) / 3) };
+  }
+  function week(d) { const out = []; for (let i = 6; i >= 0; i--) { const k = dayKey(addDays(new Date(), -i)); out.push([k, d.logs[k] || null]); } return out; }
+  function stats(d) {
+    const W = week(d), logged = W.filter(([, x]) => x), str = logged.filter(([, x]) => x.strength).length, prot = logged.filter(([, x]) => x.prot != null).map(([, x]) => +x.prot);
+    const se = Object.fromEntries(SE.map(([k]) => [k, logged.length ? logged.reduce((a, [, x]) => a + (+x[k] || 0), 0) / logged.length : null]));
+    return { logged: logged.length, strength: str, protAvg: prot.length ? Math.round(prot.reduce((a, b) => a + b, 0) / prot.length) : null, se };
+  }
+  function weekTab(s) {
+    const d = data(), today = dayKey(new Date()), t = d.logs[today] || {}, P = protein(s), st = stats(d), names = onIt(s);
+    const rec = OS.procedure && OS.procedure.recovery ? OS.procedure.recovery(s) : null;
+    return `${names.length ? `<p class="small">${pill('good', 'In your medicines')} ${esc(names.join(', '))}</p>` : `<p class="small muted">No GLP-1-type medicine in your <a class="link" href="#meds">medicines list</a>. This page is for people whose clinician has already prescribed one.</p>`}
+      ${rec && rec.phase === 'before' && rec.daysTo <= 21 ? `<p class="small" role="alert">${pill('warn', 'Procedure soon')} These medicines slow the stomach. Tell your surgical and anaesthesia team you take one: they decide if and when to pause it.</p>` : ''}
+      <div class="en-tiles">
+        <div class="en-tile"><span class="small muted">Protein a day</span><b class="num">${P.lo}–${P.hi} g</b><span class="small muted">About ${P.meal} g a meal</span></div>
+        <div class="en-tile"><span class="small muted">Strength sessions</span><b class="num">${st.strength} of 2–3</b><span class="small muted">This week</span></div>
+        <div class="en-tile"><span class="small muted">Protein so far</span><b class="num">${st.protAvg == null ? '—' : `${st.protAvg} g`}</b><span class="small muted">Average on logged days</span></div>
+        <div class="en-tile"><span class="small muted">Days logged</span><b class="num">${st.logged} of 7</b><span class="small muted">Last 7 days</span></div></div>
+      <section class="card"><div class="card-h"><h2>Today</h2></div>
+        <form data-submit="gl-log">${SE.map(([k, l]) => `<fieldset class="gt-scale"><legend class="small">${l}</legend>${['None', 'Mild', 'Moderate', 'Severe'].map((x, i) => `<label><input type="radio" name="${k}" value="${i}" ${(+t[k] || 0) === i ? 'checked' : ''}><span>${x}</span></label>`).join('')}</fieldset>`).join('')}
+          <div class="row"><label class="small">Protein today (g) <input name="prot" type="number" min="0" max="400" step="5" value="${t.prot != null ? t.prot : ''}"></label><label class="small">Water (glasses) <input name="water" type="number" min="0" max="30" step="1" value="${t.water != null ? t.water : ''}"></label>
+            <label class="en-sw2 small"><input type="checkbox" name="strength" ${t.strength ? 'checked' : ''} ${rec && rec.phase === 'recovering' ? 'disabled' : ''}> Strength session done</label><button class="btn">Save today</button></div></form>
+        ${rec && rec.phase === 'recovering' ? '<p class="fine">Strength training is paused while you recover from surgery, until your surgical team clears you.</p>' : ''}</section>
+      <section class="card"><div class="card-h"><h2>This week</h2></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th>${SE.map(([, l]) => `<th>${l}</th>`).join('')}<th>Protein</th><th>Strength</th></tr></thead><tbody>
+          ${week(d).map(([k, x]) => `<tr><td>${esc(fmtDate(k))}</td>${x ? SE.map(([key]) => `<td>${['—', 'Mild', 'Moderate', 'Severe'][+x[key] || 0]}</td>`).join('') + `<td class="num">${x.prot != null ? `${x.prot} g` : '—'}</td><td>${x.strength ? 'Yes' : '—'}</td>` : `<td colspan="${SE.length + 2}" class="muted small">Not logged</td>`}</tr>`).join('')}</tbody></table></div>
+        ${Object.values(st.se).some((v) => v != null && v >= 1.5) ? `<p class="small">${pill('warn', 'Worth raising')} Side effects have been moderate on average this week. Tell your prescriber: they decide what to change.</p>` : ''}</section>`;
+  }
+  function muscleTab(s) {
+    const P = protein(s);
+    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Protect your muscle</h2></div>
+        <p class="small">When weight comes off quickly, some of it is lean mass. In trials of these medicines, lean mass made up anywhere from about 15% to over 40% of the weight lost, depending on the study. Lean mass includes organs and water, not just muscle.</p>
+        <ul class="small"><li><b>Protein at every meal:</b> Myo aims for ${P.lo} to ${P.hi} g a day for you (1.2 to 1.6 g per kg of ${P.ref} kg, a healthy reference weight), about ${P.meal} g a meal. Your clinician or dietitian may set a different number.</li>
+          <li><b>Strength training</b> two or three days a week, working the big muscles. <a class="link" href="#training">Training</a> builds the sessions.</li>
+          <li><b>Check, don't guess:</b> grip strength, sit-to-stand and a body composition scan show whether muscle is holding. <a class="link" href="#bodycheck">Full body check</a> · <a class="link" href="#bodycomp">Body composition</a></li></ul></section>
+      <section class="card"><div class="card-h"><h2>Eating with a small appetite</h2></div>
+        <ul class="small"><li>Protein first at each meal, then vegetables, then the rest.</li><li>Smaller meals, eaten slowly; stop at the first sign of fullness.</li><li>Greasy, fried and very sweet foods often make nausea worse.</li><li>Fibre and plenty of fluids help with constipation; so does walking.</li><li>Alcohol hits harder on an empty stomach.</li><li>Not hungry is not the same as not needing food: aim for the protein even on low days.</li></ul></section></div>`;
+  }
+  function safeTab(s) {
+    return `<section class="card"><div class="card-h"><h2>Warning signs</h2><span class="muted small">Don't wait for your next visit</span></div>
+        <ul class="gl-red">${RED.map(([t, a]) => `<li><span class="small">${esc(t)}</span>${pill(a.startsWith('Emergency') || a.startsWith('Urgent') ? 'bad' : 'warn', a)}</li>`).join('')}</ul>
+        <div class="row"><a class="btn ghost sm" href="#emergency">${icon('sos', 16)} Emergency and SOS</a></div>
+        <p class="fine">In a large health-records study, these medicines were linked with higher rates of pancreatitis, bowel obstruction and slowed stomach emptying than another weight-loss medicine. These are uncommon, which is why they are easy to miss.</p></section>
+      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Before surgery or a scope</h2></div><p class="small">These medicines slow the stomach, which matters for anaesthesia. Tell your surgical and anaesthesia team you take one, as early as you can. They decide whether and when to pause it.</p></section>
+        <section class="card"><div class="card-h"><h2>Pregnancy</h2></div><p class="small">If you are pregnant, could be, or are planning to be, tell your prescriber now. These medicines are not used in pregnancy.</p></section></div>
+      <section class="card"><div class="card-h"><h2>If it stops</h2></div>
+        <p class="small">In the trials, most people regained much of the weight after stopping: about two-thirds within a year for semaglutide, and switching to placebo after tirzepatide brought substantial regain. Strength, protein, sleep and food habits built while on the medicine are what you keep. Plan the long term with your prescriber.</p></section>`;
+  }
+  function visitTab(s) {
+    const d = data(), st = stats(d), P = protein(s);
+    const facts = [`Side effects this week: ${SE.map(([k, l]) => `${l.toLowerCase()} ${st.se[k] == null ? 'not logged' : ['none', 'mild', 'moderate', 'severe'][Math.round(st.se[k])]}`).join(', ')}.`, `Protein: ${st.protAvg == null ? 'not logged' : `about ${st.protAvg} g a day`} (aim ${P.lo}–${P.hi} g).`, `Strength sessions this week: ${st.strength}.`];
+    const Q = ['Are my side effects something to act on?', 'How will we check I am keeping muscle (strength, body composition)?', 'What is the long-term plan, and what happens if I stop?', 'Is there anything about my other medicines or conditions to watch?', 'Should I see a dietitian?'];
+    return `<section class="card"><div class="card-h"><h2>For your next visit</h2><button class="btn ghost sm" data-act="gl-q">Add questions to Care</button></div>
+        <ul class="small">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul><h3 class="small muted">Questions to ask</h3><ol class="small">${Q.map((q) => `<li>${esc(q)}</li>`).join('')}</ol>
+        <p class="fine">Myo records; your prescriber decides. Myo never suggests a medicine, a dose or a change.</p></section>`;
+  }
+  const SRC = [['33567185', 'Wilding et al. 2021', 'Once-weekly semaglutide in adults with overweight or obesity (STEP 1)', 'N Engl J Med'], ['35441470', 'Wilding et al. 2022', 'Weight regain after withdrawal of semaglutide: STEP 1 extension', 'Diabetes Obes Metab'],
+    ['35658024', 'Jastreboff et al. 2022', 'Tirzepatide once weekly for the treatment of obesity (SURMOUNT-1)', 'N Engl J Med'], ['38078870', 'Aronne et al. 2024', 'Continued tirzepatide for maintenance of weight reduction (SURMOUNT-4)', 'JAMA'],
+    ['37952131', 'Lincoff et al. 2023', 'Semaglutide and cardiovascular outcomes in obesity without diabetes (SELECT)', 'N Engl J Med'], ['37796527', 'Sodhi et al. 2023', 'Risk of gastrointestinal adverse events with GLP-1 receptor agonists for weight loss', 'JAMA'],
+    ['38937282', 'Neeland et al. 2024', 'Changes in lean body mass with GLP-1-based therapies and mitigation strategies', 'Diabetes Obes Metab'], ['40450457', 'Mozaffarian et al. 2025', 'Nutritional priorities to support GLP-1 therapy for obesity: a joint advisory', 'Am J Clin Nutr']];
+  OS.register('glp', {
+    title: 'Weight-loss medicine support', icon: 'meds',
+    render(s) {
+      const TABS = [['week', 'This week'], ['muscle', 'Muscle and food'], ['safe', 'Safety'], ['visit', 'Next visit']];
+      return `${OS.ui.head('Prescribed by your clinician · supported by Myo', 'Weight-loss medicine support', 'If your clinician has prescribed a GLP-1-type medicine, Myo helps you keep muscle, eat well, spot warning signs and get the most from each visit.')}
+        <div class="gl bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Weight-loss medicine support">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${GL.tab === k}" data-act="gl-tab" data-t="${k}">${l}</button>`).join('')}</div>
+          ${{ week: weekTab, muscle: muscleTab, safe: safeTab, visit: visitTab }[GL.tab](s)}
+          <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="small bc-ref">${SRC.map(([p, a, t, j]) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">${esc(a)}</a>. ${esc(t)}. <i>${esc(j)}</i>.</li>`).join('')}</ol></section>
+          <p class="fine">Myo never suggests, starts, stops or doses a medicine, and never says where to get one. Your prescriber decides.</p></div>`;
+    }
+  });
+  OS.act('gl-tab', (el) => { GL.tab = ['week', 'muscle', 'safe', 'visit'].includes(el.dataset.t) ? el.dataset.t : 'week'; OS.render(); });
+  OS.act('gl-log', (f) => {
+    const E = f.elements, d = data(), k = dayKey(new Date()), num = (n, max) => (E[n].value === '' ? null : clamp(Math.round(+E[n].value), 0, max));
+    d.logs[k] = { ...Object.fromEntries(SE.map(([key]) => [key, clamp(+E[key].value || 0, 0, 3)])), prot: num('prot', 400), water: num('water', 30), strength: !!(E.strength && E.strength.checked && !E.strength.disabled) };
+    const keys = Object.keys(d.logs).sort(); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach((x) => delete d.logs[x]);
+    write(d); OS.toast(Object.values(d.logs[k]).some((v, i) => i < SE.length && v >= 3) ? 'Saved. Severe side effects: check the warning signs and tell your prescriber.' : 'Saved'); OS.render();
+  });
+  OS.act('gl-q', () => { const Q = ['Are my side effects something to act on?', 'How will we check I am keeping muscle?', 'What is the long-term plan, and what happens if I stop?']; OS.update((s) => { s.care = s.care || {}; s.care.questions = Array.isArray(s.care.questions) ? s.care.questions : []; Q.forEach((q) => { if (!s.care.questions.includes(q)) s.care.questions.push(q); }); }); OS.toast('Added to Care: Visit prep'); });
+  OS.glp = { KEY, read, write, data, onIt, protein, stats,
+    status(s) { const n = onIt(s), st = stats(data()); return st.logged ? [`${st.strength} strength session${st.strength === 1 ? '' : 's'} this week`, st.strength >= 2 ? 'good' : 'muted'] : n.length ? ['Support for your medicine', 'muted'] : ['For a prescribed GLP-1 medicine', 'muted']; },
+    summary(s) { const st = stats(data()); if (!st.logged) return null; return { daysLogged7d: st.logged, strengthSessions7d: st.strength, proteinAvgG: st.protAvg, proteinAimG: [protein(s).lo, protein(s).hi], sideEffectsAvg0to3: Object.fromEntries(Object.entries(st.se).map(([k, v]) => [k, v == null ? null : Math.round(v * 10) / 10])) }; }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — WHOLE-BODY SCANS: decide, compare, prepare and follow up ═══
+   An honest guide to self-pay whole-body imaging (mostly MRI): whether it suits you, how the scan types compare
+   (what each sees, misses, costs and the radiation), a side-by-side checklist for the providers you are weighing,
+   and a log of your results with follow-up dates. Proven screening comes first: Myo shows what is due from the
+   Cancer screening plan before anything optional. Myo never reads a scan or diagnoses a finding, and never sells
+   or recommends a provider. Everything here stays on this device (localStorage "myo-wbscan"). */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey, addDays, fmtDate, clamp } = OS;
+  const KEY = 'myo-wbscan';
+  let MEM = null;
+  const read = () => { if (MEM) return MEM; try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); MEM = null; } catch { MEM = d; } };
+  function data() { const d = read(); d.ask = d.ask && typeof d.ask === 'object' ? d.ask : {}; d.quotes = Array.isArray(d.quotes) ? d.quotes : []; d.scans = Array.isArray(d.scans) ? d.scans : []; return d; }
+  const save = (fn) => { const d = data(); fn(d); write(d); OS.render(); };
+  const uid = () => (OS.uid ? OS.uid() : Math.random().toString(36).slice(2, 10));
+  const WB = { tab: 'decide', add: null };
+
+  /* ── should I? ── */
+  const ASK = [
+    ['syndrome', 'Has a genetics team told you that you carry Li-Fraumeni syndrome (a TP53 change) or another inherited cancer syndrome?'],
+    ['symptoms', 'Do you have a symptom that worries you right now (a new lump, weight loss you can’t explain, bleeding, pain that won’t go away)?'],
+    ['device', 'Do you have a pacemaker, defibrillator, nerve stimulator, cochlear implant, insulin pump or other implanted device?'],
+    ['metal', 'Metal fragments in your eyes or body, aneurysm clips, or an older heart valve or implant?'],
+    ['preg', 'Are you pregnant, or could you be?'],
+    ['claus', 'Do tight spaces make you very anxious?'],
+    ['aneur', 'Have two or more close relatives (parent, sibling, child) had a brain aneurysm?']
+  ];
+  function verdict(s, d) {
+    const a = d.ask, age = +(s.profile && s.profile.age) || null;
+    let due = []; try { due = OS.cancer ? OS.cancer.plan(s).filter((p) => p.st === 'due' || p.st === 'follow') : []; } catch { due = []; }
+    if (age != null && age < 18) return { k: 'minor', tone: 'muted', t: 'Not for screening under 18', x: 'Whole-body scans aren’t used to screen children or teenagers. If there’s a worry, a doctor chooses the right test.', due };
+    if (a.symptoms === 'yes') return { k: 'symptoms', tone: 'warn', t: 'See a doctor first', x: 'A symptom needs a targeted test chosen by a doctor, which is often more accurate than a general scan and usually covered. Book an appointment rather than a screening scan.', due };
+    if (a.syndrome === 'yes') return { k: 'syndrome', tone: 'good', t: 'Part of your recommended surveillance', x: 'For Li-Fraumeni syndrome, a yearly whole-body MRI is part of the recommended cancer surveillance, alongside other tests. Arrange it through your genetics team, so it is read and followed up as part of that plan.', due };
+    if (a.preg === 'yes') return { k: 'preg', tone: 'muted', t: 'Not during pregnancy', x: 'Screening scans aren’t done in pregnancy. If a scan is needed for a medical reason, your care team arranges it.', due };
+    if (a.device === 'yes' || a.metal === 'yes') return { k: 'safety', tone: 'warn', t: 'Check MRI safety first', x: 'Many implants can be scanned safely, but only with the exact model known and a supervised plan. Tell any provider before booking; screening centres often decline. A clinician who knows your device decides.', due };
+    if (due.length) return { k: 'due', tone: 'warn', t: 'Proven screening first', x: 'You have screening that is due or needs follow-up. These tests are shown in trials to catch cancer early and save lives; a whole-body scan does not replace any of them.', due };
+    return { k: 'optional', tone: 'muted', t: 'Optional: your choice', x: 'No medical group recommends whole-body scans for people with no symptoms and average risk, and no trial yet shows they help people live longer. Some people still choose one for peace of mind. If you do, go in knowing what to expect and with a plan for findings.', due };
+  }
+  // per 100 people with no symptoms: about 1 to 2 cancers confirmed (pooled 1.57%), about a third with a finding that needs more checks or is unclear (pooled 32%)
+  function waffle() {
+    const cells = Array.from({ length: 100 }, (_, i) => (i < 2 ? 'ca' : i < 32 ? 'fu' : 'ok'));
+    const T = { ca: 'Cancer confirmed: about 1 to 2 in 100', fu: 'A finding that needs more checks or is unclear: about 30 more', ok: 'Nothing that needs acting on: about 68' };
+    return `<svg class="wb-waffle" viewBox="0 0 230 230" role="img" aria-label="Out of 100 people scanned: about 1 to 2 have cancer confirmed, about 30 more have a finding that needs checks or is unclear, about 68 have nothing to act on">
+      ${cells.map((c, i) => `<rect class="wb-c wb-${c}" x="${(i % 10) * 23 + 1}" y="${Math.floor(i / 10) * 23 + 1}" width="20" height="20" rx="4"><title>${T[c]}</title></rect>`).join('')}</svg>
+      <ul class="wb-leg small"><li><span class="wb-sw wb-ca"></span><b class="num">1–2</b> cancer confirmed</li><li><span class="wb-sw wb-fu"></span><b class="num">~30</b> finding that needs checks or is unclear</li><li><span class="wb-sw wb-ok"></span><b class="num">~68</b> nothing to act on</li></ul>`;
+  }
+  function decideTab(s) {
+    const d = data(), v = verdict(s, d), yn = (k, t) => `<li><span class="small">${esc(t)}</span><div class="seg sm" role="group" aria-label="${esc(t)}">${['yes', 'no'].map((x) => `<button type="button" data-act="wb-ask" data-k="${k}" data-v="${x}" aria-pressed="${d.ask[k] === x}">${x === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div></li>`;
+    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>A few questions</h2><span class="muted small">Stay on this device</span></div><ul class="wb-ask">${ASK.map(([k, t]) => yn(k, t)).join('')}</ul></section>
+      <section class="card wb-verdict"><div class="card-h"><h2>For you</h2>${pill(v.tone, v.t)}</div><p class="small">${esc(v.x)}</p>
+        ${v.due.length ? `<h3 class="small muted">Do these first</h3><ul class="wb-due">${v.due.map((p) => `<li><b>${esc(p.name)} screening</b> ${pill(p.st === 'follow' ? 'bad' : 'warn', p.st === 'follow' ? 'Needs follow-up' : 'Due')}</li>`).join('')}</ul><a class="btn ghost sm" href="#cancer">${icon('cancer', 16)} Cancer screening plan</a>` : ''}
+        ${d.ask.aneur === 'yes' ? `<p class="small">${pill('warn', 'Family history')} With two or more close relatives who had a brain aneurysm, ask your doctor about a targeted brain blood-vessel scan. That is a different, focused test.</p>` : ''}
+        ${d.ask.claus === 'yes' ? '<p class="small">Tight spaces: ask about a wide-bore scanner, music, a mirror to see out, and whether a short sedative is an option through your doctor.</p>' : ''}</section></div>
+      <section class="card"><div class="card-h"><h2>What happens to 100 people with no symptoms who get a whole-body MRI</h2></div>
+        <div class="wb-wrap">${waffle()}<div class="small"><p>Pooled from studies of over 9,000 people with no symptoms: about <b>1.6 in 100</b> had a cancer confirmed, and about <b>a third</b> had a finding that was serious, uncertain or needed more tests. Most of those turned out not to be serious, but finding out meant more scans, specialist visits and waiting.</p>
+          <p>In one population study, people who had a scan went on to spend about 12% more on outpatient care over the next two years, mostly on more imaging and specialists. Findings rise with age, and many, such as worn spinal discs, are part of normal ageing.</p>
+          <p class="fine">There is no long-term follow-up yet showing whether scanned people live longer, or how many cancers the scan misses.</p></div></div></section>`;
+  }
+
+  /* ── compare scan types ── [name, time, radiation, sees well, misses, guideline status, rough US self-pay] */
+  const TYPES = [
+    ['Whole-body MRI', '45–60 min', 'None', 'Solid organs (liver, kidneys, pancreas), brain, spine, pelvis, bones; larger tumours, aneurysms, fatty liver', 'Small lung nodules, colon polyps, skin cancer, early breast changes, coronary plaque, blood cancers', 'Not recommended for average-risk people with no symptoms; recommended yearly in Li-Fraumeni syndrome', '$1,000–4,500'],
+    ['Head-to-thigh MRI (shorter)', '20–30 min', 'None', 'Most of the same organs, faster', 'The same gaps, plus less detail and no legs', 'As above', '$1,000–1,500'],
+    ['Whole-body CT', '10–15 min', 'High: about 10–20 mSv', 'Lungs, bones, many organs', 'Fine soft-tissue detail; adds radiation each time', 'Advised against for screening: repeated yearly scans carry a real cancer risk', 'Rarely offered'],
+    ['Low-dose lung CT', '5 min', 'Low: about 1–2 mSv', 'Small lung nodules', 'Everything outside the chest', 'Recommended yearly for people 50–80 with a heavy smoking history', 'Usually covered if eligible'],
+    ['Heart calcium CT score', '10 min', 'Low: about 1 mSv', 'Calcium in the heart’s arteries, a guide to heart risk', 'Soft plaque, other organs', 'Used to guide heart-risk decisions in some adults 40–75', '$75–200'],
+    ['DEXA body scan', '10 min', 'Tiny', 'Bone density, fat, lean mass by region', 'Organs and disease', 'Bone density test recommended for women 65+ and others at risk', '$75–300'],
+    ['Abdominal aorta ultrasound', '15 min', 'None', 'A widened main artery in the belly (aneurysm)', 'Other organs', 'Recommended once for men 65–75 who have ever smoked', 'Usually covered if eligible'],
+    ['Brain MRI with volume analysis', '30 min', 'None', 'Brain structure and volume over time', 'Everything below the neck', 'Not recommended as a screen; findings are common and usually harmless', '$400–1,500'],
+    ['Heart MRI', '45 min', 'None', 'Heart muscle, pumping, scarring', 'The arteries’ plaque, other organs', 'Used when a heart problem is suspected', '$1,000–3,000']
+  ];
+  function typesTab() {
+    return `<section class="card"><div class="card-h"><h2>How the scans compare</h2><span class="muted small">Prices are rough US self-pay ranges and vary a lot</span></div>
+        <div class="tbl-wrap"><table class="tbl wb-tbl"><thead><tr><th>Scan</th><th>Time</th><th>Radiation</th><th>Sees well</th><th>Misses</th><th>Guidelines</th><th>Rough price</th></tr></thead><tbody>
+          ${TYPES.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td class="num">${esc(r[1])}</td><td>${r[2].startsWith('High') ? pill('bad', r[2]) : esc(r[2])}</td><td class="small">${esc(r[3])}</td><td class="small">${esc(r[4])}</td><td class="small">${esc(r[5])}</td><td class="num">${esc(r[6])}</td></tr>`).join('')}</tbody></table></div>
+        <p class="fine">Add-ons such as AI brain-volume reports, heart-strain analysis and body-composition numbers are measurements, not diagnoses: ask what each changes in your care. A full-body blood panel is a separate test; see <a class="link" href="#market">Marketplace</a> and your <a class="link" href="#record">Health record</a>.</p></section>`;
+  }
+
+  /* ── compare providers ── */
+  const REG = [['brain', 'Brain'], ['neck', 'Neck'], ['chest', 'Chest'], ['abd', 'Abdomen'], ['pelvis', 'Pelvis'], ['spine', 'Spine'], ['legs', 'Legs'], ['heart', 'Heart']];
+  const FEAT = [
+    ['rad', 'Read by a board-certified radiologist', true], ['consult', 'A clinician explains your results with you', true], ['plan', 'A clear plan and referrals for anything found', true],
+    ['images', 'You get the full report and your images (DICOM)', true], ['accred', 'MRI accreditation from a recognised body', true], ['dwi', 'Diffusion-weighted images (help show tumours)', false],
+    ['struct', 'Structured cancer reporting on a standard 1–5 scale', false], ['prior', 'Compares with your earlier scans', false], ['nocon', 'No injected contrast unless needed', false], ['consent', 'Your images used for research or AI only if you agree', false]
+  ];
+  const MUST = FEAT.filter((f) => f[2]).length;
+  const mark = (v) => (v === 'yes' ? `<span class="wb-y" aria-label="Yes">${icon('check', 14)}</span>` : v === 'no' ? '<span class="wb-n" aria-label="No">✕</span>' : '<span class="muted" aria-label="Not known">?</span>');
+  function providersTab() {
+    const d = data(), Q = d.quotes;
+    return `<section class="card"><div class="card-h"><h2>Weigh up to four providers</h2><span class="muted small">Tap a cell to cycle yes, no, not known</span></div>
+        ${Q.length ? `<div class="tbl-wrap"><table class="tbl wb-tbl wb-q"><thead><tr><th></th>${Q.map((q) => `<th><b>${esc(q.name)}</b><button class="lb-del" data-act="wb-qdel" data-id="${q.id}" aria-label="Remove ${esc(q.name)}">${icon('x', 14)}</button></th>`).join('')}</tr></thead><tbody>
+          <tr><td>Price</td>${Q.map((q) => `<td class="num">${q.price ? `$${Number(q.price).toLocaleString()}` : '—'}</td>`).join('')}</tr>
+          <tr><td>Scan time</td>${Q.map((q) => `<td class="num">${q.mins ? `${q.mins} min` : '—'}</td>`).join('')}</tr>
+          <tr><td>Areas covered</td>${Q.map((q) => `<td class="small">${q.reg.length ? esc(REG.filter((r) => q.reg.includes(r[0])).map((r) => r[1]).join(', ')) : '—'}</td>`).join('')}</tr>
+          ${FEAT.map(([k, l, must]) => `<tr><td class="small">${esc(l)}${must ? ` ${pill('warn', 'Must')}` : ''}</td>${Q.map((q) => `<td><button class="wb-cell" data-act="wb-feat" data-id="${q.id}" data-k="${k}" aria-label="${esc(l)}: ${q.f[k] || 'not known'}">${mark(q.f[k])}</button></td>`).join('')}</tr>`).join('')}
+          <tr class="wb-sum"><td><b>Musts met</b></td>${Q.map((q) => { const n = FEAT.filter((f) => f[2] && q.f[f[0]] === 'yes').length; return `<td>${pill(n === MUST ? 'good' : n >= MUST - 1 ? 'warn' : 'bad', `${n} of ${MUST}`)}</td>`; }).join('')}</tr></tbody></table></div>` : '<p class="small muted">No providers yet. Add the ones you are considering, then ask each one the questions below.</p>'}
+        ${Q.length < 4 ? `<form class="wb-add" data-submit="wb-qadd"><div class="row"><label class="small">Name <input name="name" required maxlength="60"></label><label class="small">Price ($) <input name="price" type="number" min="0" max="100000" step="1"></label><label class="small">Scan minutes <input name="mins" type="number" min="0" max="300" step="1"></label></div>
+          <fieldset class="wb-reg"><legend class="small">Areas covered</legend>${REG.map(([k, l]) => `<label class="small"><input type="checkbox" name="reg" value="${k}"> ${l}</label>`).join('')}</fieldset><button class="btn sm">${icon('plus', 16)} Add provider</button></form>` : ''}</section>
+      <section class="card"><div class="card-h"><h2>Questions to ask before you book</h2></div><ol class="small wb-qs">
+        <li>Who reads my scan, and are they a board-certified radiologist? Is there a second read for anything unclear?</li>
+        <li>What happens if you find something: who explains it, who refers me, and is that included in the price?</li>
+        <li>Do I get the full report and my images to keep and share with my own doctor?</li>
+        <li>Which parts of the body are covered, which sequences are used (including diffusion-weighted images), and what can’t this scan see?</li>
+        <li>What share of your clients are told about a finding, and how many of those turn out to be nothing?</li>
+        <li>Is the scanner accredited, and will you compare future scans with this one?</li>
+        <li>Will my images or data be used for research, AI training or marketing, and can I say no?</li></ol>
+        <p class="fine">Myo doesn’t recommend, rank or sell any provider. Names you type stay on this device.</p></section>`;
+  }
+
+  /* ── your results ── */
+  const AREAS = ['Brain', 'Neck and thyroid', 'Chest and lungs', 'Heart and blood vessels', 'Liver and gallbladder', 'Kidneys and adrenals', 'Pancreas and spleen', 'Bowel', 'Pelvis', 'Spine', 'Bones and joints', 'Breast', 'Other'];
+  const RECS = [['none', 'No action', 'good'], ['repeat', 'Repeat scan later', 'warn'], ['spec', 'See a specialist', 'warn'], ['urgent', 'Urgent', 'bad']];
+  const COMMON = [
+    ['Simple kidney or liver cysts', 'Very common, more so with age. Simple, fluid-filled cysts are almost always harmless; the radiologist says if one looks complex.'],
+    ['Liver haemangioma', 'A common tangle of blood vessels, usually harmless and often left alone.'],
+    ['Thyroid nodules', 'Very common. Most are harmless; an ultrasound is the usual next step for larger ones.'],
+    ['Adrenal nodules', 'Found on a few percent of scans. Most are harmless; blood or urine tests check whether one makes hormones.'],
+    ['Lung nodules', 'MRI sees lungs less clearly than CT. Small nodules are usually checked with a CT later rather than treated.'],
+    ['Worn spinal discs, bulges', 'Present in over a third of 20-year-olds and almost everyone by 80 without pain. On their own they rarely need anything.'],
+    ['Small bright spots in the brain', 'White-matter spots become common with age and are linked with blood pressure and other heart risks, which is what to work on.']
+  ];
+  function followUps(d) {
+    const out = []; d.scans.forEach((sc) => sc.f.forEach((f) => { if (f.done || f.rec === 'none') return; const due = f.rec === 'repeat' && f.months ? dayKey(addDays(new Date(`${sc.d}T12:00:00`), Math.round(f.months * 30.4))) : null; out.push({ sc, f, due }); }));
+    return out.sort((a, b) => (a.f.rec === 'urgent' ? -1 : 0) - (b.f.rec === 'urgent' ? -1 : 0) || String(a.due || '9').localeCompare(String(b.due || '9')));
+  }
+  function resultsTab() {
+    const d = data(), F = followUps(d), today = dayKey(new Date());
+    return `${F.length ? `<section class="card"><div class="card-h"><h2>Open follow-ups</h2><button class="btn ghost sm" data-act="wb-care">Add questions to Care</button></div><ul class="wb-fu">${F.map(({ sc, f, due }) => `<li><div><b>${esc(f.area)}</b> <span class="small muted">from the ${esc(fmtDate(sc.d))} scan</span>${f.text ? `<span class="small block">${esc(f.text)}</span>` : ''}</div>
+          ${f.rec === 'urgent' ? pill('bad', 'Urgent: contact your doctor now') : due ? pill(due <= today ? 'bad' : 'warn', `${due <= today ? 'Due' : 'Repeat by'} ${fmtDate(due)}`) : pill('warn', RECS.find((r) => r[0] === f.rec)[1])}<button class="btn ghost sm" data-act="wb-done" data-s="${sc.id}" data-id="${f.id}">Done</button></li>`).join('')}</ul></section>` : ''}
+      <section class="card"><div class="card-h"><h2>Your scans</h2><a class="btn ghost sm" href="#imaging">${icon('imaging', 16)} Open images</a></div>
+        ${d.scans.length ? `<ul class="wb-scans">${d.scans.slice().sort((a, b) => b.d.localeCompare(a.d)).map((sc) => `<li><div class="row"><b>${esc(fmtDate(sc.d))} · ${esc(sc.type)}</b>${sc.where ? `<span class="small muted">${esc(sc.where)}</span>` : ''}<button class="lb-del" data-act="wb-sdel" data-id="${sc.id}" aria-label="Delete this scan">${icon('x', 14)}</button></div>
+            ${sc.f.length ? `<ul class="small wb-f">${sc.f.map((f) => `<li>${esc(f.area)}${f.text ? `: ${esc(f.text)}` : ''} ${pill(RECS.find((r) => r[0] === f.rec)[2], RECS.find((r) => r[0] === f.rec)[1] + (f.rec === 'repeat' && f.months ? ` in ${f.months} mo` : ''))}${f.done ? ` ${pill('good', 'Done')}` : ''}</li>`).join('')}</ul>` : '<p class="small muted">No findings logged.</p>'}
+            <form class="wb-addf" data-submit="wb-fadd" data-id="${sc.id}"><div class="row"><label class="small">Area <select name="area">${AREAS.map((a) => `<option>${a}</option>`).join('')}</select></label><label class="small">What the report says <input name="text" maxlength="160" placeholder="In your words or the report’s"></label>
+              <label class="small">Report advises <select name="rec">${RECS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><label class="small">Repeat in (months) <input name="months" type="number" min="0" max="60" step="1"></label><button class="btn sm">Add finding</button></div></form></li>`).join('')}</ul>` : '<p class="small muted">No scans logged yet.</p>'}
+        <form class="wb-add" data-submit="wb-sadd"><div class="row"><label class="small">Date <input name="d" type="date" required max="${today}" value="${today}"></label><label class="small">Scan <select name="type">${TYPES.map((t) => `<option>${esc(t[0])}</option>`).join('')}</select></label><label class="small">Where <input name="where" maxlength="60"></label><button class="btn sm">${icon('plus', 16)} Log a scan</button></div></form>
+        <p class="fine">Copy what the report recommends. Myo doesn’t read scans or decide what a finding means: your radiologist and doctor do.</p></section>
+      <section class="card"><div class="card-h"><h2>Common findings, in plain words</h2><span class="muted small">General information, not about your scan</span></div><dl class="wb-common">${COMMON.map(([t, x]) => `<dt>${esc(t)}</dt><dd class="small">${esc(x)}</dd>`).join('')}</dl></section>`;
+  }
+
+  const SRC = [['40884613', 'Martins da Fonseca et al. 2026', 'Whole-body MRI for opportunistic cancer detection in asymptomatic individuals: systematic review and meta-analysis', 'Eur Radiol'],
+    ['30932247', 'Kwee and Kwee 2019', 'Whole-body MRI for preventive health screening: a systematic review of the literature', 'J Magn Reson Imaging'],
+    ['30467245', 'Gibson et al. 2018', 'Potentially serious incidental findings on brain and body MRI of apparently asymptomatic adults: systematic review and meta-analysis', 'BMJ'],
+    ['22911290', 'Hegenscheid et al. 2013', 'Potentially relevant incidental findings on research whole-body MRI in the general adult population', 'Eur Radiol'],
+    ['34996801', 'Schmidt et al. 2022', 'Effects of whole-body MRI on outpatient health service costs: a general-population cohort study', 'BMJ Open'],
+    ['19687093', 'Morris et al. 2009', 'Incidental findings on brain MRI: systematic review and meta-analysis', 'BMJ'],
+    ['17978290', 'Vernooij et al. 2007', 'Incidental findings on brain MRI in the general population', 'N Engl J Med'],
+    ['25430861', 'Brinjikji et al. 2015', 'Imaging features of spinal degeneration in asymptomatic populations: systematic review', 'AJNR Am J Neuroradiol'],
+    ['15273333', 'Brenner and Elliston 2004', 'Estimated radiation risks potentially associated with full-body CT screening', 'Radiology'],
+    ['33904776', 'Petralia et al. 2021', 'ONCO-RADS: guidelines for the acquisition, interpretation and reporting of whole-body MRI for cancer screening', 'Radiology'],
+    ['28572266', 'Kratz et al. 2017', 'Cancer screening recommendations for individuals with Li-Fraumeni syndrome', 'Clin Cancer Res'],
+    ['40072304', 'Achatz et al. 2025', 'Update on cancer screening recommendations for individuals with Li-Fraumeni syndrome', 'Clin Cancer Res'],
+    ['39075300', 'Dacoregio et al. 2025', 'Baseline surveillance in Li-Fraumeni syndrome using whole-body MRI: systematic review and meta-analysis', 'Eur Radiol']];
+  function scienceTab() {
+    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>What the evidence says</h2></div><ul class="small">
+        <li><b>Cancers found:</b> about 1.6 per 100 people with no symptoms (10 studies, 9,024 people). Most studies had a moderate to serious risk of bias.</li>
+        <li><b>Other findings:</b> about 32 in 100 have a finding that is serious or uncertain; in one review about 16% of reported findings proved false alarms.</li>
+        <li><b>Outcomes:</b> no study has followed scanned people long enough to show fewer deaths, and almost none checked how many cancers were missed.</li>
+        <li><b>Where it works:</b> in Li-Fraumeni syndrome, yearly whole-body MRI finds most cancers at an early stage and is part of recommended surveillance.</li>
+        <li><b>Radiation:</b> whole-body CT gives an estimated 0.08% lifetime risk of a fatal cancer per scan at age 45, rising to about 1.9% with yearly scans to 75. MRI uses no radiation.</li></ul></section>
+      <section class="card"><div class="card-h"><h2>What Myo does and doesn’t do</h2></div><ul class="small"><li>Shows proven screening first, from your Cancer screening plan.</li><li>Helps you compare providers on the things that protect you, not on marketing.</li><li>Keeps your results and follow-up dates so nothing is lost.</li><li>Never reads a scan, explains your specific finding, or recommends a provider.</li></ul></section></div>
+      <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="small bc-ref">${SRC.map(([p, a, t, j]) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">${esc(a)}</a>. ${esc(t)}. <i>${esc(j)}</i>.</li>`).join('')}</ol></section>`;
+  }
+
+  OS.register('wbscan', {
+    title: 'Whole-body scans', icon: 'imaging',
+    render(s) {
+      const TABS = [['decide', 'Should I?'], ['types', 'Compare scans'], ['prov', 'Compare providers'], ['results', 'Your results'], ['science', 'Science']];
+      return `${OS.ui.head('Decide · compare · follow up', 'Whole-body scans', 'Whether a whole-body scan suits you, how scan types and providers compare, and a place to keep your results and follow-ups.')}
+        <div class="wb bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Whole-body scans">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${WB.tab === k}" data-act="wb-tab" data-t="${k}">${l}</button>`).join('')}</div>
+          ${{ decide: decideTab, types: typesTab, prov: providersTab, results: resultsTab, science: scienceTab }[WB.tab](s)}
+          <p class="fine">Information to help you decide with your doctor. Myo doesn’t diagnose, read images or recommend providers.</p></div>`;
+    }
+  });
+  OS.act('wb-tab', (el) => { WB.tab = ['decide', 'types', 'prov', 'results', 'science'].includes(el.dataset.t) ? el.dataset.t : 'decide'; OS.render(); });
+  OS.act('wb-ask', (el) => { const k = el.dataset.k, v = el.dataset.v; if (!ASK.some((a) => a[0] === k) || !['yes', 'no'].includes(v)) return; save((d) => { d.ask[k] = d.ask[k] === v ? undefined : v; }); });
+  OS.act('wb-qadd', (f) => { const E = f.elements, name = String(E.name.value || '').trim().slice(0, 60); if (!name) return; const reg = [...f.querySelectorAll('input[name="reg"]:checked')].map((x) => x.value).filter((x) => REG.some((r) => r[0] === x));
+    save((d) => { if (d.quotes.length >= 4) return; d.quotes.push({ id: uid(), name, price: E.price.value === '' ? null : clamp(Math.round(+E.price.value), 0, 100000), mins: E.mins.value === '' ? null : clamp(Math.round(+E.mins.value), 0, 300), reg, f: {} }); }); });
+  OS.act('wb-qdel', (el) => save((d) => { d.quotes = d.quotes.filter((q) => q.id !== el.dataset.id); }));
+  OS.act('wb-feat', (el) => save((d) => { const q = d.quotes.find((x) => x.id === el.dataset.id), k = el.dataset.k; if (!q || !FEAT.some((f) => f[0] === k)) return; q.f[k] = q.f[k] === 'yes' ? 'no' : q.f[k] === 'no' ? undefined : 'yes'; }));
+  OS.act('wb-sadd', (f) => { const E = f.elements, dd = String(E.d.value || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(dd) || dd > dayKey(new Date())) return; const type = TYPES.some((t) => t[0] === E.type.value) ? E.type.value : TYPES[0][0];
+    save((d) => { d.scans.push({ id: uid(), d: dd, type, where: String(E.where.value || '').trim().slice(0, 60), f: [] }); }); });
+  OS.act('wb-sdel', (el) => { if (!confirm('Delete this scan and its findings from Myo?')) return; save((d) => { d.scans = d.scans.filter((x) => x.id !== el.dataset.id); }); });
+  OS.act('wb-fadd', (f) => { const E = f.elements, rec = RECS.some((r) => r[0] === E.rec.value) ? E.rec.value : 'none', area = AREAS.includes(E.area.value) ? E.area.value : 'Other';
+    save((d) => { const sc = d.scans.find((x) => x.id === f.dataset.id); if (!sc) return; sc.f.push({ id: uid(), area, text: String(E.text.value || '').trim().slice(0, 160), rec, months: rec === 'repeat' && E.months.value !== '' ? clamp(Math.round(+E.months.value), 1, 60) : null, done: false }); });
+    if (rec === 'urgent') OS.toast('Marked urgent: contact your doctor now. If you feel unwell, call your emergency number.'); });
+  OS.act('wb-done', (el) => save((d) => { const sc = d.scans.find((x) => x.id === el.dataset.s), f = sc && sc.f.find((x) => x.id === el.dataset.id); if (f) f.done = true; }));
+  OS.act('wb-care', () => { const F = followUps(data()); if (!F.length) return; OS.update((s) => { s.care = s.care || {}; s.care.questions = Array.isArray(s.care.questions) ? s.care.questions : []; F.forEach(({ sc, f }) => { const q = `About the ${f.area.toLowerCase()} finding on my ${fmtDate(sc.d)} scan: what is it, does it need follow-up, and when?`; if (!s.care.questions.includes(q)) s.care.questions.push(q); }); }); OS.toast('Added to Care: Visit prep'); });
+
+  OS.wbscan = { KEY, read, write, data, verdict, followUps, TYPES,
+    status(s) { const d = data(), F = followUps(d); if (F.length) return [`${F.length} follow-up${F.length === 1 ? '' : 's'} open`, F.some((x) => x.f.rec === 'urgent') ? 'bad' : 'warn']; return d.scans.length ? [`${d.scans.length} scan${d.scans.length === 1 ? '' : 's'} logged`, 'muted'] : ['Decide, compare, follow up', 'muted']; },
+    // for Myo AI: counts and dates only, never what a finding says or which provider
+    summary(s) { const d = data(); if (!d.scans.length && !Object.keys(d.ask).length && !d.quotes.length) return null; const F = followUps(d), v = verdict(s, d);
+      return { guidance: v.k, scansLogged: d.scans.length, lastScan: d.scans.length ? d.scans.map((x) => x.d).sort().pop() : null, openFollowUps: F.length, urgentOpen: F.filter((x) => x.f.rec === 'urgent').length, nextFollowUp: F.map((x) => x.due).filter(Boolean).sort()[0] || null, providersCompared: d.quotes.length }; }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* generated by tools/build-citations.js: the PubMed id of each study cited on Myo's pages (269 studies on 19 pages),
+   checked weekly for retractions by Live learning (js/watch.js). Do not edit by hand. */
+OS.CITED = {"total":269,"pages":{"aibio":["14638501","16675037"],"biomech":["18018689","37856442"],"brainrec":["10209231","18548064","25349909","28230841","28314445","28344546","28416048","28444626","29120438","29507407","30085354","30643322","33666944","33859353","34248521","35320788","37127759","37612500"],"breathlab":["25101026","28890890","29209423","35623448","36624160"],"consult":["10000000","11150111","12551878","15273333","18489614","21030466","21205966","25982160","26415143","26681314","28726084","28816346","30467245","30646252","30879355","30932247","31127824","31642874","33528542","33847711","34427594","36036785","36277076","36378202","37657418","38490803","39808425"],"dashboard":["15586779","26039963","26758673","29162583","31127824","31177185","32502973","33378539"],"doctor":["15932096","24760709","27541692","29262154","29262215","29763038","29763182","29763208","30521296","30571059","30725817","30725824","30725982","30844170","30860700","30860728","30860733","30969563","30969623","30969723","31082036","31082073","31334962","32587364","33432173","37131020","37821233","37871201"],"eatout":["22106948","23700076","24499144","26368271","26803805","29482264"],"emotions":["12916575","17576282","22582737","28874542"],"glp":["33567185","35441470","35658024","37796527","37952131","38078870","38937282","40450457"],"digest":["24076059","28323273","31427404","32023228","33315591","33903147","34376515","34431172","35838272","36602836","37375587","39127844","40258374","40622403","9299672"],"liftcoach":["20180176","21311352","27038416"],"metab":["11782653","15394301","1645211","30646252","3087938","34809986"],"mindset":["14737157","17073523","17201571","19493324","22582737","23459093","24405362","25133846","27697851","29029675","29276344","29451967","29505339","31391586","31545815","34054628","35939827","36227318","9572006"],"moveanat":["11138576","11194098","11210948","11747879","15047009","18018689","19897168","21873902","22797000","36828324","3988782","5921536","7775488","9535592","9660906"],"practice":["11958969","12119224","18329323","21071660","21654968","22114193","23740695","23781266","23922209","24395196","24979314","25293689","25783612","25818837","26116216","26698309","26707903","27119968","27225071","27694559","28863392","29050510","29697885","30073406","30098791","30245619","32135090","32217980","32385728","32820538","33176590","35623448","36398843","36630953","40307561"],"symmetry":["11676731","12123620","14998709","17193868","18230848","18448578","19150859","19589822","1962720","19839175","21924681","22973462","23529145","23659650","24100287","25455510","25549774","26200193","27140680","2750859","27582260","28698222","28767317","28936703","29541965","29668382","29704637","29993119","31354103","33770741","5146491","8337069"],"techlab":["15784787","19250003","19681059","22124524","22765281","23740695","24125857","25705824","26329399","27001189","27647157","28478782","28803030","29034226","29755363","29849692","30073406","30142802","30547232","30703272","33206062","34125411","34639599","36853902","37640530","38903627","39661381","41401441","42391776","42477971","42742930","42757739","42909756"],"wbscan":["15273333","17978290","19687093","22911290","25430861","28572266","30467245","30932247","33904776","34996801","39075300","40072304","40884613"]}};
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — LIVE LEARNING: the self-learning engine keeps reading the world, every day, while Myo is open ═══
+   Sources (public, free, no keys and no accounts):
+   · New research   Europe PMC: meta-analyses, systematic reviews, randomised trials and guidelines first published since
+                    the last check, on the engine's topics. The engine cleans and grades them and the best join its library
+                    (each topic keeps its 9 strongest and 3 newest studies, so the library turns over as science moves).
+   · Retractions    Europe PMC, weekly: every study in the library and every PubMed study cited on Myo's pages
+                    (js/citations.js, built by tools/build-citations.js). Retracted studies leave the library; a retracted
+                    citation is flagged so the page can be corrected in the next version.
+   · New trials     ClinicalTrials.gov: trials recruiting now or soon on the same topics, with the sponsor as the registry
+                    lists it (university or hospital, company, government). Listing is not an endorsement.
+   · Recalls        openFDA enforcement reports (medicines; foods and supplements; devices). The whole recent list is
+                    downloaded and matched on this device against the member's medicines list and devices: nothing about
+                    the member is sent. A match says "may involve": the lot on the pack decides.
+   · Clearances     openFDA 510(k): new FDA clearances for heart, brain, movement, lab, sleep, hearing and imaging devices.
+                    Cleared means "like a device already sold", not "proven to improve health".
+   · Preprints      Europe PMC (bioRxiv, medRxiv): early and not peer reviewed. Off by default, never used for advice.
+   How it runs: each source has its own interval. A scheduler checks what is due 20 seconds after Myo opens, every 15
+   minutes while it is open and in view, and when the connection comes back (not on Data Saver unless asked). Each source
+   remembers how far it got (a date cursor) so it only asks for what is new; a failing source backs off (15 minutes,
+   doubling, up to a day). Browsers and phones pause web apps in the background, so Myo catches up when it next opens.
+   What it changes: the library (and so Ask the research, Myo AI's sources and the Evidence review queue, where strong
+   new evidence flags the rules it touches for a person to review). Advice, rules and medicines never change by
+   themselves. Recalls that may involve the member's list show on Today and Medicines.
+   Privacy: only topic words, date ranges and public study ids are sent. Feed, cursors and settings stay on this device
+   (localStorage "myo-watch"). Myo AI gets counts only. */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey, addDays, fmtDate } = OS;
+  const KEY = 'myo-watch', H = 36e5;
+  let MEM = null;
+  const read = () => { if (MEM) return MEM; try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); MEM = null; } catch { MEM = d; } };
+  const PREFS = { on: true, research: true, retract: true, trials: true, recalls: true, clear: true, preprints: false };
+  function data() {
+    const d = read(); d.prefs = Object.assign({}, PREFS, d.prefs || {});
+    ['cur', 'last', 'fail', 'stat'].forEach((k) => { d[k] = d[k] && typeof d[k] === 'object' ? d[k] : {}; });
+    d.feed = Array.isArray(d.feed) ? d.feed : []; d.log = Array.isArray(d.log) ? d.log : []; d.done = Array.isArray(d.done) ? d.done : [];
+    d.mine = typeof d.mine === 'string' ? d.mine : ''; return d;
+  }
+  const W = { busy: '', tab: 'feed', kind: 'all', prev: null, ticking: false, lastTick: 0, all: false };
+
+  // [id, label, every (hours), first look-back (days), what it reads, what is sent]
+  const SOURCES = [
+    ['research', 'New research', 24, 7, 'Europe PMC (EMBL-EBI): new meta-analyses, systematic reviews, randomised trials and guidelines on Myo\'s topics', 'Topic words and a date range'],
+    ['retract', 'Retraction check', 168, 0, 'Europe PMC: every study in your library and every PubMed study Myo\'s pages cite', 'Public PubMed ID numbers'],
+    ['trials', 'New trials', 48, 14, 'ClinicalTrials.gov (US National Library of Medicine): trials recruiting now or soon, and who runs them', 'Topic words and a date range'],
+    ['recalls', 'Recalls', 24, 60, 'openFDA (US FDA) enforcement reports for medicines, foods and supplements, and devices, matched on this device', 'A date range only'],
+    ['clear', 'Device clearances', 168, 30, 'openFDA (US FDA) 510(k) decisions for heart, brain, movement, lab, sleep, hearing and imaging devices', 'A date range only'],
+    ['preprints', 'Preprints', 72, 7, 'Europe PMC: bioRxiv and medRxiv preprints, not peer reviewed (off unless you turn it on)', 'Topic words and a date range']
+  ];
+  const SRC = (id) => SOURCES.find((x) => x[0] === id);
+  const EP = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search', CT = 'https://clinicaltrials.gov/api/v2/studies', FDA = 'https://api.fda.gov';
+  const iso = () => new Date().toISOString();
+  const ymd = (k) => String(k).replace(/-/g, '');                       // 2026-12-10 → 20261210 for openFDA
+  const fromYmd = (x) => (/^\d{8}$/.test(String(x)) ? `${String(x).slice(0, 4)}-${String(x).slice(4, 6)}-${String(x).slice(6, 8)}` : String(x || '').slice(0, 10));
+  const back = (days) => dayKey(addDays(new Date(), -days));
+  const words = (t) => String(t || '').toLowerCase().match(/[a-z0-9][a-z0-9-]*/g) || [];
+  const clip = (t, n) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1).trim()}…` : s; };
+  const strip = (t) => (OS.engine && OS.engine.strip ? OS.engine.strip(t) : String(t || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  async function getJSON(url, ms, notFoundOk) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null, t = ctl ? setTimeout(() => ctl.abort(), ms || 20000) : null;
+    try {
+      const r = await fetch(url, ctl ? { signal: ctl.signal } : {});
+      if (notFoundOk && r.status === 404) return null;
+      if (!r.ok) throw new Error(`${new URL(url).hostname} answered ${r.status}`);
+      return await r.json();
+    } catch (e) { if (e && e.name === 'AbortError') throw new Error(`${new URL(url).hostname} took too long`); throw e; } finally { if (t) clearTimeout(t); }
+  }
+
+  /* ── which Evidence-review rules a topic's strong new studies flag (js/research.js keeps the rules) ── */
+  const TOPIC_RULES = { sleep: ['p-cort', 'p-light'], protein: ['p-prot'], cardio: ['p-z2'], fibre: ['p-fiber'], stress: ['p-breath'],
+    'm-apob': ['p-fiber', 'p-z2'], 'm-ldl': ['p-fiber', 'p-z2'], 'm-a1c': ['p-z2'], 'm-glu': ['p-z2'], 'm-ins': ['p-z2'], 'm-crp': ['p-crp', 'p-o3'], 'm-tg': ['p-o3'], 'm-vitd': ['p-vitd'], 'm-hcy': ['p-hcy'] };
+  const ruleName = (id) => { const R = OS.evidence && OS.evidence.RULES; return R && R[id] ? R[id][0] : id; };
+
+  /* ── sources ── */
+  async function runResearch(s, d, put) {
+    const E = OS.engine; if (!E || !E.epmc) throw new Error('The engine isn\'t in this build');
+    if (E.state.busy) return { skip: true };
+    const T = E.topics(s, E.data()), a = d.cur.research || back(7), b = dayKey(), items = [], seen = new Set();
+    let n = 0, next = 0;
+    // three topics at a time, like the engine's full read: gentle on Europe PMC, about a third of the time
+    const one = async ([key, label, q]) => {
+      const R = await E.epmc(`(${q}) AND ${E.DESIGNQ} AND SRC:MED AND LANG:eng AND FIRST_PDATE:[${a} TO ${b}]`, 8, '');
+      n += R.length; const terms = E.termsOf(q);
+      R.forEach((r) => {
+        if (E.clean(r)) return; const x = E.calibrate(r, terms, key); if (!x.id || seen.has(x.id)) return; seen.add(x.id);
+        const types = ((r.pubTypeList && r.pubTypeList.pubType) || []).map((t) => String(t).toLowerCase());
+        items.push({ x, gl: types.some((t) => t.includes('guideline')), label });
+      });
+    };
+    const worker = async () => { while (next < T.length) await one(T[next++]); };
+    await Promise.all([worker(), worker(), worker()]);
+    if (E.state.busy) return { skip: true };   // a full library rebuild started meanwhile: try again later
+    const { kept } = E.absorb(items.map((i) => i.x)), K = new Set(kept);
+    put(items.map(({ x, gl, label }) => ({ id: `r:${x.id}`, k: gl ? 'guideline' : 'research', d: x.pd || '', t: x.t, sub: `${x.j}${x.j ? ' · ' : ''}${x.y} · Grade ${x.g}${x.n ? ` · ${x.n.toLocaleString()} people` : ''}`,
+      link: E.linkOf(x), topic: label, tk: x.topic, g: x.g, kept: K.has(x.id), rules: x.g === 'A' ? (TOPIC_RULES[x.topic] || []) : [] })));
+    return { cur: b, n, found: items.length, kept: kept.length, note: `${items.length} new stud${items.length === 1 ? 'y' : 'ies'} read, ${kept.length} kept in the library` };
+  }
+  async function runRetract(s, d, put) {
+    const E = OS.engine, lib = E ? E.data().kb.map((x) => String(x.pmid || '')).filter((x) => /^\d{6,9}$/.test(x)) : [], where = {};
+    Object.entries((OS.CITED && OS.CITED.pages) || {}).forEach(([route, ids]) => ids.forEach((id) => { (where[id] = where[id] || []).push(route); }));
+    const all = [...new Set(lib.concat(Object.keys(where)))], hits = [];
+    for (let i = 0; i < all.length; i += 40) {
+      const q = `(${all.slice(i, i + 40).map((id) => `EXT_ID:${id}`).join(' OR ')}) AND SRC:MED AND PUB_TYPE:"retracted publication"`;
+      const j = await getJSON(`${EP}?query=${encodeURIComponent(q)}&format=json&resultType=lite&pageSize=100`, 45000);
+      ((j && j.resultList && j.resultList.result) || []).forEach((r) => { if (r.pmid) hits.push({ pmid: String(r.pmid), t: strip(r.title) }); });
+    }
+    const gone = E && E.remove ? E.remove(hits.map((h) => h.pmid)) : [];
+    put(hits.map((h) => { const on = (where[h.pmid] || []).filter((r) => !OS.views || OS.views[r]); return { id: `x:${h.pmid}`, k: on.length ? 'cited' : 'retracted', d: dayKey(), t: h.t,
+      sub: on.length ? `Cited on: ${on.map((r) => (OS.views[r] && OS.views[r].title) || r).join(', ')}` : 'Removed from your library', link: `https://pubmed.ncbi.nlm.nih.gov/${h.pmid}/`, routes: on }; }));
+    return { n: all.length, found: hits.length, removed: gone.length, note: `${all.length} studies checked, ${hits.length} retracted${gone.length ? `, ${gone.length} removed from the library` : ''}` };
+  }
+  // ClinicalTrials.gov wording for the engine's topics (personal topics use their marker or goal)
+  const CTQ = { sleep: 'insomnia OR sleep quality', protein: 'protein supplementation AND muscle', strength: 'resistance training', cardio: 'aerobic exercise OR interval training', fibre: 'dietary fiber',
+    stress: 'mindfulness OR breathing exercises OR stress reduction', gut: 'irritable bowel syndrome OR FODMAP OR bloating', glp1: 'semaglutide OR tirzepatide', habits: 'habit formation OR behavior change',
+    'g-fatloss': 'weight loss AND lifestyle', 'g-muscle': 'sarcopenia OR muscle mass', 'g-brain': 'cognitive decline prevention', 'g-longevity': 'healthy aging', 'g-endurance': 'endurance training', 'g-stress': 'burnout OR stress management',
+    'm-apob': 'LDL cholesterol AND lifestyle', 'm-ldl': 'LDL cholesterol AND lifestyle', 'm-a1c': 'prediabetes', 'm-glu': 'prediabetes', 'm-ins': 'insulin resistance', 'm-crp': 'inflammation AND diet', 'm-vitd': 'vitamin D', 'm-tg': 'hypertriglyceridemia', 'm-ferr': 'iron deficiency', 'm-hcy': 'homocysteine' };
+  const SPONSOR = { INDUSTRY: 'Company', NIH: 'US government (NIH)', FED: 'US government', OTHER_GOV: 'Government', NETWORK: 'Research network', INDIV: 'Individual researcher', OTHER: 'University or hospital' };
+  async function runTrials(s, d, put) {
+    const E = OS.engine, T = E ? E.topics(s, E.data()) : [], a = d.cur.trials || back(14), list = [], seen = new Set();
+    let total = 0;
+    for (const [key, label] of T) {
+      const q = CTQ[key]; if (!q) continue;
+      const u = `${CT}?${new URLSearchParams({ 'query.term': q, 'filter.overallStatus': 'RECRUITING|NOT_YET_RECRUITING', 'filter.advanced': `AREA[StudyFirstPostDate]RANGE[${a},MAX]`, sort: 'StudyFirstPostDate:desc', pageSize: '4', countTotal: 'true',
+        fields: 'NCTId,BriefTitle,OverallStatus,LeadSponsorName,LeadSponsorClass,Phase,StudyFirstPostDate,StudyType,LocationCountry' })}`;
+      const j = await getJSON(u); total += +(j && j.totalCount) || 0;
+      ((j && j.studies) || []).forEach((x) => {
+        const p = x.protocolSection || {}, id = (p.identificationModule || {}).nctId || ''; if (!/^NCT\d{8}$/.test(id) || seen.has(id)) return; seen.add(id);
+        const sp = (p.sponsorCollaboratorsModule || {}).leadSponsor || {}, dm = p.designModule || {}, ph = (dm.phases || []).filter((z) => z !== 'NA').map((z) => z.replace('EARLY_PHASE1', 'Early phase 1').replace(/^PHASE(\d)$/, 'Phase $1')).join('/');
+        const cs = [...new Set(((p.contactsLocationsModule || {}).locations || []).map((l) => l.country).filter(Boolean))];
+        list.push({ id: `t:${id}`, k: 'trial', d: ((p.statusModule || {}).studyFirstPostDateStruct || {}).date || '', t: clip((p.identificationModule || {}).briefTitle, 200),
+          sub: [clip(sp.name, 80), SPONSOR[sp.class] || '', ph || (dm.studyType === 'OBSERVATIONAL' ? 'Observational' : ''), (p.statusModule || {}).overallStatus === 'NOT_YET_RECRUITING' ? 'Not recruiting yet' : 'Recruiting',
+            cs.length ? `${cs.slice(0, 3).join(', ')}${cs.length > 3 ? ` +${cs.length - 3}` : ''}` : ''].filter(Boolean).join(' · '), link: `https://clinicaltrials.gov/study/${id}`, topic: label, ind: sp.class === 'INDUSTRY' });
+      });
+    }
+    put(list); const ind = list.filter((x) => x.ind).length;
+    return { cur: dayKey(), n: total, found: list.length, ind, note: `${list.length} new trial${list.length === 1 ? '' : 's'} shown of ${total} posted (${ind} run by companies)` };
+  }
+
+  /* ── recalls: download the recent list, match on this device ── */
+  const STOPW = new Set('mg mcg g ml iu units tablet tablets tab tabs capsule capsules caps softgel softgels oral daily once twice weekly extended release er xr sr dr ec hcl hydrochloride sodium potassium vitamin vitamins supplement supplements powder gummies gummy liquid drops cream gel spray patch injection pen solution suspension plus with and the of for organic natural extract complex formula my generic brand'.split(' '));
+  const COMMON = new Set('magnesium calcium potassium zinc iron copper selenium iodine chromium omega fish krill protein whey collagen creatine caffeine fiber fibre probiotic probiotics melatonin turmeric curcumin glycinate citrate oxide sulfate'.split(' '));
+  const sig = (name) => words(name).filter((w) => w.length >= 3 && !STOPW.has(w) && !/^\d/.test(w));
+  function matches(item, text, names) {
+    const W = sig(item); if (!W.length || !W.some((w) => w.length >= 5)) return false;
+    const T = ` ${words(text).join(' ')} `;
+    if (W.every((w) => T.includes(` ${w} `))) return true;
+    // a medicine's own name in the FDA's drug fields is enough on its own (not a common mineral or supplement word)
+    const N = ` ${words(names).join(' ')} `;
+    return W.length > 1 && W.some((w) => w.length >= 5 && !COMMON.has(w) && N.includes(` ${w} `));
+  }
+  const medNames = (s) => { try { return (OS.record ? OS.record.R(s).hist.meds : []).filter((m) => m && m.name && !m.stopped).map((m) => String(m.name)); } catch { return []; } };
+  // connected wearables match only when their maker is the recalling company (another maker's app that mentions a watch isn't a watch recall)
+  const WEAR = { oura: ['Oura ring', 'oura'], whoop: ['WHOOP', 'whoop'], apple: ['Apple Watch', 'apple'], garmin: ['Garmin', 'garmin'] };
+  const wearOn = (s) => Object.entries((s && s.wearables) || {}).filter(([k, on]) => on && WEAR[k]).map(([k]) => WEAR[k]);
+  const typed = (d) => String(d.mine || '').split(/[,;\n]+/).map((x) => x.trim()).filter((x) => x.length >= 3).slice(0, 25);
+  const deviceNames = (s, d) => wearOn(s).map((w) => w[0]).concat(typed(d));
+  const hash = (a) => a.map((x) => x.toLowerCase()).sort().join('|');
+  async function fdaRecent(path, a, b, extra, limit) {
+    const q = `report_date:[${ymd(a)} TO ${ymd(b)}]${extra ? ` AND ${extra}` : ''}`;
+    const j = await getJSON(`${FDA}/${path}.json?search=${encodeURIComponent(q)}&sort=report_date:desc&limit=${limit}`, 30000, true);
+    return j ? { total: (j.meta && j.meta.results && j.meta.results.total) || 0, list: j.results || [] } : { total: 0, list: [] };
+  }
+  async function runRecalls(s, d, put) {
+    const meds = medNames(s), devs = deviceNames(s, d), key = hash(meds.concat(devs)), b = dayKey();
+    // look back two weeks past the last check (reports land late); a new medicine or device re-checks the last 60 days
+    const a = d.cur.recalls && d.stat.recallsKey === key ? dayKey(addDays(new Date(`${d.cur.recalls}T12:00:00`), -14)) : back(60);
+    const out = []; let n = 0;
+    const take = (r, kind, item) => out.push({ id: `f:${r.recall_number || `${r.recalling_firm}-${r.report_date}`}`, k: 'recall', d: fromYmd(r.report_date), t: clip(r.product_description, 160),
+      sub: [r.classification, clip(r.recalling_firm, 60), r.status].filter(Boolean).join(' · '), why: clip(r.reason_for_recall, 260), match: item, kind, num: r.recall_number || '',
+      sev: r.classification === 'Class I' ? 'bad' : 'warn', link: 'https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts' });
+    if (meds.length) {
+      const [dr, fo] = [await fdaRecent('drug/enforcement', a, b, '', 400), await fdaRecent('food/enforcement', a, b, '', 400)]; n += dr.list.length + fo.list.length;
+      dr.list.forEach((r) => { const o = r.openfda || {}, names = [].concat(o.brand_name || [], o.generic_name || [], o.substance_name || []).join(' ');
+        const m = meds.find((x) => matches(x, `${r.product_description} ${names}`, names)); if (m) take(r, 'Medicine', m); });
+      fo.list.forEach((r) => { const m = meds.find((x) => matches(x, `${r.product_description} ${r.recalling_firm}`, '')); if (m) take(r, 'Food or supplement', m); });
+    }
+    if (devs.length) {
+      const dv = await fdaRecent('device/enforcement', a, b, '', 400); n += dv.list.length;
+      const W2 = wearOn(s), T2 = typed(d);
+      dv.list.forEach((r) => { const firm = ` ${words(r.recalling_firm).join(' ')} `, w = W2.find(([, maker]) => firm.includes(` ${maker} `)), m = w ? w[0] : T2.find((x) => matches(x, `${r.product_description} ${r.recalling_firm}`, '')); if (m) take(r, 'Device', m); });
+    }
+    put(out);
+    return { cur: b, n, found: out.length, key, note: meds.length || devs.length ? `${n} recent recalls checked against ${meds.length} medicine${meds.length === 1 ? '' : 's'} and ${devs.length} device${devs.length === 1 ? '' : 's'}: ${out.length} may involve your list` : 'Nothing on your medicines list or devices yet, so nothing to match' };
+  }
+  const CLEAR_RX = /wearable|watch\b|\bring\b|sleep|apnea|apnoea|electrocardio|\becg\b|\bekg\b|arrhythm|atrial|heart rate|blood pressure|sphygmo|glucose|oximet|spo2|activity|stimulat|\btens\b|neuromusc|software|algorithm|machine learning|artificial intelligence|monitor|thermomet|body composition|hearing|\beeg\b|electroenceph|\bcgm\b|magnetic resonance|\bmri\b|ultraso|computed tomography|x-ray|radiolog/i;
+  async function runClear(s, d, put) {
+    const a = dayKey(addDays(new Date(`${(d.cur.clear || back(16))}T12:00:00`), -14)), b = dayKey();   // decisions are posted late: look back two weeks past the last check
+    const q = `decision_date:[${ymd(a)} TO ${ymd(b)}] AND advisory_committee:(CV NE PM CH AN RA EN HO)`;
+    const j = await getJSON(`${FDA}/device/510k.json?search=${encodeURIComponent(q)}&sort=decision_date:desc&limit=300`, 30000, true);
+    const R = ((j && j.results) || []).filter((r) => /^K\d{6}$/.test(r.k_number || '') && CLEAR_RX.test(`${r.device_name} ${(r.openfda && r.openfda.device_name) || ''}`));
+    const list = R.slice(0, 25).map((r) => ({ id: `k:${r.k_number}`, k: 'clear', d: String(r.decision_date || '').slice(0, 10), t: clip(r.device_name, 140),
+      sub: [clip(r.applicant, 70), r.advisory_committee_description, clip(r.openfda && r.openfda.device_name, 80)].filter(Boolean).join(' · '),
+      link: `https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=${r.k_number}` }));
+    put(list);
+    return { cur: b, n: (j && j.results && j.results.length) || 0, found: list.length, note: `${list.length} relevant clearance${list.length === 1 ? '' : 's'} among ${(j && j.results && j.results.length) || 0} decisions` };
+  }
+  async function runPreprints(s, d, put) {
+    const E = OS.engine; if (!E) throw new Error('The engine isn\'t in this build');
+    const T = E.TOPICS.slice(0, 8), a = d.cur.preprints || back(7), b = dayKey(), list = [], seen = new Set();
+    for (const [key, label, q] of T) {
+      const j = await getJSON(`${EP}?query=${encodeURIComponent(`(${q}) AND SRC:PPR AND FIRST_PDATE:[${a} TO ${b}]`)}&format=json&resultType=lite&pageSize=3`);
+      ((j && j.resultList && j.resultList.result) || []).forEach((r) => {
+        if (!/^PPR\d+$/.test(r.id || '') || seen.has(r.id)) return; seen.add(r.id);
+        list.push({ id: `p:${r.id}`, k: 'preprint', d: String(r.firstPublicationDate || '').slice(0, 10), t: clip(strip(r.title), 200),
+          sub: `${(r.bookOrReportDetails && r.bookOrReportDetails.publisher) || 'Preprint server'} · not peer reviewed`, link: `https://europepmc.org/article/PPR/${r.id}`, topic: label, tk: key });
+      });
+    }
+    put(list);
+    return { cur: b, n: list.length, found: list.length, note: `${list.length} new preprint${list.length === 1 ? '' : 's'}` };
+  }
+  const RUN = { research: runResearch, retract: runRetract, trials: runTrials, recalls: runRecalls, clear: runClear, preprints: runPreprints };
+
+  /* ── the scheduler ── */
+  const isOn = (d, id) => !!(d.prefs.on && d.prefs[id]);
+  function nextAt(d, id) { const f = d.fail[id]; if (f && f.next) return Date.parse(f.next); const l = d.last[id]; return l ? Date.parse(l) + SRC(id)[2] * H : 0; }
+  const isDue = (d, id) => isOn(d, id) && Date.now() >= nextAt(d, id);
+  const typing = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox'); };
+  function paint() { if (['watch', 'engine', 'today', 'meds', 'evidence'].includes(OS.current) && !typing()) OS.render(); }
+  async function runOne(id) {
+    const s = OS.state; if (!s || !RUN[id]) return;
+    W.busy = SRC(id)[1]; paint();
+    const t0 = Date.now(), fresh = []; let r = null, err = null;
+    try { r = await RUN[id](s, data(), (items) => { fresh.push(...items); }); } catch (e) { err = e; }
+    // read the store again: the member may have changed a setting while this ran
+    const d = data(), at = iso();
+    if (err) {
+      const f = d.fail[id] || { n: 0 }; f.n = Math.min(8, f.n + 1); f.at = at; f.msg = clip((err && err.message) || err, 140);
+      f.next = new Date(Date.now() + Math.min(24 * H, 15 * 60e3 * 2 ** (f.n - 1))).toISOString(); d.fail[id] = f;
+    } else if (r && !r.skip) {
+      const have = new Set(d.feed.map((x) => x.id)), add = fresh.filter((x) => x && x.id && !have.has(x.id)).map((x) => ({ ...x, at }));
+      const keep = (x) => (x.k === 'recall' || x.k === 'cited') ? !d.done.includes(x.id) || Date.parse(x.at) > Date.now() - 180 * 864e5 : Date.parse(x.at) > Date.now() - 120 * 864e5;
+      d.feed = add.concat(d.feed).filter(keep).slice(0, 400);
+      d.last[id] = at; if (r.cur) d.cur[id] = r.cur; delete d.fail[id];
+      if (id === 'recalls') d.stat.recallsKey = r.key;
+      d.stat[id] = { at, n: r.n || 0, found: r.found || 0, added: add.length, kept: r.kept, removed: r.removed, ind: r.ind, note: r.note || '', ms: Date.now() - t0 };
+      d.log.unshift({ at, src: id, found: r.found || 0, added: add.length, kept: r.kept || 0, removed: r.removed || 0 }); d.log = d.log.slice(0, 300);
+    }
+    write(d); W.busy = ''; paint();
+  }
+  async function tick(force) {
+    if (W.ticking || !OS.state || typeof fetch !== 'function') return;
+    const d = data();
+    if (!force && !d.prefs.on) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const c = typeof navigator !== 'undefined' && navigator.connection;
+    if (!force && ((c && c.saveData) || document.visibilityState === 'hidden')) return;
+    const ids = force && force !== true ? [force] : SOURCES.map((x) => x[0]).filter((id) => (force ? isOn(d, id) : isDue(d, id)));
+    if (!ids.length) return;
+    W.ticking = true; W.lastTick = Date.now();
+    try { for (const id of force ? ids : ids.slice(0, 2)) await runOne(id); } finally { W.ticking = false; W.busy = ''; }
+    paint();
+  }
+  setTimeout(() => { tick(); }, 20000);
+  setInterval(() => { tick(); }, 15 * 60e3);
+  window.addEventListener('online', () => setTimeout(() => tick(), 3000));
+  window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== 'watch') W.prev = null; });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - W.lastTick > 5 * 60e3) setTimeout(() => tick(), 2000); });
+
+  /* ── reading the feed ── */
+  const GROUPS = [['all', 'All'], ['research', 'Research'], ['trials', 'Trials'], ['safety', 'Recalls'], ['devices', 'Device clearances'], ['preprints', 'Preprints']];
+  const inGroup = (x, g) => g === 'all' || (g === 'research' ? ['research', 'guideline', 'retracted', 'cited'].includes(x.k) : g === 'trials' ? x.k === 'trial' : g === 'safety' ? x.k === 'recall' : g === 'devices' ? x.k === 'clear' : x.k === 'preprint');
+  const KIND = { research: ['muted', 'Study'], guideline: ['good', 'Guideline'], retracted: ['warn', 'Retracted'], cited: ['bad', 'Retracted source'], trial: ['muted', 'Trial'], recall: ['bad', 'Recall'], clear: ['muted', 'FDA clearance'], preprint: ['muted', 'Preprint'] };
+  const ORDER = { cited: 0, retracted: 1, guideline: 2, research: 3, recall: 4, trial: 5, clear: 6, preprint: 7 };
+  const since = (d, days) => d.feed.filter((x) => Date.parse(x.at) > Date.now() - days * 864e5);
+  const openRecalls = (d) => d.feed.filter((x) => x.k === 'recall' && !d.done.includes(x.id));
+  const openCited = (d) => d.feed.filter((x) => x.k === 'cited' && !d.done.includes(x.id));
+  const when = (t) => { if (!t) return 'never'; const ms = Date.now() - Date.parse(t); if (ms < 60e3) return 'just now'; if (ms < H) return `${Math.round(ms / 60e3)} min ago`; if (ms < 24 * H) return `${Math.round(ms / H)} h ago`; return fmtDate(t.slice(0, 10)); };
+  const nextWhen = (d, id) => { if (!isOn(d, id)) return 'Off'; const t = nextAt(d, id); if (t <= Date.now()) return 'Due now'; const ms = t - Date.now(); return ms < 24 * H ? `in ${Math.max(1, Math.round(ms / H))} h` : `in ${Math.round(ms / (24 * H))} days`; };
+  function lastAny(d) { return Object.values(d.last).filter(Boolean).sort().pop() || ''; }
+  function itemHtml(x, d) {
+    const [st, lab] = KIND[x.k] || ['muted', x.k], isNew = W.prev != null && Date.parse(x.at) > W.prev, done = d.done.includes(x.id);
+    const title = x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t);
+    const extra = [];
+    if (x.k === 'research' || x.k === 'guideline') extra.push(x.kept ? pill('good', 'Kept in your library') : '<span class="small muted">Read; the library already holds stronger studies on this</span>');
+    if (x.rules && x.rules.length) extra.push(`<span class="small">Flags for review: ${x.rules.map((r) => esc(ruleName(r))).join(', ')} · <a class="link" href="#evidence">Evidence review</a></span>`);
+    if (x.k === 'trial') extra.push(`<span class="small muted">${x.ind ? 'Run by a company. ' : ''}Listed from the registry, not an endorsement. Ask your clinician before joining.</span>`);
+    if (x.k === 'clear') extra.push('<span class="small muted">Cleared means the FDA found it like a device already on sale. It doesn\'t mean it\'s proven to improve health.</span>');
+    if (x.k === 'preprint') extra.push('<span class="small muted">Not peer reviewed. Myo never uses preprints for advice.</span>');
+    if (x.k === 'cited') extra.push(`<span class="small">Myo's team corrects the page in the next version. ${OS.views && OS.views.beta ? '<a class="link" href="#beta">Report it</a> to speed that up.' : ''}</span>`);
+    return `<li class="wt-it${done ? ' done' : ''}"><div class="wt-ih">${pill(x.k === 'recall' ? x.sev : st, lab)}${isNew ? pill('warn', 'New') : ''}<span class="small muted">${esc(x.topic || x.kind || '')}${x.d ? ` · ${esc(fmtDate(String(x.d).slice(0, 10)))}` : ''}</span></div>
+      <b class="wt-t">${title}</b>${x.sub ? `<span class="small muted block">${esc(x.sub)}</span>` : ''}${x.why ? `<span class="small block">${esc(x.why)}</span>` : ''}${extra.length ? `<div class="wt-x">${extra.join('')}</div>` : ''}</li>`;
+  }
+  function recallCard(d) {
+    const R = openRecalls(d); if (!R.length) return '';
+    return `<section class="card wt-alert" role="alert"><div class="card-h"><h2>${icon('alert', 18)} ${R.length === 1 ? 'A recall may involve your list' : `${R.length} recalls may involve your list`}</h2></div>
+      <ul class="wt-list">${R.map((x) => `<li class="wt-it"><div class="wt-ih">${pill(x.sev, esc(x.sub.split(' · ')[0] || 'Recall'))}<span class="small muted">${esc(x.kind)} · reported ${esc(fmtDate(x.d))}</span></div>
+        <b class="wt-t">${esc(x.t)}</b><span class="small block">Your list: <b>${esc(x.match)}</b></span><span class="small block">${esc(x.why)}</span><span class="small muted block">${esc(x.sub)}${x.num ? ` · recall ${esc(x.num)}` : ''}</span>
+        <div class="row"><button class="btn ghost sm" data-act="wt-done" data-id="${esc(x.id)}">${icon('check', 14)} I've checked my pack</button><button class="btn ghost sm" data-act="wt-care" data-id="${esc(x.id)}">Ask my pharmacist (add to Care)</button><a class="link small" href="${esc(x.link)}" target="_blank" rel="noopener">FDA recalls</a></div></li>`).join('')}</ul>
+      <p class="fine">"May involve" means the name matched. Whether your pack is affected depends on the strength, maker and lot number, so check them against the recall or ask your pharmacist. Don't stop a prescribed medicine without talking to your prescriber or pharmacist.</p></section>`;
+  }
+  function citedCard(d) {
+    const C = openCited(d); if (!C.length) return '';
+    return `<section class="card"><div class="card-h"><h2>A study Myo cites was retracted</h2></div><ul class="wt-list">${C.map((x) => itemHtml(x, d)).join('')}</ul>
+      <div class="row">${C.map((x) => `<button class="btn ghost sm" data-act="wt-done" data-id="${esc(x.id)}">Noted</button>`).join('')}</div></section>`;
+  }
+  function feedTab(s, d) {
+    const wk = since(d, 7), n = (k) => wk.filter((x) => (Array.isArray(k) ? k.includes(x.k) : x.k === k)).length;
+    const kept = wk.filter((x) => x.kept).length, rs = d.stat.recalls || {};
+    const tiles = [['New studies', n(['research', 'guideline']), `${kept} kept in your library`], ['Retracted', n(['retracted', 'cited']), 'Found this week'], ['New trials', n('trial'), `${wk.filter((x) => x.ind).length} run by companies`],
+      ['Recalls checked', rs.n || 0, `${openRecalls(d).length} may involve your list`], ['Device clearances', n('clear'), 'New this week']];
+    const groups = GROUPS.filter(([k]) => k !== 'preprints' || d.prefs.preprints || d.feed.some((x) => x.k === 'preprint'));
+    // newest check first; within a day, guidelines and studies before trials and clearances, then by the item's own date
+    const F = d.feed.filter((x) => inGroup(x, W.kind) && !(x.k === 'recall' && !d.done.includes(x.id)) && !(x.k === 'cited' && !d.done.includes(x.id)))
+      .sort((a, b) => b.at.slice(0, 10).localeCompare(a.at.slice(0, 10)) || (ORDER[a.k] - ORDER[b.k]) || String(b.d || '').localeCompare(String(a.d || '')));
+    const shown = W.all ? F : F.slice(0, 40);
+    return `${recallCard(d)}${citedCard(d)}
+      <div class="en-tiles wt-tiles">${tiles.map(([t, v, x]) => `<div class="en-tile"><span class="small muted">${t}</span><b class="num">${v}</b><span class="small muted">${x}</span></div>`).join('')}</div>
+      <section class="card"><div class="card-h"><h2>What Myo found</h2><span class="muted small">${d.feed.length} item${d.feed.length === 1 ? '' : 's'} · newest first</span></div>
+        <div class="seg wt-seg" role="group" aria-label="Show">${groups.map(([k, l]) => `<button data-act="wt-kind" data-k="${k}" aria-pressed="${W.kind === k}">${l}</button>`).join('')}</div>
+        ${shown.length ? `<ul class="wt-list">${shown.map((x) => itemHtml(x, d)).join('')}</ul>${F.length > shown.length ? `<button class="btn ghost sm" data-act="wt-all">Show all ${F.length}</button>` : ''}`
+          : `<p class="small muted">${d.feed.length ? 'Nothing of this kind yet.' : d.prefs.on ? (W.busy ? `Reading: ${esc(W.busy)}…` : 'Nothing yet. The first check runs a few seconds after Myo opens, or check now.') : 'Live learning is off. Turn it on under Sources.'}</p>`}
+        <p class="fine">Myo lists what it found; it doesn't endorse trials, companies or devices. Studies change advice only after a person reviews them.</p></section>`;
+  }
+  function sourcesTab(s, d) {
+    const devs = deviceNames(s, d), meds = medNames(s);
+    return `<section class="card"><div class="card-h"><h2>Sources</h2><span class="muted small">${d.prefs.on ? `On · last check ${esc(when(lastAny(d)))}` : 'Off'}</span></div>
+        <label class="en-sw2"><input type="checkbox" data-act="wt-pref" data-k="on" ${d.prefs.on ? 'checked' : ''}> <b>Keep learning while Myo is open</b></label>
+        <div class="tbl-wrap"><table class="tbl compact wt-src"><thead><tr><th scope="col">Source</th><th scope="col">How often</th><th scope="col">Last checked</th><th scope="col">Next</th><th scope="col">Result</th><th scope="col"><span class="sr">On</span></th></tr></thead><tbody>
+          ${SOURCES.map(([id, label, every, , reads, sent]) => { const f = d.fail[id], st = d.stat[id];
+            return `<tr><td><b>${esc(label)}</b><span class="small muted block">${esc(reads)}</span><span class="fine block">Sent: ${esc(sent)}</span></td><td class="small">${every >= 168 ? 'Weekly' : every >= 48 ? `Every ${every / 24} days` : 'Daily'}</td>
+              <td class="small">${esc(when(d.last[id]))}</td><td class="small">${esc(nextWhen(d, id))}</td>
+              <td class="small">${f ? `${pill('warn', 'Retrying')} <span class="block">${esc(f.msg)}</span>` : st ? esc(st.note) : '—'}</td>
+              <td><label class="en-sw2 small"><input type="checkbox" data-act="wt-pref" data-k="${id}" ${d.prefs[id] ? 'checked' : ''} aria-label="${esc(label)} on"> On</label>
+                <button class="btn ghost sm" data-act="wt-now" data-id="${id}" ${W.busy || !d.prefs[id] ? 'disabled' : ''}>Check now</button></td></tr>`; }).join('')}
+        </tbody></table></div>
+        <div class="row"><button class="btn" data-act="wt-now" data-id="all" ${W.busy || !d.prefs.on ? 'disabled' : ''}>${icon('rotate', 16)} ${W.busy ? `Reading: ${esc(W.busy)}` : 'Check everything now'}</button></div>
+        <p class="fine">Each source remembers how far it got, so it only asks for what's new. A source that fails waits 15 minutes and tries again, waiting longer each time (up to a day). Browsers and phones pause web apps in the background, so Myo catches up when you next open it. On Data Saver it waits until you check by hand.</p></section>
+      <section class="card"><div class="card-h"><h2>What recalls are matched against</h2></div>
+        <p class="small">Your medicines list: ${meds.length ? meds.map(esc).join(', ') : '<span class="muted">empty</span>'} <a class="link" href="#meds">Medicines</a></p>
+        <form data-submit="wt-mine" class="wt-mine"><label for="wt-mine-in" class="small"><b>Your devices</b> (connected wearables are added for you${devs.length ? `: ${devs.slice(0, 4).map(esc).join(', ')}` : ''})</label>
+          <textarea id="wt-mine-in" name="mine" rows="2" maxlength="400" placeholder="For example: blood pressure cuff brand and model, glucose sensor, CPAP machine, hearing aids">${esc(d.mine)}</textarea>
+          <button class="btn ghost sm">Save devices</button></form>
+        <p class="fine">Myo downloads the recent recall list and compares it on this device. Your medicines and devices are never sent.</p></section>`;
+  }
+  function changesTab(s, d) {
+    const E = OS.engine, ed = E ? E.data() : { kb: [] }, days = [];
+    for (let i = 29; i >= 0; i--) { const k = dayKey(addDays(new Date(), -i)), L = d.log.filter((x) => x.at.slice(0, 10) === k); days.push({ k, kept: L.reduce((t, x) => t + (x.kept || 0), 0), found: L.reduce((t, x) => t + (x.added || 0), 0) }); }
+    const max = Math.max(1, ...days.map((x) => x.found)), Wd = 600, Hh = 150, L = 34, B = 22, bw = (Wd - L - 8) / days.length;
+    const y = (v) => Hh - B - (v / max) * (Hh - B - 10);
+    const bars = days.map((x, i) => { const cx = L + i * bw; return `<g><title>${esc(fmtDate(x.k))}: ${x.found} new item${x.found === 1 ? '' : 's'} found, ${x.kept} stud${x.kept === 1 ? 'y' : 'ies'} kept</title><rect class="wt-hit" x="${cx}" y="0" width="${bw}" height="${Hh - B}"></rect>${x.found ? `<rect class="wt-bar" x="${cx + 1}" y="${y(x.found)}" width="${Math.max(1, bw - 2)}" height="${Hh - B - y(x.found)}" rx="2"></rect>` : ''}${x.kept ? `<rect class="wt-bar2" x="${cx + 1}" y="${y(x.kept)}" width="${Math.max(1, bw - 2)}" height="${Hh - B - y(x.kept)}" rx="2"></rect>` : ''}</g>`; }).join('');
+    const gone = (ed.removed || []).slice(-5).reverse();
+    return `<section class="card"><div class="card-h"><h2>What Myo found, last 30 days</h2><span class="muted small">Hover a day for numbers</span></div>
+        <svg class="wt-chart" viewBox="0 0 ${Wd} ${Hh}" role="img" aria-label="New items found per day over the last 30 days, ${days.reduce((t, x) => t + x.found, 0)} in all, ${days.reduce((t, x) => t + x.kept, 0)} studies kept">
+          <line class="wt-axis" x1="${L}" x2="${Wd - 8}" y1="${Hh - B}" y2="${Hh - B}"></line><text class="wt-lab" x="${L - 6}" y="${y(max) + 4}" text-anchor="end">${max}</text><text class="wt-lab" x="${L - 6}" y="${Hh - B}" text-anchor="end">0</text>
+          <text class="wt-lab" x="${L}" y="${Hh - 6}">${esc(fmtDate(days[0].k))}</text><text class="wt-lab" x="${Wd - 8}" y="${Hh - 6}" text-anchor="end">Today</text>${bars}</svg>
+        <p class="small wt-key"><span class="wt-sw"></span> New items found <span class="wt-sw wt-sw2"></span> Studies kept in your library</p></section>
+      <section class="card"><div class="card-h"><h2>The library now</h2><a class="link small" href="#engine">Self-learning engine</a></div>
+        <p class="small">${ed.kb.length} studies, ${ed.kb.filter((x) => x.g === 'A').length} of them strong (meta-analyses, reviews or guidelines). ${ed.live ? `Last new study added ${esc(when(ed.live))}.` : 'No studies added by Live learning yet.'}</p>
+        ${gone.length ? `<p class="small"><b>Removed as retracted:</b></p><ul class="small">${gone.map((x) => `<li>${esc(x.t)} <span class="muted">(${esc(fmtDate(x.at))})</span></li>`).join('')}</ul>` : '<p class="small muted">No retracted studies found in your library.</p>'}</section>
+      <section class="card"><div class="card-h"><h2>How Myo uses what it reads</h2></div>
+        <ul class="lm-list"><li><b>New studies</b><span class="small muted">Graded and added to the library, which answers Ask the research and gives Myo AI its sources. Strong new evidence flags the rules it touches on <a class="link" href="#evidence">Evidence review</a> for a person to check.</span></li>
+          <li><b>Retractions</b><span class="small muted">Retracted studies leave the library at once. A retracted study cited on a Myo page is flagged so the page is corrected in the next version.</span></li>
+          <li><b>Trials and clearances</b><span class="small muted">Shown so you know what's being tested and what's newly on sale. Not endorsements, and not used for advice.</span></li>
+          <li><b>Recalls</b><span class="small muted">Matched on this device against your medicines and devices, and shown on Today and Medicines.</span></li>
+          <li><b>Never automatic</b><span class="small muted">Myo doesn't change advice, rules or medicines on its own, buy anything or contact any company. People review; you decide.</span></li></ul></section>
+      <section class="card"><div class="card-h"><h2>Recent checks</h2></div>
+        ${d.log.length ? `<ul class="wt-log small">${d.log.slice(0, 20).map((x) => `<li><span class="muted">${esc(when(x.at))}</span> <b>${esc((SRC(x.src) || [, x.src])[1])}</b> · ${x.added} new${x.kept ? ` · ${x.kept} kept` : ''}${x.removed ? ` · ${x.removed} removed` : ''}</li>`).join('')}</ul>` : '<p class="small muted">No checks yet.</p>'}</section>`;
+  }
+
+  OS.register('watch', {
+    title: 'Live learning', icon: 'stream',
+    render(s) {
+      const d = data(), TABS = [['feed', 'What\'s new'], ['sources', 'Sources'], ['changes', 'What changed']];
+      const body = { feed: feedTab, sources: sourcesTab, changes: changesTab }[W.tab](s, d);
+      const state = !d.prefs.on ? pill('muted', 'Off') : W.busy ? pill('warn', `Reading: ${esc(W.busy)}`) : pill('good', `On · last check ${esc(when(lastAny(d)))}`);
+      return `${OS.ui.head('Self-learning engine · live', 'Live learning', 'Myo keeps reading the world for you: new research, retractions, new trials, recalls and device clearances, checked every day while Myo is open and matched to you on this device.')}
+        <div class="wt"><div class="row en-top"><div class="seg kt-tabs" role="tablist" aria-label="Live learning">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${W.tab === k}" data-act="wt-tab" data-t="${k}">${l}</button>`).join('')}</div>
+          <span class="wt-state">${state}</span></div>${body}</div>`;
+    },
+    // a visit starts when the page opens (every re-render mounts again): items found since the last visit are marked New;
+    // on the first visit ever, only what arrives from then on
+    mount() { const d = data(); if (W.prev == null) { W.prev = d.seen ? Date.parse(d.seen) : Date.now(); d.seen = iso(); write(d); } }
+  });
+  OS.act('wt-tab', (el) => { W.tab = ['feed', 'sources', 'changes'].includes(el.dataset.t) ? el.dataset.t : 'feed'; OS.render(); });
+  OS.act('wt-kind', (el) => { W.kind = GROUPS.some(([k]) => k === el.dataset.k) ? el.dataset.k : 'all'; W.all = false; OS.render(); });
+  OS.act('wt-all', () => { W.all = true; OS.render(); });
+  OS.act('wt-pref', (el) => { const d = data(), k = el.dataset.k; if (!(k in PREFS)) return; d.prefs[k] = !!el.checked; write(d); OS.render(); if (d.prefs.on && el.checked) setTimeout(() => tick(), 500); });
+  OS.act('wt-now', (el) => { const id = el.dataset.id; if (id === 'all') tick(true); else if (RUN[id]) tick(id); });
+  OS.act('wt-done', (el) => { const d = data(), id = el.dataset.id; if (!d.feed.some((x) => x.id === id)) return; d.done = [...new Set(d.done.concat(id))].slice(-400); write(d); OS.toast('Marked as checked'); OS.render(); });
+  OS.act('wt-care', (el) => {
+    const x = data().feed.find((z) => z.id === el.dataset.id); if (!x) return;
+    const q = `A ${x.kind.toLowerCase()} recall${x.num ? ` (${x.num})` : ''} may involve my ${x.match}. Is my pack affected, and what should I do?`;
+    OS.update((s) => { s.care = s.care || {}; s.care.questions = Array.isArray(s.care.questions) ? s.care.questions : []; if (!s.care.questions.includes(q)) s.care.questions.push(q); }, { keepSample: true });
+    OS.toast('Added to your Care questions');
+  });
+  OS.act('wt-mine', (f) => { const d = data(); d.mine = String(f.elements.mine.value || '').replace(/[<>]/g, ' ').slice(0, 400); d.stat.recallsKey = ''; write(d); OS.toast('Devices saved. Myo re-checks recent recalls next.'); OS.render(); if (d.prefs.on && d.prefs.recalls) setTimeout(() => tick('recalls'), 300); });
+
+  OS.watch = { KEY, read, write, data, tick, SOURCES, matches, state: W,
+    line() { const d = data(); if (!d.prefs.on) return 'Off: turn it on to keep learning every day'; const on = SOURCES.filter(([id]) => isOn(d, id)).length; return `${on} sources · last check ${when(lastAny(d))}`; },
+    // strong new studies since each rule's last review, for the Evidence review queue
+    ruleFlags(reviews) {
+      const R = (OS.evidence && OS.evidence.RULES) || {}, out = {};
+      data().feed.filter((x) => (x.k === 'research' || x.k === 'guideline') && x.rules && x.rules.length).forEach((x) => x.rules.forEach((r) => {
+        const since = (reviews && reviews[r] && reviews[r].at) || (R[r] && R[r][2]) || ''; if (x.at.slice(0, 10) > since) out[r] = (out[r] || 0) + 1; }));
+      return out;
+    },
+    banner(s, where) {
+      try { const R = openRecalls(data()); if (!R.length) return '';
+        return `<div class="banner warn wt-banner" role="alert"><div><b>${R.length === 1 ? 'A recall may involve something on your list' : `${R.length} recalls may involve things on your list`}:</b> ${esc(R.slice(0, 2).map((x) => x.match).join(', '))}. Check the lot on your pack.</div>${where === 'watch' ? '' : '<a class="btn ghost sm" href="#watch">See the recall</a>'}</div>`;
+      } catch { return ''; }
+    },
+    status() {
+      try { const d = data(), R = openRecalls(d).length; if (R) return [`${R} recall${R === 1 ? '' : 's'} may involve your list`, 'bad'];
+        if (!d.prefs.on) return ['Off', 'muted']; const l = lastAny(d); return l ? [`Checked ${when(l)}`, 'good'] : ['Starts when Myo opens', 'muted'];
+      } catch { return ['Reads the world for you', 'muted']; }
+    },
+    summary() {
+      try { const d = data(), wk = since(d, 7), n = (k) => wk.filter((x) => k.includes(x.k)).length;
+        return { on: d.prefs.on, sourcesOn: SOURCES.filter(([id]) => isOn(d, id)).map(([id]) => id), lastChecked: lastAny(d).slice(0, 16) || null,
+          last7Days: { newStudiesRead: n(['research', 'guideline']), keptInLibrary: wk.filter((x) => x.kept).length, guidelines: n(['guideline']), retractionsFound: n(['retracted', 'cited']), newTrials: n(['trial']), companyTrials: wk.filter((x) => x.ind).length, deviceClearances: n(['clear']), preprints: n(['preprint']) },
+          recallsChecked: (d.stat.recalls && d.stat.recalls.n) || 0, openRecallMatches: openRecalls(d).length, citedStudiesRetracted: openCited(d).length };
+      } catch { return null; }
+    }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+//# sourceMappingURL=myo-4.03d39f889b.js.map

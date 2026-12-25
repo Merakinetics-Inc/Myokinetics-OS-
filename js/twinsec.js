@@ -609,7 +609,7 @@ ${dots}
     coach: ['training', 'exercises', 'ar', 'recovery', 'fuel', 'techlab', 'coach'],
     life: ['secretary', 'compass', 'care', 'family', 'work', 'journal', 'office'],
     care: ['care', 'meds', 'record', 'report', 'emergency'],
-    learn: ['learn', 'academy', 'explorer', 'atlas', 'doctor', 'evidence', 'aibio'],
+    learn: ['learn', 'pathways', 'academy', 'explorer', 'atlas', 'doctor', 'evidence', 'aibio'],
     mind: ['mind', 'practice', 'mindset', 'sleep', 'social']
   };
   const DESK_WHAT = {

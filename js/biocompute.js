@@ -9,7 +9,7 @@
                   browser; reward runs accumulate so one lucky run never stands alone
    API          · OS.biocompute reference, try-it calls against the live session, event console, adapter contract
    Ethics       · donors and consent, the awareness question, hype check, Myo's boundaries, sources
-   Myo is not affiliated with FinalSpark or any lab named here and uses no logos or data of theirs. Nothing here
+   Myo is not affiliated with FinalSpark, Cortical Labs or any lab named here and uses no logos or data of theirs. Nothing here
    involves living cells, and nothing stimulates a person. Education and research software, not medical advice. */
 (function () {
   'use strict';
@@ -24,6 +24,9 @@
   const SRC = {
     fs: ['FinalSpark, home page', 'https://finalspark.com/', 'Read 5 December 2026'],
     np: ['FinalSpark, Neuroplatform page', 'https://finalspark.com/neuroplatform/', 'Read 5 December 2026'],
+    cl: ['Cortical Labs, CL1 page', 'https://corticallabs.com/cl1', 'Read 23 December 2026'],
+    clc: ['Cortical Labs, Cortical Cloud page', 'https://corticallabs.com/cloud', 'Read 23 December 2026'],
+    clapi: ['Hogan D, et al. "CL API: Real-Time Closed-Loop Interactions with Biological Neural Networks." arXiv:2602.11632 (2026)', 'https://arxiv.org/abs/2602.11632', 'Preprint, not peer reviewed'],
     paper: ['Jordan FD, Kutter M, Comby J-M, Brozzi F, Kurtys E. "Open and remotely accessible Neuroplatform for research in wetware computing." Frontiers in Artificial Intelligence 7:1376042 (2024)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11097343/', 'Open access'],
     docs: ['NeuroPlatform documentation (public copy; its README says the current version is available on request)', 'https://github.com/FinalSpark-np/np-docs', ''],
     oi: ['Smirnova L, et al. "Organoid intelligence (OI): the new frontier in biocomputing and intelligence-in-a-dish." Frontiers in Science 1:1017235 (2023)', 'https://doi.org/10.3389/fsci.2023.1017235', 'Open access'],
@@ -79,6 +82,13 @@
         <p class="small">Research groups rent remote access to living organoids and program experiments in Python.${cite('np', 'Neuroplatform')}${cite('paper', 'paper')}</p>
         <div class="bx-nums">${nums.map(([n, l, k]) => `<div><b>${n}</b><span>${esc(l)}${cite(k, k === 'paper' ? 'paper' : 'site')}</span></div>`).join('')}</div>
         <p class="fine">Myo is not affiliated with FinalSpark and uses none of its data. Figures are the company's own, from its 2024 paper and its website.</p></section>
+      <section class="card"><div class="card-h"><h2>A biocomputer you can buy or rent</h2><span class="muted small">Cortical Labs: CL1 and Cortical Cloud</span></div>
+        <p class="small">Cortical Labs grows human neurons across a silicon chip that sends them signals and reads their replies. In 2022 its team reported that neurons linked to a simulated game of Pong got better at it with feedback.${cite('kg', 'Neuron 2022')}</p>
+        <ul class="small bc-ref"><li><b>CL1:</b> a self-contained unit with its own life support. The company says it keeps the neurons alive for up to 6 months.${cite('cl', 'CL1')}</li>
+          <li><b>Cortical Cloud:</b> code runs on the company’s units over the internet, from a browser, in Python.${cite('clc', 'Cloud')}</li>
+          <li><b>Its programming interface</b> is described in a preprint: signals and replies in under a millisecond.${cite('clapi', 'preprint')}</li></ul>
+        <p class="small">How it differs from Myo’s organoid lab: theirs is living tissue for researchers and developers. Myo’s is a simulation, so you can try the same ideas free, with no neurons involved.</p>
+        <p class="fine">Myo is not affiliated with Cortical Labs, isn’t connected to its devices or cloud, and uses none of its data. Figures are the company’s own.</p></section>
       <section class="card"><div class="card-h"><h2>Next to Myo's other neuro pages</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">How biocomputing differs from the Myo chip and the BCI lab</caption>
         <thead><tr><th scope="col">Page</th><th scope="col">What computes</th><th scope="col">Status</th></tr></thead>
         <tbody>${cmp.map(([n, r, d, st]) => `<tr><th scope="row">${r === 'biocompute' ? n : `<a href="#${r}">${n}</a>`}</th><td class="small">${esc(d)}</td><td class="small">${esc(st)}</td></tr>`).join('')}</tbody></table></div></section>
@@ -248,7 +258,7 @@ s.close();`;
         <section class="card"><div class="card-h"><h2>Donors and consent</h2></div><p class="small">Organoids start from stem cells, usually reprogrammed from donated skin or blood cells. Donors should know their cells may be used to build computing systems, and be able to say no. Researchers proposing organoid intelligence call for ethics to be built into the work from the start.${cite('oi', 'OI')}</p></section>
         <section class="card"><div class="card-h"><h2>Could an organoid feel anything?</h2></div><p class="small">Today's organoids are a few millimetres across, with no senses, no blood supply and none of the brain structures linked to awareness. There is no evidence they are conscious. A 2022 study that taught neurons in a dish to play a simple game called them "sentient",${cite('kg', 'study')} a word many scientists disputed. As organoids grow more complex, the question needs ongoing, independent review.</p></section>
         <section class="card"><div class="card-h"><h2>Hype check</h2></div><ul class="small bc-ref"><li>The brain's efficiency is real; today's organoid systems are tiny and do simple tasks.</li><li>Learning results in living cultures are small and vary from run to run, so they need controls and repeats.</li><li>Organoids still live for weeks to months, so experiments must be rebuilt as they are replaced.${cite('paper', 'paper')}</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Myo's boundaries</h2></div><ul class="small bc-ref"><li>Everything on this page is a simulation. No living cells are involved.</li><li>Myo never stimulates a person. The API accepts adapters for in-vitro platforms only.</li><li>Myo is not affiliated with FinalSpark or any lab named here, and uses none of their data or logos.</li><li>Education and research software, not medical advice.</li></ul></section></div>
+        <section class="card"><div class="card-h"><h2>Myo's boundaries</h2></div><ul class="small bc-ref"><li>Everything on this page is a simulation. No living cells are involved.</li><li>Myo never stimulates a person. The API accepts adapters for in-vitro platforms only.</li><li>Myo is not affiliated with FinalSpark, Cortical Labs or any lab named here, and uses none of their data or logos.</li><li>Education and research software, not medical advice.</li></ul></section></div>
       <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="ai-src">${Object.keys(SRC).map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol></section>`;
   }
 

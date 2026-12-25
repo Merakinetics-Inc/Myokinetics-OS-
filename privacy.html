@@ -91,6 +91,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
   </table></div>
 
   <h2>Myo AI</h2>
+  <p><b>Myo AI is switched off on Myo's own web address and in the phone app.</b> Coach answers there are worked out on your device, and your questions are not sent to an AI service. The rest of this section applies inside Claude, and on Myo's own web address if we switch Myo AI on again.</p>
   <p>When you ask Myo a question, the app sends your question, the recent conversation and a summary of your data (scores, lab values, vitals, plans) to an AI model so it can answer. Inside Claude, Anthropic's Claude service handles it under your Claude account. On Myo's own web address, Myo's server function sends it to Anthropic's API under Merakinetics' commercial agreement with Anthropic, and only when you are signed in. Your photos and scans are never sent. If you ask for a scan insight, only body measurements derived on your device are sent.</p>
 
   <h2 id="voice">Voice</h2>
@@ -101,10 +102,24 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
   <p>Myo asks once whether you want to share anonymous usage analytics. Nothing is collected unless you tap Allow, and you can turn it off any time in Profile › Your data rights. Myo doesn't ask, and stays off, if your browser sends Do Not Track or Global Privacy Control. Analytics run only on Myo's own web address, never inside Claude.</p>
   <p>When it's on, Myo sends PostHog (our analytics provider, United States) a random ID for your browser, the app version, your browser, operating system and screen size, whether Myo is installed or signed in (yes or no), and which screen you opened. If you started from Myo's start page through a link that names where it was shared (for example Instagram, a flyer or a friend), Myo also sends that one word, once; it never sends the goals you picked. Screens whose names could reveal something about your health (such as Cycle, Pregnancy, Mind, Cancer, labs or imaging) are all reported as "health". Myo never sends your health data, anything you type, page text, your email or Member ID, sign-in codes or the page you came from, and it doesn't record your screen or clicks. Turning analytics off stops sending at once. PostHog receives your IP address to accept the data, doesn't store it, and doesn't work out your location from it.</p>
 
+  <h2 id="lookups">Outside services some pages use</h2>
+  <p>These pages ask an outside service for something. The service sees only what is listed here and your IP address, never your name, account or health record.</p>
+  <ul>
+    <li><b>Environment:</b> Open-Meteo receives the place name you type, or your location rounded to about 1 km if you allow it.</li>
+    <li><b>Food system and Kitchen:</b> Open Food Facts receives the barcodes you scan and the food names you search.</li>
+    <li><b>Evidence:</b> PubMed (US National Library of Medicine) receives the research topic you search.</li>
+    <li><b>Case assessment (staff only):</b> PubMed receives search topics, and openFDA receives the medicine names staff look up.</li>
+    <li><b>Body scans and Face and voice:</b> the camera models are downloaded from Google's file storage. Your camera pictures are not sent.</li>
+    <li><b>Exercise videos:</b> YMove receives the exercise you look for, only if a YMove key has been connected.</li>
+  </ul>
+
+  <h2 id="facility">If you are a member of a facility that uses Myo</h2>
+  <p>A gym, clinic or other facility can keep a member list, safety screens (health questions asked before a session), sessions, readings taken and incidents in Myo's Facility OS. This stays on the facility's device unless it creates a shared facility account; then it is also stored in our database, where that facility's own staff can see it. The facility decides what to record and how long to keep it, so ask the facility to see, correct or delete it. Its owner can delete the facility account and everything in it. Myo can't yet sign a HIPAA business associate agreement, so facilities should not use it as their system of record for patient data.</p>
+
   <h2>Service providers</h2>
   <ul>
     <li><b>Supabase</b> (database, sign-in and server functions, hosted in the United States) stores account data under our instructions.</li>
-    <li><b>Anthropic</b> processes Myo AI requests.</li>
+    <li><b>Anthropic</b> processes Myo AI requests. Not in use on Myo's own web address while Myo AI is off.</li>
     <li><b>PostHog</b> (analytics, United States) receives anonymous usage analytics only if you turn them on; see Usage analytics above.</li>
     <li><b>Your browser’s speech service</b> (Google, Microsoft or Apple, depending on the browser) turns your speech into text when you use voice. It works for you under that company’s terms, not ours.</li>
     <li><b>Oura and WHOOP</b> send us the data you authorise when you connect them; their own privacy policies apply to their services.</li>
@@ -127,7 +142,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 14px; display: flex; 
   <h2>How long we keep data</h2>
   <ul>
     <li>Device data stays until you delete it or clear your browser.</li>
-    <li>Account data stays while your account exists. When you delete your account, it is erased immediately from our live database and disappears from encrypted backups within 30 days.</li>
+    <li>Account data stays while your account exists. When you delete your account, it is erased immediately from our live database. If a backup copy exists, your data leaves it within 30 days.</li>
     <li>Wearable summaries are cached for up to 90 days. Ingest items are removed 30 days after the app applies them, or after 90 days if never applied.</li>
   </ul>
 

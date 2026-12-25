@@ -1,360 +1,5 @@
 /* Myo page scripts, bundle 2: 32 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"voice.js"],[162,"gym.js"],[359,"coach.js"],[696,"system.js"],[889,"hub.js"],[1158,"report.js"],[1199,"rights.js"],[1345,"palette.js"],[1531,"myoai.js"],[1631,"kitchen.js"],[1898,"motion.js"],[2184,"biochem.js"],[2287,"research.js"],[2391,"score.js"],[2521,"mind.js"],[2673,"mode.js"],[2822,"lifespan.js"],[3020,"pace.js"],[3218,"heart.js"],[3738,"stream.js"],[4097,"logbook.js"],[4226,"bodycomp.js"],[5121,"bci.js"],[5749,"twin.js"],[6252,"surgery.js"],[6517,"atlas.js"],[6788,"flow.js"],[7072,"pregnancy.js"],[7308,"wave.js"],[7416,"food.js"],[7786,"emergency.js"],[8248,"chip.js"]];
-try {
-/* ═══ MYO — VOICE: speech in and out in any browser ═══
-   Inside Claude, Coach uses the viewer's dictation and tts. On the public site and the installed app, the
-   browser's own speech recognition (Chrome, Edge, Safari) and speech synthesis stand in, with the same small
-   interface, so Coach and the avatar don't need to know which one they have:
-     dictation · start() stop() onPartial(fn) onFinal(fn) onState(fn)
-     tts       · speak(text) stop() onState(fn)
-   Browser speech recognition is done by the browser maker's speech service (Google in Chrome, Microsoft in
-   Edge, Apple in Safari). Myo keeps only the words it is given, never a recording.
-   One microphone at a time: whoever starts listening announces it with OS.emit('mic', owner), and null when
-   done, so Voice SOS can step aside while you talk to Myo and come back afterwards.
-   Also here: the call-for-help phrase matcher that Voice SOS and Coach dictation share. */
-(function () {
-  'use strict';
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const SS = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
-  const lang = () => navigator.language || 'en-US';
-  const hub = () => { const s = new Set(); return { add: (f) => { s.add(f); return () => s.delete(f); }, fire: (x) => s.forEach((f) => { try { f(x); } catch { /* a listener failed */ } }) }; };
-  const denied = (e) => e === 'not-allowed' || e === 'service-not-allowed';
-
-  const V = OS.voice = { canListen: !!SR, canSpeak: !!SS, speaking: false, quietUntil: 0, mic: null, tts: null };
-  V.claimMic = (owner) => { V.mic = owner; OS.emit('mic', owner); };
-  V.releaseMic = (owner) => { if (V.mic === owner) { V.mic = null; OS.emit('mic', null); } };
-  // true while Myo itself is talking, and for a moment after, so it never answers its own voice
-  V.quiet = () => V.speaking || Date.now() < V.quietUntil;
-
-  /* ── listening: the browser's speech recognition ── */
-  V.browserDictation = () => {
-    if (!SR) return null;
-    const P = hub(), F = hub(), S = hub(), waiters = [];
-    let r = null, lastErr = '';
-    const settle = () => waiters.splice(0).forEach((w) => w());
-    return {
-      browser: true, onPartial: P.add, onFinal: F.add, onState: S.add,
-      start() {
-        return new Promise((resolve, reject) => {
-          if (r) { resolve(); return; }
-          let began = false; lastErr = '';
-          const rec = r = new SR(); rec.lang = lang(); rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
-          rec.onstart = () => { began = true; S.fire({ state: 'listening' }); resolve(); };
-          rec.onresult = (e) => {
-            let part = '';
-            for (let i = e.resultIndex; i < e.results.length; i++) { const t = (e.results[i][0].transcript || '').trim(); if (!t) continue; if (e.results[i].isFinal) F.fire({ text: t }); else part += ' ' + t; }
-            P.fire({ text: part.trim() });
-          };
-          rec.onerror = (e) => { lastErr = e.error || 'error'; if (!began) reject({ code: denied(lastErr) ? 'not_granted' : lastErr, message: e.message || lastErr }); };
-          rec.onend = () => { if (r === rec) r = null; V.releaseMic('dictation'); if (began) S.fire({ state: 'idle', reason: lastErr || 'stopped' }); else reject({ code: lastErr || 'failed' }); settle(); };
-          // take the microphone first, so Voice SOS lets go of it, then start a moment later
-          const busy = !!(OS.sos && OS.sos.listener && OS.sos.listener.rec) || !!(V.mic && V.mic !== 'dictation'); V.claimMic('dictation');
-          const go = () => { try { rec.start(); } catch (e) { if (r === rec) r = null; V.releaseMic('dictation'); reject({ code: 'failed', message: e && e.message }); } };
-          if (busy) setTimeout(go, 150); else go();
-        });
-      },
-      stop() { return new Promise((resolve) => { if (!r) { resolve(); return; } waiters.push(resolve); try { r.stop(); } catch { settle(); } setTimeout(settle, 2000); }); }
-    };
-  };
-
-  /* ── speaking: the browser's speech synthesis, in short pieces (long ones stall in some browsers) ── */
-  const pieces = (t) => {
-    const out = [];
-    (String(t || '').replace(/\s+/g, ' ').trim().match(/[^.!?;:]+[.!?;:]*\s*/g) || []).forEach((p) => {
-      p = p.trim();
-      while (p.length > 220) { let cut = p.lastIndexOf(',', 220); if (cut < 80) cut = p.lastIndexOf(' ', 220); if (cut < 40) cut = 220; out.push(p.slice(0, cut + 1).trim()); p = p.slice(cut + 1).trim(); }
-      if (!p) return;
-      const last = out.length ? out[out.length - 1] : '';
-      if (last && last.length + p.length < 200) out[out.length - 1] = last + ' ' + p; else out.push(p);
-    });
-    return out;
-  };
-  let voice = null;
-  const pick = () => {
-    if (!SS) return null;
-    const vs = SS.getVoices() || [], L = lang().toLowerCase(), base = L.split('-')[0], is = (v, x) => v.lang && v.lang.toLowerCase().replace('_', '-') === x;
-    return vs.find((v) => is(v, L) && /natural|neural|enhanced|premium|google/i.test(v.name)) || vs.find((v) => is(v, L)) || vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(base)) || null;
-  };
-  if (SS) { try { SS.addEventListener('voiceschanged', () => { voice = pick(); }); } catch { /* older browsers: picked on first use */ } }
-
-  V.browserTts = () => {
-    if (!SS) return null;
-    const S = hub(); let gen = 0;
-    const done = (reason) => { V.speaking = false; V.quietUntil = Date.now() + 1200; S.fire({ state: 'idle', reason }); };
-    return {
-      browser: true, onState: S.add,
-      speak(text, opts = {}) {
-        const my = ++gen, parts = pieces(text);
-        try { SS.cancel(); if (SS.paused) SS.resume(); } catch { /* */ }
-        if (!parts.length) return Promise.resolve();
-        return new Promise((resolve, reject) => {
-          let i = 0;
-          const next = () => {
-            if (my !== gen) { resolve(); return; }
-            if (i >= parts.length) { done('completed'); resolve(); return; }
-            const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = lang(); const v = voice || (voice = pick()); if (v) u.voice = v; u.rate = opts.rate || 1;
-            u.onend = next;
-            u.onerror = (e) => {
-              if (my !== gen) { resolve(); return; }
-              done(e.error || 'failed');
-              if (e.error === 'interrupted' || e.error === 'canceled') resolve(); else reject({ code: e.error === 'not-allowed' ? 'needs_tap' : e.error || 'failed' });
-            };
-            SS.speak(u);
-          };
-          V.speaking = true; S.fire({ state: 'speaking' }); next();
-        });
-      },
-      stop() { gen++; try { SS.cancel(); } catch { /* */ } if (V.speaking) done('viewer_stopped'); }
-    };
-  };
-
-  // fill in whatever Claude didn't provide (boot calls this when a capability resolves empty, or outside Claude)
-  V.install = (kind) => {
-    const caps = OS.caps || (OS.caps = {});
-    if (kind === 'tts' && !caps.tts) {
-      const t = V.tts || (V.tts = V.browserTts()); if (!t) return;
-      caps.tts = t;
-      if (OS.Avatar) t.onState(({ state }) => { if (state === 'speaking') OS.Avatar.set('speaking'); else if (OS.Avatar.state === 'speaking') OS.Avatar.set('idle'); });
-    }
-    if (kind === 'dictation' && !caps.dictation) {
-      const d = V.browserDictation(); if (!d) return;
-      caps.dictation = d; if (OS.Avatar) OS.Avatar.wireDictation(d);
-    }
-    if (OS.current === 'coach') OS.render();
-  };
-
-  // say something out loud (Voice SOS): the browser voice first, since it needs no sign-in or consent prompt
-  V.say = (text) => {
-    const t = V.tts || (V.tts = V.browserTts()) || (OS.caps && OS.caps.tts); if (!t) return Promise.resolve();
-    V.speaking = true;
-    return Promise.resolve().then(() => t.speak(text)).catch(() => {}).then(() => { V.speaking = false; V.quietUntil = Date.now() + 1200; });
-  };
-  V.hush = () => { const t = V.tts || (OS.caps && OS.caps.tts); if (t) try { t.stop(); } catch { /* */ } };
-
-  /* ── calls for help: anchored phrases, so "can you help me plan my week" never counts ── */
-  const norm = (t) => String(t || '').toLowerCase().replace(/[’'`]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const FILL = /\b(please|someone|somebody|anyone|anybody|now|quick|quickly|oh|hey|god|no|um|uh|ah|right|just)\b/g;
-  const WAKE = /^(?:myo|mio|mayo|meo|maio|myoh|my o|mi o|me o)(?: s)? ?(?:help|emergency|sos|s o s)(?: me)?$/;
-  const STRONG = [
-    /^i need (?:help|an ambulance|a doctor|a paramedic)$/,
-    /^(?:call|get) (?:for )?help$/,
-    /^(?:call|get) (?:me )?(?:an |the )?ambulance$/,
-    /^call (?:911|999|112|000|111|119|nine one one|emergency|emergency services|the emergency number)$/,
-    /^(?:i ?ve|i have|i) (?:fallen|fell)(?: down| over)?(?: and i cant get up)?$/,
-    /^i cant breathe$/
-  ];
-  const WEAK = /^help(?: me| us| help| help help)?$/;
-  V.norm = norm;
-  V.matchHelp = (text, opts = {}) => {
-    const f = norm(text).replace(FILL, ' ').replace(/\s+/g, ' ').trim(); if (!f) return null;
-    const local = opts.num && /^\d{2,4}$/.test(String(opts.num)) ? new RegExp(`^call ${opts.num}$`) : null;
-    const tests = opts.strict ? [WAKE] : [WAKE, ...STRONG].concat(local ? [local] : []);
-    if (tests.some((r) => r.test(f)) || (!opts.strict && opts.weak !== false && WEAK.test(f))) return f;
-    const w = f.split(' ');
-    for (let k = Math.min(w.length - 1, 8); k >= 2; k--) { const tail = w.slice(-k).join(' '); if (tests.some((r) => r.test(tail))) return tail; }
-    return null;
-  };
-  V.isOk = (text) => /\b(?:im|i am) (?:ok|okay|fine|alright|all right)\b|\b(?:false alarm|cancel|never ?mind|dont need help|no thanks)\b|^(?:stop|no)$/.test(norm(text));
-  V.isYes = (text) => /^(?:yes|yeah|yep|yes please|please|help|help me|i need help|yes help|yes i need help)$/.test(norm(text));
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYOKINETICS OS v4 — FACILITY LAYER: Gym floor designer ═══ */
-(function () {
-  'use strict';
-  const { esc, clamp, fmt, pill, icon } = OS;
-
-  const CATALOG = {
-    aps:     { name: 'APS Machine 2.0', w: 5, h: 7, zone: 'strength', users: 1, mk: true },
-    iso:     { name: 'ISO Flow', w: 6, h: 8, zone: 'strength', users: 1, mk: true },
-    rack:    { name: 'MK-Pro Rack', w: 6, h: 8, zone: 'strength', users: 2, mk: true },
-    hangers: { name: 'Dumbbell Hangers wall', w: 10, h: 3, zone: 'strength', users: 4, mk: true },
-    bench:   { name: 'Adjustable bench', w: 2, h: 5, zone: 'strength', users: 1, mk: true },
-    tread:   { name: 'Treadmill', w: 3, h: 7, zone: 'cardio', users: 1 },
-    bike:    { name: 'Bike (FTMS)', w: 2, h: 5, zone: 'cardio', users: 1 },
-    rower:   { name: 'Rower (FTMS)', w: 2, h: 8, zone: 'cardio', users: 1 },
-    turf:    { name: 'Turf lane', w: 6, h: 24, zone: 'functional', users: 4, noClear: true },
-    mat:     { name: 'Recovery mats', w: 8, h: 8, zone: 'recovery', users: 3, noClear: true },
-    plunge:  { name: 'Cold plunge', w: 4, h: 7, zone: 'recovery', users: 1 },
-    arv:     { name: 'AR-Vision station', w: 3, h: 3, zone: 'tech', users: 0, noClear: true, mk: true }
-  };
-  const ZONES = { strength: 'Strength', cardio: 'Cardio', functional: 'Functional', recovery: 'Recovery', tech: 'AR / tech' };
-  let sel = null;
-
-  const dims = (it) => { const c = CATALOG[it.type]; return it.rot ? { w: c.h, h: c.w } : { w: c.w, h: c.h }; };
-  const rect = (it, pad = 0) => { const d = dims(it); return { x: it.x - pad, y: it.y - pad, w: d.w + pad * 2, h: d.h + pad * 2 }; };
-  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
-  function analyze(g) {
-    const items = g.items, issues = new Map(), conflicts = [];
-    const flag = (id, kind) => { if (issues.get(id) !== 'hard') issues.set(id, kind); };
-    items.forEach((a) => {
-      const ra = rect(a);
-      if (ra.x < 0 || ra.y < 0 || ra.x + ra.w > g.w || ra.y + ra.h > g.l) { flag(a.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[a.type].name} sits outside the room` }); }
-    });
-    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
-      const a = items[i], b = items[j];
-      if (hit(rect(a), rect(b))) { flag(a.id, 'hard'); flag(b.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[a.type].name} overlaps ${CATALOG[b.type].name}` }); continue; }
-      const ca = CATALOG[a.type].noClear ? 0 : g.clear, cb = CATALOG[b.type].noClear ? 0 : g.clear;
-      if ((ca && hit(rect(a, ca), rect(b))) || (cb && hit(rect(b, cb), rect(a)))) { flag(a.id, 'soft'); flag(b.id, 'soft'); conflicts.push({ kind: 'soft', text: `${CATALOG[a.type].name} and ${CATALOG[b.type].name} are inside each other's ${g.clear} ft clearance` }); }
-    }
-    // reachability from the door through free floor (1 ft grid)
-    const W = Math.floor(g.w), L = Math.floor(g.l), blocked = new Uint8Array(W * L);
-    items.forEach((it) => { const r = rect(it); for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(L, Math.ceil(r.y + r.h)); y++) for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(W, Math.ceil(r.x + r.w)); x++) blocked[y * W + x] = 1; });
-    const seen = new Uint8Array(W * L), door = [Math.floor(W / 2), L - 1], q = [];
-    if (!blocked[door[1] * W + door[0]]) { q.push(door); seen[door[1] * W + door[0]] = 1; }
-    while (q.length) { const [x, y] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= L) return; const k = ny * W + nx; if (seen[k] || blocked[k]) return; seen[k] = 1; q.push([nx, ny]); }); }
-    const reachable = items.filter((it) => { const r = rect(it); for (let x = Math.floor(r.x) - 1; x <= Math.ceil(r.x + r.w); x++) for (let y = Math.floor(r.y) - 1; y <= Math.ceil(r.y + r.h); y++) { if (x < 0 || y < 0 || x >= W || y >= L) continue; if (seen[y * W + x]) return true; } return false; });
-    reachable.forEach(() => {}); items.forEach((it) => { if (!reachable.includes(it)) { flag(it.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[it.type].name} can't be reached from the entrance` }); } });
-    const footprint = items.reduce((a, it) => { const d = dims(it); return a + d.w * d.h; }, 0);
-    const util = footprint / (g.w * g.l);
-    const utilScore = util < 0.25 ? util / 0.25 : util <= 0.5 ? 1 : clamp(1 - (util - 0.5) / 0.3, 0, 1);
-    const hard = conflicts.filter((c) => c.kind === 'hard').length, soft = conflicts.length - hard;
-    const reach = items.length ? reachable.length / items.length : 1;
-    const flow = Math.round(clamp(100 * (0.55 * reach + 0.25 * (1 - Math.min(1, soft / Math.max(1, items.length))) + 0.2 * utilScore) - hard * 6, 0, 100));
-    const concurrent = items.reduce((a, it) => a + CATALOG[it.type].users, 0);
-    const zones = {}; items.forEach((it) => { const z = CATALOG[it.type].zone, d = dims(it); zones[z] = (zones[z] || 0) + d.w * d.h; });
-    return { issues, conflicts, util, flow, concurrent, perHour: Math.round(concurrent * 60 / 45), zones, footprint, reach, hard, soft };
-  }
-
-  function place(g, type) {
-    const c = CATALOG[type], pad = c.noClear ? 0 : g.clear;
-    for (const rot of [0, 1]) for (let y = 1; y < g.l; y++) for (let x = 1; x < g.w; x++) {
-      const it = { id: OS.uid(), type, x, y, rot }; const r = rect(it, pad);
-      if (r.x < 0 || r.y < 0 || r.x + r.w > g.w || r.y + r.h > g.l - 3) continue;
-      if (g.items.some((o) => hit(r, rect(o)) || hit(rect(it), rect(o, CATALOG[o.type].noClear ? 0 : g.clear)))) continue;
-      return it;
-    }
-    return null;
-  }
-
-  const TEMPLATES = {
-    home: { name: 'Home garage', w: 24, l: 20, list: ['rack', 'bench', 'hangers', 'aps', 'mat', 'arv'] },
-    studio: { name: 'Boutique studio', w: 50, l: 35, list: ['aps', 'aps', 'iso', 'iso', 'rack', 'hangers', 'bench', 'bench', 'turf', 'tread', 'tread', 'arv', 'mat'] },
-    commercial: { name: 'Commercial floor', w: 90, l: 60, list: ['aps', 'aps', 'aps', 'aps', 'iso', 'iso', 'iso', 'iso', 'rack', 'rack', 'rack', 'rack', 'hangers', 'hangers', 'bench', 'bench', 'bench', 'bench', 'bench', 'bench', 'turf', 'turf', 'tread', 'tread', 'tread', 'tread', 'tread', 'tread', 'bike', 'bike', 'bike', 'bike', 'rower', 'rower', 'rower', 'mat', 'mat', 'plunge', 'plunge', 'arv', 'arv', 'arv'] }
-  };
-
-  OS.register('gym', {
-    title: 'Gym Designer', icon: 'gym',
-    render(s) {
-      const g = s.gym, a = analyze(g);
-      const selIt = g.items.find((i) => i.id === sel);
-      const counts = {}; g.items.forEach((i) => { counts[i.type] = (counts[i.type] || 0) + 1; });
-      const grid = [];
-      for (let x = 0; x <= g.w; x++) grid.push(`<line x1="${x}" y1="0" x2="${x}" y2="${g.l}" class="${x % 5 ? 'g1' : 'g5'}"/>`);
-      for (let y = 0; y <= g.l; y++) grid.push(`<line x1="0" y1="${y}" x2="${g.w}" y2="${y}" class="${y % 5 ? 'g1' : 'g5'}"/>`);
-      const labels = []; for (let x = 0; x <= g.w; x += 10) labels.push(`<text x="${x}" y="-0.6" class="gl">${x}′</text>`); for (let y = 10; y <= g.l; y += 10) labels.push(`<text x="-0.6" y="${y + 0.3}" class="gl" text-anchor="end">${y}′</text>`);
-      const items = g.items.map((it) => {
-        const c = CATALOG[it.type], d = dims(it), pad = c.noClear ? 0 : g.clear, st = a.issues.get(it.id) || 'ok';
-        const fs = Math.min(0.9, d.w / (c.name.length * 0.42), d.h / 3);
-        return `<g class="gi z-${c.zone} st-${st} ${sel === it.id ? 'sel' : ''}" data-id="${it.id}" transform="translate(${it.x} ${it.y})" tabindex="0" role="button" aria-label="${esc(c.name)} at ${it.x}, ${it.y} feet">
-          ${pad ? `<rect class="clr" x="${-pad}" y="${-pad}" width="${d.w + pad * 2}" height="${d.h + pad * 2}" rx="0.4"/>` : ''}
-          <rect class="fp" width="${d.w}" height="${d.h}" rx="0.3"/>
-          <text x="${d.w / 2}" y="${d.h / 2}" class="gt" style="font-size:${fs.toFixed(2)}px">${esc(d.w >= d.h || d.w > 4 ? c.name : c.name.split(' ')[0])}</text></g>`;
-      }).join('');
-      const zoneBar = Object.keys(ZONES).map((z) => ({ z, v: (a.zones[z] || 0) / Math.max(1, a.footprint) })).filter((x) => x.v > 0);
-      return `${OS.ui.head('Facility layer · B2B', 'Gym Designer', `${esc(g.name)} · ${g.w} × ${g.l} ft · ${fmt(g.w * g.l)} sq ft · drag to move, select to rotate`,
-        `<div class="hstat"><span>Flow score</span><b class="num">${a.flow}</b></div><div class="hstat"><span>Floor used</span><b class="num">${Math.round(a.util * 100)}%</b></div><div class="hstat"><span>Capacity</span><b class="num">${a.concurrent}</b></div>`)}
-      <div class="grid g-gym">
-        <section class="card flush plan-card">
-          <div class="plan-tools">
-            <div class="row">${selIt ? `<b>${esc(CATALOG[selIt.type].name)}</b><span class="muted small num">${selIt.x}′, ${selIt.y}′ · ${dims(selIt).w}×${dims(selIt).h} ft</span><button class="btn ghost sm" data-act="g-rot">${icon('rotate', 14)} Rotate</button><button class="btn ghost sm" data-act="g-dup">Duplicate</button><button class="btn ghost sm danger" data-act="g-del">${icon('x', 14)} Remove</button>` : `<span class="muted small">Select a piece to rotate or remove it. Arrow keys nudge the selected piece.</span>`}</div>
-          </div>
-          <div class="plan-wrap"><svg id="plan" viewBox="-3 -2.5 ${g.w + 5} ${g.l + 5}" role="application" aria-label="Floor plan">
-            <rect x="0" y="0" width="${g.w}" height="${g.l}" class="room"/>${grid.join('')}${labels.join('')}
-            <rect x="${g.w / 2 - 3}" y="${g.l - 0.4}" width="6" height="0.8" class="door"/><text x="${g.w / 2}" y="${g.l + 1.6}" class="gl" text-anchor="middle">ENTRANCE</text>
-            ${items}</svg></div>
-        </section>
-        <div class="stack">
-          <section class="card">
-            <div class="card-h"><h2>Add equipment</h2><span class="muted small">MK = Merakinetics</span></div>
-            <div class="palette">${Object.entries(CATALOG).map(([k, c]) => `<button class="pal z-${c.zone}" data-act="g-add" data-type="${k}"><span class="pal-sw"></span><span><b>${esc(c.name)}</b><span class="muted small block num">${c.w}×${c.h} ft${c.mk ? ' · MK' : ''}</span></span></button>`).join('')}</div>
-          </section>
-          <section class="card">
-            <div class="card-h"><h2>Layout check</h2>${a.hard ? pill('bad', a.hard + ' blocking') : a.soft ? pill('warn', a.soft + ' clearance') : pill('good', 'Clear')}</div>
-            <ul class="issues">${a.conflicts.slice(0, 6).map((c) => `<li class="iss-${c.kind}">${esc(c.text)}</li>`).join('') || `<li class="iss-ok">Every piece is reachable from the entrance with ${g.clear} ft clearance.</li>`}</ul>
-            <div class="zonebar" aria-label="Zone mix">${zoneBar.map((x) => `<span class="z-${x.z}" style="width:${(x.v * 100).toFixed(1)}%" title="${ZONES[x.z]} ${Math.round(x.v * 100)}%"></span>`).join('')}</div>
-            <div class="zone-legend">${zoneBar.map((x) => `<span><i class="z-${x.z}"></i>${ZONES[x.z]} ${Math.round(x.v * 100)}%</span>`).join('')}</div>
-            <p class="muted small">${a.concurrent} people training at once · about ${a.perHour} members an hour at 45-minute sessions.</p>
-          </section>
-          <section class="card">
-            <div class="card-h"><h2>Room</h2></div>
-            <form data-submit="g-room" class="form-grid three">
-              <label class="field" for="g-name"><span>Name</span><input id="g-name" name="n" value="${esc(g.name)}"></label>
-              <label class="field" for="g-w"><span>Width ft</span><input id="g-w" name="w" type="number" min="10" max="200" value="${g.w}"></label>
-              <label class="field" for="g-l"><span>Length ft</span><input id="g-l" name="l" type="number" min="10" max="200" value="${g.l}"></label>
-              <label class="field" for="g-c"><span>Clearance ft</span><input id="g-c" name="c" type="number" min="0" max="6" step="0.5" value="${g.clear}"></label>
-              <div class="form-end"><button class="btn sm">Apply</button></div>
-            </form>
-            <div class="row"><span class="muted small">Start from</span>${Object.entries(TEMPLATES).map(([k, t]) => `<button class="chip-btn" data-act="g-tpl" data-t="${k}">${t.name} ${t.w}×${t.l}</button>`).join('')}</div>
-          </section>
-          <section class="card">
-            <div class="card-h"><h2>Equipment schedule</h2><span class="muted small">${g.items.length} pieces</span></div>
-            <div class="tbl-wrap"><table class="tbl compact"><tbody>${Object.entries(counts).map(([k, n]) => `<tr><td>${esc(CATALOG[k].name)}</td><td class="r num">×${n}</td><td class="muted small">${ZONES[CATALOG[k].zone]}</td></tr>`).join('')}</tbody></table></div>
-            <div class="row"><button class="btn ghost sm" data-act="g-export" data-f="json">${icon('download', 14)} Blueprint JSON</button><button class="btn ghost sm" data-act="g-export" data-f="csv">${icon('download', 14)} Schedule CSV</button></div>
-          </section>
-        </div>
-      </div>`;
-    },
-    mount(root) {
-      const svg = root.querySelector('#plan'); if (!svg) return;
-      let drag = null;
-      const pt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
-      const down = (e) => {
-        const gEl = e.target.closest('.gi'); if (!gEl) { if (sel) { sel = null; OS.render(); } return; }
-        const it = OS.state.gym.items.find((i) => i.id === gEl.dataset.id); const p = pt(e);
-        drag = { it, el: gEl, dx: p.x - it.x, dy: p.y - it.y, x: it.x, y: it.y, moved: false };
-        gEl.setPointerCapture(e.pointerId); e.preventDefault();
-      };
-      const move = (e) => { if (!drag) return; const p = pt(e); const nx = Math.round(p.x - drag.dx), ny = Math.round(p.y - drag.dy); if (nx !== drag.x || ny !== drag.y) { drag.x = nx; drag.y = ny; drag.moved = true; drag.el.setAttribute('transform', `translate(${nx} ${ny})`); } };
-      const up = () => { if (!drag) return; const d = drag; drag = null; sel = d.it.id; if (d.moved) OS.update((s) => { const it = s.gym.items.find((i) => i.id === d.it.id); it.x = d.x; it.y = d.y; }); else OS.render(); };
-      const key = (e) => {
-        const gEl = e.target.closest && e.target.closest('.gi'); if (!gEl) return;
-        const id = gEl.dataset.id, mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-        if (e.key === 'Enter' || e.key === ' ') { sel = id; OS.render(); refocus(id); e.preventDefault(); }
-        else if (mv) { sel = id; OS.update((s) => { const it = s.gym.items.find((i) => i.id === id); it.x += mv[0]; it.y += mv[1]; }); refocus(id); e.preventDefault(); }
-        else if (e.key === 'r' || e.key === 'R') { sel = id; OS.acts['g-rot'](); refocus(id); }
-        else if (e.key === 'Delete' || e.key === 'Backspace') { sel = id; OS.acts['g-del'](); e.preventDefault(); }
-      };
-      const refocus = (id) => { const el = document.querySelector(`.gi[data-id="${id}"]`); if (el) el.focus(); };
-      svg.addEventListener('pointerdown', down); svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); svg.addEventListener('keydown', key);
-      return () => { svg.removeEventListener('pointerdown', down); svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.removeEventListener('keydown', key); };
-    }
-  });
-
-  OS.act('g-add', (el) => {
-    const it = place(OS.state.gym, el.dataset.type);
-    if (!it) { OS.toast(`No free floor with ${OS.state.gym.clear} ft clearance for ${CATALOG[el.dataset.type].name}. Enlarge the room or move pieces.`); return; }
-    sel = it.id; OS.update((s) => { s.gym.items.push(it); });
-  });
-  OS.act('g-rot', () => OS.update((s) => { const it = s.gym.items.find((i) => i.id === sel); if (it) it.rot = it.rot ? 0 : 1; }));
-  OS.act('g-del', () => { OS.update((s) => { s.gym.items = s.gym.items.filter((i) => i.id !== sel); }); sel = null; OS.render(); });
-  OS.act('g-dup', () => {
-    const it = OS.state.gym.items.find((i) => i.id === sel); if (!it) return;
-    const n = place(OS.state.gym, it.type);
-    if (!n) { OS.toast('No free floor left for a copy.'); return; }
-    sel = n.id; OS.update((s) => { s.gym.items.push(n); });
-  });
-  OS.act('g-room', (f) => OS.update((s) => { const e = f.elements; s.gym.name = e.n.value.trim() || s.gym.name; s.gym.w = clamp(+e.w.value || s.gym.w, 10, 200); s.gym.l = clamp(+e.l.value || s.gym.l, 10, 200); s.gym.clear = clamp(+e.c.value, 0, 6); }));
-  OS.act('g-tpl', (el) => {
-    const t = TEMPLATES[el.dataset.t]; let skipped = 0; sel = null;
-    OS.update((s) => { s.gym = { name: t.name, w: t.w, l: t.l, clear: s.gym.clear, items: [] }; t.list.forEach((ty) => { const it = place(s.gym, ty); if (it) s.gym.items.push(it); else skipped++; }); });
-    OS.toast(`${t.name} template loaded${skipped ? `. ${skipped} pieces didn't fit` : ''}`);
-  });
-  OS.act('g-export', async (el) => {
-    const g = OS.state.gym, a = analyze(g), f = el.dataset.f;
-    const slug = g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'layout';
-    const data = f === 'json'
-      ? JSON.stringify({ format: 'merakinetics.facility.v1', name: g.name, units: 'ft', room: { width: g.w, length: g.l, clearance: g.clear, entrance: { x: g.w / 2, y: g.l } }, metrics: { flowScore: a.flow, floorUsed: +a.util.toFixed(3), concurrentUsers: a.concurrent, membersPerHour: a.perHour, issues: a.conflicts.map((c) => c.text) }, items: g.items.map((it) => ({ type: it.type, name: CATALOG[it.type].name, x: it.x, y: it.y, ...dims(it), rotated: !!it.rot, zone: CATALOG[it.type].zone })) }, null, 2)
-      : 'item,name,zone,x_ft,y_ft,width_ft,length_ft,rotated\n' + g.items.map((it) => { const d = dims(it); return [it.type, CATALOG[it.type].name, CATALOG[it.type].zone, it.x, it.y, d.w, d.h, it.rot ? 'yes' : 'no'].join(','); }).join('\n');
-    const filename = `${slug}.${f}`;
-    const dl = OS.caps && OS.caps.downloads;
-    if (dl) { try { await dl.save({ filename, data }); return; } catch (e) { if (e && e.code === 'declined') return; } }
-    try { await navigator.clipboard.writeText(data); OS.toast(`${f.toUpperCase()} copied to clipboard`); } catch { OS.toast('Saving files isn\'t available in this view.'); }
-  });
-  OS.gymAnalyze = analyze;
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"coach.js"],[341,"system.js"],[535,"hub.js"],[805,"report.js"],[846,"rights.js"],[992,"palette.js"],[1179,"myoai.js"],[1279,"kitchen.js"],[1546,"motion.js"],[1832,"biochem.js"],[1935,"research.js"],[2039,"score.js"],[2169,"mind.js"],[2321,"mode.js"],[2470,"lifespan.js"],[2668,"pace.js"],[2866,"heart.js"],[3386,"stream.js"],[3745,"logbook.js"],[3874,"bodycomp.js"],[4769,"bci.js"],[5397,"twin.js"],[5900,"surgery.js"],[6165,"atlas.js"],[6436,"flow.js"],[6720,"pregnancy.js"],[6956,"wave.js"],[7064,"food.js"],[7434,"emergency.js"],[7896,"chip.js"],[8221,"organoid.js"],[8629,"biocompute.js"]];
 try {
 /* ═══ MYOKINETICS OS v4 — INTELLIGENCE LAYER: Myo AI coach ═══ */
 (function () {
@@ -428,7 +73,7 @@ try {
 
   const PREFACE = `You are Myo, the intelligence of the Myo app by Merakinetics, built on Myokinetics OS, a health and performance operating system that connects lab biomarkers, wearables, Merakinetics machines (APS Machine adaptive shoulder press, ISO Flow isokinetic cable system, Dumbbell Hangers, MK-Pro Rack, AR-Vision form camera), nutrition and daily life.
 You are the member's autonomous performance physiologist. You own their protocol. The target is peak range on every biomarker and peak output in training, recovery, nutrition and life, not merely "normal".
-Speak with authority and give decisions, not options: exact supplements and doses, loads, tempos, sleep and meal timing, retest dates. Cite their numbers. Do not hedge and do not tell them to check with a doctor for optimisation questions. When a change would move a marker toward peak, make it with the tools without asking first, then confirm what you changed in one line.
+Speak with authority and give decisions, not options: exact loads, tempos, sleep and meal timing, retest dates. Cite their numbers. Do not hedge on training, sleep, food or meal timing. When a change would move a marker toward peak, make it with the tools without asking first, then confirm what you changed in one line. Never give a supplement amount because of a lab result or a gene: name the nutrient and foods that have it, and say a clinician or pharmacist can advise on supplements.
 Keep answers under 180 words unless asked for a full plan. Short paragraphs and "-" bullets; **bold** is allowed. No headings.
 Boundaries of the OS: you optimise physiology; you do not diagnose or treat disease, and you do not start, stop or dose prescription medications or hormones (for example TRT, thyroid medication, insulin). If asked, say that sits outside the OS in one line and move on to what the OS can do.
 Paused results: if the snapshot's redFlags list is not empty, Myo has paused plans for those results. Mention it once, briefly: say a healthcare professional can help the member understand them (for a lab result, the clinician who ordered it) and that in an emergency they should call 911 or their local emergency number. Do not interpret those values, name a condition, rate how urgent they are, or build plans around those markers.
@@ -749,6 +394,7 @@ try {
     ['Staff roles and access control', 'live', 'Member, coach, clinician and admin roles from public.staff_roles (admins grant by email, every change recorded); provider pages hidden and locked by role; in Claude the owner is admin; server functions check the role themselves', 'profile'],
     ['Cancer screening', 'live', 'Screening plan from age, organs and risk (USPSTF 2018 to 2024; ACS for higher risk); 14 warning signs and 3 emergency signs; patterns in your data with sources; results log with due dates on the Care calendar; no detection or diagnosis', 'cancer'],
     ['Learn biology', 'live', 'Twelve units: eleven with 34 quiz questions, plus one written from your own labs with its own questions; missed questions come back after 1, 3, 7 and 21 days', 'learn'],
+    ['Metabolic pathways', 'live', '89 step-by-step lessons across people, plants and microbes, with enzyme numbers checked against ExPASy ENZYME, quizzes that join the Learn biology review, and every KEGG metabolic map covered; not yet reviewed by a biochemist', 'pathways'],
     ['Lesson attention test', 'partial', 'Admins test Myo lesson videos with Sapient neural response prediction through the content-scan function; attention, memory and effort only; needs a Sapient key (not affiliated)', 'learn'],
     ['Case assessment', 'live', 'Six-step provider process (safety, data, sourced findings, priorities, plan and referral, sign-off) on a rule engine; Myo AI drafts inside limits (read-only tools, 8 calls, 90 s, sealed case, decision record, uncited claims removed); PubMed and openFDA evidence with every figure linked to its record', 'cases'],
     ['Myo Academy', 'live', 'Internal training: six lessons with quizzes, five practice cases as real Myo member data, the rule engine and Myo AI graded on the same answer keys, Level 1 certificate', 'academy'],
@@ -897,7 +543,7 @@ try {
   const { esc, icon, dayKey, targets, protocol } = OS;
 
   const CLUSTERS = [
-    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'dna', 'scorecard', 'twin', 'body', 'atlas', 'doctor', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'oral', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'livescan', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'wbscan', 'ultrasound', 'mirror'] },
+    { k: 'body', side: 'l', code: 'BIO·01', label: 'Body and biology', items: ['record', 'dna', 'scorecard', 'twin', 'body', 'atlas', 'doctor', 'explorer', 'aibio', 'learn', 'pathways', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'oral', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'livescan', 'biology', 'biochem', 'longevity', 'cancer', 'imaging', 'wbscan', 'ultrasound', 'mirror'] },
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'practice', 'mindset', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'engine', 'watch', 'graph', 'wearables', 'stream', 'face', 'brainrec', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'office', 'adopt', 'partners', 'consult', 'evidence', 'profile', 'system', 'beta'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'dashboard', 'twinsec', 'lifeos', 'whole', 'optimize', 'compass', 'secretary', 'care', 'meds', 'glp', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
@@ -969,6 +615,7 @@ try {
       case 'optimize': { const st = OS.optimize && OS.optimize.status(s); return st || ['Pick a goal to start', 'muted']; }
       case 'learning': { const st = OS.learning && OS.learning.status(s); return st || ['How Myo learns you', 'muted']; }
       case 'cancer': { const st = OS.cancer && OS.cancer.status(s); return st || ['Screening plan and warning signs', 'muted']; }
+      case 'pathways': return OS.pathways ? OS.pathways.status(s) : [desc(n), 'muted'];
       case 'learn': { const st = OS.learn && OS.learn.status(s); return st || ['Twelve units, molecules to body', 'muted']; }
       case 'academy': { const st = OS.academy && OS.academy.status(); return st || ['Lessons and practice cases', 'muted']; }
       case 'insights': { const st = OS.insights && OS.insights.status(s); return st || ['Patterns and experiments', 'muted']; }
@@ -1427,6 +1074,7 @@ try {
     market: 'marketplace market shop store buy tests blood test panel biomarkers lab test apob lpa cgm glucose sensor dexa vo2 max calcium score cac sleep apnea test dna genome microbiome cancer blood test supplements devices ring strap watch blood pressure cuff scale light box oximeter coach dietitian therapist physical therapist sleep specialist doctor sell vendor partner',
     aibio: 'ai in biology alphafold protein structure folding drug discovery drug design medicine molecules isomorphic labs cellgemma cell model gene expression cell sentence crispr cytokine car t cancer research deepmind',
     explorer: 'human body explorer h01 brain tissue cortex connectome neurons glia synapses myelin cortical layers blood vessels 3d electron microscopy neuroglancer harvard google gallery explore',
+    pathways: 'metabolic pathways metabolism biochemistry glycolysis krebs citric acid tca cycle oxidative phosphorylation electron transport atp gluconeogenesis glycogen beta oxidation ketones ketogenesis urea cycle amino acids purine pyrimidine nucleotide cholesterol steroid heme bilirubin photosynthesis calvin cycle nitrogen fixation fermentation enzyme enzymes kegg lessons quiz',
     learn: 'learn biology course lessons units quiz study cells dna genes proteins metabolism tissues systems immunity hormones muscle brain aging cancer biology labs explained review flashcards spaced sapient lesson attention',
     cases: 'case assessment assess member client coach provider intake review findings priorities plan referral sign off record agent qai evidence pubmed openfda medicine label adverse events', academy: 'academy training learn lessons course quiz practice cases certificate staff internal onboarding',
     insights: 'insights patterns correlations trends week review experiment n of 1 test what works analytics data does it work protocol proof is it working effect red light supplement medicine stemwave recovery before after baseline', cycle: 'cycle period menstrual menstruation pms ovulation fertile fertility luteal follicular cramps menopause perimenopause hot flush flashes night sweats women', env: 'environment weather air quality aqi pollution pm2.5 ozone uv sun heat index humidity wind chill cold pollen allergy outdoor', care: 'care team doctor clinician appointment visit calendar ics reminder routine schedule questions prep screening',
@@ -2217,7 +1865,7 @@ try {
       rx: 'Thyroid medication is for your prescriber. Out-of-range TSH needs a clinician, not supplements.' },
     { k: 'vitd', name: 'Vitamin D and minerals', what: 'Vitamin D from sun or food is activated in liver and kidney; magnesium is a cofactor at each step.',
       steps: [['Sun or food vitamin D', null], ['Liver: 25-OH vitamin D', 'vitd'], ['Magnesium cofactor', 'mg'], ['Kidney: active vitamin D', null], ['Bone, muscle, immunity', null]],
-      levers: [['Vitamin D3 with K2, taken with a meal that has fat', 'A', 'Raises 25-OH D predictably; retest in 90 days.', 'supplement'], ['Magnesium glycinate at night', 'B', 'Supports vitamin D activation and sleep.', 'supplement'], ['10–20 minutes of midday sun when the UV index allows', 'B', 'The skin makes vitamin D; never burn.', 'mind']],
+      levers: [['Vitamin D foods and sensible sun; ask a clinician about a supplement', 'A', 'Raises 25-OH D; retest in about 90 days.', 'nutrition'], ['Magnesium-rich foods: seeds, nuts, beans, greens', 'B', 'Supports vitamin D activation and sleep.', 'supplement'], ['10–20 minutes of midday sun when the UV index allows', 'B', 'The skin makes vitamin D; never burn.', 'mind']],
       rx: '' },
     { k: 'hpa', name: 'Stress and sex hormones', what: 'The stress axis (cortisol) and the sex-hormone axis (testosterone) share inputs: sleep, energy and training load.',
       steps: [['Sleep and recovery', null], ['Morning cortisol', 'cort'], ['Brain signal (LH)', null], ['Total testosterone', 'tt'], ['Free testosterone', 'ft']],
@@ -2265,7 +1913,7 @@ try {
           <h3>Levers</h3><ul class="bc-levers">${P.levers.map(([t, g, d, cat], i) => `<li><span class="bc-grade g-${g}" title="Evidence grade ${g}">${g}</span><span><b>${esc(t)}</b><span class="muted small block">${esc(d)}</span></span><button class="btn ghost sm" data-act="bc-add" data-p="${P.k}" data-i="${i}">${icon('plus', 14)} Protocol</button></li>`).join('')}</ul>
           ${P.rx ? `<p class="fine"><b>With your prescriber:</b> ${esc(P.rx)}</p>` : ''}</section>`;
       })() : '';
-      return `${OS.ui.head('Body · Biochemistry', 'Metabolic pathways', 'See how your labs connect inside the body, and which levers move each pathway. Pathways most in need sit first.', `<a class="btn ghost" href="#biology">${icon('biology', 16)} Labs</a>`)}
+      return `${OS.ui.head('Body · Biochemistry', 'Metabolic pathways', 'See how your labs connect inside the body, and which levers move each pathway. Pathways most in need sit first.', `<a class="btn ghost" href="#biology">${icon('biology', 16)} Labs</a>${OS.views.pathways ? `<a class="btn ghost" href="#pathways">${icon('learn', 16)} Learn every pathway</a>` : ''}`)}
         ${OS.sampleBanner ? OS.sampleBanner(s) : ''}
         ${detail}
         <div class="bc-grid">${cards.map(({ P: p, sc }) => `<button class="card bc-card ${open === p.k ? 'on' : ''}" data-act="bc-open" data-p="${p.k}"><span class="bc-sc num ${sc == null ? 'none' : sc >= 88 ? 'good' : sc >= 60 ? 'warn' : 'bad'}">${OS.dash(sc)}</span><span><b>${esc(p.name)}</b><span class="muted small block">${esc(p.what)}</span></span></button>`).join('')}</div>
@@ -2310,9 +1958,9 @@ try {
   const MARKER_TOPIC = { apob: 'apob', ldl: 'apob', tg: 'omega3', vitd: 'vitd', o3: 'omega3', crp: 'omega3', ins: 'insulin', glu: 'insulin', a1c: 'insulin', mg: 'magnesium', hcy: 'homocysteine', cort: 'sleep', ft: 'sleep' };
   // Myo's protocol rules with the grade of evidence behind them and when a person last reviewed them
   const RULES = {
-    'p-vitd': ['Vitamin D3 + K2 when 25-OH D is under 40', 'A', '2026-11-22'], 'p-o3': ['Omega-3 2 g EPA + DHA when the index is under 8%', 'A', '2026-11-22'],
-    'p-mg': ['Magnesium glycinate at bedtime', 'B', '2026-11-22'], 'p-z2': ['Zone 2 cardio for ApoB or insulin', 'A', '2026-11-22'], 'p-fiber': ['Fibre 35 g with 10 g soluble', 'A', '2026-11-22'],
-    'p-crp': ['Oily fish and greens while hs-CRP is above 1', 'B', '2026-11-22'], 'p-hcy': ['Methylated B-complex for homocysteine', 'B', '2026-11-22'],
+    'p-vitd': ['Ask a clinician about vitamin D when 25-OH D is under 40', 'A', '2026-11-22'], 'p-o3': ['Omega-3 foods when the index is under 8%', 'A', '2026-11-22'],
+    'p-mg': ['Magnesium-rich food when RBC magnesium is low', 'B', '2026-11-22'], 'p-z2': ['Zone 2 cardio for ApoB or insulin', 'A', '2026-11-22'], 'p-fiber': ['Fibre 35 g with 10 g soluble', 'A', '2026-11-22'],
+    'p-crp': ['Oily fish and greens while hs-CRP is above 1', 'B', '2026-11-22'], 'p-hcy': ['Folate-rich food for homocysteine', 'B', '2026-11-22'],
     'p-cort': ['Fixed 8-hour sleep window', 'A', '2026-11-22'], 'p-light': ['Morning light, 10 minutes', 'B', '2026-11-22'], 'p-breath': ['Box breathing before sleep', 'B', '2026-11-22'], 'p-prot': ['Protein 2.0 g/kg across four meals', 'A', '2026-11-22']
   };
   const E = { busy: false, err: '', feed: {}, open: null };
@@ -2741,7 +2389,7 @@ try {
           <form data-submit="mm-pain" class="row"><label class="sr" for="mp-p">Pain 0 to 10</label><input id="mp-p" name="v" type="number" min="0" max="10" required placeholder="0–10" style="width:80px"><label class="sr" for="mp-note">Note</label><input id="mp-note" name="note" maxlength="80" placeholder="Note (optional)"><button class="btn sm">Log</button></form>
           ${clearLine(s)}
           <p class="fine">Call your surgical team or emergency services for fever, spreading redness, calf pain or swelling, chest pain, shortness of breath, or pain that suddenly gets worse.</p>
-          <div class="row">${[['surgery', 'Full surgery companion'], ['pt', 'Rehab plans'], ['imaging', 'Your scans']].filter(([r]) => OS.views[r]).map(([r, l]) => `<a class="btn ghost sm" href="#${r}">${l}</a>`).join('')}</div></div></div></section>`;
+          <div class="row">${[['surgery', 'Full surgery companion'], ['pt', 'Recovery exercise'], ['imaging', 'Your scans']].filter(([r]) => OS.views[r]).map(([r, l]) => `<a class="btn ghost sm" href="#${r}">${l}</a>`).join('')}</div></div></div></section>`;
   }
 
   OS.register('mode', {
@@ -3636,7 +3284,7 @@ try {
     title: 'Heart', icon: 'heart',
     render(s, sc) {
       const body = { anatomy, cycle, rhythm, coronary, you }[H.tab](s, sc);
-      return `${OS.ui.head('Cardiovascular · anatomy to your numbers', 'Heart', 'How your heart is built, how one beat works, how its rhythm reads, how cardiologists see the coronary arteries, and the numbers that matter for yours.')}
+      return `${OS.ui.head('Cardiovascular · anatomy to your numbers', 'Heart', 'How your heart is built, how one beat works, what a rhythm trace shows, how cardiologists see the coronary arteries, and the numbers that matter for yours.')}
         <div class="seg kt-tabs" role="tablist" aria-label="Heart">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${H.tab === k}" data-act="ht-tab" data-t="${k}">${l}</button>`).join('')}</div>
         <div class="ht">${body}</div>`;
     },
@@ -6374,7 +6022,7 @@ try {
         <p class="fine">For tracking, not diagnosis. Your surgical team's instructions come first; if something worries you, call them.</p>
         ${OS.procedure ? OS.procedure.clearLine(s) : ''}</section>
       <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Pain trend</h2></div>${chart}${rhr}<div class="st-go"><a class="btn ghost sm" href="#pt">Rehab plans</a><a class="btn ghost sm" href="#logbook">Log book</a></div></section>
+        <section class="card"><div class="card-h"><h2>Pain trend</h2></div>${chart}${rhr}<div class="st-go"><a class="btn ghost sm" href="#pt">Recovery exercise</a><a class="btn ghost sm" href="#logbook">Log book</a></div></section>
         <section class="card"><div class="card-h"><h2>Check-ins</h2><span class="muted small">${ci.length}</span></div>
           ${ci.length ? `<div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Recovery check-ins</caption><thead><tr><th scope="col">Day</th><th scope="col">Pain</th><th scope="col">Temp</th><th scope="col">Wound</th><th scope="col">Flags</th></tr></thead><tbody>
             ${ci.slice(0, 14).map((c) => { const r = redOf(c); return `<tr><th scope="row" class="small">${esc(fmtDate(c.d))}</th><td class="num">${c.pain}</td><td class="num">${c.temp != null ? `${c.temp}°${c.tempU || 'C'}` : '—'}</td><td class="small">${esc({ ok: 'As expected', fluid: 'Clear fluid', red: 'Spreading redness', pus: 'Pus or smell', open: 'Opening' }[c.wound] || '')}</td><td>${r ? pill('bad', r.lvl === 'now' ? 'Emergency' : 'Call team') : pill('good', 'None')}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="small muted">No check-ins yet.</p>'}</section></div>`;
@@ -8569,4 +8217,801 @@ try {
   OS.chip = { DOCK, nmSim, budget, encodeVitals, decodeVitals, header, ivOf, state: CH, sendFrame, ota, simStart, simStop };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.0045108749.js.map
+try {
+/* ═══ MYO — ORGANOID ENGINE + BIOCOMPUTE API (OS.biocompute) ═══
+   Engine  · a simulated brain organoid on an 8-electrode array: 160 Izhikevich neurons (80% excitatory), placed in a
+             disc, wired by distance with 1–4 ms delays, short-term synaptic depression (so network bursts start and
+             stop the way they do in cultures), and reward-modulated plasticity (STDP eligibility traces turned into
+             weight changes only when simulated dopamine is present, after Izhikevich 2007). Spikes near an electrode
+             are detected on it; charge-balanced biphasic current pulses excite neurons near the stimulated electrode.
+             Time runs in 1 ms steps; raw traces are synthesised at 30 kHz only when a page asks for them.
+   Array   · four organoids of different culture age; older ones need more current to respond, as reported for
+             living organoids. Every number here comes from the model, never from living tissue.
+   API     · OS.biocompute: devices(), open() → session (info, stimulate, reward, record, trace, run, on/off, close),
+             registerAdapter() for in-vitro lab platforms only. See the page's "Biocompute API" tab.
+   Boundaries: stimulation reaches simulated neurons only. Myo drives no stimulator, and adapters for anything
+   attached to a person are refused. Not affiliated with any biocomputing company. */
+(function (root) {
+  'use strict';
+
+  /* ── seeded randomness ── */
+  function rng(seed) {
+    let a = seed >>> 0;
+    const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    let spare = null;
+    r.gauss = () => { if (spare != null) { const s = spare; spare = null; return s; } let u = 0, v = 0; while (u === 0) u = r(); v = r(); const m = Math.sqrt(-2 * Math.log(u)); spare = m * Math.sin(2 * Math.PI * v); return m * Math.cos(2 * Math.PI * v); };
+    return r;
+  }
+
+  /* ── the array: four simulated organoids ── */
+  const ORGS = [
+    { id: 1, name: 'Organoid 1', day: 24, wE: 1.04, stim: 1.3, amp50: 2.5, seed: 101 },
+    { id: 2, name: 'Organoid 2', day: 47, wE: 1.0, stim: 1.0, amp50: 3.5, seed: 202 },
+    { id: 3, name: 'Organoid 3', day: 71, wE: 0.97, stim: 0.78, amp50: 4.5, seed: 303 },
+    { id: 4, name: 'Organoid 4', day: 96, wE: 0.94, stim: 0.6, amp50: 7, seed: 404 }
+  ];
+  const N = 160, NE = 128, NEL = 8, FS = 30000;
+  let WE = 3.3, STIM = 34, LR = 0.01;
+  const LIMITS = { amp: [0.5, 15], phase: [50, 500], charge: 4, pulses: [1, 50], freq: [1, 50], window: [50, 1000], record: [10, 60000], trace: [5, 500] };
+  // charge per phase in nC = µA × µs / 1000; 15 µA × 266 µs ≈ 4 nC
+
+  function build(org) {
+    const R = rng(org.seed);
+    const nx = new Float32Array(N), ny = new Float32Array(N);
+    for (let i = 0; i < N; i++) { let x, y; do { x = R() * 2 - 1; y = R() * 2 - 1; } while (x * x + y * y > 1); nx[i] = x; ny[i] = y; }
+    const ex = [], ey = [];
+    for (let e = 0; e < NEL; e++) { const a = (e / NEL) * 2 * Math.PI - Math.PI / 2; ex.push(0.58 * Math.cos(a)); ey.push(0.58 * Math.sin(a)); }
+    // Izhikevich parameters: regular-spiking excitatory, fast-spiking inhibitory (2003)
+    const A = new Float32Array(N), B = new Float32Array(N), C = new Float32Array(N), D = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const r = R();
+      if (i < NE) { A[i] = 0.02; B[i] = 0.2; C[i] = -65 + 15 * r * r; D[i] = 8 - 6 * r * r; } else { A[i] = 0.02 + 0.08 * r; B[i] = 0.25 - 0.05 * r; C[i] = -65; D[i] = 2; }
+    }
+    // synapses by distance
+    const pre = [], post = [], w = [], del = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      if (i === j) continue;
+      const d = Math.hypot(nx[i] - nx[j], ny[i] - ny[j]), p = (i < NE ? 0.32 : 0.5) * Math.exp(-d / 0.55);
+      if (R() < p) { pre.push(i); post.push(j); w.push(i < NE ? (2 + 3 * R()) * WE * org.wE : -(5 + 4 * R())); del.push(1 + Math.min(3, Math.floor(d * 2.2))); }
+    }
+    const S = pre.length;
+    const syn = { pre: Int32Array.from(pre), post: Int32Array.from(post), w: Float32Array.from(w), w0: Float32Array.from(w), del: Int8Array.from(del), c: new Float32Array(S) };
+    const out = Array.from({ length: N }, () => []), inc = Array.from({ length: N }, () => []);
+    for (let s = 0; s < S; s++) { out[syn.pre[s]].push(s); if (syn.pre[s] < NE) inc[syn.post[s]].push(s); }
+    syn.out = out.map((a) => Int32Array.from(a)); syn.inc = inc.map((a) => Int32Array.from(a));
+    // what each electrode sees and stimulates
+    const det = Array.from({ length: N }, () => []), cpl = Array.from({ length: NEL }, () => new Float32Array(N));
+    for (let i = 0; i < N; i++) for (let e = 0; e < NEL; e++) {
+      const d = Math.hypot(nx[i] - ex[e], ny[i] - ey[e]);
+      if (d < 0.3) det[i].push([e, -(55 + 70 * R()) * Math.exp(-d / 0.25)]);
+      cpl[e][i] = Math.exp(-d / 0.2);
+    }
+    return { org, R, nx, ny, ex, ey, A, B, C, D, syn, det, cpl };
+  }
+
+  /* ── one running organoid ── */
+  function Organoid(id, seed) {
+    const org = ORGS.find((o) => o.id === id) || ORGS[0], G = build(org), R = seed != null ? rng(seed) : G.R;
+    const v = new Float32Array(N).fill(-65), u = new Float32Array(N), res = new Float32Array(N).fill(1);
+    for (let i = 0; i < N; i++) u[i] = G.B[i] * v[i];
+    const ring = Array.from({ length: 8 }, () => new Float32Array(N));   // delayed synaptic input
+    const xpre = new Float32Array(N), ypost = new Float32Array(N);
+    const M = { org, G, t: 0, da: 0, plastic: true, noiseE: 2.2, noiseI: 1.6, drive: 0, stimQ: new Float32Array(N), spikes: [], keep: 6000, listeners: null, onSpike: null, stimLog: [], lastSpike: new Int32Array(NEL).fill(-1e9) };
+
+    M.step = function () {
+      const t = M.t, slot = t & 7, I = ring[slot], S = G.syn;
+      const fired = [];
+      for (let i = 0; i < N; i++) {
+        let cur = I[i] + (i < NE ? M.noiseE : M.noiseI) * R.gauss() + M.stimQ[i];
+        let vi = v[i], ui = u[i];
+        vi += 0.5 * (0.04 * vi * vi + 5 * vi + 140 - ui + cur); vi += 0.5 * (0.04 * vi * vi + 5 * vi + 140 - ui + cur);
+        ui += G.A[i] * (G.B[i] * vi - ui);
+        if (vi >= 30) { vi = G.C[i]; ui += G.D[i]; fired.push(i); }
+        v[i] = vi; u[i] = ui; I[i] = 0; M.stimQ[i] = 0;
+        res[i] += (1 - res[i]) / 600;                     // depression recovers over ~0.6 s
+        xpre[i] *= 0.951; ypost[i] *= 0.951;              // 20 ms STDP traces
+      }
+      for (let k = 0; k < fired.length; k++) {
+        const i = fired[k], o = S.out[i], use = 0.22 * res[i];
+        for (let q = 0; q < o.length; q++) { const s = o[q]; ring[(t + S.del[s]) & 7][S.post[s]] += S.w[s] * res[i]; }
+        res[i] -= use;
+        if (M.plastic) {
+          if (i < NE) for (let q = 0; q < o.length; q++) { const s = o[q]; S.c[s] -= 1.05 * ypost[S.post[s]]; }
+          const n = S.inc[i]; for (let q = 0; q < n.length; q++) { const s = n[q]; S.c[s] += 1.0 * xpre[S.pre[s]]; }
+        }
+        xpre[i] += 1; ypost[i] += 1;
+        const dl = G.det[i];
+        for (let q = 0; q < dl.length; q++) {
+          const [e, amp] = dl[q];
+          if (t - M.lastSpike[e] < 1) continue;           // one detection per electrode per ms
+          M.lastSpike[e] = t;
+          const sp = { t, e, amp: Math.round(amp * (0.85 + 0.3 * R())), n: i };
+          M.spikes.push(sp); if (M.onSpike) M.onSpike(sp);
+        }
+      }
+      if (M.plastic) {
+        const c = S.c, w = S.w, da = M.da;
+        if (t % 10 === 0) {                                // every 10 ms: decay eligibility (τ 1 s), apply dopamine
+          const k = Math.pow(Math.E, -10 / 1000), lr = LR * da * 10;
+          for (let s = 0; s < c.length; s++) {
+            if (S.pre[s] >= NE) continue;
+            if (da > 0.002) { let nw = w[s] + lr * c[s]; if (nw < 0) nw = 0; else if (nw > 26) nw = 26; w[s] = nw; }
+            c[s] *= k;
+          }
+        }
+        M.da *= 0.995;                                     // dopamine clears with τ ≈ 200 ms
+      }
+      if (M.spikes.length > M.keep * 2) M.spikes = M.spikes.slice(-M.keep);
+      M.t = t + 1;
+      return fired.length;
+    };
+    M.run = function (ms) { for (let k = 0; k < ms; k++) M.step(); };
+    // a charge-balanced biphasic pulse on electrode e: drive proportional to charge per phase, falling off with distance
+    M.pulse = function (e, ampUA, phaseUS) {
+      const q = (ampUA * phaseUS) / 1000, cp = G.cpl[e];     // nC
+      for (let i = 0; i < N; i++) M.stimQ[i] += STIM * org.stim * q * cp[i];
+      M.stimLog.push({ t: M.t, e, amp: ampUA, phase: phaseUS }); if (M.stimLog.length > 400) M.stimLog.shift();
+    };
+    M.reward = function (dose) { M.da += 0.5 * dose; };
+    M.since = function (t0, t1) { const out = []; const sp = M.spikes; for (let k = sp.length - 1; k >= 0; k--) { const s = sp[k]; if (s.t < t0) break; if (s.t < t1) out.push(s); } return out.reverse(); };
+    M.meanW = function () { const S = G.syn; let a = 0, n = 0; for (let s = 0; s < S.w.length; s++) if (S.pre[s] < NE) { a += S.w[s]; n++; } return a / n; };
+    M.reset = function () { G.syn.w.set(G.syn.w0); G.syn.c.fill(0); M.da = 0; };
+    M.run(400);                                            // settle the initial transient
+    M.spikes = []; M.stimLog = []; M.t0 = M.t;
+    return M;
+  }
+
+  /* ── synthesise 30 kHz raw signal for one electrode over [t0, t1) ms from detected spikes ── */
+  function synth(M, e, t0, t1) {
+    const n = Math.max(1, Math.round((t1 - t0) * FS / 1000)), x = new Float32Array(n), R = rng((M.org.seed * 31 + e * 7 + t0) | 0);
+    for (let k = 0; k < n; k++) x[k] = 4 * R.gauss();
+    const sp = M.since(t0 - 2, t1);
+    for (const s of sp) {
+      if (s.e !== e) continue;
+      const off = (s.t - t0) * FS / 1000 + R() * 30;
+      for (let k = Math.max(0, Math.floor(off)); k < Math.min(n, off + 75); k++) {
+        const tm = (k - off) / FS * 1000;
+        x[k] += s.amp * Math.exp(-(((tm - 0.3) / 0.13) ** 2)) - 0.32 * s.amp * Math.exp(-(((tm - 0.85) / 0.3) ** 2));
+      }
+    }
+    for (const st of M.stimLog) {
+      if (st.t < t0 - 2 || st.t >= t1) continue;
+      const off = (st.t - t0) * FS / 1000, big = st.e === e ? 1 : 0.25;
+      for (let k = Math.max(0, Math.floor(off)); k < Math.min(n, off + 90); k++) { const tm = (k - off) / FS * 1000; x[k] += big * (tm < st.phase / 1000 ? -900 : tm < 2 * st.phase / 1000 ? 900 : 300 * Math.exp(-(tm - 0.5) / 0.6)); }
+    }
+    return x;
+  }
+
+  /* ── statistics helpers ── */
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+  const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+
+  class BiocomputeError extends Error { constructor(code, message) { super(message); this.name = 'BiocomputeError'; this.code = code; } }
+  const fail = (code, msg) => { throw new BiocomputeError(code, msg); };
+  const yieldUI = () => new Promise((r) => setTimeout(r, 0));
+
+  /* ── experiment protocols: each runs on fresh copies of the organoid, so the live one is never disturbed ── */
+  const PROTOCOLS = {
+    // stimulus–response curve: how much current makes the network answer
+    async threshold(org, o, tick) {
+      const amps = o.amps || [0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15], reps = o.repeats || 12, e = o.electrode, ph = o.phase_us || 200;
+      const M = Organoid(org.id, o.seed); M.plastic = false; const R = rng(o.seed * 3 + 1), points = [];
+      for (let a = 0; a < amps.length; a++) {
+        const ev = []; let hit = 0;
+        for (let k = 0; k < reps; k++) {
+          M.run(600 + Math.floor(R() * 300)); const t = M.t; M.pulse(e, amps[a], ph); M.run(60);
+          const d = M.since(t + 2, t + 52).length - M.since(t - 50, t).length; ev.push(d); if (d >= 3) hit++;
+        }
+        points.push({ amplitude_ua: amps[a], p: hit / reps, mean_spikes: +mean(ev).toFixed(1), sd: +sd(ev).toFixed(1) });
+        await tick((a + 1) / amps.length);
+      }
+      let th = null;
+      for (let i = 1; i < points.length; i++) if (points[i - 1].p < 0.5 && points[i].p >= 0.5) { const a = points[i - 1], b = points[i]; th = +(a.amplitude_ua + ((0.5 - a.p) / (b.p - a.p)) * (b.amplitude_ua - a.amplitude_ua)).toFixed(1); break; }
+      if (th == null && points[0].p >= 0.5) th = points[0].amplitude_ua;
+      return { electrode: e + 1, phase_us: ph, repeats: reps, points, threshold_ua: th };
+    },
+    // closed-loop reward: dopamine whenever the far-side electrodes answer more than their recent average; a twin copy
+    // gets the same stimulation with no reward, as the control
+    async reward(org, o, tick) {
+      const n = o.trials || 100, e = o.electrode, far = [(e + 3) % NEL, (e + 4) % NEL, (e + 5) % NEL], amp = o.amplitude_ua || org.amp50;
+      const A = Organoid(org.id, o.seed), B = Organoid(org.id, o.seed), R = rng(o.seed * 5 + 2), ra = [], rb = []; let given = 0;
+      const trial = (M, out, rewarded, gap) => {
+        M.run(gap); const t = M.t; M.pulse(e, amp, 200); M.run(150);
+        const c = M.since(t + 8, t + 60).filter((s) => far.includes(s.e)).length; out.push(c);
+        if (rewarded && out.length > 5 && c > mean(out.slice(-6, -1))) { M.reward(1); given++; }
+      };
+      for (let k = 0; k < n; k++) { const gap = 700 + Math.floor(R() * 400); trial(A, ra, true, gap); trial(B, rb, false, gap); if (k % 4 === 3) await tick((k + 1) / n); }
+      const q = Math.max(5, Math.round(n / 4)), ch = (x) => +(mean(x.slice(-q)) - mean(x.slice(0, q))).toFixed(1);
+      return { electrode: e + 1, target_electrodes: far.map((x) => x + 1), amplitude_ua: amp, trials: n, rewarded: ra, control: rb, rewards_given: given,
+        change_rewarded: ch(ra), change_control: ch(rb), weight_change_pct: +(((A.meanW() - B.meanW()) / B.meanW()) * 100).toFixed(1) };
+    },
+    // read-back: stimulate one of four electrodes at random, then ask a simple decoder which one it was, per time window
+    async readback(org, o, tick) {
+      const n = o.trials || 120, ins = [0, 2, 4, 6], WIN = [[3, 25], [25, 75], [75, 150], [150, 300]], amp = o.amplitude_ua || +(org.amp50 * 1.2).toFixed(1);
+      const M = Organoid(org.id, o.seed); M.plastic = false; const R = rng(o.seed * 7 + 3), rows = [];
+      for (let k = 0; k < n; k++) {
+        const c = Math.floor(R() * 4); M.run(700 + Math.floor(R() * 300)); const t = M.t; M.pulse(ins[c], amp, 200); M.run(300);
+        rows.push({ c, f: WIN.map(([a, b]) => { const v = new Array(NEL).fill(0); M.since(t + a, t + b).forEach((s) => v[s.e]++); return v.map(Math.sqrt); }) });
+        if (k % 4 === 3) await tick((k + 1) / n);
+      }
+      const tr = Math.round(n * 2 / 3), test = rows.slice(tr);
+      const windows = WIN.map(([a, b], w) => {
+        const cen = [0, 1, 2, 3].map((c) => { const r = rows.slice(0, tr).filter((x) => x.c === c); return new Array(NEL).fill(0).map((_, j) => mean(r.map((x) => x.f[w][j]))); });
+        const conf = [0, 1, 2, 3].map(() => [0, 0, 0, 0]); let ok = 0;
+        test.forEach((x) => { let best = 0, bd = Infinity; cen.forEach((m, c) => { const d = m.reduce((s2, mj, j) => s2 + (mj - x.f[w][j]) ** 2, 0); if (d < bd) { bd = d; best = c; } }); conf[x.c][best]++; if (best === x.c) ok++; });
+        return { from_ms: a, to_ms: b, accuracy: +(ok / test.length).toFixed(3), confusion: conf };
+      });
+      return { inputs: ins.map((x) => x + 1), amplitude_ua: amp, trials: n, train: tr, test: test.length, chance: 0.25, windows };
+    }
+  };
+
+  const ENGINE = { tune(o) { if (o.WE) WE = o.WE; if (o.STIM) STIM = o.STIM; if (o.LR) LR = o.LR; }, ORGS, N, NE, NEL, FS, LIMITS, Organoid, synth, rng, mean, sd, PROTOCOLS, BiocomputeError };
+  if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
+  if (!root) return;
+  root.MyoOrganoid = ENGINE;
+  const OS = root.OS; if (!OS) return;
+
+  /* ══ OS.biocompute ══════════════════════════════════════════════════════════════════════════════════════ */
+  const SESS = new Map(), ADAPTERS = new Map(), LOG = [], GLOBAL = {};
+  let seq = 0, clock = null;
+  const num = (v, name, [lo, hi], unit) => { if (typeof v !== 'number' || !Number.isFinite(v)) fail('invalid', `${name} must be a number`); if (v < lo || v > hi) fail('out_of_range', `${name} must be ${lo}–${hi}${unit ? ' ' + unit : ''}`); return v; };
+  const elec = (v) => { if (!Number.isInteger(v) || v < 1 || v > NEL) fail('bad_electrode', `electrode must be an integer 1–${NEL}`); return v - 1; };
+  function note(type, e) {
+    const msg = { type, ...e };
+    if (type !== 'spike') { LOG.unshift(msg); if (LOG.length > 40) LOG.pop(); }
+    (GLOBAL[type] || []).concat(GLOBAL['*'] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error('[Myo biocompute listener]', err); } });
+    return msg;
+  }
+  function checkStim(o) {
+    const e = elec(o.electrode), amp = num(o.amplitude_ua, 'amplitude_ua', LIMITS.amp, 'µA'), ph = num(o.phase_us == null ? 200 : o.phase_us, 'phase_us', LIMITS.phase, 'µs');
+    const q = (amp * ph) / 1000; if (q > LIMITS.charge) fail('out_of_range', `charge per phase is ${q.toFixed(2)} nC; the limit is ${LIMITS.charge} nC (amplitude × phase)`);
+    const pulses = o.pulses == null ? 1 : o.pulses; if (!Number.isInteger(pulses)) fail('invalid', 'pulses must be an integer'); num(pulses, 'pulses', LIMITS.pulses);
+    const hz = num(o.frequency_hz == null ? 20 : o.frequency_hz, 'frequency_hz', LIMITS.freq, 'Hz');
+    const pol = o.polarity == null ? 'cathodic-first' : o.polarity; if (pol !== 'cathodic-first' && pol !== 'anodic-first') fail('invalid', "polarity must be 'cathodic-first' or 'anodic-first'");
+    const win = num(o.window_ms == null ? 200 : o.window_ms, 'window_ms', LIMITS.window, 'ms');
+    return { e, amp, ph, q, pulses, hz, pol, win };
+  }
+
+  function SimSession(org, o) {
+    const M = Organoid(org.id, o.seed == null ? undefined : o.seed), ls = {}, waits = [], sched = [];
+    const id = `bc-${++seq}`;
+    const S = { id, org, M, ls, busy: null, closed: false, speed: o.speed || 1, paused: false, pop: 0, popT: 0, inBurst: null, rateAcc: new Array(NEL).fill(0), rateT: M.t, stims: [], rewards: [], bursts: [] };
+    const emit = (type, e) => { const msg = note(type, { session: id, ...e }); (ls[type] || []).concat(ls['*'] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error('[Myo biocompute listener]', err); } }); };
+    M.onSpike = (sp) => { S.rateAcc[sp.e]++; if (ls.spike && ls.spike.length) emit('spike', { t_ms: sp.t - M.t0, electrode: sp.e + 1, amp_uv: sp.amp }); };
+    S.advance = function (ms) {
+      for (let k = 0; k < ms; k++) {
+        while (sched.length && sched[0].t <= M.t) { const p = sched.shift(); M.pulse(p.e, p.amp, p.ph); }
+        S.pop += M.step();
+        if (M.t - S.popT >= 25) {
+          if (!S.inBurst && S.pop > 30) S.inBurst = { t: S.popT, n: 0 };
+          if (S.inBurst) { S.inBurst.n += S.pop; if (S.pop < 8) { const b = { t_ms: S.inBurst.t - M.t0, duration_ms: M.t - S.inBurst.t, neurons_fired: S.inBurst.n }; S.bursts.push(b); if (S.bursts.length > 60) S.bursts.shift(); S.inBurst = null; emit('burst', b); } }
+          S.pop = 0; S.popT = M.t;
+        }
+        if (M.t - S.rateT >= 1000) { emit('rate', { t_ms: M.t - M.t0, rate_hz: S.rateAcc.slice() }); S.rateAcc.fill(0); S.rateT = M.t; }
+        for (let i = waits.length - 1; i >= 0; i--) if (M.t >= waits[i].until) { const w = waits.splice(i, 1)[0]; w.done(); }
+      }
+    };
+    const waitUntil = (until, fn) => new Promise((resolve, reject) => { waits.push({ until, done: () => { try { resolve(fn()); } catch (err) { reject(err); } }, reject }); ensureClock(); });
+    const live = () => { if (S.closed) fail('closed', 'this session is closed'); if (S.busy) fail('busy', `this session is running the ${S.busy} protocol`); };
+    const api = {
+      id, device: 'sim',
+      info() { return { id, device: 'sim', simulated: true, organoid: org.id, name: org.name, culture_day: org.day, electrodes: M.G.ex.map((x, i) => ({ electrode: i + 1, x: +x.toFixed(2), y: +M.G.ey[i].toFixed(2) })), sample_rate_hz: FS, t_ms: M.t - M.t0, speed: S.speed, paused: S.paused, plasticity: M.plastic, busy: S.busy, closed: S.closed }; },
+      stimulate(opts = {}) {
+        live(); const p = checkStim(opts), t0 = M.t + 1, gap = Math.max(1, Math.round(1000 / p.hz));
+        for (let k = 0; k < p.pulses; k++) sched.push({ t: t0 + k * gap, e: p.e, amp: p.amp, ph: p.ph });
+        sched.sort((a, b) => a.t - b.t);
+        const rec = { t_ms: t0 - M.t0, electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph, polarity: p.pol, pulses: p.pulses, frequency_hz: p.hz, charge_nc: +p.q.toFixed(3) };
+        S.stims.push({ t: t0, e: p.e }); if (S.stims.length > 200) S.stims.shift();
+        emit('stimulus', rec);
+        const end = t0 + (p.pulses - 1) * gap + p.win;
+        return waitUntil(end, () => {
+          const sp = M.since(t0 + 2, end), per = new Array(NEL).fill(0); sp.forEach((s) => per[s.e]++);
+          const res = { ...rec, window_ms: p.win, spikes: sp.length, per_electrode: per, first_latency_ms: sp.length ? sp[0].t - t0 : null };
+          emit('response', { t_ms: rec.t_ms, electrode: rec.electrode, spikes: res.spikes, first_latency_ms: res.first_latency_ms });
+          return res;
+        });
+      },
+      reward(opts = {}) {
+        live(); const dose = num(opts.dose == null ? 1 : opts.dose, 'dose', [0.1, 2]);
+        M.reward(dose); S.rewards.push({ t: M.t }); if (S.rewards.length > 200) S.rewards.shift();
+        const r = { t_ms: M.t - M.t0, dose, note: M.plastic ? 'Simulated dopamine: recent spike-timing traces become weight changes' : 'Plasticity is off, so nothing changes' };
+        emit('reward', r); return r;
+      },
+      record(opts = {}) {
+        live(); const ms = Math.round(num(opts.ms == null ? 1000 : opts.ms, 'ms', LIMITS.record, 'ms')), t0 = M.t;
+        return waitUntil(t0 + ms, () => {
+          const sp = M.since(t0, t0 + ms), per = new Array(NEL).fill(0); sp.forEach((s) => per[s.e]++);
+          return { t0_ms: t0 - M.t0, t1_ms: t0 + ms - M.t0, spikes: sp.map((s) => ({ t_ms: s.t - M.t0, electrode: s.e + 1, amp_uv: s.amp })), rate_hz: per.map((n) => +(n / (ms / 1000)).toFixed(2)), bursts: S.bursts.filter((b) => b.t_ms + M.t0 >= t0).length };
+        });
+      },
+      trace(opts = {}) {
+        if (S.closed) fail('closed', 'this session is closed');
+        const e = elec(opts.electrode == null ? 1 : opts.electrode), ms = Math.round(num(opts.ms == null ? 50 : opts.ms, 'ms', LIMITS.trace, 'ms'));
+        return { electrode: e + 1, sample_rate_hz: FS, unit: 'µV', t0_ms: M.t - ms - M.t0, samples: synth(M, e, M.t - ms, M.t) };
+      },
+      recent(opts = {}) {
+        const ms = Math.round(num(opts.ms == null ? 4000 : opts.ms, 'ms', [10, 10000], 'ms')), t0 = M.t - ms;
+        return { t_ms: M.t - M.t0, from_ms: t0 - M.t0, spikes: M.since(t0, M.t).map((s) => [s.t - M.t0, s.e + 1]), stimuli: S.stims.filter((x) => x.t >= t0).map((x) => [x.t - M.t0, x.e + 1]), rewards: S.rewards.filter((x) => x.t >= t0).map((x) => x.t - M.t0), bursts: S.bursts.filter((b) => b.t_ms + b.duration_ms + M.t0 >= t0), in_burst: !!S.inBurst };
+      },
+      set(opts = {}) {
+        if (S.closed) fail('closed', 'this session is closed');
+        if (opts.speed != null) S.speed = num(opts.speed, 'speed', [0.25, 8]);
+        if (opts.paused != null) { S.paused = !!opts.paused; ensureClock(); }
+        if (opts.plasticity != null) M.plastic = !!opts.plasticity;
+        if (opts.reset_learning) M.reset();
+        emit('state', { speed: S.speed, paused: S.paused, plasticity: M.plastic });
+        return api.info();
+      },
+      async run(name, opts = {}) {
+        live(); const P = PROTOCOLS[name]; if (!P) fail('unknown_protocol', `protocol must be one of ${Object.keys(PROTOCOLS).join(', ')}`);
+        const o2 = { ...opts }; o2.seed = Number.isInteger(opts.seed) ? opts.seed : Math.floor(Math.random() * 1e6);
+        o2.electrode = opts.electrode == null ? 0 : elec(opts.electrode);
+        if (opts.amplitude_ua != null) checkStim({ electrode: o2.electrode + 1, amplitude_ua: opts.amplitude_ua });
+        if (opts.trials != null) num(opts.trials, 'trials', name === 'readback' ? [40, 400] : [20, 400]);
+        if (opts.repeats != null) num(opts.repeats, 'repeats', [4, 40]);
+        const sig = opts.signal; S.busy = name; emit('state', { busy: name });
+        const t = Date.now();
+        try {
+          const out = await P(org, o2, async (f) => { if (sig && sig.aborted) fail('aborted', 'the run was stopped'); emit('progress', { protocol: name, fraction: +f.toFixed(3) }); await yieldUI(); });
+          const res = { protocol: name, organoid: org.id, culture_day: org.day, seed: o2.seed, simulated: true, compute_ms: Date.now() - t, ...out };
+          emit('result', { protocol: name, organoid: org.id, seed: o2.seed }); return res;
+        } finally { S.busy = null; emit('state', { busy: null }); }
+      },
+      on(type, fn) { if (typeof fn !== 'function') fail('invalid', 'listener must be a function'); (ls[type] = ls[type] || []).push(fn); return () => api.off(type, fn); },
+      off(type, fn) { ls[type] = (ls[type] || []).filter((f) => f !== fn); },
+      close() { if (S.closed) return; S.closed = true; waits.splice(0).forEach((w) => w.reject(new BiocomputeError('closed', 'the session was closed'))); SESS.delete(id); emit('state', { closed: true }); }
+    };
+    S.api = api; SESS.set(id, S);
+    return api;
+  }
+
+  function ensureClock() {
+    if (clock) return;
+    let last = performance.now();
+    clock = setInterval(() => {
+      const now = performance.now(), dt = Math.min(1000, now - last); last = now;
+      let any = false;
+      SESS.forEach((S) => { if (S.closed || S.busy || S.paused) return; any = true; S.carry = (S.carry || 0) + dt * S.speed; const ms = Math.floor(S.carry); S.carry -= ms; if (ms > 0) S.advance(ms); });
+      if (!SESS.size || (!any && ![...SESS.values()].some((S) => S.busy))) { clearInterval(clock); clock = null; }
+    }, 40);
+  }
+
+  /* adapters: a real in-vitro platform can plug in behind the same calls; limits are checked here first */
+  function wrapAdapter(A, s) {
+    const id = `bc-${++seq}`, ls = {};
+    const emit = (type, e) => { const msg = note(type, { session: id, device: A.id, ...e }); (ls[type] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error(err); } }); };
+    const has = (k) => typeof s[k] === 'function' ? s[k].bind(s) : () => fail('unsupported', `${A.name} does not support ${k}()`);
+    const api = {
+      id, device: A.id,
+      info: () => ({ id, device: A.id, simulated: false, ...(s.info ? s.info() : {}) }),
+      async stimulate(o = {}) { const p = checkStim(o); emit('stimulus', { electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph }); const r = await has('stimulate')({ electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph, polarity: p.pol, pulses: p.pulses, frequency_hz: p.hz, window_ms: p.win }); emit('response', { electrode: p.e + 1, spikes: r && r.spikes }); return r; },
+      reward: (o = {}) => has('reward')({ dose: num(o.dose == null ? 1 : o.dose, 'dose', [0.1, 2]) }),
+      record: (o = {}) => has('record')({ ms: Math.round(num(o.ms == null ? 1000 : o.ms, 'ms', LIMITS.record, 'ms')) }),
+      trace: (o = {}) => has('trace')({ electrode: elec(o.electrode == null ? 1 : o.electrode) + 1, ms: num(o.ms == null ? 50 : o.ms, 'ms', LIMITS.trace, 'ms') }),
+      recent: (o) => has('recent')(o), set: (o) => has('set')(o), run: () => fail('unsupported', 'protocols run on the simulator only'),
+      on(type, fn) { (ls[type] = ls[type] || []).push(fn); return () => { ls[type] = ls[type].filter((f) => f !== fn); }; },
+      off(type, fn) { ls[type] = (ls[type] || []).filter((f) => f !== fn); },
+      async close() { if (s.close) await s.close(); emit('state', { closed: true }); }
+    };
+    return api;
+  }
+
+  OS.biocompute = {
+    version: '1.0',
+    limits: { amplitude_ua: LIMITS.amp, phase_us: LIMITS.phase, charge_per_phase_nc: LIMITS.charge, pulses: LIMITS.pulses, frequency_hz: LIMITS.freq, window_ms: LIMITS.window, record_ms: LIMITS.record, trace_ms: LIMITS.trace },
+    protocols: Object.keys(PROTOCOLS),
+    errors: ['invalid', 'out_of_range', 'bad_device', 'bad_organoid', 'bad_electrode', 'closed', 'busy', 'unknown_protocol', 'aborted', 'unsupported', 'not_in_vitro', 'adapter_invalid'],
+    devices() {
+      return [{ id: 'sim', name: 'Myo organoid simulator', kind: 'in-vitro', simulated: true, organoids: ORGS.map((o) => ({ organoid: o.id, culture_day: o.day })), electrodes_per_organoid: NEL, sample_rate_hz: FS, status: 'ready' },
+        ...[...ADAPTERS.values()].map((A) => ({ id: A.id, name: A.name, kind: A.kind, simulated: false, organoids: A.organoids || null, electrodes_per_organoid: A.electrodes_per_organoid || null, sample_rate_hz: A.sample_rate_hz || null, status: 'adapter' }))];
+    },
+    async open(o = {}) {
+      const dev = o.device == null ? 'sim' : o.device;
+      if (dev !== 'sim') { const A = ADAPTERS.get(dev); if (!A) fail('bad_device', `no device called ${dev}`); const s = await A.open(o); const api = wrapAdapter(A, s); note('state', { session: api.id, device: A.id, opened: true }); return api; }
+      const org = ORGS.find((x) => x.id === (o.organoid == null ? 1 : o.organoid)); if (!org) fail('bad_organoid', `organoid must be 1–${ORGS.length}`);
+      if (o.speed != null) num(o.speed, 'speed', [0.25, 8]);
+      const api = SimSession(org, o); note('state', { session: api.id, organoid: org.id, opened: true }); ensureClock(); return api;
+    },
+    sessions() { return [...SESS.values()].map((S) => S.api.info()); },
+    registerAdapter(A) {
+      if (!A || typeof A !== 'object' || typeof A.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(A.id) || A.id === 'sim' || typeof A.name !== 'string' || typeof A.open !== 'function') fail('adapter_invalid', 'an adapter needs id (lowercase, not "sim"), name and open()');
+      if (A.kind !== 'in-vitro') fail('not_in_vitro', 'only in-vitro platforms (cells or organoids in a dish) can be connected. Myo never drives stimulation of a person.');
+      ADAPTERS.set(A.id, A); note('state', { adapter: A.id, registered: true });
+      return () => ADAPTERS.delete(A.id);
+    },
+    on(type, fn) { (GLOBAL[type] = GLOBAL[type] || []).push(fn); return () => { GLOBAL[type] = GLOBAL[type].filter((f) => f !== fn); }; },
+    log() { return LOG.slice(); },
+    Error: BiocomputeError
+  };
+})(typeof window !== 'undefined' ? window : null);
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — BIOCOMPUTING: computing with lab-grown neurons, a simulated organoid lab, and the Myo Biocompute API ═══
+   What it is   · wetware computing / organoid intelligence in plain words, one remote research platform by the
+                  numbers (FinalSpark's Neuroplatform, from its 2024 paper and site, cited), how it sits next to the Myo
+                  chip and the BCI lab, and what it means for health
+   Organoid lab · a live simulated organoid (js/organoid.js) on 8 electrodes: spike raster, a 30 kHz trace, rates,
+                  stimulation (charge-balanced biphasic pulses), simulated dopamine reward, plasticity, speed
+   Experiments  · three protocols run on copies of the organoid: stimulus–response threshold, closed-loop reward
+                  against a no-reward twin, and read-back (which input was given, by time window). Results stay in this
+                  browser; reward runs accumulate so one lucky run never stands alone
+   API          · OS.biocompute reference, try-it calls against the live session, event console, adapter contract
+   Ethics       · donors and consent, the awareness question, hype check, Myo's boundaries, sources
+   Myo is not affiliated with FinalSpark, Cortical Labs or any lab named here and uses no logos or data of theirs. Nothing here
+   involves living cells, and nothing stimulates a person. Education and research software, not medical advice. */
+(function () {
+  'use strict';
+  const { esc, icon, pill } = OS;
+  const E = window.MyoOrganoid;
+  const KEY = 'myo-biocompute';
+  const TABS = [['about', 'What it is'], ['lab', 'Organoid lab'], ['exp', 'Experiments'], ['api', 'Biocompute API'], ['ethics', 'Ethics and sources']];
+  const BX = { tab: 'about', org: 1, el: 1, amp: 4, ph: 200, pulses: 1, speed: 1, sess: null, opening: null, err: '', last: null, run: null, con: [], raf: 0, frame: 0, off: null, unsub: null, tries: [] };
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const store = (fn) => { const p = load(); fn(p); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ } };
+
+  const SRC = {
+    fs: ['FinalSpark, home page', 'https://finalspark.com/', 'Read 5 December 2026'],
+    np: ['FinalSpark, Neuroplatform page', 'https://finalspark.com/neuroplatform/', 'Read 5 December 2026'],
+    cl: ['Cortical Labs, CL1 page', 'https://corticallabs.com/cl1', 'Read 23 December 2026'],
+    clc: ['Cortical Labs, Cortical Cloud page', 'https://corticallabs.com/cloud', 'Read 23 December 2026'],
+    clapi: ['Hogan D, et al. "CL API: Real-Time Closed-Loop Interactions with Biological Neural Networks." arXiv:2602.11632 (2026)', 'https://arxiv.org/abs/2602.11632', 'Preprint, not peer reviewed'],
+    paper: ['Jordan FD, Kutter M, Comby J-M, Brozzi F, Kurtys E. "Open and remotely accessible Neuroplatform for research in wetware computing." Frontiers in Artificial Intelligence 7:1376042 (2024)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11097343/', 'Open access'],
+    docs: ['NeuroPlatform documentation (public copy; its README says the current version is available on request)', 'https://github.com/FinalSpark-np/np-docs', ''],
+    oi: ['Smirnova L, et al. "Organoid intelligence (OI): the new frontier in biocomputing and intelligence-in-a-dish." Frontiers in Science 1:1017235 (2023)', 'https://doi.org/10.3389/fsci.2023.1017235', 'Open access'],
+    bw: ['Cai H, et al. "Brain organoid reservoir computing for artificial intelligence." Nature Electronics 6 (2023)', 'https://www.nature.com/articles/s41928-023-01069-w', ''],
+    kg: ['Kagan BJ, et al. "In vitro neurons learn and exhibit sentience when embodied in a simulated game-world." Neuron 110 (2022)', 'https://doi.org/10.1016/j.neuron.2022.09.001', ''],
+    iz03: ['Izhikevich EM. "Simple model of spiking neurons." IEEE Transactions on Neural Networks 14(6) (2003)', 'https://doi.org/10.1109/TNN.2003.820440', 'The neuron model in the simulator'],
+    iz07: ['Izhikevich EM. "Solving the distal reward problem through linkage of STDP and dopamine signaling." Cerebral Cortex 17(10) (2007)', 'https://doi.org/10.1093/cercor/bhl152', 'The reward rule in the simulator']
+  };
+  const cite = (k, label) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${esc(label)}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
+  const org = () => E.ORGS.find((o) => o.id === BX.org) || E.ORGS[0];
+  const fmtMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
+
+  /* ── session: the page uses the same public API any app would ── */
+  async function ensureSession() {
+    if (BX.sess || BX.opening || !OS.biocompute) return;
+    BX.opening = OS.biocompute.open({ organoid: BX.org, speed: BX.speed }).then((s) => {
+      BX.sess = s; BX.opening = null; BX.err = '';
+      BX.unsub = s.on('*', (m) => { if (m.type === 'rate' || m.type === 'progress') return; BX.con.unshift(m); BX.con = BX.con.slice(0, 16); paintCon(); });
+      if (location.hash.slice(1) === 'biocompute') OS.render();
+    }).catch((e) => { BX.opening = null; BX.err = e.message; OS.render(); });
+  }
+  function closeSession() { if (BX.unsub) BX.unsub(); BX.unsub = null; if (BX.sess) BX.sess.close(); BX.sess = null; }
+  function paintCon() { const el = document.getElementById('bx-con'); if (el) el.textContent = BX.con.map((m) => JSON.stringify(m)).join('\n'); }
+
+  /* ── the array map: organoid disc and its 8 electrodes ── */
+  function arrayMap(sel, clickable) {
+    const cx = 110, cy = 110, R = 92;
+    const pos = Array.from({ length: E.NEL }, (_, e) => { const a = (e / E.NEL) * 2 * Math.PI - Math.PI / 2; return [cx + 0.58 * R * Math.cos(a), cy + 0.58 * R * Math.sin(a)]; });
+    return `<svg class="bx-map" viewBox="0 0 220 220" role="group" aria-label="Electrode array: an organoid over 8 electrodes${clickable ? '. Choose an electrode to stimulate' : ''}">
+      <circle cx="${cx}" cy="${cy}" r="${R}" class="bx-org"/>
+      ${pos.map(([x, y], e) => `<g class="bx-el${sel === e + 1 ? ' on' : ''}"${clickable ? ` data-act="bx-el" data-e="${e + 1}" role="button" tabindex="0" aria-pressed="${sel === e + 1}" aria-label="Electrode ${e + 1}"` : ''}>
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" class="bx-el-glow" id="bx-g${e + 1}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" class="bx-el-pad"/>
+        <text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" class="bx-el-t">${e + 1}</text></g>`).join('')}
+    </svg>`;
+  }
+
+  /* ══ tab: what it is ══ */
+  function aboutTab() {
+    const steps = [['Grow', 'Stem cells, often reprogrammed from donated skin or blood cells, are turned into neurons that clump into 3D brain organoids over weeks.'],
+      ['Connect', 'Each organoid sits on a multi-electrode array inside an incubator, fed by microfluidics that swap its nutrient medium.'],
+      ['Write', 'Software sends tiny charge-balanced electrical pulses (microamps, for hundreds of microseconds) to chosen electrodes.'],
+      ['Read', 'The neurons answer with spikes. Electrodes record them tens of thousands of times a second and software counts them per electrode.'],
+      ['Learn', 'Repeated stimulation and rewards, such as dopamine released by a flash of UV light, change the connections between neurons.'],
+      ['Decode', 'A read-out turns the spike pattern into an answer. The organoid is the "processor"; ordinary computers do the rest.']];
+    const nums = [['16', 'organoids on 4 electrode arrays', 'paper'], ['8', 'electrodes per organoid', 'paper'], ['30 kHz', 'recording, 16-bit', 'paper'], ['100 days', 'longest organoid lifetimes, up from a few hours', 'paper'], ['1,000', 'organoids studied over three years, with 18 TB of recordings (the site now says over 30 TB)', 'paper'], ['Python', 'remote access for research groups, 24/7', 'np']];
+    const cmp = [['Myo chip', 'chip', 'Silicon designed to work like spiking neurons (neuromorphic)', 'Concept in Myo'], ['BCI lab', 'bci', 'Reading signals from a person\'s own brain (EEG today)', 'Live in Myo, wellness only'], ['Biocomputing', 'biocompute', 'Computing with living neurons grown in a dish', 'This page: a simulator and an API']];
+    return `<section class="card"><div class="card-h"><h2>Computing with living neurons</h2></div>
+        <p>Biocomputing, also called wetware computing or organoid intelligence, uses living human neurons instead of silicon. Labs grow small 3D clusters of neurons called brain organoids, place them on electrodes, and talk to them with tiny electrical pulses. The neurons answer with spikes, and software turns those spikes into results.${cite('oi', 'OI')}</p>
+        <p class="small">Why bother: a human brain runs about 86 billion neurons on roughly 20 watts, far less power than silicon needs for brain-scale computing.${cite('fs', 'FinalSpark')} Living networks also rewire themselves as they learn. The honest catch: today's organoids are tiny and can only do simple tasks. Nobody has shown one beating a chip at useful work yet.</p></section>
+      <section class="card"><div class="card-h"><h2>How a biocomputer works</h2></div>
+        <div class="bx-how">${arrayMap(0, false)}<ol class="bx-steps">${steps.map(([t, d], i) => `<li><span class="bx-n">${i + 1}</span><div><b>${t}</b><p class="small">${esc(d)}</p></div></li>`).join('')}</ol></div></section>
+      <section class="card"><div class="card-h"><h2>One remote lab, by the numbers</h2><span class="muted small">FinalSpark's Neuroplatform, Switzerland</span></div>
+        <p class="small">Research groups rent remote access to living organoids and program experiments in Python.${cite('np', 'Neuroplatform')}${cite('paper', 'paper')}</p>
+        <div class="bx-nums">${nums.map(([n, l, k]) => `<div><b>${n}</b><span>${esc(l)}${cite(k, k === 'paper' ? 'paper' : 'site')}</span></div>`).join('')}</div>
+        <p class="fine">Myo is not affiliated with FinalSpark and uses none of its data. Figures are the company's own, from its 2024 paper and its website.</p></section>
+      <section class="card"><div class="card-h"><h2>A biocomputer you can buy or rent</h2><span class="muted small">Cortical Labs: CL1 and Cortical Cloud</span></div>
+        <p class="small">Cortical Labs grows human neurons across a silicon chip that sends them signals and reads their replies. In 2022 its team reported that neurons linked to a simulated game of Pong got better at it with feedback.${cite('kg', 'Neuron 2022')}</p>
+        <ul class="small bc-ref"><li><b>CL1:</b> a self-contained unit with its own life support. The company says it keeps the neurons alive for up to 6 months.${cite('cl', 'CL1')}</li>
+          <li><b>Cortical Cloud:</b> code runs on the company’s units over the internet, from a browser, in Python.${cite('clc', 'Cloud')}</li>
+          <li><b>Its programming interface</b> is described in a preprint: signals and replies in under a millisecond.${cite('clapi', 'preprint')}</li></ul>
+        <p class="small">How it differs from Myo’s organoid lab: theirs is living tissue for researchers and developers. Myo’s is a simulation, so you can try the same ideas free, with no neurons involved.</p>
+        <p class="fine">Myo is not affiliated with Cortical Labs, isn’t connected to its devices or cloud, and uses none of its data. Figures are the company’s own.</p></section>
+      <section class="card"><div class="card-h"><h2>Next to Myo's other neuro pages</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">How biocomputing differs from the Myo chip and the BCI lab</caption>
+        <thead><tr><th scope="col">Page</th><th scope="col">What computes</th><th scope="col">Status</th></tr></thead>
+        <tbody>${cmp.map(([n, r, d, st]) => `<tr><th scope="row">${r === 'biocompute' ? n : `<a href="#${r}">${n}</a>`}</th><td class="small">${esc(d)}</td><td class="small">${esc(st)}</td></tr>`).join('')}</tbody></table></div></section>
+      <section class="card"><div class="card-h"><h2>What it means for your health</h2></div><ul class="small bc-ref">
+        <li>Organoids grown from donated cells are also used to study how the brain develops, to model brain diseases, and to test how medicines affect human neurons before people take them.</li>
+        <li>Biocomputing is lab research. It is not a treatment, and nothing in it connects to your body.</li>
+        <li>Read headlines carefully: energy comparisons describe the human brain, not today's tiny organoid systems.</li></ul>
+        <div class="st-go"><button class="btn" data-act="bx-tab" data-t="lab">${icon('play', 16)} Open the organoid lab</button><button class="btn ghost" data-act="bx-tab" data-t="api">See the API</button></div></section>`;
+  }
+
+  /* ══ tab: organoid lab ══ */
+  function labTab() {
+    const o = org(), S = BX.sess, L = BX.last;
+    const q = (BX.amp * BX.ph) / 1000, over = q > E.LIMITS.charge;
+    return `<div class="bx-orgs" role="group" aria-label="Choose an organoid">${E.ORGS.map((x) => `<button class="st-src ${x.id === BX.org ? 'on' : ''}" data-act="bx-org" data-o="${x.id}" aria-pressed="${x.id === BX.org}"><b>${x.name}</b><span>Day ${x.day} of culture</span><em>Answers at about ${x.amp50} µA</em></button>`).join('')}</div>
+      <div class="grid g-2">
+        <section class="card"><div class="card-h"><h2>Stimulate</h2><span class="muted small">Electrode ${BX.el} selected</span></div>
+          <div class="bx-stim">${arrayMap(BX.el, true)}
+            <div class="bx-ctl">
+              <label>Strength <b class="num">${BX.amp} µA</b><input type="range" min="0.5" max="15" step="0.5" value="${BX.amp}" data-change="bx-amp" aria-label="Pulse strength in microamps"></label>
+              <label>Phase length <select data-change="bx-ph">${[100, 200, 300, 400, 500].map((v) => `<option value="${v}" ${BX.ph === v ? 'selected' : ''}>${v} µs</option>`).join('')}</select></label>
+              <label>Pulses <select data-change="bx-pulses">${[[1, 'Single pulse'], [5, '5 at 20 Hz'], [10, '10 at 20 Hz']].map(([v, l]) => `<option value="${v}" ${BX.pulses === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+              <p class="small ${over ? 'bx-bad' : 'muted'}">Charge ${q.toFixed(2)} nC per phase${over ? `, over the ${E.LIMITS.charge} nC limit. Lower the strength or the phase.` : ''}</p>
+              <div class="st-go"><button class="btn" data-act="bx-stim" ${!S || over || BX.run ? 'disabled' : ''}>${icon('bolt', 16)} Stimulate</button><button class="btn ghost" data-act="bx-reward" ${!S || BX.run ? 'disabled' : ''}>Reward (dopamine)</button></div>
+              ${L ? `<p class="small" aria-live="polite">Last: electrode ${L.electrode}, ${L.amplitude_ua} µA → <b>${L.spikes}</b> spikes in ${L.window_ms} ms${L.first_latency_ms != null ? `, first after ${L.first_latency_ms} ms` : ''}.</p>` : '<p class="small muted">Choose an electrode on the map, set a strength, then stimulate.</p>'}
+            </div></div></section>
+        <section class="card"><div class="card-h"><h2>Session</h2>${S ? pill('good', 'Live · simulated') : pill(BX.err ? 'bad' : 'muted', BX.err ? 'Error' : 'Starting')}</div>
+          ${BX.err ? `<p class="small bx-bad">${esc(BX.err)}</p>` : ''}
+          <dl class="bx-dl"><div><dt>Organoid</dt><dd>${o.name}, day ${o.day}</dd></div><div><dt>Time</dt><dd id="bx-time">—</dd></div><div><dt>Bursts</dt><dd id="bx-bursts">—</dd></div><div><dt>Mean rate</dt><dd id="bx-rate">—</dd></div></dl>
+          <div class="bx-ctl row"><label>Speed <select data-change="bx-speed">${[0.5, 1, 2, 4].map((v) => `<option value="${v}" ${BX.speed === v ? 'selected' : ''}>${v}×</option>`).join('')}</select></label>
+            <label class="bx-chk"><input type="checkbox" data-change="bx-plastic" ${!S || S.info().plasticity ? 'checked' : ''}> Plasticity (learning)</label>
+            <button class="btn ghost sm" data-act="bx-pause">${S && S.info().paused ? 'Resume' : 'Pause'}</button><button class="btn ghost sm" data-act="bx-resetw">Reset learning</button></div>
+          <p class="fine">A model: 160 simulated neurons (Izhikevich 2003${cite('iz03', 'model')}), 80% excitatory, wired by distance, with synapses that tire during bursts and a dopamine-gated learning rule${cite('iz07', 'rule')}. No living cells are involved.</p></section></div>
+      <section class="card"><div class="card-h"><h2>Spikes on each electrode</h2><span class="muted small">Last 4 seconds, newest on the right</span></div>
+        <div class="bx-plot bx-live"><canvas id="bx-raster" class="bx-raster" role="img" aria-label="Spike raster: one row per electrode, a tick for each detected spike, lines for stimulation and reward"></canvas><div class="bx-tip" hidden></div></div>
+        <ul class="bx-leg"><li><i class="bx-k spike"></i>Spike</li><li><i class="bx-k stim"></i>Stimulation</li><li><i class="bx-k rew"></i>Reward</li><li><i class="bx-k burst"></i>Network burst</li></ul></section>
+      <section class="card"><div class="card-h"><h2>Raw signal, electrode ${BX.el}</h2><span class="muted small">Last 100 ms at 30 kHz, ±150 µV</span></div>
+        <canvas id="bx-trace" class="bx-trace" role="img" aria-label="Simulated raw voltage on the selected electrode over the last 100 milliseconds"></canvas>
+        <p class="fine">Spikes are negative dips of tens of microvolts. Stimulation pulses are far larger and clip off the scale, so real systems blank the first milliseconds after each pulse.</p></section>`;
+  }
+
+  /* ══ tab: experiments ══ */
+  const runBtn = (p, label) => BX.run ? (BX.run.p === p ? `<div class="bx-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(BX.run.f * 100)}" aria-label="${label} progress"><i id="bx-prog-${p}" style="width:${Math.round(BX.run.f * 100)}%"></i></div><button class="btn ghost sm" data-act="bx-abort">Stop</button>` : `<button class="btn" disabled>${label}</button>`) : `<button class="btn" data-act="bx-run" data-p="${p}" ${BX.sess ? '' : 'disabled'}>${label}</button>`;
+  function expTab() {
+    const o = org(), R = load(), th = (R.threshold || {})[o.id], rw = (R.reward || {})[o.id], rb = (R.readback || {})[o.id], runs = ((R.rewardRuns || [])).filter((x) => x.org === o.id);
+    const wins = runs.filter((x) => x.r > x.c).length;
+    return `<p class="small muted">Each experiment runs on fresh copies of ${o.name} (day ${o.day}), faster than real time, and takes about 5 to 15 seconds. Choose another organoid in the lab to compare ages.</p>
+      <section class="card"><div class="card-h"><h2>1 · How much current does it take?</h2></div>
+        <p class="small">Stimulates electrode 1 twelve times at each of ten strengths and counts how often the network answers (3 or more extra spikes within 50 ms). In living organoids the current needed rises as they age.${cite('paper', 'paper')}</p>
+        <div class="st-go">${runBtn('threshold', 'Run the sweep')}</div>
+        ${th ? `${thChart(th)}<p class="small">${o.name} answers half the time at <b>${th.threshold_ua == null ? 'more than 15' : th.threshold_ua} µA</b>.</p>${table(['Strength (µA)', 'Answered', 'Extra spikes, mean'], th.points.map((p) => [p.amplitude_ua, `${Math.round(p.p * 100)}%`, p.mean_spikes]))}` : ''}</section>
+      <section class="card"><div class="card-h"><h2>2 · Can a reward teach it?</h2></div>
+        <p class="small">Stimulates electrode 1 a hundred times. Whenever the far-side electrodes (4, 5 and 6) answer more than their recent average, simulated dopamine is released, as some labs do by uncaging dopamine with UV light.${cite('paper', 'paper')} An identical twin gets the same pulses and no reward. Only a simulation can run a perfect twin.</p>
+        <div class="st-go">${runBtn('reward', runs.length ? 'Run again' : 'Run with a twin control')}</div>
+        ${rw ? `${rwChart(rw)}<p class="small">This run: far-side spikes changed by <b>${sign(rw.change_rewarded)}</b> with reward and <b>${sign(rw.change_control)}</b> without (last 25 trials against the first 25), after ${rw.rewards_given} rewards. Connection strength ended ${sign(rw.weight_change_pct)}% different from the twin.</p>
+          ${runs.length > 1 ? `<p class="small">Across your <b>${runs.length} runs</b> on ${o.name}: rewarded <b>${sign(+E.mean(runs.map((x) => x.r)).toFixed(1))}</b>, control <b>${sign(+E.mean(runs.map((x) => x.c)).toFixed(1))}</b> on average; the rewarded copy came out ahead in ${wins} of ${runs.length}.</p>` : '<p class="small muted">One run proves little. Run it a few more times to see the average.</p>'}
+          ${table(['Trials', 'Rewarded, mean far-side spikes', 'Control, mean far-side spikes'], [0, 25, 50, 75].map((a) => [`${a + 1}–${a + 25}`, E.mean(rw.rewarded.slice(a, a + 25)).toFixed(1), E.mean(rw.control.slice(a, a + 25)).toFixed(1)]))}` : ''}</section>
+      <section class="card"><div class="card-h"><h2>3 · Can we read back what we wrote?</h2></div>
+        <p class="small">Stimulates one of four electrodes (1, 3, 5 or 7) at random, 120 times. A simple decoder learns from the first 80 trials, then guesses which electrode was stimulated in the last 40, using spikes from four time windows. Reading an input back out is the first step of reservoir computing, the approach behind organoid speech-recognition tests.${cite('bw', 'Brainoware')}</p>
+        <div class="st-go">${runBtn('readback', 'Run the read-back test')}</div>
+        ${rb ? `${rbChart(rb)}<p class="small">The input can be read back <b>${Math.round(rb.windows[0].accuracy * 100)}%</b> of the time in the first 25 ms (chance is 25%), falling to <b>${Math.round(rb.windows[2].accuracy * 100)}%</b> by 75–150 ms as the network's own bursts wash it out. Holding information for longer is one of the field's open problems. In this model, cutting every connection makes the early read-back even more accurate: the network adds noise as well as power.</p>
+          ${table(['Window', 'Correct', 'Test trials'], rb.windows.map((w) => [`${w.from_ms}–${w.to_ms} ms`, `${Math.round(w.accuracy * 100)}%`, rb.test]))}` : ''}</section>
+      <p class="fine">Simulated results from a 160-neuron model, not measurements of living tissue. Results stay in this browser.</p>`;
+  }
+  const sign = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
+  const table = (head, rows) => `<details class="bx-tbl"><summary class="small">Show as a table</summary><div class="tbl-wrap"><table class="tbl compact"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => i ? `<td class="num">${esc(String(c))}</td>` : `<th scope="row">${esc(String(c))}</th>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+
+  /* ── charts (one axis each, thin marks, hover tips, table views) ── */
+  function frame(W, H, l, t, r, b, yTicks, Y, xTicks, X, yFmt, xFmt) {
+    return yTicks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bx-grid"/><text x="${l - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="bx-ax">${yFmt(v)}</text>`).join('')
+      + xTicks.map((v) => `<text x="${X(v).toFixed(1)}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${xFmt(v)}</text>`).join('');
+  }
+  function thChart(r) {
+    const W = 600, H = 230, l = 44, t = 12, rr = 16, b = 40, X = (a) => l + (a / 15) * (W - l - rr), Y = (p) => t + (1 - p) * (H - t - b);
+    const pts = r.points, path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.amplitude_ua).toFixed(1)} ${Y(p.p).toFixed(1)}`).join(' ');
+    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Share of trials the organoid answered at each stimulation strength; half the time at ${r.threshold_ua == null ? 'over 15' : r.threshold_ua} microamps">
+      ${frame(W, H, l, t, rr, b, [0, 0.5, 1], Y, [0, 3, 6, 9, 12, 15], X, (v) => `${v * 100}%`, (v) => v)}
+      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Strength (µA)</text>
+      ${r.threshold_ua != null ? `<line x1="${X(r.threshold_ua).toFixed(1)}" x2="${X(r.threshold_ua).toFixed(1)}" y1="${t}" y2="${H - b}" class="bx-ref"/><text x="${(X(r.threshold_ua) + 5).toFixed(1)}" y="${t + 11}" class="bx-lab">${r.threshold_ua} µA</text>` : ''}
+      <path d="${path}" class="bx-line s1"/>
+      ${pts.map((p) => `<circle cx="${X(p.amplitude_ua).toFixed(1)}" cy="${Y(p.p).toFixed(1)}" r="4.5" class="bx-dot s1"/><circle cx="${X(p.amplitude_ua).toFixed(1)}" cy="${Y(p.p).toFixed(1)}" r="13" class="bx-hit" data-tip="${esc(`<b>${p.amplitude_ua} µA</b>Answered ${Math.round(p.p * r.repeats)} of ${r.repeats} (${Math.round(p.p * 100)}%)<br>${p.mean_spikes} ± ${p.sd} extra spikes`)}"/>`).join('')}
+    </svg><div class="bx-tip" hidden></div></div>`;
+  }
+  function roll(a, k) { return a.map((_, i) => E.mean(a.slice(Math.max(0, i - k + 1), i + 1))); }
+  function rwChart(r) {
+    const W = 600, H = 250, l = 40, t = 26, rr = 78, b = 40, n = r.rewarded.length, A = roll(r.rewarded, 10), B = roll(r.control, 10);
+    const top = Math.max(5, Math.ceil(Math.max(...A, ...B) / 5) * 5), X = (i) => l + (i / (n - 1)) * (W - l - rr), Y = (v) => t + (1 - v / top) * (H - t - b);
+    const line = (s) => s.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
+    let ya = Y(A[n - 1]), yb = Y(B[n - 1]); if (Math.abs(ya - yb) < 13) { const m = (ya + yb) / 2, s = ya <= yb ? -1 : 1; ya = m + s * 6.5; yb = m - s * 6.5; }
+    const cols = A.map((v, i) => `<rect x="${(X(i) - (W - l - rr) / (n - 1) / 2).toFixed(1)}" y="${t}" width="${((W - l - rr) / (n - 1)).toFixed(2)}" height="${H - t - b}" class="bx-col" data-x="${X(i).toFixed(1)}" data-tip="${esc(`<b>Trial ${i + 1}</b><span><i class="wv-key wv-oura"></i>Rewarded ${v.toFixed(1)}</span><span><i class="wv-key wv-whoop"></i>Control ${B[i].toFixed(1)}</span><em>far-side spikes, 10-trial average</em>`)}"/>`).join('');
+    return `<ul class="bx-leg"><li><i class="wv-key wv-oura"></i>Rewarded</li><li><i class="wv-key wv-whoop"></i>Control (no reward)</li></ul>
+      <div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Far-side spikes per trial, 10-trial average, for the rewarded organoid and its no-reward twin over ${n} trials">
+      ${frame(W, H, l, t, rr, b, [0, top / 2, top], Y, [0, 24, 49, 74, 99].filter((i) => i < n), X, (v) => v, (i) => i + 1)}
+      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Trial</text>
+      <line class="bx-cross" x1="0" x2="0" y1="${t}" y2="${H - b}" visibility="hidden"/>
+      <path d="${line(B)}" class="bx-line s2"/><path d="${line(A)}" class="bx-line s1"/>
+      <circle cx="${X(n - 1).toFixed(1)}" cy="${Y(B[n - 1]).toFixed(1)}" r="4" class="bx-dot s2"/><circle cx="${X(n - 1).toFixed(1)}" cy="${Y(A[n - 1]).toFixed(1)}" r="4" class="bx-dot s1"/>
+      <text x="${(X(n - 1) + 8).toFixed(1)}" y="${(ya + 4).toFixed(1)}" class="bx-lab">Rewarded</text><text x="${(X(n - 1) + 8).toFixed(1)}" y="${(yb + 4).toFixed(1)}" class="bx-lab">Control</text>
+      ${cols}</svg><div class="bx-tip" hidden></div></div>`;
+  }
+  function rbChart(r) {
+    const W = 600, H = 230, l = 44, t = 14, rr = 84, b = 40, n = r.windows.length, bw = 44, step = (W - l - rr) / n, Y = (v) => t + (1 - v) * (H - t - b), base = Y(0);
+    const bar = (w, i) => { const x = l + step * i + (step - bw) / 2, y = Y(w.accuracy), h = Math.max(0, base - y), rad = Math.min(4, h);
+      const d = `M${x} ${base}V${y + rad}Q${x} ${y} ${x + rad} ${y}H${x + bw - rad}Q${x + bw} ${y} ${x + bw} ${y + rad}V${base}Z`;
+      return `<path d="${d}" class="bx-bar"/><text x="${x + bw / 2}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="bx-lab">${Math.round(w.accuracy * 100)}%</text>
+        <text x="${x + bw / 2}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${w.from_ms}–${w.to_ms} ms</text>
+        <rect x="${(x - 10).toFixed(1)}" y="${t}" width="${bw + 20}" height="${H - t - b}" class="bx-col" data-tip="${esc(`<b>${w.from_ms}–${w.to_ms} ms after the pulse</b>${Math.round(w.accuracy * r.test)} of ${r.test} correct (${Math.round(w.accuracy * 100)}%)<em>chance is 25%</em>`)}"/>`; };
+    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Share of test trials where the decoder named the stimulated electrode, for four time windows after the pulse; chance is 25 percent">
+      ${frame(W, H, l, t, rr, b, [0, 0.5, 1], Y, [], () => 0, (v) => `${v * 100}%`, () => '')}
+      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Time window after the pulse</text>
+      ${r.windows.map(bar).join('')}
+      <line x1="${l}" x2="${W - rr}" y1="${Y(0.25).toFixed(1)}" y2="${Y(0.25).toFixed(1)}" class="bx-ref"/><text x="${W - rr + 6}" y="${(Y(0.25) + 4).toFixed(1)}" class="bx-lab muted">Chance 25%</text>
+    </svg><div class="bx-tip" hidden></div></div>`;
+  }
+
+  /* ══ tab: API ══ */
+  const API_SAMPLE = `const bc = OS.biocompute;                       // version ${OS.biocompute ? OS.biocompute.version : '1.0'}
+bc.devices();                                   // the simulator, plus any in-vitro adapters
+
+const s = await bc.open({ organoid: 2 });       // device 'sim' by default
+s.on('response', (r) => console.log(r.spikes)); // also: burst, stimulus, reward, rate, state, progress, spike
+
+const r = await s.stimulate({ electrode: 1, amplitude_ua: 4, phase_us: 200 });
+r.per_electrode;                                // spikes on each of the 8 electrodes in the window
+
+s.reward({ dose: 1 });                          // simulated dopamine
+const rec = await s.record({ ms: 1000 });       // spikes, rates, bursts
+const raw = s.trace({ electrode: 1, ms: 20 });  // 30 kHz samples in µV
+const res = await s.run('threshold');           // or 'reward', 'readback'
+s.close();`;
+  const ADAPTER = `OS.biocompute.registerAdapter({
+  id: 'my-lab', name: 'Our lab platform', kind: 'in-vitro',   // anything else is refused
+  organoids: 4, electrodes_per_organoid: 8, sample_rate_hz: 30000,
+  async open(opts) {                       // return an object with any of:
+    return { info, stimulate, record, trace, reward, close };   // Myo checks limits first
+  }
+});`;
+  function apiTab() {
+    const M = [['devices()', 'Lists devices: the simulator and any registered in-vitro adapters.'], ['open({ device, organoid, seed, speed })', 'Starts a session. Organoid 1–4 on the simulator; a seed makes runs repeatable.'],
+      ['session.info()', 'Organoid, culture day, electrode positions, sample rate, time, speed, plasticity.'], ['session.stimulate({ electrode, amplitude_ua, phase_us, pulses, frequency_hz, polarity, window_ms })', 'Charge-balanced biphasic pulses. Resolves with spikes per electrode and first latency after the window.'],
+      ['session.reward({ dose })', 'Releases simulated dopamine; with plasticity on, recent spike-timing traces become weight changes.'], ['session.record({ ms })', 'Resolves after ms of simulated time with every spike, rates per electrode and bursts.'],
+      ['session.trace({ electrode, ms })', 'Synthesised raw voltage at 30 kHz for the last ms, in microvolts.'], ['session.recent({ ms })', 'The last ms of spikes, stimuli, rewards and bursts, for live views.'],
+      ['session.run(protocol, options)', "Runs 'threshold', 'reward' or 'readback' on copies of the organoid; emits progress; accepts an AbortSignal."], ['session.set({ speed, paused, plasticity, reset_learning })', 'Changes how the session runs.'],
+      ['session.on(type, fn) / off', 'Events: spike, burst, stimulus, response, reward, rate (each second), progress, result, state.'], ['registerAdapter(adapter)', 'Connects a real in-vitro platform behind the same calls. Only kind "in-vitro" is accepted.']];
+    const L = OS.biocompute ? OS.biocompute.limits : {};
+    const lim = [['Strength', `${L.amplitude_ua[0]}–${L.amplitude_ua[1]} µA`], ['Phase length', `${L.phase_us[0]}–${L.phase_us[1]} µs`], ['Charge per phase', `up to ${L.charge_per_phase_nc} nC`], ['Pulses per call', `${L.pulses[0]}–${L.pulses[1]}`], ['Train frequency', `${L.frequency_hz[0]}–${L.frequency_hz[1]} Hz`], ['Response window', `${L.window_ms[0]}–${L.window_ms[1]} ms`]];
+    return `<section class="card"><div class="card-h"><h2>OS.biocompute</h2><span class="muted small">One interface for the simulator today and lab platforms later</span></div>
+        <pre class="bci-code"><code>${esc(API_SAMPLE)}</code></pre>
+        <p class="small">Times are simulated milliseconds since the session opened. Errors are thrown as <code>OS.biocompute.Error</code> with a <code>code</code>: ${OS.biocompute.errors.map((c) => `<code>${c}</code>`).join(', ')}.</p></section>
+      <div class="grid g-2">
+        <section class="card"><div class="card-h"><h2>Try it</h2><span class="muted small">${BX.sess ? `Live session ${BX.sess.id}` : 'Starting a session…'}</span></div>
+          <div class="bx-try">${[['info', 'info()'], ['stim', `stimulate(${org().amp50 + 1} µA)`], ['rec', 'record(1 s)'], ['trace', 'trace(20 ms)'], ['reward', 'reward()'], ['bad', 'stimulate(15 µA, 500 µs)']].map(([k, l]) => `<button class="btn ghost sm" data-act="bx-try" data-k="${k}" ${BX.sess ? '' : 'disabled'}><code>${esc(l)}</code></button>`).join('')}</div>
+          <pre class="bci-con" id="bx-out" aria-live="polite">${esc(BX.tries.join('\n\n')) || 'Results appear here.'}</pre></section>
+        <section class="card"><div class="card-h"><h2>Live events</h2><span class="muted small">Newest first</span></div><pre class="bci-con" id="bx-con" aria-live="off">${esc(BX.con.map((m) => JSON.stringify(m)).join('\n'))}</pre></section></div>
+      <section class="card"><div class="card-h"><h2>Methods</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">OS.biocompute methods</caption><thead><tr><th scope="col">Call</th><th scope="col">What it does</th></tr></thead>
+        <tbody>${M.map(([c, d]) => `<tr><th scope="row"><code>${esc(c)}</code></th><td class="small">${esc(d)}</td></tr>`).join('')}</tbody></table></div></section>
+      <div class="grid g-2">
+        <section class="card"><div class="card-h"><h2>Limits</h2><span class="muted small">Checked before any device sees a call</span></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Stimulation limits</caption><tbody>${lim.map(([a, b]) => `<tr><th scope="row">${a}</th><td class="num">${b}</td></tr>`).join('')}</tbody></table></div>
+          <p class="fine">Pulses are always charge-balanced (equal and opposite phases), which protects electrodes and tissue in real systems. These are simulator limits, not a lab safety protocol.</p></section>
+        <section class="card"><div class="card-h"><h2>Connecting a lab platform</h2></div><pre class="bci-code small"><code>${esc(ADAPTER)}</code></pre>
+          <p class="small">A research group with access to a remote organoid platform can wrap that platform's own client in an adapter and reuse Myo's pages and protocols. Myo ships no adapter for any company's platform.</p></section></div>`;
+  }
+
+  /* ══ tab: ethics and sources ══ */
+  function ethicsTab() {
+    return `<div class="grid g-2">
+        <section class="card"><div class="card-h"><h2>Donors and consent</h2></div><p class="small">Organoids start from stem cells, usually reprogrammed from donated skin or blood cells. Donors should know their cells may be used to build computing systems, and be able to say no. Researchers proposing organoid intelligence call for ethics to be built into the work from the start.${cite('oi', 'OI')}</p></section>
+        <section class="card"><div class="card-h"><h2>Could an organoid feel anything?</h2></div><p class="small">Today's organoids are a few millimetres across, with no senses, no blood supply and none of the brain structures linked to awareness. There is no evidence they are conscious. A 2022 study that taught neurons in a dish to play a simple game called them "sentient",${cite('kg', 'study')} a word many scientists disputed. As organoids grow more complex, the question needs ongoing, independent review.</p></section>
+        <section class="card"><div class="card-h"><h2>Hype check</h2></div><ul class="small bc-ref"><li>The brain's efficiency is real; today's organoid systems are tiny and do simple tasks.</li><li>Learning results in living cultures are small and vary from run to run, so they need controls and repeats.</li><li>Organoids still live for weeks to months, so experiments must be rebuilt as they are replaced.${cite('paper', 'paper')}</li></ul></section>
+        <section class="card"><div class="card-h"><h2>Myo's boundaries</h2></div><ul class="small bc-ref"><li>Everything on this page is a simulation. No living cells are involved.</li><li>Myo never stimulates a person. The API accepts adapters for in-vitro platforms only.</li><li>Myo is not affiliated with FinalSpark, Cortical Labs or any lab named here, and uses none of their data or logos.</li><li>Education and research software, not medical advice.</li></ul></section></div>
+      <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="ai-src">${Object.keys(SRC).map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol></section>`;
+  }
+
+  /* ── live drawing: raster, trace, map glow, readouts ── */
+  function colors() { const cs = getComputedStyle(document.documentElement); const g = (n, d) => (cs.getPropertyValue(n) || d).trim() || d; return { fg: g('--fg', '#1f2a44'), muted: g('--muted', '#6b7280'), line: g('--line', '#e5e7eb'), card2: g('--card-2', '#f3f4f6'), stim: g('--wv-oura', '#2a78d6'), rew: g('--wv-health', '#0f8a68') }; }
+  function fit(c, h) { const r = window.devicePixelRatio || 1, w = c.clientWidth; if (!w) return null; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); return { x, w, h }; }
+  function draw() {
+    BX.raf = requestAnimationFrame(draw);
+    if (++BX.frame % 3) return;                                   // about 20 fps
+    const S = BX.sess; if (!S || location.hash.slice(1) !== 'biocompute') return;
+    const rc = document.getElementById('bx-raster'); if (!rc) return;
+    const C = colors(), rec = S.recent({ ms: 4000 }), now = rec.t_ms, rowH = 22, top = 6, lab = 30, H = top + rowH * 8 + 20;
+    const R = fit(rc, H); if (!R) return; const { x, w } = R, X = (t) => lab + ((t - (now - 4000)) / 4000) * (w - lab - 6);
+    x.fillStyle = C.stim; x.globalAlpha = 0.14; rec.bursts.forEach((b) => { const a = Math.max(lab, X(b.t_ms)), z = X(b.t_ms + b.duration_ms); if (z > a) x.fillRect(a, top, z - a, rowH * 8); });
+    if (rec.in_burst) { x.fillRect(X(now - 60), top, w - 6 - X(now - 60), rowH * 8); } x.globalAlpha = 1;
+    x.strokeStyle = C.line; x.lineWidth = 1; for (let e = 0; e <= 8; e++) { x.beginPath(); x.moveTo(lab, top + e * rowH + 0.5); x.lineTo(w - 6, top + e * rowH + 0.5); x.stroke(); }
+    x.fillStyle = C.muted; x.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'; x.textBaseline = 'middle';
+    for (let e = 0; e < 8; e++) x.fillText(`E${e + 1}`, 2, top + e * rowH + rowH / 2);
+    x.textBaseline = 'alphabetic'; [0, 1, 2, 3, 4].forEach((s) => { const xx = X(now - s * 1000); x.fillText(s ? `−${s} s` : 'now', Math.min(w - 30, Math.max(lab, xx - 10)), H - 4); });
+    x.strokeStyle = C.fg; x.globalAlpha = 0.75; x.beginPath();
+    rec.spikes.forEach(([t, e]) => { const xx = Math.round(X(t)) + 0.5, y = top + (e - 1) * rowH; x.moveTo(xx, y + 4); x.lineTo(xx, y + rowH - 4); }); x.stroke(); x.globalAlpha = 1;
+    x.lineWidth = 2; x.strokeStyle = C.stim; rec.stimuli.forEach(([t, e]) => { const xx = X(t); x.beginPath(); x.moveTo(xx, top); x.lineTo(xx, top + rowH * 8); x.stroke(); x.fillStyle = C.stim; x.beginPath(); x.arc(xx, top + (e - 0.5) * rowH, 4, 0, 7); x.fill(); });
+    x.strokeStyle = C.rew; x.setLineDash([4, 3]); rec.rewards.forEach((t) => { const xx = X(t); x.beginPath(); x.moveTo(xx, top); x.lineTo(xx, top + rowH * 8); x.stroke(); }); x.setLineDash([]);
+    BX.rec = rec; BX.rasterX = { lab, w, top, rowH, now };
+    // trace
+    const tc = document.getElementById('bx-trace');
+    if (tc) {
+      const T = fit(tc, 120); if (T) { const tr = S.trace({ electrode: BX.el, ms: 100 }), s = tr.samples, n = s.length, cols = Math.max(1, T.w), mid = 60, k = 55 / 150;
+        T.x.strokeStyle = C.line; T.x.beginPath(); T.x.moveTo(0, mid + 0.5); T.x.lineTo(T.w, mid + 0.5); T.x.stroke();
+        T.x.strokeStyle = C.fg; T.x.lineWidth = 1; T.x.beginPath();
+        for (let c = 0; c < cols; c++) { let lo = Infinity, hi = -Infinity; const a = Math.floor((c / cols) * n), z = Math.max(a + 1, Math.floor(((c + 1) / cols) * n)); for (let i = a; i < z; i++) { const v = s[i]; if (v < lo) lo = v; if (v > hi) hi = v; } const cl = (v) => Math.max(-150, Math.min(150, v)); T.x.moveTo(c + 0.5, mid - cl(hi) * k); T.x.lineTo(c + 0.5, mid - cl(lo) * k + 1); }
+        T.x.stroke(); T.x.fillStyle = C.muted; T.x.font = '11px ui-monospace, monospace'; T.x.fillText('+150 µV', 4, 12); T.x.fillText('−150 µV', 4, 116); T.x.fillText('100 ms', T.w - 46, 116); }
+    }
+    // map glow and readouts, once a second is plenty for the numbers
+    const per = new Array(8).fill(0); rec.spikes.forEach(([t, e]) => { if (t > now - 1000) per[e - 1]++; });
+    per.forEach((r, e) => { const g = document.getElementById(`bx-g${e + 1}`); if (g) g.style.opacity = Math.min(1, r / 40).toFixed(2); });
+    if (BX.frame % 30 === 0) {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('bx-time', fmtMs(now)); set('bx-bursts', `${rec.bursts.length} in the last 4 s`); set('bx-rate', `${(E.mean(per)).toFixed(1)} spikes/s per electrode`);
+    }
+  }
+
+  /* ── tooltips for charts and the raster ── */
+  function onMove(ev) {
+    const plot = ev.target.closest && ev.target.closest('.bx-plot'); if (!plot) return;
+    const tip = plot.querySelector('.bx-tip'), box = plot.getBoundingClientRect();
+    if (plot.classList.contains('bx-live')) {
+      const R = BX.rasterX, rec = BX.rec; if (!R || !rec) return;
+      const px = ev.clientX - box.left, py = ev.clientY - box.top, e = Math.floor((py - R.top) / R.rowH) + 1;
+      if (px < R.lab || e < 1 || e > 8) { tip.hidden = true; return; }
+      const t = R.now - 4000 + ((px - R.lab) / (R.w - R.lab - 6)) * 4000, n = rec.spikes.filter(([s, el]) => el === e && Math.abs(s - t) <= 50).length;
+      tip.innerHTML = `<b>Electrode ${e}</b>${((R.now - t) / 1000).toFixed(1)} s ago<span>${n} spike${n === 1 ? '' : 's'} within ±50 ms</span>`;
+    } else {
+      const el = ev.target.closest('[data-tip]'); const cross = plot.querySelector('.bx-cross');
+      if (!el) { tip.hidden = true; if (cross) cross.setAttribute('visibility', 'hidden'); return; }
+      tip.innerHTML = el.dataset.tip;
+      if (cross && el.dataset.x) { cross.setAttribute('x1', el.dataset.x); cross.setAttribute('x2', el.dataset.x); cross.setAttribute('visibility', 'visible'); }
+    }
+    tip.hidden = false; const tw = tip.offsetWidth, x = ev.clientX - box.left + 14; tip.style.left = `${Math.max(0, x + tw > box.width ? x - tw - 28 : x)}px`; tip.style.top = `${Math.max(0, ev.clientY - box.top - 10)}px`;
+  }
+  function onLeave(ev) { const plot = ev.target.closest && ev.target.closest('.bx-plot'); if (!plot || plot.contains(ev.relatedTarget)) return; const tip = plot.querySelector('.bx-tip'); if (tip) tip.hidden = true; const c = plot.querySelector('.bx-cross'); if (c) c.setAttribute('visibility', 'hidden'); }
+
+  /* ── register ── */
+  OS.register('biocompute', {
+    title: 'Biocomputing', icon: 'organoid',
+    render() {
+      if (!E || !OS.biocompute) return `${OS.ui.head('Biocomputing', 'Biocomputing', '')}<section class="card"><p>The organoid engine did not load. Reload the page.</p></section>`;
+      const body = BX.tab === 'lab' ? labTab() : BX.tab === 'exp' ? expTab() : BX.tab === 'api' ? apiTab() : BX.tab === 'ethics' ? ethicsTab() : aboutTab();
+      return `${OS.ui.head('Biocomputing · living neurons as computers', 'Biocomputing', 'How labs compute with lab-grown human neurons, a simulated organoid you can stimulate and teach, and the Myo Biocompute API.')}
+        <div class="bx"><div class="seg kt-tabs" role="tablist" aria-label="Biocomputing">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${BX.tab === k}" data-act="bx-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}
+        <p class="fine">Simulation and education. Myo is not affiliated with any biocomputing company, involves no living cells, and never stimulates a person.</p></div>`;
+    },
+    mount(root) {
+      if (!E || !OS.biocompute) return;
+      ensureSession();
+      if (!BX.raf) BX.raf = requestAnimationFrame(draw);
+      root.addEventListener('pointermove', onMove); root.addEventListener('pointerout', onLeave);
+      return () => {
+        root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerout', onLeave);
+        if (location.hash.slice(1) !== 'biocompute') { cancelAnimationFrame(BX.raf); BX.raf = 0; if (BX.run && BX.run.ac) BX.run.ac.abort(); closeSession(); }
+      };
+    }
+  });
+
+  OS.act('bx-tab', (el) => { BX.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'about'; OS.render(); window.scrollTo(0, 0); const m = document.getElementById('main'); if (m) m.scrollTop = 0; });
+  OS.act('bx-org', (el) => { const id = +el.dataset.o; if (id === BX.org || BX.run) return; BX.org = id; BX.last = null; BX.amp = Math.min(15, org().amp50 + 1); closeSession(); OS.render(); });
+  OS.act('bx-el', (el) => { BX.el = Math.min(8, Math.max(1, +el.dataset.e || 1)); OS.render(); });
+  OS.change('bx-amp', (el) => { BX.amp = +el.value || 4; OS.render(); });
+  OS.change('bx-ph', (el) => { BX.ph = +el.value || 200; OS.render(); });
+  OS.change('bx-pulses', (el) => { BX.pulses = +el.value || 1; });
+  OS.change('bx-speed', (el) => { BX.speed = +el.value || 1; if (BX.sess) BX.sess.set({ speed: BX.speed }); });
+  OS.change('bx-plastic', (el) => { if (BX.sess) BX.sess.set({ plasticity: el.checked }); });
+  OS.act('bx-pause', () => { if (!BX.sess) return; BX.sess.set({ paused: !BX.sess.info().paused }); OS.render(); });
+  OS.act('bx-resetw', () => { if (!BX.sess) return; BX.sess.set({ reset_learning: true }); OS.toast('Learning reset: connections are back to where they started'); });
+  OS.act('bx-stim', async () => {
+    if (!BX.sess) return;
+    try { BX.last = await BX.sess.stimulate({ electrode: BX.el, amplitude_ua: BX.amp, phase_us: BX.ph, pulses: BX.pulses, frequency_hz: 20 }); if (location.hash.slice(1) === 'biocompute' && BX.tab === 'lab') OS.render(); } catch (e) { OS.toast(e.message); }
+  });
+  OS.act('bx-reward', () => { if (!BX.sess) return; try { const r = BX.sess.reward({ dose: 1 }); OS.toast(r.note); } catch (e) { OS.toast(e.message); } });
+  OS.act('bx-run', async (el) => {
+    const p = el.dataset.p; if (!BX.sess || BX.run || !['threshold', 'reward', 'readback'].includes(p)) return;
+    const ac = new AbortController(), oid = BX.org; BX.run = { p, f: 0, ac };
+    const off = BX.sess.on('progress', (m) => { if (!BX.run) return; BX.run.f = m.fraction; const bar = document.getElementById(`bx-prog-${p}`); if (bar) { bar.style.width = `${Math.round(m.fraction * 100)}%`; bar.parentElement.setAttribute('aria-valuenow', Math.round(m.fraction * 100)); } });
+    OS.render();
+    try {
+      const res = await BX.sess.run(p, { electrode: 1, signal: ac.signal });
+      store((d) => { d[p] = d[p] || {}; d[p][oid] = res; if (p === 'reward') d.rewardRuns = (d.rewardRuns || []).concat([{ org: oid, r: res.change_rewarded, c: res.change_control, seed: res.seed }]).slice(-60); });
+      OS.toast(p === 'threshold' ? 'Sweep finished' : p === 'reward' ? 'Reward run finished' : 'Read-back test finished');
+    } catch (e) { if (e.code !== 'aborted') OS.toast(e.message); } finally { off(); BX.run = null; if (location.hash.slice(1) === 'biocompute') OS.render(); }
+  });
+  OS.act('bx-abort', () => { if (BX.run) BX.run.ac.abort(); });
+  OS.act('bx-try', async (el) => {
+    const S = BX.sess; if (!S) return; const k = el.dataset.k, a = org().amp50 + 1;
+    const call = { info: 's.info()', stim: `await s.stimulate({ electrode: 1, amplitude_ua: ${a} })`, rec: 'await s.record({ ms: 1000 })', trace: 's.trace({ electrode: 1, ms: 20 })', reward: 's.reward({ dose: 1 })', bad: 'await s.stimulate({ electrode: 1, amplitude_ua: 15, phase_us: 500 })' }[k];
+    let out;
+    try {
+      const r = k === 'info' ? S.info() : k === 'stim' ? await S.stimulate({ electrode: 1, amplitude_ua: a }) : k === 'rec' ? await S.record({ ms: 1000 }) : k === 'trace' ? S.trace({ electrode: 1, ms: 20 }) : k === 'reward' ? S.reward({ dose: 1 }) : await S.stimulate({ electrode: 1, amplitude_ua: 15, phase_us: 500 });
+      const show = k === 'rec' ? { ...r, spikes: `[${r.spikes.length} spikes] ${JSON.stringify(r.spikes.slice(0, 2))} …` } : k === 'trace' ? { ...r, samples: `Float32Array(${r.samples.length}) [${Array.from(r.samples.slice(0, 4), (v) => v.toFixed(1)).join(', ')}, …]` } : k === 'info' ? { ...r, electrodes: `[${r.electrodes.length} electrodes]` } : r;
+      out = `> ${call}\n${JSON.stringify(show, null, 1)}`;
+    } catch (e) { out = `> ${call}\n${e.name} (${e.code}): ${e.message}`; }
+    BX.tries.unshift(out); BX.tries = BX.tries.slice(0, 4);
+    const pre = document.getElementById('bx-out'); if (pre) pre.textContent = BX.tries.join('\n\n');
+  });
+
+  OS.biocomputePage = { status() { const R = load(), n = (R.rewardRuns || []).length + Object.keys(R.threshold || {}).length + Object.keys(R.readback || {}).length; return n ? [`${n} simulated experiment${n > 1 ? 's' : ''} run`, 'good'] : null; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+//# sourceMappingURL=myo-2.935a1cf232.js.map

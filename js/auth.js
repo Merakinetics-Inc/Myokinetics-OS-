@@ -164,7 +164,7 @@
     </form>
     ${providers().length ? `<div class="acct-or">or</div>
     <div class="acct-providers">${providers().map((p) => `<button type="button" class="btn ghost" data-act="acct-oauth" data-p="${p}">Continue with ${p === 'google' ? 'Google' : 'Apple'}</button>`).join('')}</div>` : ''}
-    <p class="fine">New here? The same code creates your account. By signing in you agree to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>. ${cfg() && !cfg().fixed ? '<button type="button" class="link small" data-act="acct-cfg-edit">Change Supabase project</button>' : ''}</p>`;
+    <p class="fine">New here? The same code creates your account. By signing in you confirm you are 18 or over and agree to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>. ${cfg() && !cfg().fixed ? '<button type="button" class="link small" data-act="acct-cfg-edit">Change Supabase project</button>' : ''}</p>`;
   }
   function codeForm() {
     return `<p class="small">${esc(A.msg)}</p>

@@ -16,11 +16,11 @@
     { id: 'betaala', name: 'Beta-alanine', grade: 'A', does: 'Raises muscle carnosine; buffers acid in 30 s–10 min efforts.', dose: '3.2–6.4 g daily in 0.8–1.6 g doses, for 4+ weeks', when: 'With meals (reduces tingling)', for: ['crossfit', 'climber', 'bodybuilder'], wada: 'Permitted' },
     { id: 'bicarb', name: 'Sodium bicarbonate', grade: 'A', does: 'Blood buffer for 1–7 min maximal efforts.', dose: '0.2–0.3 g/kg', when: '60–180 min before, with a carb meal', for: ['crossfit'], wada: 'Permitted' },
     { id: 'nitrate', name: 'Dietary nitrate (beetroot)', grade: 'B', does: 'Better oxygen cost and muscle efficiency; smaller effect in elite endurance athletes.', dose: '6–8 mmol (about 400–500 mg nitrate)', when: '2–3 h before', for: ['runner', 'crossfit'], wada: 'Permitted' },
-    { id: 'omega3', name: 'Omega-3 (EPA + DHA)', grade: 'B', does: 'Raises omega-3 index; supports recovery, heart and joint health.', dose: '2 g EPA + DHA daily', when: 'With a meal that has fat', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['o3', 'lt', 8] },
-    { id: 'vitd', name: 'Vitamin D3 (+ K2)', grade: 'B', does: 'Corrects low vitamin D, which limits strength, immunity and bone.', dose: '1,000–5,000 IU daily, set by your level', when: 'Breakfast, with fat', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['vitd', 'lt', 40], gene: 'gc' },
+    { id: 'omega3', name: 'Omega-3 (EPA + DHA)', grade: 'B', does: 'Raises omega-3 index; supports recovery, heart and joint health.', dose: 'Depends on your result: ask a clinician or pharmacist', when: 'With a meal that has fat', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['o3', 'lt', 8] },
+    { id: 'vitd', name: 'Vitamin D3 (+ K2)', grade: 'B', does: 'Corrects low vitamin D, which limits strength, immunity and bone.', dose: 'Depends on your result: ask a clinician or pharmacist', when: 'Breakfast, with fat', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['vitd', 'lt', 40], gene: 'gc' },
     { id: 'collagen', name: 'Collagen + vitamin C', grade: 'B', does: 'Supports tendon and ligament collagen synthesis.', dose: '15 g collagen + 50 mg vitamin C', when: '30–60 min before tendon loading', for: ['climber', 'runner', 'crossfit'], wada: 'Permitted', gene: 'col5a1' },
     { id: 'iron', name: 'Iron', grade: 'B', does: 'Restores oxygen-carrying capacity, but only when stores are low.', dose: 'Set by ferritin; test first', when: 'Morning, away from coffee and calcium', for: ['runner'], wada: 'Permitted (no IV over 100 mL)', lab: ['ferr', 'lt', 50] },
-    { id: 'mg', name: 'Magnesium glycinate', grade: 'C', does: 'Corrects low magnesium; may help sleep quality.', dose: '200–400 mg', when: 'Bedtime', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['mg', 'lt', 5.2] },
+    { id: 'mg', name: 'Magnesium glycinate', grade: 'C', does: 'Corrects low magnesium; may help sleep quality.', dose: 'Depends on your result: ask a clinician or pharmacist', when: 'Bedtime', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['mg', 'lt', 5.2] },
     { id: 'cherry', name: 'Tart cherry', grade: 'C', does: 'May reduce soreness between hard sessions or race days.', dose: '30 mL concentrate twice daily', when: 'Around heavy blocks or competitions', for: ['runner', 'crossfit'], wada: 'Permitted' },
     { id: 'citrulline', name: 'Citrulline malate', grade: 'C', does: 'Small, inconsistent gains in reps to failure.', dose: '6–8 g', when: '60 min before', for: ['bodybuilder'], wada: 'Permitted' },
     { id: 'ashwa', name: 'Ashwagandha', grade: 'C', does: 'Some data for strength, recovery and stress; product quality varies.', dose: '300–600 mg root extract', when: 'Evening', for: ['bodybuilder', 'powerlifter'], wada: 'Permitted' },
@@ -99,7 +99,7 @@
         let lab = '';
         if (x.lab) { const m = mk(x.lab[0]); if (m && OS.hasValue(m)) { const low = Number(m.value) < x.lab[2]; lab = low ? `<span class="tag tag-go">Your labs: yes · ${esc(m.name)} ${m.value}</span>` : `<span class="tag">Labs fine · ${esc(m.name)} ${m.value}</span>`; } }
         let gene = '';
-        if (x.gene === 'cyp1a2' && dna.cyp1a2 != null) gene = `<span class="tag">${dna.cyp1a2 === 0 ? 'Fast caffeine metaboliser: full dose' : 'Slow metaboliser: 1–2 mg/kg, before noon'}</span>`;
+        if (x.gene === 'cyp1a2' && dna.cyp1a2 != null) gene = `<span class="tag">${dna.cyp1a2 === 0 ? 'Fast caffeine metaboliser' : 'Slow metaboliser: keep it small, before noon'}</span>`;
         if (x.gene === 'gc' && dna.gc) gene = '<span class="tag">GC variant: aim for the top of the range</span>';
         if (x.gene === 'col5a1' && dna.col5a1 === 2) gene = '<span class="tag tag-go">COL5A1 TT: recommended for you</span>';
         const added = inProto.has('stk-' + x.id);
@@ -157,7 +157,7 @@
     OS.update((s) => {
       const has = (s.customProtocol || []).some((i) => i.id === id);
       s.customProtocol = (s.customProtocol || []).filter((i) => i.id !== id);
-      if (!has) s.customProtocol.push({ id, cat: 'supplement', title: `${x.name}: ${x.dose}`.slice(0, 90), detail: x.does, time: x.when.slice(0, 20), marker: null, custom: true });
+      if (!has) s.customProtocol.push({ id, cat: 'supplement', title: (x.lab ? `${x.name}: as your clinician advises` : `${x.name}: ${x.dose}`).slice(0, 90), detail: x.does, time: x.when.slice(0, 20), marker: null, custom: true });
     });
   });
   OS.change('stk-use', (el) => OS.update((s) => { ensure(s).using[el.dataset.id] = el.checked; }));

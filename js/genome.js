@@ -38,7 +38,7 @@
   const AREA = Object.fromEntries(AREAS.map((a) => [a[0], a]));
   const EV = { A: ['Strong evidence', 'Replicated in large studies, or used in clinical guidelines'], B: ['Moderate evidence', 'Shown in several studies; details still debated'], C: ['Early evidence', 'Small or mixed studies: treat as a hint'] };
   const FX = { large: 'Large effect', medium: 'Medium effect', small: 'Small effect' };
-  const PS = [['food', 'Food and nutrients'], ['supp', 'Supplements, only where your blood calls for them'], ['drink', 'Caffeine and alcohol'], ['move', 'Training and recovery'], ['mind', 'Mind and sleep'], ['test', 'Tests to get'], ['doc', 'Tell a clinician']];
+  const PS = [['food', 'Food and nutrients'], ['supp', 'Supplements to ask about, only where your blood suggests it'], ['drink', 'Caffeine and alcohol'], ['move', 'Training and recovery'], ['mind', 'Mind and sleep'], ['test', 'Tests to get'], ['doc', 'Tell a clinician']];
 
   /* ── the variants. e = effect allele and o = other allele, both on the forward strand (GRCh37/38, as 23andMe and
      AncestryDNA report them); gt = genotype names for 0, 1 and 2 effect alleles; min = effect alleles to count as
@@ -368,17 +368,17 @@
       add('doc', 'Keep ApoB, blood pressure and blood sugar in the optimal range: with APOE e4 they matter for the brain as well as the heart. Consider genetic counselling before telling family or insurers.', `APOE ${ap.label}`, 'doc');
       add('move', 'Move most days, sleep 7 to 9 hours and stay socially and mentally active: the same habits cut dementia risk more for e4 carriers.', `APOE ${ap.label}`, 'know', { habit: ['20 min cardio', 'move'] });
     }
-    // supplements: dosed to your blood, nudged by your genes
+    // supplements: what your blood and genes suggest asking about; never an amount
     const G = D.G, vd = val(s, 'vitd'), hc = val(s, 'hcy'), o3 = val(s, 'o3');
     const gw = (id) => (G[id] != null && notable(VI[id], G[id]) ? `, ${VI[id].g} ${gtOf(VI[id], G[id])}` : '');
     if (vd) {
-      if (vd.v < 20) add('supp', 'Vitamin D3, 2,000 IU a day with a meal; retest in 12 weeks. Aim for 30 to 60 ng/mL.', `Vitamin D ${vd.v} ng/mL${gw('gc')}`, gw('gc') ? 'act' : 'lab', { re: 'vitd' });
-      else if (vd.v < 30 || (vd.v < 40 && notable(VI.gc, G.gc))) add('supp', 'Vitamin D3, 1,000 to 2,000 IU a day through autumn and winter; retest in 12 weeks. Aim for 30 to 60 ng/mL.', `Vitamin D ${vd.v} ng/mL${gw('gc')}`, gw('gc') ? 'act' : 'lab', { re: 'vitd' });
-      else if (vd.v > 80) add('supp', 'Pause any vitamin D supplement until you retest: your level is high.', `Vitamin D ${vd.v} ng/mL`, 'lab', { re: 'vitd' });
-    } else if (notable(VI.gc, G.gc)) add('test', 'Test vitamin D (25-OH) before taking any: dose to your result, not your gene.', `GC: ${gtOf(VI.gc, G.gc)}`, 'test');
-    if (hc && (hc.v > 10 || (hc.v > 8 && G.mthfr677 === 2))) add('supp', 'A B-complex with 400 mcg folate (folic acid or methylfolate), B6 and B12; retest homocysteine in 8 to 12 weeks.', `Homocysteine ${hc.v} µmol/L${gw('mthfr677')}`, gw('mthfr677') ? 'act' : 'lab', { re: 'hcy' });
+      if (vd.v < 20) add('supp', 'Your vitamin D is low: ask your clinician whether to supplement and how much. Retest in 12 weeks.', `Vitamin D ${vd.v} ng/mL${gw('gc')}`, gw('gc') ? 'act' : 'lab', { re: 'vitd' });
+      else if (vd.v < 30 || (vd.v < 40 && notable(VI.gc, G.gc))) add('supp', 'Ask your clinician or pharmacist about vitamin D, especially in autumn and winter. Retest in 12 weeks.', `Vitamin D ${vd.v} ng/mL${gw('gc')}`, gw('gc') ? 'act' : 'lab', { re: 'vitd' });
+      else if (vd.v > 80) add('supp', 'Your vitamin D is high: ask your clinician about any vitamin D you take, and retest.', `Vitamin D ${vd.v} ng/mL`, 'lab', { re: 'vitd' });
+    } else if (notable(VI.gc, G.gc)) add('test', 'Test vitamin D (25-OH) before taking any: your result matters more than your gene.', `GC: ${gtOf(VI.gc, G.gc)}`, 'test');
+    if (hc && (hc.v > 10 || (hc.v > 8 && G.mthfr677 === 2))) add('supp', 'Ask your clinician about folate, B6 and B12, and eat leafy greens and beans daily. Retest homocysteine in 8 to 12 weeks.', `Homocysteine ${hc.v} µmol/L${gw('mthfr677')}`, gw('mthfr677') ? 'act' : 'lab', { re: 'hcy' });
     else if (!hc && G.mthfr677 === 2) add('test', 'Test homocysteine, with folate and B12.', `MTHFR C677T: TT`, 'test');
-    if (o3 && o3.v < 8) add('supp', 'EPA and DHA, 1 to 2 g a day with food (fish oil or algae oil); retest the omega-3 index in 4 months.', `Omega-3 index ${o3.v}%${gw('fads1')}`, gw('fads1') ? 'act' : 'lab', { re: 'o3' });
+    if (o3 && o3.v < 8) add('supp', 'Oily fish twice a week, or ask a pharmacist about an omega-3 supplement (algae oil if you don’t eat fish). Retest the omega-3 index in 4 months.', `Omega-3 index ${o3.v}%${gw('fads1')}`, gw('fads1') ? 'act' : 'lab', { re: 'o3' });
     if (notable(VI.hfe282, G.hfe282) || G.hfe63 === 2) add('supp', 'No iron supplements or multivitamins with iron unless a clinician finds low iron.', notable(VI.hfe282, G.hfe282) ? `HFE C282Y: ${gtOf(VI.hfe282, G.hfe282).toLowerCase()}` : 'HFE H63D: two copies', 'know', { re: 'ferr' });
     return P;
   }

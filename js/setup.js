@@ -77,7 +77,7 @@
         <ol class="su-ladder">${LEVELS.map((L) => `<li class="su-rung ${S.level === L.k ? 'is-on' : ''} ${L.rec ? 'is-rec' : ''}"><button class="su-rung-b" data-act="su-level" data-l="${L.k}" aria-pressed="${S.level === L.k}">
           <span class="su-rung-n num" aria-hidden="true">${L.n}</span><span class="su-rung-t"><b>${esc(L.t)}</b><span class="small muted">${esc(L.sub)}${L.rec ? ' · good place to start' : ''}</span></span>
           <span class="su-rung-d small">${esc(L.d)}</span><ul class="su-gets">${L.gets.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></button></li>`).join('')}</ol>
-        <p class="fine">${esc(OS.TERMS)} Choosing a way to use Myo means you agree to this and to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
+        <p class="fine">${esc(OS.TERMS)} Choosing a way to use Myo means you are 18 or over and agree to this and to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
         ${s.sample ? '<p class="fine">Rungs 2 to 4 start an empty Myo with your own data; the sample member is cleared from this device. You can bring it back from Profile.</p>' : ''}</section>`;
   }
 

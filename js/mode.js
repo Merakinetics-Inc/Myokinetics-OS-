@@ -69,7 +69,7 @@
           <form data-submit="mm-pain" class="row"><label class="sr" for="mp-p">Pain 0 to 10</label><input id="mp-p" name="v" type="number" min="0" max="10" required placeholder="0–10" style="width:80px"><label class="sr" for="mp-note">Note</label><input id="mp-note" name="note" maxlength="80" placeholder="Note (optional)"><button class="btn sm">Log</button></form>
           ${clearLine(s)}
           <p class="fine">Call your surgical team or emergency services for fever, spreading redness, calf pain or swelling, chest pain, shortness of breath, or pain that suddenly gets worse.</p>
-          <div class="row">${[['surgery', 'Full surgery companion'], ['pt', 'Rehab plans'], ['imaging', 'Your scans']].filter(([r]) => OS.views[r]).map(([r, l]) => `<a class="btn ghost sm" href="#${r}">${l}</a>`).join('')}</div></div></div></section>`;
+          <div class="row">${[['surgery', 'Full surgery companion'], ['pt', 'Recovery exercise'], ['imaging', 'Your scans']].filter(([r]) => OS.views[r]).map(([r, l]) => `<a class="btn ghost sm" href="#${r}">${l}</a>`).join('')}</div></div></div></section>`;
   }
 
   OS.register('mode', {

@@ -187,7 +187,7 @@
           <p class="rc-dose num">${esc(m.dose)}</p><p class="small">${esc(m.why)}</p>
           <details><summary>How and safety</summary><p class="small">${esc(m.how)}</p><p class="small rc-safe">${icon('biology', 13)} ${esc(m.safety)}</p></details>
           ${m.grade !== 'D' ? `<div class="row"><button class="btn ghost sm" data-act="rc-log" data-k="${m.k}">Log session</button><button class="link small" data-act="rcv-add" data-k="${m.k}">Add to today</button></div>` : '<p class="fine">Myo does not schedule this. Ask a clinician if you have a medical reason.</p>'}</article>`;
-      return `${OS.ui.head('Body · recovery protocols', 'Recovery', 'Sound, heat, cold and light, dosed to your readiness and today\'s training.',
+      return `${OS.ui.head('Body · recovery protocols', 'Recovery', 'Sound, heat, cold and light, matched to your readiness and today\'s training.',
         `<div class="hstat"><span>Readiness</span><b class="num">${OS.dash(sc.readiness)}</b></div><div class="hstat"><span>Heat this week</span><b class="num">${wk.heat} min</b></div><div class="hstat"><span>Cold this week</span><b class="num">${wk.cold} min</b></div>`)}
       ${OS.proof ? '<p class="small pf-link"><button class="link" data-act="pf-open" data-k="recovery">Is a recovery protocol working for you? Check it in Insights</button></p>' : ''}
       ${OS.views.techlab ? '<p class="small pf-link"><a href="#techlab">Choosing between recovery and performance technologies, or a center? Performance tech ranks them for you</a></p>' : ''}

@@ -8,6 +8,9 @@
    appear only after review against the standards on the Sell on Myo tab. No paid placement: matches come from
    your data and the evidence. Never sold here: prescription medicines, peptides, hormones, SARMs, or anything that
    claims to diagnose, treat, cure or prevent disease. Myo never suggests a medicine or an interaction.
+   Ahmed's rule (2026-12-23): Myo gives guidance and access to marketplaces and never sells a medicine or drug. The
+   online clinic and pharmacy listing helps a member check one; it names no company and no medicine, is never picked
+   from a member's data, and earns nothing.
    Privacy: saved items stay on this device (localStorage "myo-market"). */
 (function () {
   'use strict';
@@ -73,7 +76,9 @@
     L('sleepdoc', 'people', 'Sleep specialist', 'Insomnia that lasts, snoring with tiredness, or a body clock that won’t shift.', null, null,
       ['Accredited sleep centres'], 'sleep', null, ['Find a sleep centre (AASM)', 'https://sleepeducation.org/sleep-center/']),
     L('doctor', 'people', 'Primary care doctor', 'Brings your labs, scans and prescriptions together. Myo’s visit sheet helps you make the most of the visit.', null, null,
-      ['Your insurer’s directory, or a direct primary care or concierge practice'], 'care')
+      ['Your insurer’s directory, or a direct primary care or concierge practice'], 'care'),
+    L('onlinerx', 'people', 'Online clinic or pharmacy: how to check one', 'If you and a licensed prescriber decide on a medicine, you may use an online clinic or pharmacy. Myo doesn’t sell medicines, recommend one or take a fee. It helps you check who you’re dealing with.', null, null,
+      ['It asks for a prescription from your doctor, or a licensed clinician reviews you properly first', 'The pharmacy is licensed where you live: look it up with your state board of pharmacy', 'It gives a physical address and phone number in the US, and a licensed pharmacist can answer questions'], 'meds', 'Leave any site that skips the prescription, or sells medicines, peptides or SARMs “for research”: what’s in them isn’t checked for people.', ['Check an online pharmacy (FDA BeSafeRx)', 'https://www.fda.gov/drugs/buying-using-medicine-safely/besaferx-your-source-online-pharmacy-information'])
   ];
   const byId = Object.fromEntries(LIST.map((x) => [x.id, x]));
 
@@ -154,7 +159,7 @@
           <li>Clear prices, shipping and refund terms. HSA or FSA eligibility only where it’s true.</li>
           <li>Any referral fee is shown on the listing. No paid placement: matches come from the member’s data and the evidence.</li>
           <li>Sellers never receive a member’s data. A member chooses what to share with each order.</li></ul></section>
-      <section class="card"><div class="card-h"><h2>Never sold on Myo</h2></div>
+      <section class="card"><div class="card-h"><h2>Never sold or advertised on Myo</h2></div>
         <ul class="nr-list"><li>Prescription medicines, peptides, hormones (including testosterone and growth hormone) and SARMs</li>
           <li>Anything that claims to diagnose, treat, cure or prevent a disease</li>
           <li>Food-sensitivity (IgG) tests, and “toxin” panels without a known exposure</li>
@@ -171,7 +176,7 @@
     render(s) {
       const body = { you, tests: shelf('tests'), supps, devices: shelf('devices'), people: shelf('people'), sell }[K.tab](s);
       return `${OS.ui.head('Tests · supplements · devices · people', 'Marketplace', 'What’s worth buying for your health, matched to your data and graded by evidence, with honest ways to get it.')}
-        <div class="banner mk-honest"><strong>Myo doesn’t sell anything yet.</strong> Each listing says what to look for and how to get it today. Partner offers will appear here only after they pass Myo’s review. Nothing is paid placement.</div>
+        <div class="banner mk-honest"><strong>Myo guides you and points you to marketplaces. It never sells medicines or drugs.</strong> Nothing is sold here yet: each listing says what to look for and how to get it today. Partner offers will appear here only after they pass Myo’s review. Nothing is paid placement.</div>
         <div class="seg kt-tabs" role="tablist" aria-label="Marketplace">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${K.tab === k}" data-act="mk-tab" data-t="${k}">${l}</button>`).join('')}</div>
         ${body}`;
     }

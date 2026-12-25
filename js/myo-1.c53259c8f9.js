@@ -1,5 +1,5 @@
-/* Myo page scripts, bundle 1: 30 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[609,"native.js"],[710,"anatomy.js"],[805,"health.js"],[1409,"sections.js"],[1419,"modmenu.js"],[1485,"coremenu.js"],[1656,"train.js"],[2190,"videos.js"],[2314,"formrules.js"],[3074,"exlib.js"],[3327,"ar.js"],[3722,"scan.js"],[4184,"athlete.js"],[4505,"enhance.js"],[4675,"longevity.js"],[4977,"wearables.js"],[5477,"imaging.js"],[6149,"function.js"],[6329,"augment.js"],[6529,"anatomy3d.js"],[7139,"onboard.js"],[7332,"welcome.js"],[7473,"setup.js"],[7806,"recovery.js"],[8084,"pt.js"],[8221,"sleep.js"],[8554,"looks.js"],[8996,"connect.js"],[9568,"avatar.js"]];
+/* Myo page scripts, bundle 1: 32 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[609,"native.js"],[710,"anatomy.js"],[805,"health.js"],[1410,"sections.js"],[1420,"modmenu.js"],[1486,"coremenu.js"],[1657,"train.js"],[2191,"videos.js"],[2315,"formrules.js"],[3075,"exlib.js"],[3328,"ar.js"],[3723,"scan.js"],[4185,"athlete.js"],[4506,"enhance.js"],[4676,"longevity.js"],[4978,"wearables.js"],[5478,"imaging.js"],[6150,"function.js"],[6330,"augment.js"],[6530,"anatomy3d.js"],[7140,"onboard.js"],[7333,"welcome.js"],[7474,"setup.js"],[7807,"recovery.js"],[8085,"pt.js"],[8222,"sleep.js"],[8555,"looks.js"],[8997,"connect.js"],[9569,"avatar.js"],[9742,"voice.js"],[9900,"gym.js"]];
 try {
 /* ═══════════════════════════════════════════════════════════════════
    MYOKINETICS OS v4 — CORE
@@ -352,7 +352,7 @@ try {
     out.forEach((f) => { f.why = PAUSE_WHY; });
     return out;
   }
-  const TERMS = 'Myo, built on Myokinetics OS, is a physician-optional performance and wellness system. It measures, scores and optimises your physiology toward peak ranges and runs your protocol for you. It does not diagnose or treat disease, and it does not start, stop or dose prescription medications or hormones. If a lab value or vital is outside the range Myo plans around, Myo stops building plans for it and says so. A healthcare professional can help you understand any reading or result. In an emergency, call 911 or your local emergency number.'
+  const TERMS = 'Myo, built on Myokinetics OS, is a wellness and performance system to use alongside your own care. It measures, scores and optimises your physiology toward peak ranges and runs your protocol for you. It does not diagnose or treat disease, and it does not start, stop or dose prescription medications or hormones. If a lab value or vital is outside the range Myo plans around, Myo stops building plans for it and says so. A healthcare professional can help you understand any reading or result. In an emergency, call 911 or your local emergency number.'
   // one plain safety line for pages that show readings or results (launch plan item r0c): never triggered by a value
   const PAUSE_WHY = 'Outside the range Myo plans around, so Myo has paused plans for it';
   const SAFETY = 'Readings and results in Myo are for wellness, not diagnosis. A healthcare professional can help you understand them. If you feel very unwell, or in an emergency, call 911 or your local emergency number.';
@@ -443,13 +443,13 @@ try {
 
   /* ── protocol engine: biomarkers + readiness → today's plan ─────── */
   const RULES = [
-    { id: 'p-vitd', when: (g) => g('vitd') < 40, cat: 'supplement', time: 'Breakfast', title: 'Vitamin D3 5,000 IU + K2 100 mcg', detail: 'Take with a meal that has fat. Retest in 90 days, target 40–60 ng/mL.', marker: 'vitd' },
-    { id: 'p-o3', when: (g) => g('o3') < 8, cat: 'supplement', time: 'Dinner', title: 'Omega-3, 2 g EPA + DHA', detail: 'Supports Omega-3 index toward 8%+ and lowers triglycerides.', marker: 'o3' },
-    { id: 'p-mg', when: (g) => g('mg') < 5.2, cat: 'supplement', time: 'Bedtime', title: 'Magnesium glycinate, 400 mg', detail: 'Before bed. Supports sleep quality and RBC magnesium.', marker: 'mg' },
+    { id: 'p-vitd', when: (g) => g('vitd') < 40, cat: 'supplement', time: 'Any time', title: 'Vitamin D: ask your clinician or pharmacist', detail: 'Your level is under the range Myo aims for. Whether to supplement, and how much, depends on you. Oily fish, eggs and fortified foods add some. Retest in about 3 months.', marker: 'vitd' },
+    { id: 'p-o3', when: (g) => g('o3') < 8, cat: 'nutrition', time: 'Dinner', title: 'Oily fish, or another omega-3 food', detail: 'Salmon, sardines, mackerel, walnuts or flaxseed. Aim for oily fish twice a week. Ask a clinician or pharmacist before taking a supplement.', marker: 'o3' },
+    { id: 'p-mg', when: (g) => g('mg') < 5.2, cat: 'nutrition', time: 'All day', title: 'Magnesium-rich food today', detail: 'Pumpkin seeds, almonds, spinach, beans or whole grains. Ask a clinician or pharmacist before taking a supplement.', marker: 'mg' },
     { id: 'p-z2', when: (g) => g('apob') > 80 || g('ins') > 6, cat: 'training', time: 'Evening', title: 'Zone 2 cardio, 30 min', detail: 'Conversational pace (about 60–70% HRmax). Builds insulin sensitivity and supports lipids. 150 min a week.', marker: 'apob' },
     { id: 'p-fiber', when: (g) => g('ldl') > 100 || g('apob') > 80, cat: 'nutrition', time: 'All day', title: 'Fiber 35 g, including 10 g soluble', detail: 'Oats, beans, psyllium, berries. Lowers LDL and ApoB over 8–12 weeks.', marker: 'ldl' },
     { id: 'p-crp', when: (g) => g('crp') > 1, cat: 'nutrition', time: 'All day', title: 'Two servings oily fish or leafy greens', detail: 'Anti-inflammatory pattern while hs-CRP is above 1.0 mg/L.', marker: 'crp' },
-    { id: 'p-hcy', when: (g) => g('hcy') > 8, cat: 'supplement', time: 'Breakfast', title: 'Methylated B-complex', detail: 'Folate, B6 and B12 support homocysteine clearance.', marker: 'hcy' },
+    { id: 'p-hcy', when: (g) => g('hcy') > 8, cat: 'nutrition', time: 'All day', title: 'Leafy greens and beans for folate', detail: 'Folate, B6 and B12 help clear homocysteine. Ask your clinician whether to test B12 and folate before taking a supplement.', marker: 'hcy' },
     { id: 'p-cort', when: (g) => g('cort') > 18 || g('ft') < 15, cat: 'sleep', time: '22:30', title: 'Sleep window 22:30 → 06:30', detail: 'Eight hours in bed. Sleep debt suppresses testosterone and raises AM cortisol.', marker: 'ft' },
     { id: 'p-light', when: () => true, cat: 'sleep', time: '06:45', title: 'Morning light, 10 minutes outdoors', detail: 'Anchors circadian rhythm. Improves sleep onset tonight.', marker: null },
     { id: 'p-breath', when: (g) => g('cort') > 16, cat: 'mind', time: '21:45', title: 'Box breathing, 4-4-4-4 for 5 minutes', detail: 'Downshifts the nervous system before sleep.', marker: 'cort' }
@@ -525,7 +525,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.11.0', BUILD: 108, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.11.1', BUILD: 109, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -1004,7 +1004,7 @@ try {
       const m = i.title.match(doseRe), name = m ? m[1] : i.title, dose = m ? m[2] : '';
       return `<li><button class="cc-supp ${done[i.id] ? 'is-done' : ''}" data-act="proto-toggle" data-id="${esc(i.id)}" aria-pressed="${!!done[i.id]}">
         <span class="cc-supp-top"><b>${esc(name)}</b><span class="num">${esc(dose)}</span></span>
-        <span class="cc-supp-sub">${done[i.id] ? 'Taken' : esc(i.time || '')} · ${esc((i.detail || '').split('.')[0])}</span></button></li>`;
+        <span class="cc-supp-sub">${done[i.id] ? 'Done' : esc(i.time || '')} · ${esc((i.detail || '').split('.')[0])}</span></button></li>`;
     }).join('');
     const sync = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
     const SC = OS.Scan, systems = systemsOf(s, sc), fig = `${OS.anatomy.bodyMap(systems, null, 'go-sys')}<div class="cc-scan" aria-hidden="true"></div>`;
@@ -1372,7 +1372,7 @@ try {
           <div class="card-h"><h2>About you</h2></div>
           <form data-submit="profile-save" class="form-grid">
             ${f('pf-name', 'Name', `<input id="pf-name" name="name" value="${esc(p.name)}">`)}
-            ${f('pf-age', 'Age', `<input id="pf-age" name="age" type="number" min="14" max="99" value="${p.age}">`)}
+            ${f('pf-age', 'Age', `<input id="pf-age" name="age" type="number" min="18" max="110" value="${p.age}">`)}
             ${f('pf-sex', 'Sex (for reference ranges)', `<select id="pf-sex" name="sex"><option value="M" ${p.sex === 'M' ? 'selected' : ''}>Male</option><option value="F" ${p.sex === 'F' ? 'selected' : ''}>Female</option></select>`)}
             ${f('pf-w', 'Weight (kg)', `<input id="pf-w" name="w" type="number" step="0.1" value="${p.weightKg}">`)}
             ${f('pf-h', 'Height (cm)', `<input id="pf-h" name="h" type="number" value="${p.heightCm}">`)}
@@ -1394,7 +1394,8 @@ try {
     }
   });
   OS.act('profile-save', (f) => {
-    const e = f.elements;
+    const e = f.elements, age = +e.age.value;
+    if (age && (age < 18 || age > 110)) { OS.toast('Myo is for adults: enter an age from 18 to 110.'); return; }
     OS.update((s) => { const p = s.profile; p.name = e.name.value.trim() || p.name; p.initials = p.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(); p.age = +e.age.value || p.age; p.sex = e.sex.value; p.weightKg = +e.w.value || p.weightKg; p.heightCm = +e.h.value || p.heightCm; p.goal = e.goal.value; p.activity = +e.act.value; delete p.unset; p.filled = { age: true, h: true, w: true }; if (e.sex.value === 'F' || e.sex.value === 'M') delete p.sexUnset; s.sample = false; });
     OS.toast('Profile saved. Targets recalculated.');
   });
@@ -1412,7 +1413,7 @@ try {
    t: [label, the tab button's data attributes]  ·  h: section headings, in page order */
 (function () {
   'use strict';
-  OS.sections = {"whole":{"t":[["Body systems",{"act":"wh-tab","t":"body"}],["Life",{"act":"wh-tab","t":"life"}],["Start here",{"act":"wh-tab","t":"next"}]],"h":["Nervous","Endocrine","Heart and blood vessels","Respiratory","Immune and lymphatic","Digestive","Kidneys and urinary","Muscular","Skeletal","Skin","Reproductive","Senses"]},"record":{"t":[["Overview",{"act":"rc-tab","t":"over"}],["Lab panels",{"act":"rc-tab","t":"labs"}],["Hormones",{"act":"rc-tab","t":"horm"}],["Medical history",{"act":"rc-tab","t":"hist"}],["Intrinsic",{"act":"rc-tab","t":"intr"}],["Extrinsic",{"act":"rc-tab","t":"extr"}],["Vitals",{"act":"rc-tab","t":"vitals"}]],"h":["Calculated from your labs","Bring in a whole report"]},"dna":{"t":[],"h":["Start here"]},"scorecard":{"t":[],"h":["Your next blood draw","Add results"]},"body":{"t":[["Anatomy",{"act":"body-view","v":"anatomy"}],["Life dashboard",{"act":"body-view","v":"life"}]],"h":["Organs with your data","How to use it"]},"atlas":{"t":[["How it works",{"act":"at-tab","t":"systems"}],["How it connects",{"act":"at-tab","t":"connect"}],["Embryo to end of life",{"act":"at-tab","t":"life"}],["Your stage",{"act":"at-tab","t":"you"}],["End of life",{"act":"at-tab","t":"eol"}]],"h":["Nervous system","Across a life","Talks to","Your nervous"]},"doctor":{"t":[["Systems",{"act":"dm-tab","t":"systems"}],["Cell to corpse",{"act":"dm-tab","t":"life"}],["Your chart",{"act":"dm-tab","t":"chart"}],["How it works",{"act":"dm-tab","t":"how"}]],"h":["Nervous: cell to system","What a clinician does","Your results for this system","Red flags","Nervous: from embryo to after death"]},"explorer":{"t":[],"h":["Go further: NeuroUnknown"]},"aibio":{"t":[],"h":[]},"learn":{"t":[["Units",{"act":"le-tab","t":"units"}],["Review",{"act":"le-tab","t":"review"}],["Lesson attention",{"act":"le-tab","t":"attn"}]],"h":["Go further: NeuroUnknown"]},"heart":{"t":[["Anatomy",{"act":"ht-tab","t":"anatomy"}],["Cycle",{"act":"ht-tab","t":"cycle"}],["Rhythm",{"act":"ht-tab","t":"rhythm"}],["Coronary views",{"act":"ht-tab","t":"coronary"}],["Your heart",{"act":"ht-tab","t":"you"}]],"h":["Inside the heart","Tap a part"]},"flow":{"t":[["Circulation",{"act":"fl-tab","t":"circ"}],["Doppler monitor",{"act":"fl-tab","t":"doppler"}],["Perfusion",{"act":"fl-tab","t":"perf"}],["Vascular scans",{"act":"fl-tab","t":"scans"}]],"h":["Your circulation","Pressure falls along the way","Speed follows the total width","Where the blood is","Arteries, veins, capillaries, lymph"]},"lungs":{"t":[["Overview",{"act":"ar-tab","r":"lungs","t":"over"}],["Check",{"act":"ar-tab","r":"lungs","t":"check"}],["Log",{"act":"ar-tab","r":"lungs","t":"log"}],["Learn",{"act":"ar-tab","r":"lungs","t":"learn"}],["Get help",{"act":"ar-tab","r":"lungs","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"immune":{"t":[["Overview",{"act":"ar-tab","r":"immune","t":"over"}],["Log",{"act":"ar-tab","r":"immune","t":"log"}],["Learn",{"act":"ar-tab","r":"immune","t":"learn"}],["Get help",{"act":"ar-tab","r":"immune","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"gut":{"t":[["Overview",{"act":"ar-tab","r":"gut","t":"over"}],["Log",{"act":"ar-tab","r":"gut","t":"log"}],["Learn",{"act":"ar-tab","r":"gut","t":"learn"}],["Get help",{"act":"ar-tab","r":"gut","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"kidneys":{"t":[["Overview",{"act":"ar-tab","r":"kidneys","t":"over"}],["Log",{"act":"ar-tab","r":"kidneys","t":"log"}],["Learn",{"act":"ar-tab","r":"kidneys","t":"learn"}],["Get help",{"act":"ar-tab","r":"kidneys","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"oral":{"t":[["Overview",{"act":"ar-tab","r":"oral","t":"over"}],["Log",{"act":"ar-tab","r":"oral","t":"log"}],["Learn",{"act":"ar-tab","r":"oral","t":"learn"}],["Get help",{"act":"ar-tab","r":"oral","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"senses":{"t":[["Overview",{"act":"ar-tab","r":"senses","t":"over"}],["Check",{"act":"ar-tab","r":"senses","t":"check"}],["Log",{"act":"ar-tab","r":"senses","t":"log"}],["Learn",{"act":"ar-tab","r":"senses","t":"learn"}],["Get help",{"act":"ar-tab","r":"senses","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"sexual":{"t":[["Overview",{"act":"ar-tab","r":"sexual","t":"over"}],["Log",{"act":"ar-tab","r":"sexual","t":"log"}],["Learn",{"act":"ar-tab","r":"sexual","t":"learn"}],["Get help",{"act":"ar-tab","r":"sexual","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"bodycomp":{"t":[["Overview",{"act":"bc-tab","t":"overview"}],["Smart scale",{"act":"bc-tab","t":"scale"}],["DEXA",{"act":"bc-tab","t":"dexa"}],["Scale vs DEXA",{"act":"bc-tab","t":"compare"}]],"h":["Latest","Change over time","Regions","For your height"]},"bodyscan":{"t":[],"h":["Photo scan","For a good scan"]},"bodycheck":{"t":[],"h":["Your physiological picture","Look at first","Measure next","Body size and fat","Muscle and strength","Vital signs","Heart and fitness","Blood sugar and fats","Blood, organs and inflammation","Recovery and sleep","Mind and energy"]},"livescan":{"t":[["Scan",{"act":"lsc-tab","t":"scan"}],["History",{"act":"lsc-tab","t":"history"}],["Skin spots",{"act":"lsc-tab","t":"skin"}]],"h":[]},"biology":{"t":[],"h":["Across all systems","All biomarkers","Import lab results","Wearables"]},"biochem":{"t":[],"h":[]},"metab":{"t":[["Results",{"act":"mtb-tab","t":"res"}],["Fuel",{"act":"mtb-tab","t":"fuel"}],["Zones",{"act":"mtb-tab","t":"zones"}],["Add a test",{"act":"mtb-tab","t":"add"}],["How it works",{"act":"mtb-tab","t":"how"}]],"h":["No metabolic test yet"]},"sleep":{"t":[],"h":["Last night","Your nights","Upload sleep data","Signs of sleep apnea","Also see a sleep clinician for"]},"looks":{"t":[],"h":["Measurements","Where you are now"]},"recovery":{"t":[],"h":["Today: Strength day","This week","Sonosphere","Heat, cold, light and tools","Safety check","Recent sessions"]},"wave":{"t":[["Sessions",{"act":"wv-tab","t":"log"}],["Progress",{"act":"wv-tab","t":"trend"}],["How it works",{"act":"wv-tab","t":"learn"}]],"h":["Log a session","Your sessions"]},"pt":{"t":[],"h":["Front-of-knee pain (patellofemoral)","How much pain is OK","Today's check-in","Red-flag check"]},"surgery":{"t":[["My surgery",{"act":"sg-tab","t":"me"}],["Day of surgery",{"act":"sg-tab","t":"day"}],["Recovery",{"act":"sg-tab","t":"recover"}],["OR board · teams",{"act":"sg-tab","t":"or"}]],"h":["Your surgery","Getting ready","Milestones","Prehab readiness","Questions for your surgeon"]},"imaging":{"t":[],"h":["Body composition on this slice","What opens here","Medivis"]},"wbscan":{"t":[["Should I?",{"act":"wb-tab","t":"decide"}],["Compare scans",{"act":"wb-tab","t":"types"}],["Compare providers",{"act":"wb-tab","t":"prov"}],["Your results",{"act":"wb-tab","t":"results"}],["Science",{"act":"wb-tab","t":"science"}]],"h":["A few questions","For you"]},"function":{"t":[],"h":["Function profile","Today's check-in","Function tests","Movement","Thoughts and mind","Behaviour","Myo's function analysis"]},"longevity":{"t":[],"h":["Pace of aging","Healthspan pillars","Your numbers","Longevity protocol","Longevity targets","PhenoAge labs","Screening timeline","Geroprotectors","Myo's longevity plan"]},"wearables":{"t":[],"h":["Oura Ring","WHOOP","What drives readiness","Myo's read on your wearables"]},"training":{"t":[],"h":["Add an exercise","Exercise video library","Form focus","Personal records","Block progress","Session volume","Programs"]},"liftcoach":{"t":[["Lift",{"act":"lfc-tab","t":"lift"}],["Bring in your sets",{"act":"lfc-tab","t":"import"}],["Sensors and connections",{"act":"lfc-tab","t":"sensors"}],["How it works",{"act":"lfc-tab","t":"how"}]],"h":["Your next set"]},"exercises":{"t":[],"h":["Recommended for you","Squat and legs","Hinge","Lunge and single-leg","Push","Shoulders","Pull","Arms","Glutes","Core","Jumps and power","Mobility"]},"ar":{"t":[],"h":["This set","Correction feed","Joint angles","Tracked inputs","What it checks"]},"moveanat":{"t":[["Biceps curl",{"act":"ma-move","k":"curl"}],["Push-up",{"act":"ma-move","k":"pushup"}],["Calf raise",{"act":"ma-move","k":"calf"}],["Squat",{"act":"ma-move","k":"squat"}],["Hip hinge",{"act":"ma-move","k":"hinge"}]],"h":[]},"motion":{"t":[["Countermovement jump",{"act":"ml-test","v":"cmj"}],["Drop jump",{"act":"ml-test","v":"drop"}],["Overhead squat",{"act":"ml-test","v":"ohs"}],["Single-leg squat",{"act":"ml-test","v":"sls"}]],"h":["Countermovement jump","Live vectors","Environment","Saved results"]},"biomech":{"t":[],"h":["Open a motion file","Getting a file from OpenCap","What this is"]},"neuromotor":{"t":[],"h":["Your nervous system today","Where each lift is in its adaptation","Lately"]},"symmetry":{"t":[],"h":["Your sides","Symmetry score","Left and right"]},"athlete":{"t":[],"h":["You vs. CrossFitter","Fuel","Stack and recovery","Genetic profile","Benchmarks","Myo's full plan"]},"machines":{"t":[],"h":["Device","Connection protocol"]},"gym":{"t":[],"h":["Add equipment","Layout check","Room","Equipment schedule"]},"techlab":{"t":[["Your plan",{"act":"tl-tab","t":"plan"}],["Technologies",{"act":"tl-tab","t":"tech"}],["Does it work for you",{"act":"tl-tab","t":"work"}],["Choosing a center",{"act":"tl-tab","t":"center"}]],"h":[]},"myo":{"t":[],"h":["Body and biology","Sleep and recovery","Data and devices","Your day","Training","Fuel, life and looks"]},"dashboard":{"t":[],"h":["Your body today","Training load","Vitals","Glucose","Sleep","Biomarker trends","What stands out","Readiness"]},"twinlive":{"t":[],"h":["Show it on","Your assistant on every page","What moves it"]},"twinsec":{"t":[["Today",{"act":"ts-tab","t":"today"}],["Desks",{"act":"ts-tab","t":"desks"}],["Week",{"act":"ts-tab","t":"week"}],["Awareness",{"act":"ts-tab","t":"aware"}],["How it works",{"act":"ts-tab","t":"how"}]],"h":["Your briefing"]},"lifeos":{"t":[["Your OS",{"act":"lo-tab","t":"os"}],["Cell to corpse",{"act":"lo-tab","t":"span"}],["Every system",{"act":"lo-tab","t":"systems"}],["How it learns",{"act":"lo-tab","t":"learn"}]],"h":["The loop Myo runs for you","Next best step"]},"optimize":{"t":[],"h":["Your goals"]},"compass":{"t":[["Compass",{"act":"cp-tab","t":"compass"}],["Goals",{"act":"cp-tab","t":"goals"}],["Plan my week",{"act":"cp-tab","t":"week"}],["Decide",{"act":"cp-tab","t":"decide"}],["How it works",{"act":"cp-tab","t":"how"}]],"h":["Big decisions today?","Where a goal would help most","Your goals","A note from future you","Myo across your life"]},"secretary":{"t":[["Today",{"act":"sx-tab","t":"today"}],["Tasks",{"act":"sx-tab","t":"tasks"}],["Life admin",{"act":"sx-tab","t":"admin"}],["Money",{"act":"sx-tab","t":"money"}],["Weekly review",{"act":"sx-tab","t":"review"}],["How it works",{"act":"sx-tab","t":"how"}]],"h":["Your briefing","Life load","Today’s top three","Add anything","Habits today","Room today"]},"learning":{"t":[["Your model",{"act":"lm-tab","t":"model"}],["Architecture",{"act":"lm-tab","t":"arch"}]],"h":["Your baselines","How fast Myo learns you","What would teach Myo most","Patterns learned","Responses learned","Lab set points"]},"engine":{"t":[["The loop",{"act":"en-tab","t":"loop"}],["Forecasts",{"act":"en-tab","t":"forecast"}],["Best next test",{"act":"en-tab","t":"next"}],["Research",{"act":"en-tab","t":"lib"}],["Ask the research",{"act":"en-tab","t":"search"}],["Model card",{"act":"en-tab","t":"card"}]],"h":["How Myo trains itself","What it learns from","Is it getting better?"]},"watch":{"t":[["What's new",{"act":"wt-tab","t":"feed"}],["Sources",{"act":"wt-tab","t":"sources"}],["What changed",{"act":"wt-tab","t":"changes"}]],"h":["What Myo found"]},"twin":{"t":[],"h":["Body systems","What if: run your plan forward","Ask your twin","What your twin is built from"]},"insights":{"t":[["This week",{"act":"in-tab","t":"week"}],["Patterns",{"act":"in-tab","t":"pat"}],["Experiments",{"act":"in-tab","t":"exp"}],["Does it work?",{"act":"in-tab","t":"proof"}]],"h":["This week against last week"]},"graph":{"t":[],"h":["Everything as a list","Selected","Most connected"]},"mode":{"t":[],"h":[]},"score":{"t":[],"h":["Trend"]},"stream":{"t":[],"h":["Sessions","Body signals and where they come from","Every input on this device"]},"face":{"t":[["Silent commands",{"act":"fv-tab","t":"silent"}],["Face scan",{"act":"fv-tab","t":"vitals"}],["Voice in noise",{"act":"fv-tab","t":"voice"}]],"h":["Talk to Myo without a sound","How well it works"]},"brainrec":{"t":[["Devices",{"act":"br-tab","t":"devices"}],["One model",{"act":"br-tab","t":"model"}],["Your file",{"act":"br-tab","t":"file"}],["Limits and rights",{"act":"br-tab","t":"limits"}]],"h":["EEG Electroencephalography","Go further: NeuroUnknown"]},"bci":{"t":[["Interface stack",{"act":"bci-tab","t":"stack"}],["Signal lab",{"act":"bci-tab","t":"lab"}],["Decoder",{"act":"bci-tab","t":"decode"}],["Implant design",{"act":"bci-tab","t":"design"}],["Myo Neural API",{"act":"bci-tab","t":"api"}],["Roadmap & rights",{"act":"bci-tab","t":"road"}]],"h":["The Myo neural interface stack","Device classes"]},"chip":{"t":[["Design",{"act":"ch-tab","t":"design"}],["Architecture",{"act":"ch-tab","t":"arch"}],["Hardware and power",{"act":"ch-tab","t":"hw"}],["Neuromorphic sensing",{"act":"ch-tab","t":"neuro"}],["Protocol simulator",{"act":"ch-tab","t":"proto"}],["Server",{"act":"ch-tab","t":"server"}],["Safety and regulation",{"act":"ch-tab","t":"safety"}]],"h":["One chip. Four places on the skin. No needles.","Where it sits","Why it can lead without a needle","What it can’t sense","How it compares, by kind of device"]},"biocompute":{"t":[["What it is",{"act":"bx-tab","t":"about"}],["Organoid lab",{"act":"bx-tab","t":"lab"}],["Experiments",{"act":"bx-tab","t":"exp"}],["Biocompute API",{"act":"bx-tab","t":"api"}],["Ethics and sources",{"act":"bx-tab","t":"ethics"}]],"h":["Computing with living neurons","How a biocomputer works","One remote lab, by the numbers","Next to Myo's other neuro pages","What it means for your health"]},"brainai":{"t":[["What it is",{"act":"ba-tab","t":"about"}],["Learning lab",{"act":"ba-tab","t":"lab"}],["Experiments",{"act":"ba-tab","t":"exp"}],["Rhythm brains",{"act":"ba-tab","t":"rhythm"}],["Brain API",{"act":"ba-tab","t":"api"}],["Limits and sources",{"act":"ba-tab","t":"limits"}]],"h":["AI built from spikes","The loop, every millisecond","Six learning rules, and where they come from","Next to deep learning","One robot brain, by the numbers","Next to Myo's other neuro pages","What it means for your brain"]},"coach":{"t":[],"h":["What Myo sees","Myo can"]},"fuel":{"t":[],"h":["Today","Hydration","Supplement stack"]},"kitchen":{"t":[["Track",{"act":"kit-tab","t":"track"}],["Recipes",{"act":"kit-tab","t":"recipes"}],["Week plan",{"act":"kit-tab","t":"plan"}],["Supplements",{"act":"kit-tab","t":"supps"}],["Meal-prep partners",{"act":"kit-tab","t":"partners"}],["How to track",{"act":"kit-tab","t":"guide"}]],"h":["Today","Add food"]},"food":{"t":[["Grow",{"act":"fd-tab","t":"grow"}],["Harvest and pantry",{"act":"fd-tab","t":"harvest"}],["Scan",{"act":"fd-tab","t":"scan"}],["Additives",{"act":"fd-tab","t":"add"}],["Pesticides",{"act":"fd-tab","t":"pest"}]],"h":["Your frost dates","Planting calendar","Add a planting","Growing now"]},"digest":{"t":[["Today",{"act":"gt-tab","t":"today"}],["Plan and challenges",{"act":"gt-tab","t":"plan"}],["Your map",{"act":"gt-tab","t":"map"}],["Science",{"act":"gt-tab","t":"science"}]],"h":["Phase: Baseline","Log a meal","How does your gut feel?","Breath reading","Today"]},"eatout":{"t":[["What to order",{"act":"eo-tab","t":"picks"}],["Check a menu",{"act":"eo-tab","t":"menu"}],["Science",{"act":"eo-tab","t":"science"}]],"h":["Where are you eating?","Mexican: good orders for you","Anywhere"]},"life":{"t":[],"h":["Day plan","Check-in","Box breathing","Habits","Goals"]},"mind":{"t":[["Check in",{"act":"mind-tab","t":"checkin"}],["Self-checks",{"act":"mind-tab","t":"checks"}],["Strategies",{"act":"mind-tab","t":"tools"}],["Guides",{"act":"mind-tab","t":"guides"}],["Get help",{"act":"mind-tab","t":"help"}]],"h":["How are you today?"]},"emotions":{"t":[["Log a moment",{"act":"emo-tab","t":"now"}],["Your patterns",{"act":"emo-tab","t":"patterns"}],["Families and methods",{"act":"emo-tab","t":"learn"}]],"h":["What’s happening?","Steer what happens next"]},"practice":{"t":[["Today",{"act":"pr-tab","t":"today"}],["Meditation",{"act":"pr-tab","t":"meditate"}],["Yoga",{"act":"pr-tab","t":"yoga"}],["Sound",{"act":"pr-tab","t":"sound"}],["Consciousness",{"act":"pr-tab","t":"mind"}],["Progress",{"act":"pr-tab","t":"progress"}]],"h":["Today's practice","This week","Eight-week course","Safety check"]},"breathlab":{"t":[["Breathe",{"act":"blab-tab","t":"go"}],["Find your pace",{"act":"blab-tab","t":"find"}],["Check",{"act":"blab-tab","t":"check"}],["Under pressure",{"act":"blab-tab","t":"press"}],["How it works",{"act":"blab-tab","t":"how"}]],"h":["Choose a rhythm"]},"mindset":{"t":[["Today",{"act":"ms-tab","t":"today"}],["Plan",{"act":"ms-tab","t":"plan"}],["Progress",{"act":"ms-tab","t":"progress"}],["The science",{"act":"ms-tab","t":"science"}]],"h":[]},"design":{"t":[],"h":["Your birth details","What this is, honestly"]},"neuro":{"t":[["Now",{"act":"nr-tab","t":"now"}],["Log today",{"act":"nr-tab","t":"log"}],["Predict",{"act":"nr-tab","t":"predict"}],["Guide",{"act":"nr-tab","t":"guide"}],["How it works",{"act":"nr-tab","t":"how"}]],"h":["What would help most today","Why, input by input"]},"social":{"t":[["Overview",{"act":"ar-tab","r":"social","t":"over"}],["Check",{"act":"ar-tab","r":"social","t":"check"}],["Log",{"act":"ar-tab","r":"social","t":"log"}],["Learn",{"act":"ar-tab","r":"social","t":"learn"}],["Get help",{"act":"ar-tab","r":"social","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"substances":{"t":[["Overview",{"act":"ar-tab","r":"substances","t":"over"}],["Check",{"act":"ar-tab","r":"substances","t":"check"}],["Log",{"act":"ar-tab","r":"substances","t":"log"}],["Learn",{"act":"ar-tab","r":"substances","t":"learn"}],["Get help",{"act":"ar-tab","r":"substances","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"work":{"t":[["Overview",{"act":"ar-tab","r":"work","t":"over"}],["Check",{"act":"ar-tab","r":"work","t":"check"}],["Log",{"act":"ar-tab","r":"work","t":"log"}],["Learn",{"act":"ar-tab","r":"work","t":"learn"}],["Get help",{"act":"ar-tab","r":"work","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"family":{"t":[["Overview",{"act":"ar-tab","r":"family","t":"over"}],["Check",{"act":"ar-tab","r":"family","t":"check"}],["Log",{"act":"ar-tab","r":"family","t":"log"}],["Learn",{"act":"ar-tab","r":"family","t":"learn"}],["Get help",{"act":"ar-tab","r":"family","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"cycle":{"t":[["Calendar",{"act":"cy-tab","t":"cal"}],["This cycle",{"act":"cy-tab","t":"now"}],["History",{"act":"cy-tab","t":"hist"}],["Life stage",{"act":"cy-tab","t":"stage"}],["When to get help",{"act":"cy-tab","t":"care"}]],"h":["Start tracking"]},"pregnancy":{"t":[["This week",{"act":"pg-tab","t":"week"}],["Scans",{"act":"pg-tab","t":"scans"}],["Growth",{"act":"pg-tab","t":"growth"}],["Live ultrasound",{"act":"pg-tab","t":"live"}],["Care and red flags",{"act":"pg-tab","t":"care"}]],"h":["Start tracking a pregnancy"]},"env":{"t":[],"h":["Place"]},"journal":{"t":[],"h":["New entry","YESTERDAY","How links work","Tags"]},"logbook":{"t":[],"h":["Timeline"]},"enhance":{"t":[],"h":[]},"education":{"t":[],"h":["Your learning","How Myo teaches","Learning paths","Library","Every teaching page"]},"governance":{"t":[],"h":["Your data","Who can do what","Safety rules every page follows","How AI is used","Evidence","Accountability"]},"emergency":{"t":[["Now",{"act":"em-tab","t":"now"}],["CPR coach",{"act":"em-tab","t":"cpr"}],["Seizure timer",{"act":"em-tab","t":"seizure"}],["Medical ID",{"act":"em-tab","t":"id"}],["Prepare",{"act":"em-tab","t":"prep"}]],"h":["What's happening?","Your location"]},"afterdeath":{"t":[["The first hours",{"act":"aft-tab","t":"hours"}],["Caring for the body",{"act":"aft-tab","t":"care"}],["Options for the body",{"act":"aft-tab","t":"options"}],["Faith traditions",{"act":"aft-tab","t":"faith"}],["My wishes",{"act":"aft-tab","t":"wishes"}],["Sources",{"act":"aft-tab","t":"sources"}]],"h":["If the death was expected","If it was sudden or you’re not sure","The legal steps, in general","Time-critical choices","Find these early"]},"meds":{"t":[],"h":["Today","Refills","Doses taken","Your list","Add a medicine or supplement"]},"glp":{"t":[["This week",{"act":"gl-tab","t":"week"}],["Muscle and food",{"act":"gl-tab","t":"muscle"}],["Safety",{"act":"gl-tab","t":"safe"}],["Next visit",{"act":"gl-tab","t":"visit"}]],"h":["Today","This week","Sources"]},"care":{"t":[["Upcoming",{"act":"ca-tab","t":"up"}],["Appointments",{"act":"ca-tab","t":"visits"}],["Care team",{"act":"ca-tab","t":"team"}],["Visit prep",{"act":"ca-tab","t":"prep"}],["Routines",{"act":"ca-tab","t":"routines"}]],"h":["Check-ups","Screenings for your age"]},"market":{"t":[["For you",{"act":"mk-tab","t":"you"}],["Tests",{"act":"mk-tab","t":"tests"}],["Supplements",{"act":"mk-tab","t":"supps"}],["Devices",{"act":"mk-tab","t":"devices"}],["People",{"act":"mk-tab","t":"people"}],["Sell on Myo",{"act":"mk-tab","t":"sell"}]],"h":["Saved nothing yet"]},"cancer":{"t":[["Screening plan",{"act":"cx-tab","t":"plan"}],["Warning signs",{"act":"cx-tab","t":"signs"}],["Your data",{"act":"cx-tab","t":"data"}],["Tests explained",{"act":"cx-tab","t":"tests"}],["Results",{"act":"cx-tab","t":"log"}]],"h":["Your screening plan","About you","Lower your risk"]},"cases":{"t":[["Assess",{"act":"cs-tab","t":"assess"}],["Myo AI draft",{"act":"cs-tab","t":"agent"}],["Evidence",{"act":"cs-tab","t":"evidence"}],["Case records",{"act":"cs-tab","t":"records"}]],"h":[]},"academy":{"t":[["Lessons",{"act":"ac-tab","t":"learn"}],["Practice cases",{"act":"ac-tab","t":"practice"}],["Evaluation",{"act":"ac-tab","t":"eval"}],["Certificate",{"act":"ac-tab","t":"cert"}]],"h":[]},"connect":{"t":[["Catalogue",{"act":"ig-tab","t":"cat"}],["Vielight",{"act":"ig-tab","t":"vielight"}],["Bluetooth",{"act":"ig-tab","t":"ble"}],["API",{"act":"ig-tab","t":"api"}],["Console",{"act":"ig-tab","t":"console"}]],"h":["Device and data catalogue"]},"office":{"t":[["Export",{"act":"of-tab","t":"export"}],["Import",{"act":"of-tab","t":"import"}],["How it works",{"act":"of-tab","t":"how"}]],"h":[]},"adopt":{"t":[["Markets",{"act":"ad-tab","t":"markets"}],["Standards",{"act":"ad-tab","t":"standards"}],["Connect a record",{"act":"ad-tab","t":"connect"}],["Export",{"act":"ad-tab","t":"export"}],["Pilot kit",{"act":"ad-tab","t":"pilot"}]],"h":[]},"facility":{"t":[["Setup",{"act":"fac-tab","t":"setup"}],["Recovery suite",{"act":"fac-tab","t":"suite"}],["Members",{"act":"fac-tab","t":"members"}],["Integrations",{"act":"fac-tab","t":"integ"}],["Reports",{"act":"fac-tab","t":"reports"}]],"h":["Facility account","Your facility"]},"partners":{"t":[["Listings",{"act":"pt-tab","t":"listings"}],["Listing kit",{"act":"pt-tab","t":"kit"}],["Marketplaces",{"act":"pt-tab","t":"markets"}],["Partner program",{"act":"pt-tab","t":"program"}],["Plan",{"act":"pt-tab","t":"plan"}]],"h":[]},"consult":{"t":[["Program audit",{"act":"lc-tab","t":"audit"}],["Member journey",{"act":"lc-tab","t":"journey"}],["Outcomes",{"act":"lc-tab","t":"outcomes"}],["Claims check",{"act":"lc-tab","t":"claims"}],["Economics",{"act":"lc-tab","t":"money"}],["Work with Myo",{"act":"lc-tab","t":"engage"}]],"h":["What does the program offer?"]},"evidence":{"t":[],"h":["New studies","Review queue"]},"report":{"t":[],"h":["Lab results","Vitals and sleep","Training and fuel","Today’s protocol"]},"augment":{"t":[],"h":["My devices and implants","Boundaries"]},"system":{"t":[],"h":["This app","MVP readiness","The core loop","Data model","Topology"]},"beta":{"t":[],"h":["Send feedback","How the beta works","Missions","Not live yet"]}};
+  OS.sections = {"whole":{"t":[["Body systems",{"act":"wh-tab","t":"body"}],["Life",{"act":"wh-tab","t":"life"}],["Start here",{"act":"wh-tab","t":"next"}]],"h":["Nervous","Endocrine","Heart and blood vessels","Respiratory","Immune and lymphatic","Digestive","Kidneys and urinary","Muscular","Skeletal","Skin","Reproductive","Senses"]},"record":{"t":[["Overview",{"act":"rc-tab","t":"over"}],["Lab panels",{"act":"rc-tab","t":"labs"}],["Hormones",{"act":"rc-tab","t":"horm"}],["Medical history",{"act":"rc-tab","t":"hist"}],["Intrinsic",{"act":"rc-tab","t":"intr"}],["Extrinsic",{"act":"rc-tab","t":"extr"}],["Vitals",{"act":"rc-tab","t":"vitals"}]],"h":["Calculated from your labs","Bring in a whole report"]},"dna":{"t":[],"h":["Start here"]},"scorecard":{"t":[],"h":["Your next blood draw","Add results"]},"body":{"t":[["Anatomy",{"act":"body-view","v":"anatomy"}],["Life dashboard",{"act":"body-view","v":"life"}]],"h":["Organs with your data","How to use it"]},"atlas":{"t":[["How it works",{"act":"at-tab","t":"systems"}],["How it connects",{"act":"at-tab","t":"connect"}],["Embryo to end of life",{"act":"at-tab","t":"life"}],["Your stage",{"act":"at-tab","t":"you"}],["End of life",{"act":"at-tab","t":"eol"}]],"h":["Nervous system","Across a life","Talks to","Your nervous"]},"doctor":{"t":[["Systems",{"act":"dm-tab","t":"systems"}],["Cell to corpse",{"act":"dm-tab","t":"life"}],["Your chart",{"act":"dm-tab","t":"chart"}],["How it works",{"act":"dm-tab","t":"how"}]],"h":["Nervous: cell to system","What a clinician does","Your results for this system","Red flags","Nervous: from embryo to after death"]},"explorer":{"t":[],"h":["Go further: NeuroUnknown"]},"aibio":{"t":[],"h":[]},"learn":{"t":[["Units",{"act":"le-tab","t":"units"}],["Review",{"act":"le-tab","t":"review"}],["Lesson attention",{"act":"le-tab","t":"attn"}]],"h":["Go further: NeuroUnknown"]},"pathways":{"t":[["Pathways",{"act":"pw-tab","t":"all"}],["How they connect",{"act":"pw-tab","t":"links"}],["Every map",{"act":"pw-tab","t":"maps"}],["Sources",{"act":"pw-tab","t":"src"}]],"h":["Core energy","Sugars","Fats and steroids","Amino acids","DNA building blocks","Vitamins, heme and cofactors","Defence and detox","Plants and light","Microbes and the planet"]},"heart":{"t":[["Anatomy",{"act":"ht-tab","t":"anatomy"}],["Cycle",{"act":"ht-tab","t":"cycle"}],["Rhythm",{"act":"ht-tab","t":"rhythm"}],["Coronary views",{"act":"ht-tab","t":"coronary"}],["Your heart",{"act":"ht-tab","t":"you"}]],"h":["Inside the heart","Tap a part"]},"flow":{"t":[["Circulation",{"act":"fl-tab","t":"circ"}],["Doppler monitor",{"act":"fl-tab","t":"doppler"}],["Perfusion",{"act":"fl-tab","t":"perf"}],["Vascular scans",{"act":"fl-tab","t":"scans"}]],"h":["Your circulation","Pressure falls along the way","Speed follows the total width","Where the blood is","Arteries, veins, capillaries, lymph"]},"lungs":{"t":[["Overview",{"act":"ar-tab","r":"lungs","t":"over"}],["Check",{"act":"ar-tab","r":"lungs","t":"check"}],["Log",{"act":"ar-tab","r":"lungs","t":"log"}],["Learn",{"act":"ar-tab","r":"lungs","t":"learn"}],["Get help",{"act":"ar-tab","r":"lungs","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"immune":{"t":[["Overview",{"act":"ar-tab","r":"immune","t":"over"}],["Log",{"act":"ar-tab","r":"immune","t":"log"}],["Learn",{"act":"ar-tab","r":"immune","t":"learn"}],["Get help",{"act":"ar-tab","r":"immune","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"gut":{"t":[["Overview",{"act":"ar-tab","r":"gut","t":"over"}],["Log",{"act":"ar-tab","r":"gut","t":"log"}],["Learn",{"act":"ar-tab","r":"gut","t":"learn"}],["Get help",{"act":"ar-tab","r":"gut","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"kidneys":{"t":[["Overview",{"act":"ar-tab","r":"kidneys","t":"over"}],["Log",{"act":"ar-tab","r":"kidneys","t":"log"}],["Learn",{"act":"ar-tab","r":"kidneys","t":"learn"}],["Get help",{"act":"ar-tab","r":"kidneys","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"oral":{"t":[["Overview",{"act":"ar-tab","r":"oral","t":"over"}],["Log",{"act":"ar-tab","r":"oral","t":"log"}],["Learn",{"act":"ar-tab","r":"oral","t":"learn"}],["Get help",{"act":"ar-tab","r":"oral","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"senses":{"t":[["Overview",{"act":"ar-tab","r":"senses","t":"over"}],["Check",{"act":"ar-tab","r":"senses","t":"check"}],["Log",{"act":"ar-tab","r":"senses","t":"log"}],["Learn",{"act":"ar-tab","r":"senses","t":"learn"}],["Get help",{"act":"ar-tab","r":"senses","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"sexual":{"t":[["Overview",{"act":"ar-tab","r":"sexual","t":"over"}],["Log",{"act":"ar-tab","r":"sexual","t":"log"}],["Learn",{"act":"ar-tab","r":"sexual","t":"learn"}],["Get help",{"act":"ar-tab","r":"sexual","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"bodycomp":{"t":[["Overview",{"act":"bc-tab","t":"overview"}],["Smart scale",{"act":"bc-tab","t":"scale"}],["DEXA",{"act":"bc-tab","t":"dexa"}],["Scale vs DEXA",{"act":"bc-tab","t":"compare"}]],"h":["Latest","Change over time","Regions","For your height"]},"bodyscan":{"t":[],"h":["Photo scan","For a good scan"]},"bodycheck":{"t":[],"h":["Your physiological picture","Look at first","Measure next","Body size and fat","Muscle and strength","Vital signs","Heart and fitness","Blood sugar and fats","Blood, organs and inflammation","Recovery and sleep","Mind and energy"]},"livescan":{"t":[["Scan",{"act":"lsc-tab","t":"scan"}],["History",{"act":"lsc-tab","t":"history"}],["Skin spots",{"act":"lsc-tab","t":"skin"}]],"h":[]},"biology":{"t":[],"h":["Across all systems","All biomarkers","Import lab results","Wearables"]},"biochem":{"t":[],"h":[]},"metab":{"t":[["Results",{"act":"mtb-tab","t":"res"}],["Fuel",{"act":"mtb-tab","t":"fuel"}],["Zones",{"act":"mtb-tab","t":"zones"}],["Add a test",{"act":"mtb-tab","t":"add"}],["How it works",{"act":"mtb-tab","t":"how"}]],"h":["No metabolic test yet"]},"sleep":{"t":[],"h":["Last night","Your nights","Upload sleep data","Signs of sleep apnea","Also see a sleep clinician for"]},"looks":{"t":[],"h":["Measurements","Where you are now"]},"recovery":{"t":[],"h":["Today: Strength day","This week","Sonosphere","Heat, cold, light and tools","Safety check","Recent sessions"]},"wave":{"t":[["Sessions",{"act":"wv-tab","t":"log"}],["Progress",{"act":"wv-tab","t":"trend"}],["How it works",{"act":"wv-tab","t":"learn"}]],"h":["Log a session","Your sessions"]},"pt":{"t":[],"h":["Front-of-knee pain (patellofemoral)","How much pain is OK","Today's check-in","Red-flag check"]},"surgery":{"t":[["My surgery",{"act":"sg-tab","t":"me"}],["Day of surgery",{"act":"sg-tab","t":"day"}],["Recovery",{"act":"sg-tab","t":"recover"}],["OR board · teams",{"act":"sg-tab","t":"or"}]],"h":["Your surgery","Getting ready","Milestones","Prehab readiness","Questions for your surgeon"]},"imaging":{"t":[],"h":["Body composition on this slice","What opens here","Medivis"]},"wbscan":{"t":[["Should I?",{"act":"wb-tab","t":"decide"}],["Compare scans",{"act":"wb-tab","t":"types"}],["Compare providers",{"act":"wb-tab","t":"prov"}],["Your results",{"act":"wb-tab","t":"results"}],["Science",{"act":"wb-tab","t":"science"}]],"h":["A few questions","For you"]},"function":{"t":[],"h":["Function profile","Today's check-in","Function tests","Movement","Thoughts and mind","Behaviour","Myo's function analysis"]},"longevity":{"t":[],"h":["Pace of aging","Healthspan pillars","Your numbers","Longevity protocol","Longevity targets","PhenoAge labs","Screening timeline","Geroprotectors","Myo's longevity plan"]},"wearables":{"t":[],"h":["Oura Ring","WHOOP","What drives readiness","Myo's read on your wearables"]},"training":{"t":[],"h":["Add an exercise","Exercise video library","Form focus","Personal records","Block progress","Session volume","Programs"]},"liftcoach":{"t":[["Lift",{"act":"lfc-tab","t":"lift"}],["Bring in your sets",{"act":"lfc-tab","t":"import"}],["Sensors and connections",{"act":"lfc-tab","t":"sensors"}],["How it works",{"act":"lfc-tab","t":"how"}]],"h":["Your next set"]},"exercises":{"t":[],"h":["Recommended for you","Squat and legs","Hinge","Lunge and single-leg","Push","Shoulders","Pull","Arms","Glutes","Core","Jumps and power","Mobility"]},"ar":{"t":[],"h":["This set","Correction feed","Joint angles","Tracked inputs","What it checks"]},"moveanat":{"t":[["Biceps curl",{"act":"ma-move","k":"curl"}],["Push-up",{"act":"ma-move","k":"pushup"}],["Calf raise",{"act":"ma-move","k":"calf"}],["Squat",{"act":"ma-move","k":"squat"}],["Hip hinge",{"act":"ma-move","k":"hinge"}]],"h":[]},"motion":{"t":[["Countermovement jump",{"act":"ml-test","v":"cmj"}],["Drop jump",{"act":"ml-test","v":"drop"}],["Overhead squat",{"act":"ml-test","v":"ohs"}],["Single-leg squat",{"act":"ml-test","v":"sls"}]],"h":["Countermovement jump","Live vectors","Environment","Saved results"]},"biomech":{"t":[],"h":["Open a motion file","Getting a file from OpenCap","What this is"]},"neuromotor":{"t":[],"h":["Your nervous system today","Where each lift is in its adaptation","Lately"]},"symmetry":{"t":[],"h":["Your sides","Symmetry score","Left and right"]},"athlete":{"t":[],"h":["You vs. CrossFitter","Fuel","Stack and recovery","Genetic profile","Benchmarks","Myo's full plan"]},"machines":{"t":[],"h":["Device","Connection protocol"]},"gym":{"t":[],"h":["Add equipment","Layout check","Room","Equipment schedule"]},"techlab":{"t":[["Your plan",{"act":"tl-tab","t":"plan"}],["Technologies",{"act":"tl-tab","t":"tech"}],["Does it work for you",{"act":"tl-tab","t":"work"}],["Choosing a center",{"act":"tl-tab","t":"center"}]],"h":[]},"myo":{"t":[],"h":["Body and biology","Sleep and recovery","Data and devices","Your day","Training","Fuel, life and looks"]},"dashboard":{"t":[],"h":["Your body today","Training load","Vitals","Glucose","Sleep","Biomarker trends","What stands out","Readiness"]},"twinlive":{"t":[],"h":["Show it on","Your assistant on every page","What moves it"]},"twinsec":{"t":[["Today",{"act":"ts-tab","t":"today"}],["Desks",{"act":"ts-tab","t":"desks"}],["Week",{"act":"ts-tab","t":"week"}],["Awareness",{"act":"ts-tab","t":"aware"}],["How it works",{"act":"ts-tab","t":"how"}]],"h":["Your briefing"]},"lifeos":{"t":[["Your OS",{"act":"lo-tab","t":"os"}],["Cell to corpse",{"act":"lo-tab","t":"span"}],["Every system",{"act":"lo-tab","t":"systems"}],["How it learns",{"act":"lo-tab","t":"learn"}]],"h":["The loop Myo runs for you","Next best step"]},"optimize":{"t":[],"h":["Your goals"]},"compass":{"t":[["Compass",{"act":"cp-tab","t":"compass"}],["Goals",{"act":"cp-tab","t":"goals"}],["Plan my week",{"act":"cp-tab","t":"week"}],["Decide",{"act":"cp-tab","t":"decide"}],["How it works",{"act":"cp-tab","t":"how"}]],"h":["Big decisions today?","Where a goal would help most","Your goals","A note from future you","Myo across your life"]},"secretary":{"t":[["Today",{"act":"sx-tab","t":"today"}],["Tasks",{"act":"sx-tab","t":"tasks"}],["Life admin",{"act":"sx-tab","t":"admin"}],["Money",{"act":"sx-tab","t":"money"}],["Weekly review",{"act":"sx-tab","t":"review"}],["How it works",{"act":"sx-tab","t":"how"}]],"h":["Your briefing","Life load","Today’s top three","Add anything","Habits today","Room today"]},"learning":{"t":[["Your model",{"act":"lm-tab","t":"model"}],["Architecture",{"act":"lm-tab","t":"arch"}]],"h":["Your baselines","How fast Myo learns you","What would teach Myo most","Patterns learned","Responses learned","Lab set points"]},"engine":{"t":[["The loop",{"act":"en-tab","t":"loop"}],["Forecasts",{"act":"en-tab","t":"forecast"}],["Best next test",{"act":"en-tab","t":"next"}],["Research",{"act":"en-tab","t":"lib"}],["Ask the research",{"act":"en-tab","t":"search"}],["Model card",{"act":"en-tab","t":"card"}]],"h":["How Myo trains itself","What it learns from","Is it getting better?"]},"watch":{"t":[["What's new",{"act":"wt-tab","t":"feed"}],["Sources",{"act":"wt-tab","t":"sources"}],["What changed",{"act":"wt-tab","t":"changes"}]],"h":["What Myo found"]},"twin":{"t":[],"h":["Body systems","What if: run your plan forward","Ask your twin","What your twin is built from"]},"insights":{"t":[["This week",{"act":"in-tab","t":"week"}],["Patterns",{"act":"in-tab","t":"pat"}],["Experiments",{"act":"in-tab","t":"exp"}],["Does it work?",{"act":"in-tab","t":"proof"}]],"h":["This week against last week"]},"graph":{"t":[],"h":["Everything as a list","Selected","Most connected"]},"mode":{"t":[],"h":[]},"score":{"t":[],"h":["Trend"]},"stream":{"t":[],"h":["Sessions","Body signals and where they come from","Every input on this device"]},"face":{"t":[["Silent commands",{"act":"fv-tab","t":"silent"}],["Face scan",{"act":"fv-tab","t":"vitals"}],["Voice in noise",{"act":"fv-tab","t":"voice"}]],"h":["Talk to Myo without a sound","How well it works"]},"brainrec":{"t":[["Devices",{"act":"br-tab","t":"devices"}],["One model",{"act":"br-tab","t":"model"}],["Your file",{"act":"br-tab","t":"file"}],["Limits and rights",{"act":"br-tab","t":"limits"}]],"h":["EEG Electroencephalography","Go further: NeuroUnknown"]},"bci":{"t":[["Interface stack",{"act":"bci-tab","t":"stack"}],["Signal lab",{"act":"bci-tab","t":"lab"}],["Decoder",{"act":"bci-tab","t":"decode"}],["Implant design",{"act":"bci-tab","t":"design"}],["Myo Neural API",{"act":"bci-tab","t":"api"}],["Roadmap & rights",{"act":"bci-tab","t":"road"}]],"h":["The Myo neural interface stack","Device classes"]},"chip":{"t":[["Design",{"act":"ch-tab","t":"design"}],["Architecture",{"act":"ch-tab","t":"arch"}],["Hardware and power",{"act":"ch-tab","t":"hw"}],["Neuromorphic sensing",{"act":"ch-tab","t":"neuro"}],["Protocol simulator",{"act":"ch-tab","t":"proto"}],["Server",{"act":"ch-tab","t":"server"}],["Safety and regulation",{"act":"ch-tab","t":"safety"}]],"h":["One chip. Four places on the skin. No needles.","Where it sits","Why it can lead without a needle","What it can’t sense","How it compares, by kind of device"]},"reach":{"t":[["Routes",{"act":"rch-tab","t":"routes"}],["What Myo reads",{"act":"rch-tab","t":"reads"}],["Treating and delivering",{"act":"rch-tab","t":"treat"}],["The brain ladder",{"act":"rch-tab","t":"brain"}],["Sources",{"act":"rch-tab","t":"src"}]],"h":["Every way in and out"]},"biocompute":{"t":[["What it is",{"act":"bx-tab","t":"about"}],["Organoid lab",{"act":"bx-tab","t":"lab"}],["Experiments",{"act":"bx-tab","t":"exp"}],["Biocompute API",{"act":"bx-tab","t":"api"}],["Ethics and sources",{"act":"bx-tab","t":"ethics"}]],"h":["Computing with living neurons","How a biocomputer works","One remote lab, by the numbers","A biocomputer you can buy or rent","Next to Myo's other neuro pages","What it means for your health"]},"brainai":{"t":[["What it is",{"act":"ba-tab","t":"about"}],["Learning lab",{"act":"ba-tab","t":"lab"}],["Experiments",{"act":"ba-tab","t":"exp"}],["Rhythm brains",{"act":"ba-tab","t":"rhythm"}],["Brain API",{"act":"ba-tab","t":"api"}],["Limits and sources",{"act":"ba-tab","t":"limits"}]],"h":["AI built from spikes","The loop, every millisecond","Six learning rules, and where they come from","Next to deep learning","One robot brain, by the numbers","Next to Myo's other neuro pages","What it means for your brain"]},"coach":{"t":[],"h":["What Myo sees","Myo can"]},"fuel":{"t":[],"h":["Today","Hydration","Supplement stack"]},"kitchen":{"t":[["Track",{"act":"kit-tab","t":"track"}],["Recipes",{"act":"kit-tab","t":"recipes"}],["Week plan",{"act":"kit-tab","t":"plan"}],["Supplements",{"act":"kit-tab","t":"supps"}],["Meal-prep partners",{"act":"kit-tab","t":"partners"}],["How to track",{"act":"kit-tab","t":"guide"}]],"h":["Today","Add food"]},"food":{"t":[["Grow",{"act":"fd-tab","t":"grow"}],["Harvest and pantry",{"act":"fd-tab","t":"harvest"}],["Scan",{"act":"fd-tab","t":"scan"}],["Additives",{"act":"fd-tab","t":"add"}],["Pesticides",{"act":"fd-tab","t":"pest"}]],"h":["Your frost dates","Planting calendar","Add a planting","Growing now"]},"digest":{"t":[["Today",{"act":"gt-tab","t":"today"}],["Plan and challenges",{"act":"gt-tab","t":"plan"}],["Your map",{"act":"gt-tab","t":"map"}],["Science",{"act":"gt-tab","t":"science"}]],"h":["Phase: Baseline","Log a meal","How does your gut feel?","Breath reading","Today"]},"eatout":{"t":[["What to order",{"act":"eo-tab","t":"picks"}],["Check a menu",{"act":"eo-tab","t":"menu"}],["Science",{"act":"eo-tab","t":"science"}]],"h":["Where are you eating?","Mexican: good orders for you","Anywhere"]},"life":{"t":[],"h":["Day plan","Check-in","Box breathing","Habits","Goals"]},"mind":{"t":[["Check in",{"act":"mind-tab","t":"checkin"}],["Self-checks",{"act":"mind-tab","t":"checks"}],["Strategies",{"act":"mind-tab","t":"tools"}],["Guides",{"act":"mind-tab","t":"guides"}],["Get help",{"act":"mind-tab","t":"help"}]],"h":["How are you today?"]},"emotions":{"t":[["Log a moment",{"act":"emo-tab","t":"now"}],["Your patterns",{"act":"emo-tab","t":"patterns"}],["Families and methods",{"act":"emo-tab","t":"learn"}]],"h":["What’s happening?","Steer what happens next"]},"practice":{"t":[["Today",{"act":"pr-tab","t":"today"}],["Meditation",{"act":"pr-tab","t":"meditate"}],["Yoga",{"act":"pr-tab","t":"yoga"}],["Sound",{"act":"pr-tab","t":"sound"}],["Consciousness",{"act":"pr-tab","t":"mind"}],["Progress",{"act":"pr-tab","t":"progress"}]],"h":["Today's practice","This week","Eight-week course","Safety check"]},"breathlab":{"t":[["Breathe",{"act":"blab-tab","t":"go"}],["Find your pace",{"act":"blab-tab","t":"find"}],["Check",{"act":"blab-tab","t":"check"}],["Under pressure",{"act":"blab-tab","t":"press"}],["How it works",{"act":"blab-tab","t":"how"}]],"h":["Choose a rhythm"]},"mindset":{"t":[["Today",{"act":"ms-tab","t":"today"}],["Plan",{"act":"ms-tab","t":"plan"}],["Progress",{"act":"ms-tab","t":"progress"}],["The science",{"act":"ms-tab","t":"science"}]],"h":[]},"design":{"t":[],"h":["Your birth details","What this is, honestly"]},"neuro":{"t":[["Now",{"act":"nr-tab","t":"now"}],["Log today",{"act":"nr-tab","t":"log"}],["Predict",{"act":"nr-tab","t":"predict"}],["Guide",{"act":"nr-tab","t":"guide"}],["How it works",{"act":"nr-tab","t":"how"}]],"h":["What would help most today","Why, input by input"]},"social":{"t":[["Overview",{"act":"ar-tab","r":"social","t":"over"}],["Check",{"act":"ar-tab","r":"social","t":"check"}],["Log",{"act":"ar-tab","r":"social","t":"log"}],["Learn",{"act":"ar-tab","r":"social","t":"learn"}],["Get help",{"act":"ar-tab","r":"social","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"substances":{"t":[["Overview",{"act":"ar-tab","r":"substances","t":"over"}],["Check",{"act":"ar-tab","r":"substances","t":"check"}],["Log",{"act":"ar-tab","r":"substances","t":"log"}],["Learn",{"act":"ar-tab","r":"substances","t":"learn"}],["Get help",{"act":"ar-tab","r":"substances","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"work":{"t":[["Overview",{"act":"ar-tab","r":"work","t":"over"}],["Check",{"act":"ar-tab","r":"work","t":"check"}],["Log",{"act":"ar-tab","r":"work","t":"log"}],["Learn",{"act":"ar-tab","r":"work","t":"learn"}],["Get help",{"act":"ar-tab","r":"work","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"family":{"t":[["Overview",{"act":"ar-tab","r":"family","t":"over"}],["Check",{"act":"ar-tab","r":"family","t":"check"}],["Log",{"act":"ar-tab","r":"family","t":"log"}],["Learn",{"act":"ar-tab","r":"family","t":"learn"}],["Get help",{"act":"ar-tab","r":"family","t":"help"}]],"h":["What Myo tracks","This week","Get help now if…"]},"cycle":{"t":[["Calendar",{"act":"cy-tab","t":"cal"}],["This cycle",{"act":"cy-tab","t":"now"}],["History",{"act":"cy-tab","t":"hist"}],["Life stage",{"act":"cy-tab","t":"stage"}],["When to get help",{"act":"cy-tab","t":"care"}]],"h":["Start tracking"]},"pregnancy":{"t":[["This week",{"act":"pg-tab","t":"week"}],["Scans",{"act":"pg-tab","t":"scans"}],["Growth",{"act":"pg-tab","t":"growth"}],["Live ultrasound",{"act":"pg-tab","t":"live"}],["Care and red flags",{"act":"pg-tab","t":"care"}]],"h":["Start tracking a pregnancy"]},"env":{"t":[],"h":["Place"]},"journal":{"t":[],"h":["New entry","YESTERDAY","How links work","Tags"]},"logbook":{"t":[],"h":["Timeline"]},"enhance":{"t":[],"h":[]},"education":{"t":[],"h":["Your learning","How Myo teaches","Learning paths","Library","Every teaching page"]},"governance":{"t":[],"h":["Your data","Who can do what","Safety rules every page follows","How AI is used","Evidence","Accountability"]},"emergency":{"t":[["Now",{"act":"em-tab","t":"now"}],["CPR coach",{"act":"em-tab","t":"cpr"}],["Seizure timer",{"act":"em-tab","t":"seizure"}],["Medical ID",{"act":"em-tab","t":"id"}],["Prepare",{"act":"em-tab","t":"prep"}]],"h":["What's happening?","Your location"]},"afterdeath":{"t":[["The first hours",{"act":"aft-tab","t":"hours"}],["Caring for the body",{"act":"aft-tab","t":"care"}],["Options for the body",{"act":"aft-tab","t":"options"}],["Faith traditions",{"act":"aft-tab","t":"faith"}],["My wishes",{"act":"aft-tab","t":"wishes"}],["Sources",{"act":"aft-tab","t":"sources"}]],"h":["If the death was expected","If it was sudden or you’re not sure","The legal steps, in general","Time-critical choices","Find these early"]},"meds":{"t":[],"h":["Today","Refills","Doses taken","Your list","Add a medicine or supplement"]},"glp":{"t":[["This week",{"act":"gl-tab","t":"week"}],["Muscle and food",{"act":"gl-tab","t":"muscle"}],["Safety",{"act":"gl-tab","t":"safe"}],["Next visit",{"act":"gl-tab","t":"visit"}]],"h":["Today","This week","Sources"]},"care":{"t":[["Upcoming",{"act":"ca-tab","t":"up"}],["Appointments",{"act":"ca-tab","t":"visits"}],["Care team",{"act":"ca-tab","t":"team"}],["Visit prep",{"act":"ca-tab","t":"prep"}],["Routines",{"act":"ca-tab","t":"routines"}]],"h":["Check-ups","Screenings for your age"]},"market":{"t":[["For you",{"act":"mk-tab","t":"you"}],["Tests",{"act":"mk-tab","t":"tests"}],["Supplements",{"act":"mk-tab","t":"supps"}],["Devices",{"act":"mk-tab","t":"devices"}],["People",{"act":"mk-tab","t":"people"}],["Sell on Myo",{"act":"mk-tab","t":"sell"}]],"h":["Saved nothing yet"]},"cancer":{"t":[["Screening plan",{"act":"cx-tab","t":"plan"}],["Warning signs",{"act":"cx-tab","t":"signs"}],["Your data",{"act":"cx-tab","t":"data"}],["Tests explained",{"act":"cx-tab","t":"tests"}],["Results",{"act":"cx-tab","t":"log"}]],"h":["Your screening plan","About you","Lower your risk"]},"cases":{"t":[["Assess",{"act":"cs-tab","t":"assess"}],["Myo AI draft",{"act":"cs-tab","t":"agent"}],["Evidence",{"act":"cs-tab","t":"evidence"}],["Case records",{"act":"cs-tab","t":"records"}]],"h":[]},"academy":{"t":[["Lessons",{"act":"ac-tab","t":"learn"}],["Practice cases",{"act":"ac-tab","t":"practice"}],["Evaluation",{"act":"ac-tab","t":"eval"}],["Certificate",{"act":"ac-tab","t":"cert"}]],"h":[]},"connect":{"t":[["Catalogue",{"act":"ig-tab","t":"cat"}],["Vielight",{"act":"ig-tab","t":"vielight"}],["Bluetooth",{"act":"ig-tab","t":"ble"}],["API",{"act":"ig-tab","t":"api"}],["Console",{"act":"ig-tab","t":"console"}]],"h":["Device and data catalogue"]},"office":{"t":[["Export",{"act":"of-tab","t":"export"}],["Import",{"act":"of-tab","t":"import"}],["How it works",{"act":"of-tab","t":"how"}]],"h":[]},"adopt":{"t":[["Markets",{"act":"ad-tab","t":"markets"}],["Standards",{"act":"ad-tab","t":"standards"}],["Connect a record",{"act":"ad-tab","t":"connect"}],["Export",{"act":"ad-tab","t":"export"}],["Pilot kit",{"act":"ad-tab","t":"pilot"}]],"h":[]},"facility":{"t":[["Setup",{"act":"fac-tab","t":"setup"}],["Recovery suite",{"act":"fac-tab","t":"suite"}],["Members",{"act":"fac-tab","t":"members"}],["Integrations",{"act":"fac-tab","t":"integ"}],["Reports",{"act":"fac-tab","t":"reports"}]],"h":["Facility account","Your facility"]},"partners":{"t":[["Listings",{"act":"pt-tab","t":"listings"}],["Listing kit",{"act":"pt-tab","t":"kit"}],["Marketplaces",{"act":"pt-tab","t":"markets"}],["Partner program",{"act":"pt-tab","t":"program"}],["Plan",{"act":"pt-tab","t":"plan"}]],"h":[]},"consult":{"t":[["Program audit",{"act":"lc-tab","t":"audit"}],["Member journey",{"act":"lc-tab","t":"journey"}],["Outcomes",{"act":"lc-tab","t":"outcomes"}],["Claims check",{"act":"lc-tab","t":"claims"}],["Economics",{"act":"lc-tab","t":"money"}],["Work with Myo",{"act":"lc-tab","t":"engage"}]],"h":["What does the program offer?"]},"evidence":{"t":[],"h":["New studies","Review queue"]},"report":{"t":[],"h":["Lab results","Vitals and sleep","Training and fuel","Today’s protocol"]},"augment":{"t":[],"h":["My devices and implants","Boundaries"]},"system":{"t":[],"h":["This app","MVP readiness","The core loop","Data model","Topology"]},"beta":{"t":[],"h":["Send feedback","How the beta works","Missions","Not live yet"]}};
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
@@ -4235,7 +4236,7 @@ try {
       bf: '7–12%', protein: 1.8, carbs: 4.5, perWeek: 5,
       phases: [['Tendon + base', 'Hangboard repeaters at low load, volume climbing, antagonist work'], ['Max strength', 'Max hangs 20 mm, weighted pull-ups, limit bouldering'], ['Power endurance', '4×4s, linked circuits, projecting and redpoint']],
       week: [['Mon', 'Limit bouldering 90 min + max hangs'], ['Tue', 'ISO Flow antagonist push + shoulder health'], ['Wed', 'Aerobic capacity: ARC 3×20 min'], ['Thu', 'Rest + mobility (hips, shoulders)'], ['Fri', 'Weighted pull-ups + campus or power'], ['Sat', 'Project day outdoors or route volume'], ['Sun', 'Rest']],
-      stack: ['Collagen 15 g + vitamin C 50 mg, 45 min before finger loading', 'Creatine monohydrate 3–5 g daily', 'Omega-3 2 g EPA + DHA'],
+      stack: ['Collagen 15 g + vitamin C 50 mg, 45 min before finger loading', 'Creatine monohydrate 3–5 g daily', 'Oily fish twice a week'],
       bench: [['grade', 'Max boulder grade', 'V'], ['hang', 'Max hang 20 mm, 10 s', '% bodyweight'], ['wpu', 'Weighted pull-up 1RM', '% bodyweight'], ['route', 'Max route grade', 'YDS']]
     }
   };
@@ -4256,13 +4257,13 @@ try {
     { id: 'ampd1', gene: 'AMPD1', rs: 'rs17602729', eff: ['A'], gt: ['GG', 'GA', 'AA'], what: 'Muscle energy recycling',
       say: ['Typical', 'One reduced-function copy: slower recovery from repeated sprints', 'Reduced function: slower high-intensity recovery'], fx: [{}, { anaerobic: -.02 }, { anaerobic: -.05 }], tw: [null, 'Keep 48 h between high-intensity days', 'Keep 48–72 h between high-intensity days'] },
     { id: 'cyp1a2', gene: 'CYP1A2', rs: 'rs762551', eff: ['C'], gt: ['AA', 'AC', 'CC'], what: 'Caffeine metabolism',
-      say: ['Fast caffeine metaboliser: caffeine boosts performance', 'Slow metaboliser', 'Slow metaboliser'], fx: [{}, {}, {}], tw: ['Caffeine 3 mg/kg 45 min before key sessions', 'Caffeine 1–2 mg/kg, before noon only', 'Caffeine 1 mg/kg at most, or skip; before noon only'] },
+      say: ['Fast caffeine metaboliser: caffeine boosts performance', 'Slow metaboliser', 'Slow metaboliser'], fx: [{}, {}, {}], tw: ['Caffeine before key sessions suits you', 'Keep caffeine small, and before noon only', 'Keep caffeine very small or skip it, and before noon only'] },
     { id: 'comt', gene: 'COMT', rs: 'rs4680', eff: ['A'], gt: ['Val/Val', 'Val/Met', 'Met/Met'], what: 'Dopamine clearance',
       say: ['Thrives under pressure; may need more arousal to peak', 'Balanced', 'Stress- and stimulant-sensitive; sharp focus when calm'], fx: [{}, {}, {}], tw: ['Loud, high-arousal warm-ups before maximal efforts', null, 'Box breathing before competition; cap stimulants'] },
     { id: 'mthfr', gene: 'MTHFR', rs: 'rs1801133', eff: ['T', 'A'], gt: ['CC', 'CT', 'TT'], what: 'Folate metabolism (C677T)',
-      say: ['Typical folate metabolism', 'Mildly reduced enzyme activity', 'Reduced enzyme activity; homocysteine tends to run high'], fx: [{}, {}, {}], tw: [null, 'Methylfolate 400 mcg if homocysteine is above 8', 'Methylfolate 800 mcg + methyl-B12 1,000 mcg; retest homocysteine'] },
+      say: ['Typical folate metabolism', 'Mildly reduced enzyme activity', 'Reduced enzyme activity; homocysteine tends to run high'], fx: [{}, {}, {}], tw: [null, 'Folate-rich food daily; test homocysteine', 'Folate-rich food daily; test homocysteine and ask your clinician about B vitamins'] },
     { id: 'gc', gene: 'GC', rs: 'rs2282679', eff: ['G'], gt: ['TT', 'TG', 'GG'], what: 'Vitamin D binding protein',
-      say: ['Typical vitamin D levels', 'Tends to run lower vitamin D', 'Tends to run low vitamin D'], fx: [{}, {}, {}], tw: [null, 'Vitamin D3 5,000 IU, target 50–60 ng/mL', 'Vitamin D3 5,000–7,000 IU, target 50–60 ng/mL, retest at 8 weeks'] },
+      say: ['Typical vitamin D levels', 'Tends to run lower vitamin D', 'Tends to run low vitamin D'], fx: [{}, {}, {}], tw: [null, 'Test vitamin D; ask your clinician about the result', 'Test vitamin D each winter; ask your clinician about the result'] },
     { id: 'fto', gene: 'FTO', rs: 'rs9939609', eff: ['A'], gt: ['TT', 'TA', 'AA'], what: 'Appetite and fat mass',
       say: ['Typical appetite regulation', 'Slightly higher appetite tendency', 'Higher appetite and fat-mass tendency'], fx: [{}, {}, {}], tw: [null, 'Protein at the top of your range; high-volume meals', 'Protein 2.2 g/kg, high-volume meals, 10k+ steps daily'] }
   ];
@@ -4490,7 +4491,7 @@ try {
       machines: s.machines.map((m) => `${m.name}: ${m.kind}`), currentLoads: s.training.session.exercises.map((e) => `${e.name} ${e.target.sets}×${e.target.reps} @ ${e.target.load} ${e.target.unit}`),
       breathAvg: P.src.amAvg, benchmarks: A.bench[A.target] || {}, baseTemplate: { phases: a.phases, week: a.week, fuel: P.nutrition, stack: P.stack, recovery: P.rec }
     };
-    const prompt = `You are Myo, the autonomous performance physiologist inside the Myo app (built on Myokinetics OS). Build this member's 12-week program to become a ${a.name}. Use every input: genetics, biomarkers (aim for peak ranges), wearables, current machine loads, breath-based metabolism and benchmarks. Use the base template, then personalise it: exact sessions per week with sets, reps, loads or paces derived from current loads, progression rules, deloads, test days, fuel by training day versus rest day, supplement timing and recovery rules. Use Merakinetics machines where they fit (APS Machine, ISO Flow, Dumbbell Hangers, MK-Pro Rack, AR-Vision for form). Format: "### " headings per block and "- " bullets, under 450 words, decisive, no hedging. Boundaries: no prescription drugs, hormones or PEDs. If redFlags is not empty, open with it and tell them to get in-person care today.\n\nDATA:\n${JSON.stringify(data)}`;
+    const prompt = `You are Myo, the autonomous performance physiologist inside the Myo app (built on Myokinetics OS). Build this member's 12-week program to become a ${a.name}. Use every input: genetics, biomarkers (aim for peak ranges), wearables, current machine loads, breath-based metabolism and benchmarks. Use the base template, then personalise it: exact sessions per week with sets, reps, loads or paces derived from current loads, progression rules, deloads, test days, fuel by training day versus rest day, supplement timing and recovery rules. Use Merakinetics machines where they fit (APS Machine, ISO Flow, Dumbbell Hangers, MK-Pro Rack, AR-Vision for form). Format: "### " headings per block and "- " bullets, under 450 words, decisive, no hedging. Boundaries: no prescription drugs, hormones or PEDs, and no supplement amounts because of a lab result or a gene. If redFlags is not empty, say once that Myo has paused plans for those results and that a healthcare professional can help the member understand them; do not interpret them.\n\nDATA:\n${JSON.stringify(data)}`;
     let text;
     try { const r = await sample(prompt, { cache: false, modelTier: 'complex' }); text = (r.text || '').trim(); }
     catch (e) { text = fallback() + (e && e.code === 'not_granted' ? '\n\nAI access was declined, so this is the offline plan.' : ''); }
@@ -4520,11 +4521,11 @@ try {
     { id: 'betaala', name: 'Beta-alanine', grade: 'A', does: 'Raises muscle carnosine; buffers acid in 30 s–10 min efforts.', dose: '3.2–6.4 g daily in 0.8–1.6 g doses, for 4+ weeks', when: 'With meals (reduces tingling)', for: ['crossfit', 'climber', 'bodybuilder'], wada: 'Permitted' },
     { id: 'bicarb', name: 'Sodium bicarbonate', grade: 'A', does: 'Blood buffer for 1–7 min maximal efforts.', dose: '0.2–0.3 g/kg', when: '60–180 min before, with a carb meal', for: ['crossfit'], wada: 'Permitted' },
     { id: 'nitrate', name: 'Dietary nitrate (beetroot)', grade: 'B', does: 'Better oxygen cost and muscle efficiency; smaller effect in elite endurance athletes.', dose: '6–8 mmol (about 400–500 mg nitrate)', when: '2–3 h before', for: ['runner', 'crossfit'], wada: 'Permitted' },
-    { id: 'omega3', name: 'Omega-3 (EPA + DHA)', grade: 'B', does: 'Raises omega-3 index; supports recovery, heart and joint health.', dose: '2 g EPA + DHA daily', when: 'With a meal that has fat', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['o3', 'lt', 8] },
-    { id: 'vitd', name: 'Vitamin D3 (+ K2)', grade: 'B', does: 'Corrects low vitamin D, which limits strength, immunity and bone.', dose: '1,000–5,000 IU daily, set by your level', when: 'Breakfast, with fat', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['vitd', 'lt', 40], gene: 'gc' },
+    { id: 'omega3', name: 'Omega-3 (EPA + DHA)', grade: 'B', does: 'Raises omega-3 index; supports recovery, heart and joint health.', dose: 'Depends on your result: ask a clinician or pharmacist', when: 'With a meal that has fat', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['o3', 'lt', 8] },
+    { id: 'vitd', name: 'Vitamin D3 (+ K2)', grade: 'B', does: 'Corrects low vitamin D, which limits strength, immunity and bone.', dose: 'Depends on your result: ask a clinician or pharmacist', when: 'Breakfast, with fat', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['vitd', 'lt', 40], gene: 'gc' },
     { id: 'collagen', name: 'Collagen + vitamin C', grade: 'B', does: 'Supports tendon and ligament collagen synthesis.', dose: '15 g collagen + 50 mg vitamin C', when: '30–60 min before tendon loading', for: ['climber', 'runner', 'crossfit'], wada: 'Permitted', gene: 'col5a1' },
     { id: 'iron', name: 'Iron', grade: 'B', does: 'Restores oxygen-carrying capacity, but only when stores are low.', dose: 'Set by ferritin; test first', when: 'Morning, away from coffee and calcium', for: ['runner'], wada: 'Permitted (no IV over 100 mL)', lab: ['ferr', 'lt', 50] },
-    { id: 'mg', name: 'Magnesium glycinate', grade: 'C', does: 'Corrects low magnesium; may help sleep quality.', dose: '200–400 mg', when: 'Bedtime', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['mg', 'lt', 5.2] },
+    { id: 'mg', name: 'Magnesium glycinate', grade: 'C', does: 'Corrects low magnesium; may help sleep quality.', dose: 'Depends on your result: ask a clinician or pharmacist', when: 'Bedtime', for: ['runner', 'crossfit', 'bodybuilder', 'powerlifter', 'climber'], wada: 'Permitted', lab: ['mg', 'lt', 5.2] },
     { id: 'cherry', name: 'Tart cherry', grade: 'C', does: 'May reduce soreness between hard sessions or race days.', dose: '30 mL concentrate twice daily', when: 'Around heavy blocks or competitions', for: ['runner', 'crossfit'], wada: 'Permitted' },
     { id: 'citrulline', name: 'Citrulline malate', grade: 'C', does: 'Small, inconsistent gains in reps to failure.', dose: '6–8 g', when: '60 min before', for: ['bodybuilder'], wada: 'Permitted' },
     { id: 'ashwa', name: 'Ashwagandha', grade: 'C', does: 'Some data for strength, recovery and stress; product quality varies.', dose: '300–600 mg root extract', when: 'Evening', for: ['bodybuilder', 'powerlifter'], wada: 'Permitted' },
@@ -4603,7 +4604,7 @@ try {
         let lab = '';
         if (x.lab) { const m = mk(x.lab[0]); if (m && OS.hasValue(m)) { const low = Number(m.value) < x.lab[2]; lab = low ? `<span class="tag tag-go">Your labs: yes · ${esc(m.name)} ${m.value}</span>` : `<span class="tag">Labs fine · ${esc(m.name)} ${m.value}</span>`; } }
         let gene = '';
-        if (x.gene === 'cyp1a2' && dna.cyp1a2 != null) gene = `<span class="tag">${dna.cyp1a2 === 0 ? 'Fast caffeine metaboliser: full dose' : 'Slow metaboliser: 1–2 mg/kg, before noon'}</span>`;
+        if (x.gene === 'cyp1a2' && dna.cyp1a2 != null) gene = `<span class="tag">${dna.cyp1a2 === 0 ? 'Fast caffeine metaboliser' : 'Slow metaboliser: keep it small, before noon'}</span>`;
         if (x.gene === 'gc' && dna.gc) gene = '<span class="tag">GC variant: aim for the top of the range</span>';
         if (x.gene === 'col5a1' && dna.col5a1 === 2) gene = '<span class="tag tag-go">COL5A1 TT: recommended for you</span>';
         const added = inProto.has('stk-' + x.id);
@@ -4661,7 +4662,7 @@ try {
     OS.update((s) => {
       const has = (s.customProtocol || []).some((i) => i.id === id);
       s.customProtocol = (s.customProtocol || []).filter((i) => i.id !== id);
-      if (!has) s.customProtocol.push({ id, cat: 'supplement', title: `${x.name}: ${x.dose}`.slice(0, 90), detail: x.does, time: x.when.slice(0, 20), marker: null, custom: true });
+      if (!has) s.customProtocol.push({ id, cat: 'supplement', title: (x.lab ? `${x.name}: as your clinician advises` : `${x.name}: ${x.dose}`).slice(0, 90), detail: x.does, time: x.when.slice(0, 20), marker: null, custom: true });
     });
   });
   OS.change('stk-use', (el) => OS.update((s) => { ensure(s).using[el.dataset.id] = el.checked; }));
@@ -4702,7 +4703,7 @@ try {
     ['social', 'mind', 'B', 'Daily social contact and a sense of purpose', 'Loneliness carries a mortality risk similar to smoking. Schedule it like training.', 'mind', 'Daily'],
     ['nonic', 'cardio', 'A', 'No smoking or vaping; daily sunscreen', 'Nicotine raises blood pressure and arterial stiffness. UV drives most skin ageing and skin cancer.', 'mind', 'Morning'],
     ['crea', 'muscle', 'B', 'Creatine 3–5 g daily', 'Helps keep muscle and strength with age; early data for cognition.', 'supplement', 'Daily'],
-    ['o3', 'cardio', 'B', 'Omega-3, 2 g EPA + DHA', 'Aim for an omega-3 index of 8% or higher.', 'supplement', 'Dinner'],
+    ['o3', 'cardio', 'B', 'Oily fish twice a week', 'Aim for an omega-3 index of 8% or higher.', 'nutrition', 'Dinner'],
     ['tre', 'metabolic', 'C', 'Eating window of 10–12 h', 'Mixed evidence beyond its effect on total calories. Stop eating 3 h before bed.', 'nutrition', 'All day']
   ];
   const PROTO_GRADE = { A: ['peak', 'A · strong'], B: ['good', 'B · good'], C: ['warn', 'C · mixed'] };
@@ -6468,7 +6469,7 @@ try {
           <section class="card"><div class="card-h"><h2>Data Myo ingests</h2></div><ul class="ath-list">${P.data.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
             <p class="fine">Every feed is opt-in per data type and can be revoked. Device data joins the same health graph as labs, wearables and machines.</p></section></div>`;
       }
-      return `${OS.ui.head('Human augmentation · integration protocols', 'Ascend', 'The human operating system: from baseline to peak human, then machines, neural links and integrated devices, each step real, measured and safe.',
+      return `${OS.ui.head('Human augmentation · integration protocols', 'Ascend', 'The human operating system: from baseline to peak human, then machines, neural links and integrated devices, each step real and measured, with its limits stated.',
         `<div class="hstat"><span>Your tier</span><b>${T.cur.id} · ${esc(T.cur.name)}</b></div>`)}
       <div class="seg au-tabs">${TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="au-tab" data-t="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
       ${body}`;
@@ -7413,7 +7414,7 @@ try {
         <div class="wl-copy">
           <p class="wl-eyebrow">Myo · built on Myokinetics OS</p>
           <h1>Welcome to the master operating system for your body.</h1>
-          <p class="wl-lead">Myo reads your labs, wearables, scans, training and daily life, scores every system of your body, and runs a plan each day that moves you toward peak range. Physician-optional, measured and safe.</p>
+          <p class="wl-lead">Myo reads your labs, wearables, scans, training and daily life, scores every system of your body, and runs a plan each day that moves you toward peak range. For wellness, alongside your own care.</p>
           <div class="wl-cta"><a class="btn wl-btn" href="#setup">${s.access && s.access.done ? 'Review Get started' : 'Get started'}</a><a class="btn ghost wl-btn-ghost" href="#wl-video" data-act="wl-video">Watch the introduction</a><a class="btn ghost wl-btn-ghost" href="#body">Explore your body in 3D</a></div>
           <dl class="wl-stats"><div><dt>Myo Score</dt><dd class="num">${OS.dash(sc.mk)}</dd></div><div><dt>Readiness</dt><dd class="num">${OS.dash(sc.readiness)}</dd></div><div><dt>Biomarkers</dt><dd class="num">${s.markers.length}</dd></div><div><dt>Body systems</dt><dd class="num">9</dd></div></dl>
         </div>
@@ -7549,7 +7550,7 @@ try {
         <ol class="su-ladder">${LEVELS.map((L) => `<li class="su-rung ${S.level === L.k ? 'is-on' : ''} ${L.rec ? 'is-rec' : ''}"><button class="su-rung-b" data-act="su-level" data-l="${L.k}" aria-pressed="${S.level === L.k}">
           <span class="su-rung-n num" aria-hidden="true">${L.n}</span><span class="su-rung-t"><b>${esc(L.t)}</b><span class="small muted">${esc(L.sub)}${L.rec ? ' · good place to start' : ''}</span></span>
           <span class="su-rung-d small">${esc(L.d)}</span><ul class="su-gets">${L.gets.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></button></li>`).join('')}</ol>
-        <p class="fine">${esc(OS.TERMS)} Choosing a way to use Myo means you agree to this and to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
+        <p class="fine">${esc(OS.TERMS)} Choosing a way to use Myo means you are 18 or over and agree to this and to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
         ${s.sample ? '<p class="fine">Rungs 2 to 4 start an empty Myo with your own data; the sample member is cleared from this device. You can bring it back from Profile.</p>' : ''}</section>`;
   }
 
@@ -7992,7 +7993,7 @@ try {
           <p class="rc-dose num">${esc(m.dose)}</p><p class="small">${esc(m.why)}</p>
           <details><summary>How and safety</summary><p class="small">${esc(m.how)}</p><p class="small rc-safe">${icon('biology', 13)} ${esc(m.safety)}</p></details>
           ${m.grade !== 'D' ? `<div class="row"><button class="btn ghost sm" data-act="rc-log" data-k="${m.k}">Log session</button><button class="link small" data-act="rcv-add" data-k="${m.k}">Add to today</button></div>` : '<p class="fine">Myo does not schedule this. Ask a clinician if you have a medical reason.</p>'}</article>`;
-      return `${OS.ui.head('Body · recovery protocols', 'Recovery', 'Sound, heat, cold and light, dosed to your readiness and today\'s training.',
+      return `${OS.ui.head('Body · recovery protocols', 'Recovery', 'Sound, heat, cold and light, matched to your readiness and today\'s training.',
         `<div class="hstat"><span>Readiness</span><b class="num">${OS.dash(sc.readiness)}</b></div><div class="hstat"><span>Heat this week</span><b class="num">${wk.heat} min</b></div><div class="hstat"><span>Cold this week</span><b class="num">${wk.cold} min</b></div>`)}
       ${OS.proof ? '<p class="small pf-link"><button class="link" data-act="pf-open" data-k="recovery">Is a recovery protocol working for you? Check it in Insights</button></p>' : ''}
       ${OS.views.techlab ? '<p class="small pf-link"><a href="#techlab">Choosing between recovery and performance technologies, or a center? Performance tech ranks them for you</a></p>' : ''}
@@ -8157,13 +8158,13 @@ try {
   const light = (p) => (p <= 2 ? ['good', 'Green: keep going'] : p <= 5 ? ['warn', 'Amber: hold the load'] : ['bad', 'Red: reduce the load']);
 
   OS.register('pt', {
-    title: 'Physical therapy', icon: 'pt',
+    title: 'Recovery exercise', icon: 'pt',
     render(s) {
       const P = ensure(s), reg = R[P.region] || R.knee, ph = Math.max(0, Math.min(3, P.phase || 0));
       const flagged = FLAGS.filter(([k]) => P.flags[k]), worst = flagged.some((f) => f[2] === 'emergency') ? 'emergency' : flagged.length ? 'urgent' : null;
       const logs = P.logs.filter((l) => l.region === P.region).slice(-14), last = logs[logs.length - 1];
       const trend = logs.length > 1 ? spark(logs.map((l) => l.pain), 160, 36, { min: 0, max: 10 }) : '';
-      return `${OS.ui.head('Body · rehab', 'Physical therapy', 'Exercise-based rehab with pain monitoring. Myo guides recovery exercise; it does not diagnose. If pain is severe or getting worse, see a physiotherapist or doctor.',
+      return `${OS.ui.head('Body · recovery', 'Recovery exercise', 'Exercise plans for common aches, with pain monitoring. Myo guides recovery exercise; it does not diagnose. If pain is severe or getting worse, see a physiotherapist or doctor.',
         `<div class="hstat"><span>Region</span><b>${esc(reg.name)}</b></div><div class="hstat"><span>Phase</span><b class="num">${ph + 1} · ${PHASES[ph]}</b></div>${last ? `<div class="hstat"><span>Pain today</span><b class="num">${last.pain}/10</b></div>` : ''}`)}
       ${worst ? `<div class="redflag" role="alert"><div class="rf-h">${icon('biology', 18)}<b>${worst === 'emergency' ? 'Call your local emergency number or go to an emergency department now' : 'Get assessed by a doctor or physiotherapist before exercising this'}</b></div><ul>${flagged.map(([, l]) => `<li>${esc(l)}</li>`).join('')}</ul><p>Myo has paused the exercise plan for this region until a clinician has checked you.</p></div>` : ''}
       <div class="pt-regions" role="group" aria-label="Body region">${REG_KEYS.map((k) => `<button class="chip-btn ${k === P.region ? 'on' : ''}" data-act="pt-region" data-k="${k}" aria-pressed="${k === P.region}">${esc(R[k].name)}</button>`).join('')}</div>
@@ -9737,4 +9738,359 @@ try {
   OS.act('myo-voice', (el) => { A.toggleVoice(); el.setAttribute('aria-pressed', A.voice); el.classList.toggle('on', A.voice); el.lastChild.textContent = A.voice ? ' Voice on' : ' Voice off'; });
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.197b6cf971.js.map
+try {
+/* ═══ MYO — VOICE: speech in and out in any browser ═══
+   Inside Claude, Coach uses the viewer's dictation and tts. On the public site and the installed app, the
+   browser's own speech recognition (Chrome, Edge, Safari) and speech synthesis stand in, with the same small
+   interface, so Coach and the avatar don't need to know which one they have:
+     dictation · start() stop() onPartial(fn) onFinal(fn) onState(fn)
+     tts       · speak(text) stop() onState(fn)
+   Browser speech recognition is done by the browser maker's speech service (Google in Chrome, Microsoft in
+   Edge, Apple in Safari). Myo keeps only the words it is given, never a recording.
+   One microphone at a time: whoever starts listening announces it with OS.emit('mic', owner), and null when
+   done, so Voice SOS can step aside while you talk to Myo and come back afterwards.
+   Also here: the call-for-help phrase matcher that Voice SOS and Coach dictation share. */
+(function () {
+  'use strict';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SS = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+  const lang = () => navigator.language || 'en-US';
+  const hub = () => { const s = new Set(); return { add: (f) => { s.add(f); return () => s.delete(f); }, fire: (x) => s.forEach((f) => { try { f(x); } catch { /* a listener failed */ } }) }; };
+  const denied = (e) => e === 'not-allowed' || e === 'service-not-allowed';
+
+  const V = OS.voice = { canListen: !!SR, canSpeak: !!SS, speaking: false, quietUntil: 0, mic: null, tts: null };
+  V.claimMic = (owner) => { V.mic = owner; OS.emit('mic', owner); };
+  V.releaseMic = (owner) => { if (V.mic === owner) { V.mic = null; OS.emit('mic', null); } };
+  // true while Myo itself is talking, and for a moment after, so it never answers its own voice
+  V.quiet = () => V.speaking || Date.now() < V.quietUntil;
+
+  /* ── listening: the browser's speech recognition ── */
+  V.browserDictation = () => {
+    if (!SR) return null;
+    const P = hub(), F = hub(), S = hub(), waiters = [];
+    let r = null, lastErr = '';
+    const settle = () => waiters.splice(0).forEach((w) => w());
+    return {
+      browser: true, onPartial: P.add, onFinal: F.add, onState: S.add,
+      start() {
+        return new Promise((resolve, reject) => {
+          if (r) { resolve(); return; }
+          let began = false; lastErr = '';
+          const rec = r = new SR(); rec.lang = lang(); rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+          rec.onstart = () => { began = true; S.fire({ state: 'listening' }); resolve(); };
+          rec.onresult = (e) => {
+            let part = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) { const t = (e.results[i][0].transcript || '').trim(); if (!t) continue; if (e.results[i].isFinal) F.fire({ text: t }); else part += ' ' + t; }
+            P.fire({ text: part.trim() });
+          };
+          rec.onerror = (e) => { lastErr = e.error || 'error'; if (!began) reject({ code: denied(lastErr) ? 'not_granted' : lastErr, message: e.message || lastErr }); };
+          rec.onend = () => { if (r === rec) r = null; V.releaseMic('dictation'); if (began) S.fire({ state: 'idle', reason: lastErr || 'stopped' }); else reject({ code: lastErr || 'failed' }); settle(); };
+          // take the microphone first, so Voice SOS lets go of it, then start a moment later
+          const busy = !!(OS.sos && OS.sos.listener && OS.sos.listener.rec) || !!(V.mic && V.mic !== 'dictation'); V.claimMic('dictation');
+          const go = () => { try { rec.start(); } catch (e) { if (r === rec) r = null; V.releaseMic('dictation'); reject({ code: 'failed', message: e && e.message }); } };
+          if (busy) setTimeout(go, 150); else go();
+        });
+      },
+      stop() { return new Promise((resolve) => { if (!r) { resolve(); return; } waiters.push(resolve); try { r.stop(); } catch { settle(); } setTimeout(settle, 2000); }); }
+    };
+  };
+
+  /* ── speaking: the browser's speech synthesis, in short pieces (long ones stall in some browsers) ── */
+  const pieces = (t) => {
+    const out = [];
+    (String(t || '').replace(/\s+/g, ' ').trim().match(/[^.!?;:]+[.!?;:]*\s*/g) || []).forEach((p) => {
+      p = p.trim();
+      while (p.length > 220) { let cut = p.lastIndexOf(',', 220); if (cut < 80) cut = p.lastIndexOf(' ', 220); if (cut < 40) cut = 220; out.push(p.slice(0, cut + 1).trim()); p = p.slice(cut + 1).trim(); }
+      if (!p) return;
+      const last = out.length ? out[out.length - 1] : '';
+      if (last && last.length + p.length < 200) out[out.length - 1] = last + ' ' + p; else out.push(p);
+    });
+    return out;
+  };
+  let voice = null;
+  const pick = () => {
+    if (!SS) return null;
+    const vs = SS.getVoices() || [], L = lang().toLowerCase(), base = L.split('-')[0], is = (v, x) => v.lang && v.lang.toLowerCase().replace('_', '-') === x;
+    return vs.find((v) => is(v, L) && /natural|neural|enhanced|premium|google/i.test(v.name)) || vs.find((v) => is(v, L)) || vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(base)) || null;
+  };
+  if (SS) { try { SS.addEventListener('voiceschanged', () => { voice = pick(); }); } catch { /* older browsers: picked on first use */ } }
+
+  V.browserTts = () => {
+    if (!SS) return null;
+    const S = hub(); let gen = 0;
+    const done = (reason) => { V.speaking = false; V.quietUntil = Date.now() + 1200; S.fire({ state: 'idle', reason }); };
+    return {
+      browser: true, onState: S.add,
+      speak(text, opts = {}) {
+        const my = ++gen, parts = pieces(text);
+        try { SS.cancel(); if (SS.paused) SS.resume(); } catch { /* */ }
+        if (!parts.length) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          let i = 0;
+          const next = () => {
+            if (my !== gen) { resolve(); return; }
+            if (i >= parts.length) { done('completed'); resolve(); return; }
+            const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = lang(); const v = voice || (voice = pick()); if (v) u.voice = v; u.rate = opts.rate || 1;
+            u.onend = next;
+            u.onerror = (e) => {
+              if (my !== gen) { resolve(); return; }
+              done(e.error || 'failed');
+              if (e.error === 'interrupted' || e.error === 'canceled') resolve(); else reject({ code: e.error === 'not-allowed' ? 'needs_tap' : e.error || 'failed' });
+            };
+            SS.speak(u);
+          };
+          V.speaking = true; S.fire({ state: 'speaking' }); next();
+        });
+      },
+      stop() { gen++; try { SS.cancel(); } catch { /* */ } if (V.speaking) done('viewer_stopped'); }
+    };
+  };
+
+  // fill in whatever Claude didn't provide (boot calls this when a capability resolves empty, or outside Claude)
+  V.install = (kind) => {
+    const caps = OS.caps || (OS.caps = {});
+    if (kind === 'tts' && !caps.tts) {
+      const t = V.tts || (V.tts = V.browserTts()); if (!t) return;
+      caps.tts = t;
+      if (OS.Avatar) t.onState(({ state }) => { if (state === 'speaking') OS.Avatar.set('speaking'); else if (OS.Avatar.state === 'speaking') OS.Avatar.set('idle'); });
+    }
+    if (kind === 'dictation' && !caps.dictation) {
+      const d = V.browserDictation(); if (!d) return;
+      caps.dictation = d; if (OS.Avatar) OS.Avatar.wireDictation(d);
+    }
+    if (OS.current === 'coach') OS.render();
+  };
+
+  // say something out loud (Voice SOS): the browser voice first, since it needs no sign-in or consent prompt
+  V.say = (text) => {
+    const t = V.tts || (V.tts = V.browserTts()) || (OS.caps && OS.caps.tts); if (!t) return Promise.resolve();
+    V.speaking = true;
+    return Promise.resolve().then(() => t.speak(text)).catch(() => {}).then(() => { V.speaking = false; V.quietUntil = Date.now() + 1200; });
+  };
+  V.hush = () => { const t = V.tts || (OS.caps && OS.caps.tts); if (t) try { t.stop(); } catch { /* */ } };
+
+  /* ── calls for help: anchored phrases, so "can you help me plan my week" never counts ── */
+  const norm = (t) => String(t || '').toLowerCase().replace(/[’'`]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const FILL = /\b(please|someone|somebody|anyone|anybody|now|quick|quickly|oh|hey|god|no|um|uh|ah|right|just)\b/g;
+  const WAKE = /^(?:myo|mio|mayo|meo|maio|myoh|my o|mi o|me o)(?: s)? ?(?:help|emergency|sos|s o s)(?: me)?$/;
+  const STRONG = [
+    /^i need (?:help|an ambulance|a doctor|a paramedic)$/,
+    /^(?:call|get) (?:for )?help$/,
+    /^(?:call|get) (?:me )?(?:an |the )?ambulance$/,
+    /^call (?:911|999|112|000|111|119|nine one one|emergency|emergency services|the emergency number)$/,
+    /^(?:i ?ve|i have|i) (?:fallen|fell)(?: down| over)?(?: and i cant get up)?$/,
+    /^i cant breathe$/
+  ];
+  const WEAK = /^help(?: me| us| help| help help)?$/;
+  V.norm = norm;
+  V.matchHelp = (text, opts = {}) => {
+    const f = norm(text).replace(FILL, ' ').replace(/\s+/g, ' ').trim(); if (!f) return null;
+    const local = opts.num && /^\d{2,4}$/.test(String(opts.num)) ? new RegExp(`^call ${opts.num}$`) : null;
+    const tests = opts.strict ? [WAKE] : [WAKE, ...STRONG].concat(local ? [local] : []);
+    if (tests.some((r) => r.test(f)) || (!opts.strict && opts.weak !== false && WEAK.test(f))) return f;
+    const w = f.split(' ');
+    for (let k = Math.min(w.length - 1, 8); k >= 2; k--) { const tail = w.slice(-k).join(' '); if (tests.some((r) => r.test(tail))) return tail; }
+    return null;
+  };
+  V.isOk = (text) => /\b(?:im|i am) (?:ok|okay|fine|alright|all right)\b|\b(?:false alarm|cancel|never ?mind|dont need help|no thanks)\b|^(?:stop|no)$/.test(norm(text));
+  V.isYes = (text) => /^(?:yes|yeah|yep|yes please|please|help|help me|i need help|yes help|yes i need help)$/.test(norm(text));
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYOKINETICS OS v4 — FACILITY LAYER: Gym floor designer ═══ */
+(function () {
+  'use strict';
+  const { esc, clamp, fmt, pill, icon } = OS;
+
+  const CATALOG = {
+    aps:     { name: 'APS Machine 2.0', w: 5, h: 7, zone: 'strength', users: 1, mk: true },
+    iso:     { name: 'ISO Flow', w: 6, h: 8, zone: 'strength', users: 1, mk: true },
+    rack:    { name: 'MK-Pro Rack', w: 6, h: 8, zone: 'strength', users: 2, mk: true },
+    hangers: { name: 'Dumbbell Hangers wall', w: 10, h: 3, zone: 'strength', users: 4, mk: true },
+    bench:   { name: 'Adjustable bench', w: 2, h: 5, zone: 'strength', users: 1, mk: true },
+    tread:   { name: 'Treadmill', w: 3, h: 7, zone: 'cardio', users: 1 },
+    bike:    { name: 'Bike (FTMS)', w: 2, h: 5, zone: 'cardio', users: 1 },
+    rower:   { name: 'Rower (FTMS)', w: 2, h: 8, zone: 'cardio', users: 1 },
+    turf:    { name: 'Turf lane', w: 6, h: 24, zone: 'functional', users: 4, noClear: true },
+    mat:     { name: 'Recovery mats', w: 8, h: 8, zone: 'recovery', users: 3, noClear: true },
+    plunge:  { name: 'Cold plunge', w: 4, h: 7, zone: 'recovery', users: 1 },
+    arv:     { name: 'AR-Vision station', w: 3, h: 3, zone: 'tech', users: 0, noClear: true, mk: true }
+  };
+  const ZONES = { strength: 'Strength', cardio: 'Cardio', functional: 'Functional', recovery: 'Recovery', tech: 'AR / tech' };
+  let sel = null;
+
+  const dims = (it) => { const c = CATALOG[it.type]; return it.rot ? { w: c.h, h: c.w } : { w: c.w, h: c.h }; };
+  const rect = (it, pad = 0) => { const d = dims(it); return { x: it.x - pad, y: it.y - pad, w: d.w + pad * 2, h: d.h + pad * 2 }; };
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  function analyze(g) {
+    const items = g.items, issues = new Map(), conflicts = [];
+    const flag = (id, kind) => { if (issues.get(id) !== 'hard') issues.set(id, kind); };
+    items.forEach((a) => {
+      const ra = rect(a);
+      if (ra.x < 0 || ra.y < 0 || ra.x + ra.w > g.w || ra.y + ra.h > g.l) { flag(a.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[a.type].name} sits outside the room` }); }
+    });
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j];
+      if (hit(rect(a), rect(b))) { flag(a.id, 'hard'); flag(b.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[a.type].name} overlaps ${CATALOG[b.type].name}` }); continue; }
+      const ca = CATALOG[a.type].noClear ? 0 : g.clear, cb = CATALOG[b.type].noClear ? 0 : g.clear;
+      if ((ca && hit(rect(a, ca), rect(b))) || (cb && hit(rect(b, cb), rect(a)))) { flag(a.id, 'soft'); flag(b.id, 'soft'); conflicts.push({ kind: 'soft', text: `${CATALOG[a.type].name} and ${CATALOG[b.type].name} are inside each other's ${g.clear} ft clearance` }); }
+    }
+    // reachability from the door through free floor (1 ft grid)
+    const W = Math.floor(g.w), L = Math.floor(g.l), blocked = new Uint8Array(W * L);
+    items.forEach((it) => { const r = rect(it); for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(L, Math.ceil(r.y + r.h)); y++) for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(W, Math.ceil(r.x + r.w)); x++) blocked[y * W + x] = 1; });
+    const seen = new Uint8Array(W * L), door = [Math.floor(W / 2), L - 1], q = [];
+    if (!blocked[door[1] * W + door[0]]) { q.push(door); seen[door[1] * W + door[0]] = 1; }
+    while (q.length) { const [x, y] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= L) return; const k = ny * W + nx; if (seen[k] || blocked[k]) return; seen[k] = 1; q.push([nx, ny]); }); }
+    const reachable = items.filter((it) => { const r = rect(it); for (let x = Math.floor(r.x) - 1; x <= Math.ceil(r.x + r.w); x++) for (let y = Math.floor(r.y) - 1; y <= Math.ceil(r.y + r.h); y++) { if (x < 0 || y < 0 || x >= W || y >= L) continue; if (seen[y * W + x]) return true; } return false; });
+    reachable.forEach(() => {}); items.forEach((it) => { if (!reachable.includes(it)) { flag(it.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[it.type].name} can't be reached from the entrance` }); } });
+    const footprint = items.reduce((a, it) => { const d = dims(it); return a + d.w * d.h; }, 0);
+    const util = footprint / (g.w * g.l);
+    const utilScore = util < 0.25 ? util / 0.25 : util <= 0.5 ? 1 : clamp(1 - (util - 0.5) / 0.3, 0, 1);
+    const hard = conflicts.filter((c) => c.kind === 'hard').length, soft = conflicts.length - hard;
+    const reach = items.length ? reachable.length / items.length : 1;
+    const flow = Math.round(clamp(100 * (0.55 * reach + 0.25 * (1 - Math.min(1, soft / Math.max(1, items.length))) + 0.2 * utilScore) - hard * 6, 0, 100));
+    const concurrent = items.reduce((a, it) => a + CATALOG[it.type].users, 0);
+    const zones = {}; items.forEach((it) => { const z = CATALOG[it.type].zone, d = dims(it); zones[z] = (zones[z] || 0) + d.w * d.h; });
+    return { issues, conflicts, util, flow, concurrent, perHour: Math.round(concurrent * 60 / 45), zones, footprint, reach, hard, soft };
+  }
+
+  function place(g, type) {
+    const c = CATALOG[type], pad = c.noClear ? 0 : g.clear;
+    for (const rot of [0, 1]) for (let y = 1; y < g.l; y++) for (let x = 1; x < g.w; x++) {
+      const it = { id: OS.uid(), type, x, y, rot }; const r = rect(it, pad);
+      if (r.x < 0 || r.y < 0 || r.x + r.w > g.w || r.y + r.h > g.l - 3) continue;
+      if (g.items.some((o) => hit(r, rect(o)) || hit(rect(it), rect(o, CATALOG[o.type].noClear ? 0 : g.clear)))) continue;
+      return it;
+    }
+    return null;
+  }
+
+  const TEMPLATES = {
+    home: { name: 'Home garage', w: 24, l: 20, list: ['rack', 'bench', 'hangers', 'aps', 'mat', 'arv'] },
+    studio: { name: 'Boutique studio', w: 50, l: 35, list: ['aps', 'aps', 'iso', 'iso', 'rack', 'hangers', 'bench', 'bench', 'turf', 'tread', 'tread', 'arv', 'mat'] },
+    commercial: { name: 'Commercial floor', w: 90, l: 60, list: ['aps', 'aps', 'aps', 'aps', 'iso', 'iso', 'iso', 'iso', 'rack', 'rack', 'rack', 'rack', 'hangers', 'hangers', 'bench', 'bench', 'bench', 'bench', 'bench', 'bench', 'turf', 'turf', 'tread', 'tread', 'tread', 'tread', 'tread', 'tread', 'bike', 'bike', 'bike', 'bike', 'rower', 'rower', 'rower', 'mat', 'mat', 'plunge', 'plunge', 'arv', 'arv', 'arv'] }
+  };
+
+  OS.register('gym', {
+    title: 'Gym Designer', icon: 'gym',
+    render(s) {
+      const g = s.gym, a = analyze(g);
+      const selIt = g.items.find((i) => i.id === sel);
+      const counts = {}; g.items.forEach((i) => { counts[i.type] = (counts[i.type] || 0) + 1; });
+      const grid = [];
+      for (let x = 0; x <= g.w; x++) grid.push(`<line x1="${x}" y1="0" x2="${x}" y2="${g.l}" class="${x % 5 ? 'g1' : 'g5'}"/>`);
+      for (let y = 0; y <= g.l; y++) grid.push(`<line x1="0" y1="${y}" x2="${g.w}" y2="${y}" class="${y % 5 ? 'g1' : 'g5'}"/>`);
+      const labels = []; for (let x = 0; x <= g.w; x += 10) labels.push(`<text x="${x}" y="-0.6" class="gl">${x}′</text>`); for (let y = 10; y <= g.l; y += 10) labels.push(`<text x="-0.6" y="${y + 0.3}" class="gl" text-anchor="end">${y}′</text>`);
+      const items = g.items.map((it) => {
+        const c = CATALOG[it.type], d = dims(it), pad = c.noClear ? 0 : g.clear, st = a.issues.get(it.id) || 'ok';
+        const fs = Math.min(0.9, d.w / (c.name.length * 0.42), d.h / 3);
+        return `<g class="gi z-${c.zone} st-${st} ${sel === it.id ? 'sel' : ''}" data-id="${it.id}" transform="translate(${it.x} ${it.y})" tabindex="0" role="button" aria-label="${esc(c.name)} at ${it.x}, ${it.y} feet">
+          ${pad ? `<rect class="clr" x="${-pad}" y="${-pad}" width="${d.w + pad * 2}" height="${d.h + pad * 2}" rx="0.4"/>` : ''}
+          <rect class="fp" width="${d.w}" height="${d.h}" rx="0.3"/>
+          <text x="${d.w / 2}" y="${d.h / 2}" class="gt" style="font-size:${fs.toFixed(2)}px">${esc(d.w >= d.h || d.w > 4 ? c.name : c.name.split(' ')[0])}</text></g>`;
+      }).join('');
+      const zoneBar = Object.keys(ZONES).map((z) => ({ z, v: (a.zones[z] || 0) / Math.max(1, a.footprint) })).filter((x) => x.v > 0);
+      return `${OS.ui.head('Facility layer · B2B', 'Gym Designer', `${esc(g.name)} · ${g.w} × ${g.l} ft · ${fmt(g.w * g.l)} sq ft · drag to move, select to rotate`,
+        `<div class="hstat"><span>Flow score</span><b class="num">${a.flow}</b></div><div class="hstat"><span>Floor used</span><b class="num">${Math.round(a.util * 100)}%</b></div><div class="hstat"><span>Capacity</span><b class="num">${a.concurrent}</b></div>`)}
+      <div class="grid g-gym">
+        <section class="card flush plan-card">
+          <div class="plan-tools">
+            <div class="row">${selIt ? `<b>${esc(CATALOG[selIt.type].name)}</b><span class="muted small num">${selIt.x}′, ${selIt.y}′ · ${dims(selIt).w}×${dims(selIt).h} ft</span><button class="btn ghost sm" data-act="g-rot">${icon('rotate', 14)} Rotate</button><button class="btn ghost sm" data-act="g-dup">Duplicate</button><button class="btn ghost sm danger" data-act="g-del">${icon('x', 14)} Remove</button>` : `<span class="muted small">Select a piece to rotate or remove it. Arrow keys nudge the selected piece.</span>`}</div>
+          </div>
+          <div class="plan-wrap"><svg id="plan" viewBox="-3 -2.5 ${g.w + 5} ${g.l + 5}" role="application" aria-label="Floor plan">
+            <rect x="0" y="0" width="${g.w}" height="${g.l}" class="room"/>${grid.join('')}${labels.join('')}
+            <rect x="${g.w / 2 - 3}" y="${g.l - 0.4}" width="6" height="0.8" class="door"/><text x="${g.w / 2}" y="${g.l + 1.6}" class="gl" text-anchor="middle">ENTRANCE</text>
+            ${items}</svg></div>
+        </section>
+        <div class="stack">
+          <section class="card">
+            <div class="card-h"><h2>Add equipment</h2><span class="muted small">MK = Merakinetics</span></div>
+            <div class="palette">${Object.entries(CATALOG).map(([k, c]) => `<button class="pal z-${c.zone}" data-act="g-add" data-type="${k}"><span class="pal-sw"></span><span><b>${esc(c.name)}</b><span class="muted small block num">${c.w}×${c.h} ft${c.mk ? ' · MK' : ''}</span></span></button>`).join('')}</div>
+          </section>
+          <section class="card">
+            <div class="card-h"><h2>Layout check</h2>${a.hard ? pill('bad', a.hard + ' blocking') : a.soft ? pill('warn', a.soft + ' clearance') : pill('good', 'Clear')}</div>
+            <ul class="issues">${a.conflicts.slice(0, 6).map((c) => `<li class="iss-${c.kind}">${esc(c.text)}</li>`).join('') || `<li class="iss-ok">Every piece is reachable from the entrance with ${g.clear} ft clearance.</li>`}</ul>
+            <div class="zonebar" aria-label="Zone mix">${zoneBar.map((x) => `<span class="z-${x.z}" style="width:${(x.v * 100).toFixed(1)}%" title="${ZONES[x.z]} ${Math.round(x.v * 100)}%"></span>`).join('')}</div>
+            <div class="zone-legend">${zoneBar.map((x) => `<span><i class="z-${x.z}"></i>${ZONES[x.z]} ${Math.round(x.v * 100)}%</span>`).join('')}</div>
+            <p class="muted small">${a.concurrent} people training at once · about ${a.perHour} members an hour at 45-minute sessions.</p>
+          </section>
+          <section class="card">
+            <div class="card-h"><h2>Room</h2></div>
+            <form data-submit="g-room" class="form-grid three">
+              <label class="field" for="g-name"><span>Name</span><input id="g-name" name="n" value="${esc(g.name)}"></label>
+              <label class="field" for="g-w"><span>Width ft</span><input id="g-w" name="w" type="number" min="10" max="200" value="${g.w}"></label>
+              <label class="field" for="g-l"><span>Length ft</span><input id="g-l" name="l" type="number" min="10" max="200" value="${g.l}"></label>
+              <label class="field" for="g-c"><span>Clearance ft</span><input id="g-c" name="c" type="number" min="0" max="6" step="0.5" value="${g.clear}"></label>
+              <div class="form-end"><button class="btn sm">Apply</button></div>
+            </form>
+            <div class="row"><span class="muted small">Start from</span>${Object.entries(TEMPLATES).map(([k, t]) => `<button class="chip-btn" data-act="g-tpl" data-t="${k}">${t.name} ${t.w}×${t.l}</button>`).join('')}</div>
+          </section>
+          <section class="card">
+            <div class="card-h"><h2>Equipment schedule</h2><span class="muted small">${g.items.length} pieces</span></div>
+            <div class="tbl-wrap"><table class="tbl compact"><tbody>${Object.entries(counts).map(([k, n]) => `<tr><td>${esc(CATALOG[k].name)}</td><td class="r num">×${n}</td><td class="muted small">${ZONES[CATALOG[k].zone]}</td></tr>`).join('')}</tbody></table></div>
+            <div class="row"><button class="btn ghost sm" data-act="g-export" data-f="json">${icon('download', 14)} Blueprint JSON</button><button class="btn ghost sm" data-act="g-export" data-f="csv">${icon('download', 14)} Schedule CSV</button></div>
+          </section>
+        </div>
+      </div>`;
+    },
+    mount(root) {
+      const svg = root.querySelector('#plan'); if (!svg) return;
+      let drag = null;
+      const pt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+      const down = (e) => {
+        const gEl = e.target.closest('.gi'); if (!gEl) { if (sel) { sel = null; OS.render(); } return; }
+        const it = OS.state.gym.items.find((i) => i.id === gEl.dataset.id); const p = pt(e);
+        drag = { it, el: gEl, dx: p.x - it.x, dy: p.y - it.y, x: it.x, y: it.y, moved: false };
+        gEl.setPointerCapture(e.pointerId); e.preventDefault();
+      };
+      const move = (e) => { if (!drag) return; const p = pt(e); const nx = Math.round(p.x - drag.dx), ny = Math.round(p.y - drag.dy); if (nx !== drag.x || ny !== drag.y) { drag.x = nx; drag.y = ny; drag.moved = true; drag.el.setAttribute('transform', `translate(${nx} ${ny})`); } };
+      const up = () => { if (!drag) return; const d = drag; drag = null; sel = d.it.id; if (d.moved) OS.update((s) => { const it = s.gym.items.find((i) => i.id === d.it.id); it.x = d.x; it.y = d.y; }); else OS.render(); };
+      const key = (e) => {
+        const gEl = e.target.closest && e.target.closest('.gi'); if (!gEl) return;
+        const id = gEl.dataset.id, mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (e.key === 'Enter' || e.key === ' ') { sel = id; OS.render(); refocus(id); e.preventDefault(); }
+        else if (mv) { sel = id; OS.update((s) => { const it = s.gym.items.find((i) => i.id === id); it.x += mv[0]; it.y += mv[1]; }); refocus(id); e.preventDefault(); }
+        else if (e.key === 'r' || e.key === 'R') { sel = id; OS.acts['g-rot'](); refocus(id); }
+        else if (e.key === 'Delete' || e.key === 'Backspace') { sel = id; OS.acts['g-del'](); e.preventDefault(); }
+      };
+      const refocus = (id) => { const el = document.querySelector(`.gi[data-id="${id}"]`); if (el) el.focus(); };
+      svg.addEventListener('pointerdown', down); svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); svg.addEventListener('keydown', key);
+      return () => { svg.removeEventListener('pointerdown', down); svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.removeEventListener('keydown', key); };
+    }
+  });
+
+  OS.act('g-add', (el) => {
+    const it = place(OS.state.gym, el.dataset.type);
+    if (!it) { OS.toast(`No free floor with ${OS.state.gym.clear} ft clearance for ${CATALOG[el.dataset.type].name}. Enlarge the room or move pieces.`); return; }
+    sel = it.id; OS.update((s) => { s.gym.items.push(it); });
+  });
+  OS.act('g-rot', () => OS.update((s) => { const it = s.gym.items.find((i) => i.id === sel); if (it) it.rot = it.rot ? 0 : 1; }));
+  OS.act('g-del', () => { OS.update((s) => { s.gym.items = s.gym.items.filter((i) => i.id !== sel); }); sel = null; OS.render(); });
+  OS.act('g-dup', () => {
+    const it = OS.state.gym.items.find((i) => i.id === sel); if (!it) return;
+    const n = place(OS.state.gym, it.type);
+    if (!n) { OS.toast('No free floor left for a copy.'); return; }
+    sel = n.id; OS.update((s) => { s.gym.items.push(n); });
+  });
+  OS.act('g-room', (f) => OS.update((s) => { const e = f.elements; s.gym.name = e.n.value.trim() || s.gym.name; s.gym.w = clamp(+e.w.value || s.gym.w, 10, 200); s.gym.l = clamp(+e.l.value || s.gym.l, 10, 200); s.gym.clear = clamp(+e.c.value, 0, 6); }));
+  OS.act('g-tpl', (el) => {
+    const t = TEMPLATES[el.dataset.t]; let skipped = 0; sel = null;
+    OS.update((s) => { s.gym = { name: t.name, w: t.w, l: t.l, clear: s.gym.clear, items: [] }; t.list.forEach((ty) => { const it = place(s.gym, ty); if (it) s.gym.items.push(it); else skipped++; }); });
+    OS.toast(`${t.name} template loaded${skipped ? `. ${skipped} pieces didn't fit` : ''}`);
+  });
+  OS.act('g-export', async (el) => {
+    const g = OS.state.gym, a = analyze(g), f = el.dataset.f;
+    const slug = g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'layout';
+    const data = f === 'json'
+      ? JSON.stringify({ format: 'merakinetics.facility.v1', name: g.name, units: 'ft', room: { width: g.w, length: g.l, clearance: g.clear, entrance: { x: g.w / 2, y: g.l } }, metrics: { flowScore: a.flow, floorUsed: +a.util.toFixed(3), concurrentUsers: a.concurrent, membersPerHour: a.perHour, issues: a.conflicts.map((c) => c.text) }, items: g.items.map((it) => ({ type: it.type, name: CATALOG[it.type].name, x: it.x, y: it.y, ...dims(it), rotated: !!it.rot, zone: CATALOG[it.type].zone })) }, null, 2)
+      : 'item,name,zone,x_ft,y_ft,width_ft,length_ft,rotated\n' + g.items.map((it) => { const d = dims(it); return [it.type, CATALOG[it.type].name, CATALOG[it.type].zone, it.x, it.y, d.w, d.h, it.rot ? 'yes' : 'no'].join(','); }).join('\n');
+    const filename = `${slug}.${f}`;
+    const dl = OS.caps && OS.caps.downloads;
+    if (dl) { try { await dl.save({ filename, data }); return; } catch (e) { if (e && e.code === 'declined') return; } }
+    try { await navigator.clipboard.writeText(data); OS.toast(`${f.toUpperCase()} copied to clipboard`); } catch { OS.toast('Saving files isn\'t available in this view.'); }
+  });
+  OS.gymAnalyze = analyze;
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+//# sourceMappingURL=myo-1.c53259c8f9.js.map

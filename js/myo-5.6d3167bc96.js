@@ -1,876 +1,5 @@
-/* Myo page scripts, bundle 5: 26 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[5] = [[4,"eatout.js"],[138,"glp.js"],[254,"wbscan.js"],[452,"citations.js"],[457,"watch.js"],[875,"adopt.js"],[1188,"livescan.js"],[1591,"office.js"],[2300,"partners.js"],[2536,"consult.js"],[2974,"lifeos.js"],[3164,"twinsec.js"],[3903,"strap.js"],[3964,"metab.js"],[4280,"breathlab.js"],[4559,"liftcoach.js"],[4857,"twinlive.js"],[5093,"dashboard.js"],[5445,"techlab.js"],[5816,"genome.js"],[6516,"config.js"],[6536,"auth.js"],[6834,"roles.js"],[7001,"analytics.js"],[7170,"look.js"],[7241,"boot.js"]];
-try {
-/* ═══ MYO — EATING OUT: order well from any restaurant, for your goals and your gut ═══
-   Picks    · 16 cuisines, four good orders each plus what to watch and what to ask for, ranked for your goals (more
-              protein, lighter, gut-friendly, less salt, plant-based). Gut-friendly uses your Digestion lab map.
-   Menu     · paste a menu (or a few lines of it): Myo scores every dish here on the device from the words used
-              (grilled vs fried, protein, vegetables, salty foods, your trigger foods) and explains each score.
-   Science  · what restaurant meals hold, portion size, menu labels, and the sources.
-   Myo never places orders, shows prices, or takes a cut from a restaurant. Estimates from dish names, not nutrition
-   facts. Menu text is read here and not stored. Choices you mark stay on this device (localStorage "myo-eatout"). */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey } = OS;
-  const KEY = 'myo-eatout';
-  let MEM = null;
-  const read = () => { if (MEM) return MEM; try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); MEM = null; } catch { MEM = d; } };
-  function data() { const d = read(); d.goals = Array.isArray(d.goals) ? d.goals : ['protein']; d.log = Array.isArray(d.log) ? d.log : []; return d; }
-  const EO = { tab: 'picks', c: 'mexican', menu: '', scored: null };
-  const GOALS = [['protein', 'More protein'], ['light', 'Lighter'], ['gut', 'Gut-friendly'], ['salt', 'Less salt'], ['plant', 'Plant-based']];
-  // cuisine: [key, name, picks [dish, tags (P protein, L lighter, S salty, V plant), FODMAP groups], watch, ask]
-  const C = [
-    ['mexican', 'Mexican', [['Chicken or fish fajitas, corn tortillas on the side', 'PL', ['fructO']], ['Burrito bowl: chicken or tofu, half rice, salsa, lettuce', 'P', ['fructO', 'gos']], ['Grilled fish tacos on corn tortillas', 'PL', ['fructO']], ['Black bean soup', 'V', ['gos', 'fructO']]], 'Chimichangas, nachos and queso: fried and heavy on cheese.', 'Corn tortillas, salsa instead of sour cream, beans or rice rather than both.'],
-    ['indian', 'Indian', [['Tandoori chicken or fish with salad', 'PL', ['fructO', 'lactose']], ['Chana masala or dal with half rice', 'V', ['gos', 'fructO']], ['Chicken tikka (dry) with raita', 'P', ['lactose', 'fructO']], ['Vegetable sabzi with one roti', 'VL', ['fructW', 'fructO']]], 'Korma, butter chicken, pakoras and naan: cream, ghee and frying add up.', 'Tandoor or dry dishes, plain rice over pilau, one bread to share.'],
-    ['italian', 'Italian', [['Grilled fish or chicken with vegetables', 'PL', ['fructO']], ['Minestrone', 'VL', ['gos', 'fructO', 'fructW']], ['Starter-size pasta in tomato sauce with a side salad', 'V', ['fructW', 'fructO']], ['Seafood or chicken salad, dressing on the side', 'PL', []]], 'Carbonara, alfredo, lasagne and fried calamari. Italian meals were among the highest in energy in a US study.', 'Starter-size pasta, tomato rather than cream sauces, the bread basket away.'],
-    ['pizza', 'Pizza', [['Thin crust with chicken and vegetables, two slices', 'P', ['fructW', 'fructO']], ['Half a pizza plus a large salad', 'L', ['fructW']], ['Margherita, thin crust', 'V', ['fructW']], ['Gluten-free base with vegetables (lower in wheat fructans)', 'V', ['fructO']]], 'Stuffed crust, extra cheese, pepperoni and sausage are salt-heavy.', 'Thin crust, half the cheese, vegetables on top.'],
-    ['burgers', 'Burgers', [['Grilled chicken burger with a side salad', 'PL', ['fructW']], ['Single beef patty in a lettuce wrap', 'PL', []], ['Bean or veggie burger', 'V', ['gos', 'fructW']], ['Junior burger with a side salad', 'L', ['fructW']]], 'Double patties, bacon, cheese and large fries.', 'One patty, salad or fruit as the side, water to drink.'],
-    ['med', 'Mediterranean', [['Chicken or fish souvlaki plate with salad', 'PL', ['fructO', 'lactose']], ['Lentil soup', 'VL', ['gos', 'fructO']], ['Greek salad with grilled chicken or halloumi', 'P', []], ['Falafel bowl with tabbouleh', 'V', ['gos', 'fructW', 'fructO']]], 'Gyros with fries in a pita, moussaka.', 'A plate rather than a wrap, extra salad, hummus as the dip.'],
-    ['sandwich', 'Sandwiches', [['Turkey or chicken on wholegrain with salad', 'P', ['fructW']], ['Half a tuna or egg sandwich with a soup', 'P', ['fructW']], ['Hummus and roast vegetable wrap', 'V', ['gos', 'fructW', 'fructO']], ['The same fillings as a salad bowl', 'L', []]], 'Cured meats (salami, ham), melts and paninis with extra cheese.', 'Wholegrain bread, mustard rather than mayo, add salad.'],
-    ['bakery', 'Bakery and café', [['Egg and vegetable frittata', 'P', ['fructO']], ['Greek yogurt pot with fruit', 'P', ['lactose']], ['Sourdough toast with eggs', 'P', ['fructW']], ['Oat porridge', 'VL', []]], 'Pastries, muffins and cakes: mostly sugar and refined flour.', 'Share a sweet, or have it after a meal with protein.'],
-    ['healthy', 'Healthy and salads', [['Grain bowl with chicken, tofu or salmon', 'P', []], ['Big salad with eggs or beans, dressing on the side', 'PV', ['gos']], ['Poke bowl with brown rice', 'P', []], ['Soup and a side salad', 'L', ['fructO']]], 'Salads with crispy toppings, candied nuts and creamy dressings can out-eat a burger.', 'Extra protein or extra greens, dressing on the side.'],
-    ['breakfast', 'Breakfast', [['Eggs with wholegrain toast and tomatoes', 'P', ['fructW']], ['Greek yogurt with berries and nuts', 'P', ['lactose']], ['Vegetable omelette', 'PL', ['fructO', 'mannitol']], ['Oatmeal with fruit', 'V', []]], 'Pancakes with syrup; fry-ups with sausage and bacon.', 'Swap hash browns for fruit or grilled tomatoes.'],
-    ['sushi', 'Sushi and Japanese', [['Sashimi with seaweed salad', 'PL', []], ['Salmon or tuna rolls with brown rice', 'P', []], ['Chicken teriyaki, sauce on the side, and miso soup', 'PS', []], ['Vegetable and tofu rolls', 'V', []]], 'Tempura, spicy-mayo and cream-cheese rolls. Soy sauce is very salty.', 'Low-salt soy sauce, sashimi or nigiri, one tempura item to share.'],
-    ['chinese', 'Chinese', [['Steamed fish or chicken with vegetables', 'PL', ['fructO']], ['Stir-fried tofu and greens with plain rice', 'V', ['fructO']], ['Chicken and broccoli, sauce on the side', 'P', ['fructO']], ['Hot and sour soup', 'LS', ['fructO']]], 'Sweet and sour, crispy duck, fried rice and noodles: fried and salty. Chinese meals were among the highest in energy in a US study.', 'Steamed rather than fried, plain rice, sauces on the side.'],
-    ['thai', 'Thai', [['Chicken or prawn stir-fry with vegetables', 'P', ['fructO']], ['Tom yum soup', 'LS', ['fructO']], ['Larb or grilled meat salad', 'PL', ['fructO']], ['Tofu and vegetable curry, half rice', 'V', ['fructO']]], 'Pad thai and coconut curries are rich; fish sauce is salty.', 'Clear soups and salads, steamed rice, less sauce.'],
-    ['chicken', 'Chicken', [['Rotisserie chicken, skin off, with salad', 'PL', []], ['Grilled chicken wrap', 'P', ['fructW']], ['Chicken soup', 'L', ['fructO']], ['Quarter chicken with corn and greens', 'P', []]], 'Fried and breaded chicken; wings in sauce.', 'Grilled, skin off, vegetable sides.'],
-    ['bbq', 'Barbecue', [['Smoked chicken or turkey breast with slaw', 'P', []], ['Small lean brisket with greens', 'PS', []], ['Grilled vegetables and corn', 'VL', []], ['Pulled pork, sauce on the side', 'PS', ['fructose', 'fructO']]], 'Ribs, burnt ends, sausages and mac and cheese.', 'Sauce on the side, vegetable sides, a half portion.'],
-    ['seafood', 'Seafood', [['Grilled or baked fish with vegetables', 'PL', []], ['Steamed mussels or prawns', 'PL', ['fructO']], ['Tomato-based fish stew', 'P', ['fructO']], ['Salmon with salad', 'PL', []]], 'Fish and chips, battered seafood, creamy chowders.', 'Grilled or steamed, lemon rather than tartare sauce.']
-  ];
-  const triggers = () => { try { return OS.gut ? OS.gut.triggers() : []; } catch { return []; } };
-  const GNAME = { lactose: 'lactose', fructose: 'fructose', fructW: 'wheat', fructO: 'onion or garlic', gos: 'beans or lentils', sorbitol: 'sorbitol', mannitol: 'mushrooms or cauliflower' };
-  function rankPicks(cu, goals) {
-    const T = triggers(), tk = T.map((t) => t.k);
-    return cu[2].map(([dish, tags, groups]) => {
-      let sc = 0; const why = [], warn = [];
-      if (goals.includes('protein')) { if (tags.includes('P')) { sc += 2; why.push('Protein-rich'); } }
-      if (goals.includes('light')) { if (tags.includes('L')) { sc += 2; why.push('Lighter'); } }
-      if (goals.includes('plant')) { if (tags.includes('V')) { sc += 2; why.push('Plant-based'); } else sc -= 1; }
-      if (goals.includes('salt') && tags.includes('S')) { sc -= 2; warn.push('Salty'); }
-      if (goals.includes('gut')) { const hit = groups.filter((g) => (tk.length ? tk.includes(g) : true)); if (hit.length) { sc -= tk.length ? 2 * hit.length : 0.5 * hit.length; warn.push(`Often has ${hit.map((g) => GNAME[g]).join(', ')}${tk.length ? ' (on your trigger list)' : ''}`); } else { sc += 1; why.push(tk.length ? 'Clear of your triggers' : 'Lower in FODMAPs'); } }
-      return { dish, tags, groups, sc, why, warn };
-    }).sort((a, b) => b.sc - a.sc);
-  }
-  // menu check: scored from the words, never sent anywhere
-  const RX = {
-    light: /\b(grilled|baked|steamed|roasted|poached|broiled|seared|raw|fresh|salad|sashimi|nigiri|tandoori|rotisserie|charred|plancha)\b/i,
-    heavy: /\b(fried|deep[- ]fried|crispy|crunchy|battered|breaded|tempura|creamy|cream sauce|alfredo|carbonara|loaded|smothered|stuffed crust|double|triple|cheese sauce|queso|mayo|aioli|korma|butter chicken|tikka masala|mac and cheese|fries|chips|nachos)\b/i,
-    protein: /\b(chicken|fish|salmon|tuna|cod|haddock|halibut|shrimp|prawns?|scallops?|mussels|beef|steak|sirloin|turkey|eggs?|omelette|tofu|tempeh|lentils?|chickpeas?|beans?|paneer|yogurt|yoghurt|lamb|pork loin|seafood|octopus|squid|edamame)\b/i,
-    veg: /\b(vegetables?|veg|salad|greens|spinach|broccoli|kale|tomato(es)?|peppers?|zucchini|courgette|aubergine|eggplant|cabbage|carrots?|asparagus|green beans|bok choy|salsa|slaw)\b/i,
-    salt: /\b(soy sauce|soy|teriyaki|bacon|ham|salami|pepperoni|chorizo|sausages?|cured|pickled|miso|gravy|ramen|parmesan|anchov(y|ies)|fish sauce|hot dog|jerky|smoked)\b/i,
-    animal: /\b(chicken|fish|salmon|tuna|cod|shrimp|prawns?|beef|steak|turkey|eggs?|lamb|pork|bacon|ham|salami|pepperoni|sausages?|cheese|paneer|yogurt|cream|butter|anchov|seafood|mussels|duck)\b/i
-  };
-  function scoreLine(line, goals, T) {
-    const t = ` ${line.toLowerCase()} `, why = [], warn = []; let sc = 0;
-    if (RX.light.test(t)) { sc += goals.includes('light') ? 2 : 1; why.push('Cooked lighter'); }
-    if (RX.heavy.test(t)) { sc -= goals.includes('light') ? 2.5 : 1.5; warn.push(`${(t.match(RX.heavy) || [''])[0].trim()}: heavier`); }
-    if (RX.protein.test(t)) { sc += goals.includes('protein') ? 2 : 1; why.push(`Protein: ${(t.match(RX.protein) || [''])[0].trim()}`); }
-    if (RX.veg.test(t)) { sc += 1; why.push('Vegetables'); }
-    if (RX.salt.test(t)) { sc -= goals.includes('salt') ? 2 : 0.5; warn.push(`${(t.match(RX.salt) || [''])[0].trim()}: salty`); }
-    if (goals.includes('plant')) { if (RX.animal.test(t)) sc -= 2; else if (RX.veg.test(t) || /\b(tofu|tempeh|lentil|chickpea|bean)/.test(t)) { sc += 2; why.push('Plant-based'); } }
-    const hits = T.filter((g) => g.words.some((w) => t.includes(w)));
-    if (hits.length) { sc -= 2 * hits.length; warn.push(`May have ${hits.map((h) => h.name.toLowerCase()).join(', ')} (your trigger)`); }
-    else if (goals.includes('gut') && !T.length && OS.gut) { const g = OS.gut.spot(line); if (g.length) { sc -= 0.5 * g.length; warn.push(`Common FODMAP sources: ${g.map((k) => GNAME[k]).join(', ')}`); } }
-    return { line, sc: Math.round(sc * 10) / 10, why, warn };
-  }
-  function scoreMenu(text, goals) {
-    const T = triggers();
-    const lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/[$£€]\s?\d+([.,]\d{1,2})?/g, '').replace(/\s{2,}/g, ' ').trim()).filter((l) => l.length >= 4 && l.length <= 200 && /[a-z]/i.test(l));
-    return lines.slice(0, 120).map((l) => scoreLine(l, goals, T));
-  }
-  const SRC = [['26803805', 'Urban et al. 2016', 'Energy contents of frequently ordered restaurant meals', 'J Acad Nutr Diet'], ['23700076', 'Urban et al. 2013', 'The energy content of restaurant foods without stated calorie information', 'JAMA Intern Med'],
-    ['22106948', 'Lachat et al. 2012', 'Eating out of home and its association with dietary intake: a systematic review', 'Obes Rev'], ['26368271', 'Hollands et al. 2015', 'Portion, package or tableware size for changing selection and consumption', 'Cochrane Database Syst Rev'],
-    ['29482264', 'Crockett et al. 2018', 'Nutritional labelling for healthier food purchasing and consumption', 'Cochrane Database Syst Rev'], ['24499144', 'Nago et al. 2014', 'Out-of-home eating and changes in body weight: a systematic review of prospective studies', 'Crit Rev Food Sci Nutr']];
-
-  function goalChips(d) { return `<div class="gt-chips" role="group" aria-label="Your goals for eating out">${GOALS.map(([k, l]) => `<button class="chip" data-act="eo-goal" data-k="${k}" aria-pressed="${d.goals.includes(k)}">${l}</button>`).join('')}</div>`; }
-  function picksTab() {
-    const d = data(), cu = C.find((c) => c[0] === EO.c) || C[0], P = rankPicks(cu, d.goals), T = triggers();
-    return `<section class="card"><div class="card-h"><h2>Where are you eating?</h2></div>
-        <div class="eo-cuis" role="group" aria-label="Cuisine">${C.map(([k, n]) => `<button class="chip" data-act="eo-c" data-k="${k}" aria-pressed="${EO.c === k}">${esc(n)}</button>`).join('')}</div>
-        <h3 class="small muted">Your goals</h3>${goalChips(d)}
-        ${d.goals.includes('gut') ? `<p class="fine">${T.length ? `Using your Digestion lab map: ${esc(T.map((t) => t.name).join(', '))}.` : 'No trigger map yet, so Myo flags the common FODMAP sources. <a class="link" href="#digest">Build your map</a>'}</p>` : ''}</section>
-      <section class="card"><div class="card-h"><h2>${esc(cu[1])}: good orders for you</h2></div>
-        <ol class="eo-picks">${P.map((x) => `<li><div><b>${esc(x.dish)}</b><span class="small block">${x.why.map((w) => pill('good', w)).join(' ')} ${x.warn.map((w) => pill('warn', w)).join(' ')}</span></div><button class="btn ghost sm" data-act="eo-had" data-t="${esc(x.dish)}">I had this</button></li>`).join('')}</ol>
-        <p class="small"><b>Watch:</b> ${esc(cu[3])}</p><p class="small"><b>Ask for:</b> ${esc(cu[4])}</p></section>
-      <section class="card"><div class="card-h"><h2>Anywhere</h2></div>
-        <ul class="small"><li>Decide before you open the menu or app: a plan beats a hungry scroll.</li><li>Protein and vegetables first; one starch, not two.</li><li>Sauces and dressings on the side.</li><li>Box half when it arrives, or share a main and add a side salad.</li><li>Water or unsweetened drinks; share dessert.</li></ul>
-        <p class="fine">Myo doesn't place orders, show prices or take anything from restaurants. Dishes are general guides: recipes differ, so ask if you need to know.</p></section>`;
-  }
-  function menuTab() {
-    const d = data(), R = EO.scored, best = R ? R.filter((x) => x.sc >= 1).sort((a, b) => b.sc - a.sc).slice(0, 6) : [], watch = R ? R.filter((x) => x.sc < 0).sort((a, b) => a.sc - b.sc).slice(0, 6) : [], mid = R ? R.length - best.length - watch.length : 0;
-    return `<section class="card"><div class="card-h"><h2>Check a menu</h2></div>
-        <form data-submit="eo-menu"><label class="small" for="eo-m">Paste the menu, one dish per line</label><textarea id="eo-m" name="m" rows="7" maxlength="8000" placeholder="Grilled salmon, quinoa, greens&#10;Crispy chicken sandwich, fries&#10;Mushroom risotto">${esc(EO.menu)}</textarea>
-          <h3 class="small muted">Your goals</h3>${goalChips(d)}<div class="row"><button class="btn">${icon('search', 16)} Score the dishes</button></div></form>
-        <p class="fine">Read here on your device and not saved or sent. Scores come from the words in each dish name, so they are rough guides.</p></section>
-      ${R ? `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Best fits</h2></div>${best.length ? `<ol class="eo-picks">${best.map((x) => `<li><div><b>${esc(x.line)}</b><span class="small block">${x.why.map((w) => pill('good', w)).join(' ')} ${x.warn.map((w) => pill('warn', w)).join(' ')}</span></div><span class="num small">+${x.sc}</span></li>`).join('')}</ol>` : '<p class="small muted">Nothing stood out. Look for grilled, steamed or roasted dishes with a protein and vegetables.</p>'}</section>
-        <section class="card"><div class="card-h"><h2>Think twice</h2></div>${watch.length ? `<ol class="eo-picks">${watch.map((x) => `<li><div><b>${esc(x.line)}</b><span class="small block">${x.warn.map((w) => pill('warn', w)).join(' ')}</span></div><span class="num small">${x.sc}</span></li>`).join('')}</ol>` : '<p class="small muted">No dish raised a flag.</p>'}</section></div>${mid > 0 ? `<p class="fine">${mid} other dish${mid === 1 ? '' : 'es'} came out in between, or the name gave too little to go on.</p>` : ''}` : ''}`;
-  }
-  function scienceTab() {
-    return `<section class="card"><div class="card-h"><h2>What the research says</h2></div>
-        <ul class="small"><li>Frequently ordered meals at small US restaurants held about 1,200 kcal on average, measured in a lab; 92% held more than a typical meal's energy needs. American, Italian and Chinese meals were the highest.</li>
-          <li>Eating out is linked with more energy and fat and fewer vitamins and minerals across the day (reviews of mostly cross-sectional studies).</li>
-          <li>People reliably eat more when served bigger portions, which is why boxing half or sharing works.</li>
-          <li>Calorie labels on menus may cut calories ordered a little (low-quality evidence).</li></ul>
-        <p class="small">Eating out isn't the problem; portion and cooking method are. A plan, a protein, vegetables and one starch get most of the way.</p></section>
-      <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="small bc-ref">${SRC.map(([p, a, t, j]) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">${esc(a)}</a>. ${esc(t)}. <i>${esc(j)}</i>.</li>`).join('')}</ol></section>`;
-  }
-  OS.register('eatout', {
-    title: 'Eating out', icon: 'fuel',
-    render() {
-      const TABS = [['picks', 'What to order'], ['menu', 'Check a menu'], ['science', 'Science']], d = data(), wk = d.log.filter((x) => x.d >= OS.dayKey(OS.addDays(new Date(), -6))).length;
-      return `${OS.ui.head('Restaurants · takeaway · delivery', 'Eating out', 'Order well anywhere: good picks for your goals in 16 cuisines, a menu checker that runs on your device, and your gut triggers flagged.')}
-        <div class="eo bc fl"><div class="row"><div class="seg kt-tabs" role="tablist" aria-label="Eating out">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${EO.tab === k}" data-act="eo-tab" data-t="${k}">${l}</button>`).join('')}</div>${wk ? `<span class="small muted">${wk} meal${wk === 1 ? '' : 's'} out this week</span>` : ''}</div>
-          ${{ picks: picksTab, menu: menuTab, science: scienceTab }[EO.tab]()}</div>`;
-    }
-  });
-  OS.act('eo-tab', (el) => { EO.tab = ['picks', 'menu', 'science'].includes(el.dataset.t) ? el.dataset.t : 'picks'; OS.render(); });
-  OS.act('eo-c', (el) => { if (C.some((c) => c[0] === el.dataset.k)) EO.c = el.dataset.k; OS.render(); });
-  OS.act('eo-goal', (el) => { const k = el.dataset.k; if (!GOALS.some((g) => g[0] === k)) return; const d = data(); d.goals = d.goals.includes(k) ? d.goals.filter((x) => x !== k) : d.goals.concat(k); write(d); if (EO.menu) EO.scored = scoreMenu(EO.menu, d.goals); OS.render(); });
-  OS.act('eo-menu', (f) => { EO.menu = String(f.elements.m.value || '').slice(0, 8000); EO.scored = scoreMenu(EO.menu, data().goals); OS.render(); });
-  OS.act('eo-had', (el) => { const d = data(); d.log.push({ d: dayKey(new Date()), c: EO.c, dish: String(el.dataset.t || '').slice(0, 120) }); d.log = d.log.slice(-400); write(d); OS.toast('Logged. Add it to Fuel if you track meals.'); OS.render(); });
-  OS.eatout = { KEY, C, read, write, data, rankPicks, scoreMenu, scoreLine,
-    status() { const d = data(), wk = d.log.filter((x) => x.d >= OS.dayKey(OS.addDays(new Date(), -6))).length; return wk ? [`${wk} meal${wk === 1 ? '' : 's'} out this week`, 'muted'] : ['Order well anywhere', 'muted']; },
-    summary() { const d = data(), wk = d.log.filter((x) => x.d >= OS.dayKey(OS.addDays(new Date(), -6))); return d.log.length ? { mealsOutLast7d: wk.length, goals: d.goals } : null; } };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — WEIGHT-LOSS MEDICINE SUPPORT: for people whose clinician has already prescribed one ═══
-   For GLP-1-type medicines (semaglutide, tirzepatide and others) that a prescriber chose. Myo helps with what sits
-   around the medicine: protecting muscle (protein at every meal, strength training two or three days a week), eating
-   well with a small appetite, a daily side-effect check, warning signs that need the prescriber or urgent care, what
-   to tell a surgical team, what the trials say about stopping, and questions for the next visit.
-   Myo never suggests, starts, stops, changes or doses a medicine, never says where to get one, and never talks about
-   compounded versions. Its daily log stays on this device (localStorage "myo-glp"). */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey, addDays, fmtDate, clamp } = OS;
-  const KEY = 'myo-glp';
-  let MEM = null;
-  const read = () => { if (MEM) return MEM; try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); MEM = null; } catch { MEM = d; } };
-  function data() { const d = read(); d.logs = d.logs && typeof d.logs === 'object' && !Array.isArray(d.logs) ? d.logs : {}; return d; }
-  const GL = { tab: 'week' };
-  const NAMES = /\b(semaglutide|tirzepatide|liraglutide|dulaglutide|exenatide|orforglipron|retatrutide|wegovy|ozempic|rybelsus|zepbound|mounjaro|saxenda|victoza|trulicity|foundayo)\b/i;
-  const SE = [['nausea', 'Nausea'], ['constip', 'Constipation'], ['reflux', 'Heartburn or reflux'], ['full', 'Too full to eat']];
-  const RED = [
-    ['Severe stomach pain that won’t go away, sometimes spreading to your back, with or without vomiting', 'Urgent care now'],
-    ['Pain in the upper right of your belly, fever, or yellow skin or eyes', 'Urgent care now'],
-    ['Vomiting or diarrhoea that stops you keeping fluids down, or very little urine', 'Call your prescriber today'],
-    ['Shaky, sweaty or confused, if you also take insulin or another medicine that lowers blood sugar', 'Treat the low, then call your prescriber'],
-    ['A lump or swelling in your neck, trouble swallowing, or a hoarse voice that lasts', 'Call your prescriber'],
-    ['Swelling of the face or throat, or trouble breathing', 'Emergency: call your local emergency number'],
-    ['Low mood that won’t lift, or thoughts of harming yourself', 'Tell your prescriber; if you are in danger, call a crisis line now']
-  ];
-  function onIt(s) { try { const M = OS.record ? OS.record.R(s).hist.meds : []; return M.filter((m) => m && NAMES.test(String(m.name || ''))).map((m) => m.name); } catch { return []; } }
-  function protein(s) {
-    const p = s.profile || {}, w = +p.weightKg || 75, h = +p.heightCm || 0, ref = h ? Math.min(w, Math.round(25 * (h / 100) ** 2)) : w;
-    return { ref, lo: Math.round(1.2 * ref), hi: Math.round(1.6 * ref), meal: Math.round((1.2 * ref) / 3) };
-  }
-  function week(d) { const out = []; for (let i = 6; i >= 0; i--) { const k = dayKey(addDays(new Date(), -i)); out.push([k, d.logs[k] || null]); } return out; }
-  function stats(d) {
-    const W = week(d), logged = W.filter(([, x]) => x), str = logged.filter(([, x]) => x.strength).length, prot = logged.filter(([, x]) => x.prot != null).map(([, x]) => +x.prot);
-    const se = Object.fromEntries(SE.map(([k]) => [k, logged.length ? logged.reduce((a, [, x]) => a + (+x[k] || 0), 0) / logged.length : null]));
-    return { logged: logged.length, strength: str, protAvg: prot.length ? Math.round(prot.reduce((a, b) => a + b, 0) / prot.length) : null, se };
-  }
-  function weekTab(s) {
-    const d = data(), today = dayKey(new Date()), t = d.logs[today] || {}, P = protein(s), st = stats(d), names = onIt(s);
-    const rec = OS.procedure && OS.procedure.recovery ? OS.procedure.recovery(s) : null;
-    return `${names.length ? `<p class="small">${pill('good', 'In your medicines')} ${esc(names.join(', '))}</p>` : `<p class="small muted">No GLP-1-type medicine in your <a class="link" href="#meds">medicines list</a>. This page is for people whose clinician has already prescribed one.</p>`}
-      ${rec && rec.phase === 'before' && rec.daysTo <= 21 ? `<p class="small" role="alert">${pill('warn', 'Procedure soon')} These medicines slow the stomach. Tell your surgical and anaesthesia team you take one: they decide if and when to pause it.</p>` : ''}
-      <div class="en-tiles">
-        <div class="en-tile"><span class="small muted">Protein a day</span><b class="num">${P.lo}–${P.hi} g</b><span class="small muted">About ${P.meal} g a meal</span></div>
-        <div class="en-tile"><span class="small muted">Strength sessions</span><b class="num">${st.strength} of 2–3</b><span class="small muted">This week</span></div>
-        <div class="en-tile"><span class="small muted">Protein so far</span><b class="num">${st.protAvg == null ? '—' : `${st.protAvg} g`}</b><span class="small muted">Average on logged days</span></div>
-        <div class="en-tile"><span class="small muted">Days logged</span><b class="num">${st.logged} of 7</b><span class="small muted">Last 7 days</span></div></div>
-      <section class="card"><div class="card-h"><h2>Today</h2></div>
-        <form data-submit="gl-log">${SE.map(([k, l]) => `<fieldset class="gt-scale"><legend class="small">${l}</legend>${['None', 'Mild', 'Moderate', 'Severe'].map((x, i) => `<label><input type="radio" name="${k}" value="${i}" ${(+t[k] || 0) === i ? 'checked' : ''}><span>${x}</span></label>`).join('')}</fieldset>`).join('')}
-          <div class="row"><label class="small">Protein today (g) <input name="prot" type="number" min="0" max="400" step="5" value="${t.prot != null ? t.prot : ''}"></label><label class="small">Water (glasses) <input name="water" type="number" min="0" max="30" step="1" value="${t.water != null ? t.water : ''}"></label>
-            <label class="en-sw2 small"><input type="checkbox" name="strength" ${t.strength ? 'checked' : ''} ${rec && rec.phase === 'recovering' ? 'disabled' : ''}> Strength session done</label><button class="btn">Save today</button></div></form>
-        ${rec && rec.phase === 'recovering' ? '<p class="fine">Strength training is paused while you recover from surgery, until your surgical team clears you.</p>' : ''}</section>
-      <section class="card"><div class="card-h"><h2>This week</h2></div>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th>${SE.map(([, l]) => `<th>${l}</th>`).join('')}<th>Protein</th><th>Strength</th></tr></thead><tbody>
-          ${week(d).map(([k, x]) => `<tr><td>${esc(fmtDate(k))}</td>${x ? SE.map(([key]) => `<td>${['—', 'Mild', 'Moderate', 'Severe'][+x[key] || 0]}</td>`).join('') + `<td class="num">${x.prot != null ? `${x.prot} g` : '—'}</td><td>${x.strength ? 'Yes' : '—'}</td>` : `<td colspan="${SE.length + 2}" class="muted small">Not logged</td>`}</tr>`).join('')}</tbody></table></div>
-        ${Object.values(st.se).some((v) => v != null && v >= 1.5) ? `<p class="small">${pill('warn', 'Worth raising')} Side effects have been moderate on average this week. Tell your prescriber: they decide what to change.</p>` : ''}</section>`;
-  }
-  function muscleTab(s) {
-    const P = protein(s);
-    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Protect your muscle</h2></div>
-        <p class="small">When weight comes off quickly, some of it is lean mass. In trials of these medicines, lean mass made up anywhere from about 15% to over 40% of the weight lost, depending on the study. Lean mass includes organs and water, not just muscle.</p>
-        <ul class="small"><li><b>Protein at every meal:</b> Myo aims for ${P.lo} to ${P.hi} g a day for you (1.2 to 1.6 g per kg of ${P.ref} kg, a healthy reference weight), about ${P.meal} g a meal. Your clinician or dietitian may set a different number.</li>
-          <li><b>Strength training</b> two or three days a week, working the big muscles. <a class="link" href="#training">Training</a> builds the sessions.</li>
-          <li><b>Check, don't guess:</b> grip strength, sit-to-stand and a body composition scan show whether muscle is holding. <a class="link" href="#bodycheck">Full body check</a> · <a class="link" href="#bodycomp">Body composition</a></li></ul></section>
-      <section class="card"><div class="card-h"><h2>Eating with a small appetite</h2></div>
-        <ul class="small"><li>Protein first at each meal, then vegetables, then the rest.</li><li>Smaller meals, eaten slowly; stop at the first sign of fullness.</li><li>Greasy, fried and very sweet foods often make nausea worse.</li><li>Fibre and plenty of fluids help with constipation; so does walking.</li><li>Alcohol hits harder on an empty stomach.</li><li>Not hungry is not the same as not needing food: aim for the protein even on low days.</li></ul></section></div>`;
-  }
-  function safeTab(s) {
-    return `<section class="card"><div class="card-h"><h2>Warning signs</h2><span class="muted small">Don't wait for your next visit</span></div>
-        <ul class="gl-red">${RED.map(([t, a]) => `<li><span class="small">${esc(t)}</span>${pill(a.startsWith('Emergency') || a.startsWith('Urgent') ? 'bad' : 'warn', a)}</li>`).join('')}</ul>
-        <div class="row"><a class="btn ghost sm" href="#emergency">${icon('sos', 16)} Emergency and SOS</a></div>
-        <p class="fine">In a large health-records study, these medicines were linked with higher rates of pancreatitis, bowel obstruction and slowed stomach emptying than another weight-loss medicine. These are uncommon, which is why they are easy to miss.</p></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Before surgery or a scope</h2></div><p class="small">These medicines slow the stomach, which matters for anaesthesia. Tell your surgical and anaesthesia team you take one, as early as you can. They decide whether and when to pause it.</p></section>
-        <section class="card"><div class="card-h"><h2>Pregnancy</h2></div><p class="small">If you are pregnant, could be, or are planning to be, tell your prescriber now. These medicines are not used in pregnancy.</p></section></div>
-      <section class="card"><div class="card-h"><h2>If it stops</h2></div>
-        <p class="small">In the trials, most people regained much of the weight after stopping: about two-thirds within a year for semaglutide, and switching to placebo after tirzepatide brought substantial regain. Strength, protein, sleep and food habits built while on the medicine are what you keep. Plan the long term with your prescriber.</p></section>`;
-  }
-  function visitTab(s) {
-    const d = data(), st = stats(d), P = protein(s);
-    const facts = [`Side effects this week: ${SE.map(([k, l]) => `${l.toLowerCase()} ${st.se[k] == null ? 'not logged' : ['none', 'mild', 'moderate', 'severe'][Math.round(st.se[k])]}`).join(', ')}.`, `Protein: ${st.protAvg == null ? 'not logged' : `about ${st.protAvg} g a day`} (aim ${P.lo}–${P.hi} g).`, `Strength sessions this week: ${st.strength}.`];
-    const Q = ['Are my side effects something to act on?', 'How will we check I am keeping muscle (strength, body composition)?', 'What is the long-term plan, and what happens if I stop?', 'Is there anything about my other medicines or conditions to watch?', 'Should I see a dietitian?'];
-    return `<section class="card"><div class="card-h"><h2>For your next visit</h2><button class="btn ghost sm" data-act="gl-q">Add questions to Care</button></div>
-        <ul class="small">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul><h3 class="small muted">Questions to ask</h3><ol class="small">${Q.map((q) => `<li>${esc(q)}</li>`).join('')}</ol>
-        <p class="fine">Myo records; your prescriber decides. Myo never suggests a medicine, a dose or a change.</p></section>`;
-  }
-  const SRC = [['33567185', 'Wilding et al. 2021', 'Once-weekly semaglutide in adults with overweight or obesity (STEP 1)', 'N Engl J Med'], ['35441470', 'Wilding et al. 2022', 'Weight regain after withdrawal of semaglutide: STEP 1 extension', 'Diabetes Obes Metab'],
-    ['35658024', 'Jastreboff et al. 2022', 'Tirzepatide once weekly for the treatment of obesity (SURMOUNT-1)', 'N Engl J Med'], ['38078870', 'Aronne et al. 2024', 'Continued tirzepatide for maintenance of weight reduction (SURMOUNT-4)', 'JAMA'],
-    ['37952131', 'Lincoff et al. 2023', 'Semaglutide and cardiovascular outcomes in obesity without diabetes (SELECT)', 'N Engl J Med'], ['37796527', 'Sodhi et al. 2023', 'Risk of gastrointestinal adverse events with GLP-1 receptor agonists for weight loss', 'JAMA'],
-    ['38937282', 'Neeland et al. 2024', 'Changes in lean body mass with GLP-1-based therapies and mitigation strategies', 'Diabetes Obes Metab'], ['40450457', 'Mozaffarian et al. 2025', 'Nutritional priorities to support GLP-1 therapy for obesity: a joint advisory', 'Am J Clin Nutr']];
-  OS.register('glp', {
-    title: 'Weight-loss medicine support', icon: 'meds',
-    render(s) {
-      const TABS = [['week', 'This week'], ['muscle', 'Muscle and food'], ['safe', 'Safety'], ['visit', 'Next visit']];
-      return `${OS.ui.head('Prescribed by your clinician · supported by Myo', 'Weight-loss medicine support', 'If your clinician has prescribed a GLP-1-type medicine, Myo helps you keep muscle, eat well, spot warning signs and get the most from each visit.')}
-        <div class="gl bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Weight-loss medicine support">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${GL.tab === k}" data-act="gl-tab" data-t="${k}">${l}</button>`).join('')}</div>
-          ${{ week: weekTab, muscle: muscleTab, safe: safeTab, visit: visitTab }[GL.tab](s)}
-          <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="small bc-ref">${SRC.map(([p, a, t, j]) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">${esc(a)}</a>. ${esc(t)}. <i>${esc(j)}</i>.</li>`).join('')}</ol></section>
-          <p class="fine">Myo never suggests, starts, stops or doses a medicine, and never says where to get one. Your prescriber decides.</p></div>`;
-    }
-  });
-  OS.act('gl-tab', (el) => { GL.tab = ['week', 'muscle', 'safe', 'visit'].includes(el.dataset.t) ? el.dataset.t : 'week'; OS.render(); });
-  OS.act('gl-log', (f) => {
-    const E = f.elements, d = data(), k = dayKey(new Date()), num = (n, max) => (E[n].value === '' ? null : clamp(Math.round(+E[n].value), 0, max));
-    d.logs[k] = { ...Object.fromEntries(SE.map(([key]) => [key, clamp(+E[key].value || 0, 0, 3)])), prot: num('prot', 400), water: num('water', 30), strength: !!(E.strength && E.strength.checked && !E.strength.disabled) };
-    const keys = Object.keys(d.logs).sort(); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach((x) => delete d.logs[x]);
-    write(d); OS.toast(Object.values(d.logs[k]).some((v, i) => i < SE.length && v >= 3) ? 'Saved. Severe side effects: check the warning signs and tell your prescriber.' : 'Saved'); OS.render();
-  });
-  OS.act('gl-q', () => { const Q = ['Are my side effects something to act on?', 'How will we check I am keeping muscle?', 'What is the long-term plan, and what happens if I stop?']; OS.update((s) => { s.care = s.care || {}; s.care.questions = Array.isArray(s.care.questions) ? s.care.questions : []; Q.forEach((q) => { if (!s.care.questions.includes(q)) s.care.questions.push(q); }); }); OS.toast('Added to Care: Visit prep'); });
-  OS.glp = { KEY, read, write, data, onIt, protein, stats,
-    status(s) { const n = onIt(s), st = stats(data()); return st.logged ? [`${st.strength} strength session${st.strength === 1 ? '' : 's'} this week`, st.strength >= 2 ? 'good' : 'muted'] : n.length ? ['Support for your medicine', 'muted'] : ['For a prescribed GLP-1 medicine', 'muted']; },
-    summary(s) { const st = stats(data()); if (!st.logged) return null; return { daysLogged7d: st.logged, strengthSessions7d: st.strength, proteinAvgG: st.protAvg, proteinAimG: [protein(s).lo, protein(s).hi], sideEffectsAvg0to3: Object.fromEntries(Object.entries(st.se).map(([k, v]) => [k, v == null ? null : Math.round(v * 10) / 10])) }; }
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — WHOLE-BODY SCANS: decide, compare, prepare and follow up ═══
-   An honest guide to self-pay whole-body imaging (mostly MRI): whether it suits you, how the scan types compare
-   (what each sees, misses, costs and the radiation), a side-by-side checklist for the providers you are weighing,
-   and a log of your results with follow-up dates. Proven screening comes first: Myo shows what is due from the
-   Cancer screening plan before anything optional. Myo never reads a scan or diagnoses a finding, and never sells
-   or recommends a provider. Everything here stays on this device (localStorage "myo-wbscan"). */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey, addDays, fmtDate, clamp } = OS;
-  const KEY = 'myo-wbscan';
-  let MEM = null;
-  const read = () => { if (MEM) return MEM; try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); MEM = null; } catch { MEM = d; } };
-  function data() { const d = read(); d.ask = d.ask && typeof d.ask === 'object' ? d.ask : {}; d.quotes = Array.isArray(d.quotes) ? d.quotes : []; d.scans = Array.isArray(d.scans) ? d.scans : []; return d; }
-  const save = (fn) => { const d = data(); fn(d); write(d); OS.render(); };
-  const uid = () => (OS.uid ? OS.uid() : Math.random().toString(36).slice(2, 10));
-  const WB = { tab: 'decide', add: null };
-
-  /* ── should I? ── */
-  const ASK = [
-    ['syndrome', 'Has a genetics team told you that you carry Li-Fraumeni syndrome (a TP53 change) or another inherited cancer syndrome?'],
-    ['symptoms', 'Do you have a symptom that worries you right now (a new lump, weight loss you can’t explain, bleeding, pain that won’t go away)?'],
-    ['device', 'Do you have a pacemaker, defibrillator, nerve stimulator, cochlear implant, insulin pump or other implanted device?'],
-    ['metal', 'Metal fragments in your eyes or body, aneurysm clips, or an older heart valve or implant?'],
-    ['preg', 'Are you pregnant, or could you be?'],
-    ['claus', 'Do tight spaces make you very anxious?'],
-    ['aneur', 'Have two or more close relatives (parent, sibling, child) had a brain aneurysm?']
-  ];
-  function verdict(s, d) {
-    const a = d.ask, age = +(s.profile && s.profile.age) || null;
-    let due = []; try { due = OS.cancer ? OS.cancer.plan(s).filter((p) => p.st === 'due' || p.st === 'follow') : []; } catch { due = []; }
-    if (age != null && age < 18) return { k: 'minor', tone: 'muted', t: 'Not for screening under 18', x: 'Whole-body scans aren’t used to screen children or teenagers. If there’s a worry, a doctor chooses the right test.', due };
-    if (a.symptoms === 'yes') return { k: 'symptoms', tone: 'warn', t: 'See a doctor first', x: 'A symptom needs a targeted test chosen by a doctor, which is often more accurate than a general scan and usually covered. Book an appointment rather than a screening scan.', due };
-    if (a.syndrome === 'yes') return { k: 'syndrome', tone: 'good', t: 'Part of your recommended surveillance', x: 'For Li-Fraumeni syndrome, a yearly whole-body MRI is part of the recommended cancer surveillance, alongside other tests. Arrange it through your genetics team, so it is read and followed up as part of that plan.', due };
-    if (a.preg === 'yes') return { k: 'preg', tone: 'muted', t: 'Not during pregnancy', x: 'Screening scans aren’t done in pregnancy. If a scan is needed for a medical reason, your care team arranges it.', due };
-    if (a.device === 'yes' || a.metal === 'yes') return { k: 'safety', tone: 'warn', t: 'Check MRI safety first', x: 'Many implants can be scanned safely, but only with the exact model known and a supervised plan. Tell any provider before booking; screening centres often decline. A clinician who knows your device decides.', due };
-    if (due.length) return { k: 'due', tone: 'warn', t: 'Proven screening first', x: 'You have screening that is due or needs follow-up. These tests are shown in trials to catch cancer early and save lives; a whole-body scan does not replace any of them.', due };
-    return { k: 'optional', tone: 'muted', t: 'Optional: your choice', x: 'No medical group recommends whole-body scans for people with no symptoms and average risk, and no trial yet shows they help people live longer. Some people still choose one for peace of mind. If you do, go in knowing what to expect and with a plan for findings.', due };
-  }
-  // per 100 people with no symptoms: about 1 to 2 cancers confirmed (pooled 1.57%), about a third with a finding that needs more checks or is unclear (pooled 32%)
-  function waffle() {
-    const cells = Array.from({ length: 100 }, (_, i) => (i < 2 ? 'ca' : i < 32 ? 'fu' : 'ok'));
-    const T = { ca: 'Cancer confirmed: about 1 to 2 in 100', fu: 'A finding that needs more checks or is unclear: about 30 more', ok: 'Nothing that needs acting on: about 68' };
-    return `<svg class="wb-waffle" viewBox="0 0 230 230" role="img" aria-label="Out of 100 people scanned: about 1 to 2 have cancer confirmed, about 30 more have a finding that needs checks or is unclear, about 68 have nothing to act on">
-      ${cells.map((c, i) => `<rect class="wb-c wb-${c}" x="${(i % 10) * 23 + 1}" y="${Math.floor(i / 10) * 23 + 1}" width="20" height="20" rx="4"><title>${T[c]}</title></rect>`).join('')}</svg>
-      <ul class="wb-leg small"><li><span class="wb-sw wb-ca"></span><b class="num">1–2</b> cancer confirmed</li><li><span class="wb-sw wb-fu"></span><b class="num">~30</b> finding that needs checks or is unclear</li><li><span class="wb-sw wb-ok"></span><b class="num">~68</b> nothing to act on</li></ul>`;
-  }
-  function decideTab(s) {
-    const d = data(), v = verdict(s, d), yn = (k, t) => `<li><span class="small">${esc(t)}</span><div class="seg sm" role="group" aria-label="${esc(t)}">${['yes', 'no'].map((x) => `<button type="button" data-act="wb-ask" data-k="${k}" data-v="${x}" aria-pressed="${d.ask[k] === x}">${x === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div></li>`;
-    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>A few questions</h2><span class="muted small">Stay on this device</span></div><ul class="wb-ask">${ASK.map(([k, t]) => yn(k, t)).join('')}</ul></section>
-      <section class="card wb-verdict"><div class="card-h"><h2>For you</h2>${pill(v.tone, v.t)}</div><p class="small">${esc(v.x)}</p>
-        ${v.due.length ? `<h3 class="small muted">Do these first</h3><ul class="wb-due">${v.due.map((p) => `<li><b>${esc(p.name)} screening</b> ${pill(p.st === 'follow' ? 'bad' : 'warn', p.st === 'follow' ? 'Needs follow-up' : 'Due')}</li>`).join('')}</ul><a class="btn ghost sm" href="#cancer">${icon('cancer', 16)} Cancer screening plan</a>` : ''}
-        ${d.ask.aneur === 'yes' ? `<p class="small">${pill('warn', 'Family history')} With two or more close relatives who had a brain aneurysm, ask your doctor about a targeted brain blood-vessel scan. That is a different, focused test.</p>` : ''}
-        ${d.ask.claus === 'yes' ? '<p class="small">Tight spaces: ask about a wide-bore scanner, music, a mirror to see out, and whether a short sedative is an option through your doctor.</p>' : ''}</section></div>
-      <section class="card"><div class="card-h"><h2>What happens to 100 people with no symptoms who get a whole-body MRI</h2></div>
-        <div class="wb-wrap">${waffle()}<div class="small"><p>Pooled from studies of over 9,000 people with no symptoms: about <b>1.6 in 100</b> had a cancer confirmed, and about <b>a third</b> had a finding that was serious, uncertain or needed more tests. Most of those turned out not to be serious, but finding out meant more scans, specialist visits and waiting.</p>
-          <p>In one population study, people who had a scan went on to spend about 12% more on outpatient care over the next two years, mostly on more imaging and specialists. Findings rise with age, and many, such as worn spinal discs, are part of normal ageing.</p>
-          <p class="fine">There is no long-term follow-up yet showing whether scanned people live longer, or how many cancers the scan misses.</p></div></div></section>`;
-  }
-
-  /* ── compare scan types ── [name, time, radiation, sees well, misses, guideline status, rough US self-pay] */
-  const TYPES = [
-    ['Whole-body MRI', '45–60 min', 'None', 'Solid organs (liver, kidneys, pancreas), brain, spine, pelvis, bones; larger tumours, aneurysms, fatty liver', 'Small lung nodules, colon polyps, skin cancer, early breast changes, coronary plaque, blood cancers', 'Not recommended for average-risk people with no symptoms; recommended yearly in Li-Fraumeni syndrome', '$1,000–4,500'],
-    ['Head-to-thigh MRI (shorter)', '20–30 min', 'None', 'Most of the same organs, faster', 'The same gaps, plus less detail and no legs', 'As above', '$1,000–1,500'],
-    ['Whole-body CT', '10–15 min', 'High: about 10–20 mSv', 'Lungs, bones, many organs', 'Fine soft-tissue detail; adds radiation each time', 'Advised against for screening: repeated yearly scans carry a real cancer risk', 'Rarely offered'],
-    ['Low-dose lung CT', '5 min', 'Low: about 1–2 mSv', 'Small lung nodules', 'Everything outside the chest', 'Recommended yearly for people 50–80 with a heavy smoking history', 'Usually covered if eligible'],
-    ['Heart calcium CT score', '10 min', 'Low: about 1 mSv', 'Calcium in the heart’s arteries, a guide to heart risk', 'Soft plaque, other organs', 'Used to guide heart-risk decisions in some adults 40–75', '$75–200'],
-    ['DEXA body scan', '10 min', 'Tiny', 'Bone density, fat, lean mass by region', 'Organs and disease', 'Bone density test recommended for women 65+ and others at risk', '$75–300'],
-    ['Abdominal aorta ultrasound', '15 min', 'None', 'A widened main artery in the belly (aneurysm)', 'Other organs', 'Recommended once for men 65–75 who have ever smoked', 'Usually covered if eligible'],
-    ['Brain MRI with volume analysis', '30 min', 'None', 'Brain structure and volume over time', 'Everything below the neck', 'Not recommended as a screen; findings are common and usually harmless', '$400–1,500'],
-    ['Heart MRI', '45 min', 'None', 'Heart muscle, pumping, scarring', 'The arteries’ plaque, other organs', 'Used when a heart problem is suspected', '$1,000–3,000']
-  ];
-  function typesTab() {
-    return `<section class="card"><div class="card-h"><h2>How the scans compare</h2><span class="muted small">Prices are rough US self-pay ranges and vary a lot</span></div>
-        <div class="tbl-wrap"><table class="tbl wb-tbl"><thead><tr><th>Scan</th><th>Time</th><th>Radiation</th><th>Sees well</th><th>Misses</th><th>Guidelines</th><th>Rough price</th></tr></thead><tbody>
-          ${TYPES.map((r) => `<tr><td><b>${esc(r[0])}</b></td><td class="num">${esc(r[1])}</td><td>${r[2].startsWith('High') ? pill('bad', r[2]) : esc(r[2])}</td><td class="small">${esc(r[3])}</td><td class="small">${esc(r[4])}</td><td class="small">${esc(r[5])}</td><td class="num">${esc(r[6])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">Add-ons such as AI brain-volume reports, heart-strain analysis and body-composition numbers are measurements, not diagnoses: ask what each changes in your care. A full-body blood panel is a separate test; see <a class="link" href="#market">Marketplace</a> and your <a class="link" href="#record">Health record</a>.</p></section>`;
-  }
-
-  /* ── compare providers ── */
-  const REG = [['brain', 'Brain'], ['neck', 'Neck'], ['chest', 'Chest'], ['abd', 'Abdomen'], ['pelvis', 'Pelvis'], ['spine', 'Spine'], ['legs', 'Legs'], ['heart', 'Heart']];
-  const FEAT = [
-    ['rad', 'Read by a board-certified radiologist', true], ['consult', 'A clinician explains your results with you', true], ['plan', 'A clear plan and referrals for anything found', true],
-    ['images', 'You get the full report and your images (DICOM)', true], ['accred', 'MRI accreditation from a recognised body', true], ['dwi', 'Diffusion-weighted images (help show tumours)', false],
-    ['struct', 'Structured cancer reporting on a standard 1–5 scale', false], ['prior', 'Compares with your earlier scans', false], ['nocon', 'No injected contrast unless needed', false], ['consent', 'Your images used for research or AI only if you agree', false]
-  ];
-  const MUST = FEAT.filter((f) => f[2]).length;
-  const mark = (v) => (v === 'yes' ? `<span class="wb-y" aria-label="Yes">${icon('check', 14)}</span>` : v === 'no' ? '<span class="wb-n" aria-label="No">✕</span>' : '<span class="muted" aria-label="Not known">?</span>');
-  function providersTab() {
-    const d = data(), Q = d.quotes;
-    return `<section class="card"><div class="card-h"><h2>Weigh up to four providers</h2><span class="muted small">Tap a cell to cycle yes, no, not known</span></div>
-        ${Q.length ? `<div class="tbl-wrap"><table class="tbl wb-tbl wb-q"><thead><tr><th></th>${Q.map((q) => `<th><b>${esc(q.name)}</b><button class="lb-del" data-act="wb-qdel" data-id="${q.id}" aria-label="Remove ${esc(q.name)}">${icon('x', 14)}</button></th>`).join('')}</tr></thead><tbody>
-          <tr><td>Price</td>${Q.map((q) => `<td class="num">${q.price ? `$${Number(q.price).toLocaleString()}` : '—'}</td>`).join('')}</tr>
-          <tr><td>Scan time</td>${Q.map((q) => `<td class="num">${q.mins ? `${q.mins} min` : '—'}</td>`).join('')}</tr>
-          <tr><td>Areas covered</td>${Q.map((q) => `<td class="small">${q.reg.length ? esc(REG.filter((r) => q.reg.includes(r[0])).map((r) => r[1]).join(', ')) : '—'}</td>`).join('')}</tr>
-          ${FEAT.map(([k, l, must]) => `<tr><td class="small">${esc(l)}${must ? ` ${pill('warn', 'Must')}` : ''}</td>${Q.map((q) => `<td><button class="wb-cell" data-act="wb-feat" data-id="${q.id}" data-k="${k}" aria-label="${esc(l)}: ${q.f[k] || 'not known'}">${mark(q.f[k])}</button></td>`).join('')}</tr>`).join('')}
-          <tr class="wb-sum"><td><b>Musts met</b></td>${Q.map((q) => { const n = FEAT.filter((f) => f[2] && q.f[f[0]] === 'yes').length; return `<td>${pill(n === MUST ? 'good' : n >= MUST - 1 ? 'warn' : 'bad', `${n} of ${MUST}`)}</td>`; }).join('')}</tr></tbody></table></div>` : '<p class="small muted">No providers yet. Add the ones you are considering, then ask each one the questions below.</p>'}
-        ${Q.length < 4 ? `<form class="wb-add" data-submit="wb-qadd"><div class="row"><label class="small">Name <input name="name" required maxlength="60"></label><label class="small">Price ($) <input name="price" type="number" min="0" max="100000" step="1"></label><label class="small">Scan minutes <input name="mins" type="number" min="0" max="300" step="1"></label></div>
-          <fieldset class="wb-reg"><legend class="small">Areas covered</legend>${REG.map(([k, l]) => `<label class="small"><input type="checkbox" name="reg" value="${k}"> ${l}</label>`).join('')}</fieldset><button class="btn sm">${icon('plus', 16)} Add provider</button></form>` : ''}</section>
-      <section class="card"><div class="card-h"><h2>Questions to ask before you book</h2></div><ol class="small wb-qs">
-        <li>Who reads my scan, and are they a board-certified radiologist? Is there a second read for anything unclear?</li>
-        <li>What happens if you find something: who explains it, who refers me, and is that included in the price?</li>
-        <li>Do I get the full report and my images to keep and share with my own doctor?</li>
-        <li>Which parts of the body are covered, which sequences are used (including diffusion-weighted images), and what can’t this scan see?</li>
-        <li>What share of your clients are told about a finding, and how many of those turn out to be nothing?</li>
-        <li>Is the scanner accredited, and will you compare future scans with this one?</li>
-        <li>Will my images or data be used for research, AI training or marketing, and can I say no?</li></ol>
-        <p class="fine">Myo doesn’t recommend, rank or sell any provider. Names you type stay on this device.</p></section>`;
-  }
-
-  /* ── your results ── */
-  const AREAS = ['Brain', 'Neck and thyroid', 'Chest and lungs', 'Heart and blood vessels', 'Liver and gallbladder', 'Kidneys and adrenals', 'Pancreas and spleen', 'Bowel', 'Pelvis', 'Spine', 'Bones and joints', 'Breast', 'Other'];
-  const RECS = [['none', 'No action', 'good'], ['repeat', 'Repeat scan later', 'warn'], ['spec', 'See a specialist', 'warn'], ['urgent', 'Urgent', 'bad']];
-  const COMMON = [
-    ['Simple kidney or liver cysts', 'Very common, more so with age. Simple, fluid-filled cysts are almost always harmless; the radiologist says if one looks complex.'],
-    ['Liver haemangioma', 'A common tangle of blood vessels, usually harmless and often left alone.'],
-    ['Thyroid nodules', 'Very common. Most are harmless; an ultrasound is the usual next step for larger ones.'],
-    ['Adrenal nodules', 'Found on a few percent of scans. Most are harmless; blood or urine tests check whether one makes hormones.'],
-    ['Lung nodules', 'MRI sees lungs less clearly than CT. Small nodules are usually checked with a CT later rather than treated.'],
-    ['Worn spinal discs, bulges', 'Present in over a third of 20-year-olds and almost everyone by 80 without pain. On their own they rarely need anything.'],
-    ['Small bright spots in the brain', 'White-matter spots become common with age and are linked with blood pressure and other heart risks, which is what to work on.']
-  ];
-  function followUps(d) {
-    const out = []; d.scans.forEach((sc) => sc.f.forEach((f) => { if (f.done || f.rec === 'none') return; const due = f.rec === 'repeat' && f.months ? dayKey(addDays(new Date(`${sc.d}T12:00:00`), Math.round(f.months * 30.4))) : null; out.push({ sc, f, due }); }));
-    return out.sort((a, b) => (a.f.rec === 'urgent' ? -1 : 0) - (b.f.rec === 'urgent' ? -1 : 0) || String(a.due || '9').localeCompare(String(b.due || '9')));
-  }
-  function resultsTab() {
-    const d = data(), F = followUps(d), today = dayKey(new Date());
-    return `${F.length ? `<section class="card"><div class="card-h"><h2>Open follow-ups</h2><button class="btn ghost sm" data-act="wb-care">Add questions to Care</button></div><ul class="wb-fu">${F.map(({ sc, f, due }) => `<li><div><b>${esc(f.area)}</b> <span class="small muted">from the ${esc(fmtDate(sc.d))} scan</span>${f.text ? `<span class="small block">${esc(f.text)}</span>` : ''}</div>
-          ${f.rec === 'urgent' ? pill('bad', 'Urgent: contact your doctor now') : due ? pill(due <= today ? 'bad' : 'warn', `${due <= today ? 'Due' : 'Repeat by'} ${fmtDate(due)}`) : pill('warn', RECS.find((r) => r[0] === f.rec)[1])}<button class="btn ghost sm" data-act="wb-done" data-s="${sc.id}" data-id="${f.id}">Done</button></li>`).join('')}</ul></section>` : ''}
-      <section class="card"><div class="card-h"><h2>Your scans</h2><a class="btn ghost sm" href="#imaging">${icon('imaging', 16)} Open images</a></div>
-        ${d.scans.length ? `<ul class="wb-scans">${d.scans.slice().sort((a, b) => b.d.localeCompare(a.d)).map((sc) => `<li><div class="row"><b>${esc(fmtDate(sc.d))} · ${esc(sc.type)}</b>${sc.where ? `<span class="small muted">${esc(sc.where)}</span>` : ''}<button class="lb-del" data-act="wb-sdel" data-id="${sc.id}" aria-label="Delete this scan">${icon('x', 14)}</button></div>
-            ${sc.f.length ? `<ul class="small wb-f">${sc.f.map((f) => `<li>${esc(f.area)}${f.text ? `: ${esc(f.text)}` : ''} ${pill(RECS.find((r) => r[0] === f.rec)[2], RECS.find((r) => r[0] === f.rec)[1] + (f.rec === 'repeat' && f.months ? ` in ${f.months} mo` : ''))}${f.done ? ` ${pill('good', 'Done')}` : ''}</li>`).join('')}</ul>` : '<p class="small muted">No findings logged.</p>'}
-            <form class="wb-addf" data-submit="wb-fadd" data-id="${sc.id}"><div class="row"><label class="small">Area <select name="area">${AREAS.map((a) => `<option>${a}</option>`).join('')}</select></label><label class="small">What the report says <input name="text" maxlength="160" placeholder="In your words or the report’s"></label>
-              <label class="small">Report advises <select name="rec">${RECS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label><label class="small">Repeat in (months) <input name="months" type="number" min="0" max="60" step="1"></label><button class="btn sm">Add finding</button></div></form></li>`).join('')}</ul>` : '<p class="small muted">No scans logged yet.</p>'}
-        <form class="wb-add" data-submit="wb-sadd"><div class="row"><label class="small">Date <input name="d" type="date" required max="${today}" value="${today}"></label><label class="small">Scan <select name="type">${TYPES.map((t) => `<option>${esc(t[0])}</option>`).join('')}</select></label><label class="small">Where <input name="where" maxlength="60"></label><button class="btn sm">${icon('plus', 16)} Log a scan</button></div></form>
-        <p class="fine">Copy what the report recommends. Myo doesn’t read scans or decide what a finding means: your radiologist and doctor do.</p></section>
-      <section class="card"><div class="card-h"><h2>Common findings, in plain words</h2><span class="muted small">General information, not about your scan</span></div><dl class="wb-common">${COMMON.map(([t, x]) => `<dt>${esc(t)}</dt><dd class="small">${esc(x)}</dd>`).join('')}</dl></section>`;
-  }
-
-  const SRC = [['40884613', 'Martins da Fonseca et al. 2026', 'Whole-body MRI for opportunistic cancer detection in asymptomatic individuals: systematic review and meta-analysis', 'Eur Radiol'],
-    ['30932247', 'Kwee and Kwee 2019', 'Whole-body MRI for preventive health screening: a systematic review of the literature', 'J Magn Reson Imaging'],
-    ['30467245', 'Gibson et al. 2018', 'Potentially serious incidental findings on brain and body MRI of apparently asymptomatic adults: systematic review and meta-analysis', 'BMJ'],
-    ['22911290', 'Hegenscheid et al. 2013', 'Potentially relevant incidental findings on research whole-body MRI in the general adult population', 'Eur Radiol'],
-    ['34996801', 'Schmidt et al. 2022', 'Effects of whole-body MRI on outpatient health service costs: a general-population cohort study', 'BMJ Open'],
-    ['19687093', 'Morris et al. 2009', 'Incidental findings on brain MRI: systematic review and meta-analysis', 'BMJ'],
-    ['17978290', 'Vernooij et al. 2007', 'Incidental findings on brain MRI in the general population', 'N Engl J Med'],
-    ['25430861', 'Brinjikji et al. 2015', 'Imaging features of spinal degeneration in asymptomatic populations: systematic review', 'AJNR Am J Neuroradiol'],
-    ['15273333', 'Brenner and Elliston 2004', 'Estimated radiation risks potentially associated with full-body CT screening', 'Radiology'],
-    ['33904776', 'Petralia et al. 2021', 'ONCO-RADS: guidelines for the acquisition, interpretation and reporting of whole-body MRI for cancer screening', 'Radiology'],
-    ['28572266', 'Kratz et al. 2017', 'Cancer screening recommendations for individuals with Li-Fraumeni syndrome', 'Clin Cancer Res'],
-    ['40072304', 'Achatz et al. 2025', 'Update on cancer screening recommendations for individuals with Li-Fraumeni syndrome', 'Clin Cancer Res'],
-    ['39075300', 'Dacoregio et al. 2025', 'Baseline surveillance in Li-Fraumeni syndrome using whole-body MRI: systematic review and meta-analysis', 'Eur Radiol']];
-  function scienceTab() {
-    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>What the evidence says</h2></div><ul class="small">
-        <li><b>Cancers found:</b> about 1.6 per 100 people with no symptoms (10 studies, 9,024 people). Most studies had a moderate to serious risk of bias.</li>
-        <li><b>Other findings:</b> about 32 in 100 have a finding that is serious or uncertain; in one review about 16% of reported findings proved false alarms.</li>
-        <li><b>Outcomes:</b> no study has followed scanned people long enough to show fewer deaths, and almost none checked how many cancers were missed.</li>
-        <li><b>Where it works:</b> in Li-Fraumeni syndrome, yearly whole-body MRI finds most cancers at an early stage and is part of recommended surveillance.</li>
-        <li><b>Radiation:</b> whole-body CT gives an estimated 0.08% lifetime risk of a fatal cancer per scan at age 45, rising to about 1.9% with yearly scans to 75. MRI uses no radiation.</li></ul></section>
-      <section class="card"><div class="card-h"><h2>What Myo does and doesn’t do</h2></div><ul class="small"><li>Shows proven screening first, from your Cancer screening plan.</li><li>Helps you compare providers on the things that protect you, not on marketing.</li><li>Keeps your results and follow-up dates so nothing is lost.</li><li>Never reads a scan, explains your specific finding, or recommends a provider.</li></ul></section></div>
-      <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="small bc-ref">${SRC.map(([p, a, t, j]) => `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${p}/" target="_blank" rel="noopener">${esc(a)}</a>. ${esc(t)}. <i>${esc(j)}</i>.</li>`).join('')}</ol></section>`;
-  }
-
-  OS.register('wbscan', {
-    title: 'Whole-body scans', icon: 'imaging',
-    render(s) {
-      const TABS = [['decide', 'Should I?'], ['types', 'Compare scans'], ['prov', 'Compare providers'], ['results', 'Your results'], ['science', 'Science']];
-      return `${OS.ui.head('Decide · compare · follow up', 'Whole-body scans', 'Whether a whole-body scan suits you, how scan types and providers compare, and a place to keep your results and follow-ups.')}
-        <div class="wb bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Whole-body scans">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${WB.tab === k}" data-act="wb-tab" data-t="${k}">${l}</button>`).join('')}</div>
-          ${{ decide: decideTab, types: typesTab, prov: providersTab, results: resultsTab, science: scienceTab }[WB.tab](s)}
-          <p class="fine">Information to help you decide with your doctor. Myo doesn’t diagnose, read images or recommend providers.</p></div>`;
-    }
-  });
-  OS.act('wb-tab', (el) => { WB.tab = ['decide', 'types', 'prov', 'results', 'science'].includes(el.dataset.t) ? el.dataset.t : 'decide'; OS.render(); });
-  OS.act('wb-ask', (el) => { const k = el.dataset.k, v = el.dataset.v; if (!ASK.some((a) => a[0] === k) || !['yes', 'no'].includes(v)) return; save((d) => { d.ask[k] = d.ask[k] === v ? undefined : v; }); });
-  OS.act('wb-qadd', (f) => { const E = f.elements, name = String(E.name.value || '').trim().slice(0, 60); if (!name) return; const reg = [...f.querySelectorAll('input[name="reg"]:checked')].map((x) => x.value).filter((x) => REG.some((r) => r[0] === x));
-    save((d) => { if (d.quotes.length >= 4) return; d.quotes.push({ id: uid(), name, price: E.price.value === '' ? null : clamp(Math.round(+E.price.value), 0, 100000), mins: E.mins.value === '' ? null : clamp(Math.round(+E.mins.value), 0, 300), reg, f: {} }); }); });
-  OS.act('wb-qdel', (el) => save((d) => { d.quotes = d.quotes.filter((q) => q.id !== el.dataset.id); }));
-  OS.act('wb-feat', (el) => save((d) => { const q = d.quotes.find((x) => x.id === el.dataset.id), k = el.dataset.k; if (!q || !FEAT.some((f) => f[0] === k)) return; q.f[k] = q.f[k] === 'yes' ? 'no' : q.f[k] === 'no' ? undefined : 'yes'; }));
-  OS.act('wb-sadd', (f) => { const E = f.elements, dd = String(E.d.value || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(dd) || dd > dayKey(new Date())) return; const type = TYPES.some((t) => t[0] === E.type.value) ? E.type.value : TYPES[0][0];
-    save((d) => { d.scans.push({ id: uid(), d: dd, type, where: String(E.where.value || '').trim().slice(0, 60), f: [] }); }); });
-  OS.act('wb-sdel', (el) => { if (!confirm('Delete this scan and its findings from Myo?')) return; save((d) => { d.scans = d.scans.filter((x) => x.id !== el.dataset.id); }); });
-  OS.act('wb-fadd', (f) => { const E = f.elements, rec = RECS.some((r) => r[0] === E.rec.value) ? E.rec.value : 'none', area = AREAS.includes(E.area.value) ? E.area.value : 'Other';
-    save((d) => { const sc = d.scans.find((x) => x.id === f.dataset.id); if (!sc) return; sc.f.push({ id: uid(), area, text: String(E.text.value || '').trim().slice(0, 160), rec, months: rec === 'repeat' && E.months.value !== '' ? clamp(Math.round(+E.months.value), 1, 60) : null, done: false }); });
-    if (rec === 'urgent') OS.toast('Marked urgent: contact your doctor now. If you feel unwell, call your emergency number.'); });
-  OS.act('wb-done', (el) => save((d) => { const sc = d.scans.find((x) => x.id === el.dataset.s), f = sc && sc.f.find((x) => x.id === el.dataset.id); if (f) f.done = true; }));
-  OS.act('wb-care', () => { const F = followUps(data()); if (!F.length) return; OS.update((s) => { s.care = s.care || {}; s.care.questions = Array.isArray(s.care.questions) ? s.care.questions : []; F.forEach(({ sc, f }) => { const q = `About the ${f.area.toLowerCase()} finding on my ${fmtDate(sc.d)} scan: what is it, does it need follow-up, and when?`; if (!s.care.questions.includes(q)) s.care.questions.push(q); }); }); OS.toast('Added to Care: Visit prep'); });
-
-  OS.wbscan = { KEY, read, write, data, verdict, followUps, TYPES,
-    status(s) { const d = data(), F = followUps(d); if (F.length) return [`${F.length} follow-up${F.length === 1 ? '' : 's'} open`, F.some((x) => x.f.rec === 'urgent') ? 'bad' : 'warn']; return d.scans.length ? [`${d.scans.length} scan${d.scans.length === 1 ? '' : 's'} logged`, 'muted'] : ['Decide, compare, follow up', 'muted']; },
-    // for Myo AI: counts and dates only, never what a finding says or which provider
-    summary(s) { const d = data(); if (!d.scans.length && !Object.keys(d.ask).length && !d.quotes.length) return null; const F = followUps(d), v = verdict(s, d);
-      return { guidance: v.k, scansLogged: d.scans.length, lastScan: d.scans.length ? d.scans.map((x) => x.d).sort().pop() : null, openFollowUps: F.length, urgentOpen: F.filter((x) => x.f.rec === 'urgent').length, nextFollowUp: F.map((x) => x.due).filter(Boolean).sort()[0] || null, providersCompared: d.quotes.length }; }
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* generated by tools/build-citations.js: the PubMed id of each study cited on Myo's pages (269 studies on 19 pages),
-   checked weekly for retractions by Live learning (js/watch.js). Do not edit by hand. */
-OS.CITED = {"total":269,"pages":{"aibio":["14638501","16675037"],"biomech":["18018689","37856442"],"brainrec":["10209231","18548064","25349909","28230841","28314445","28344546","28416048","28444626","29120438","29507407","30085354","30643322","33666944","33859353","34248521","35320788","37127759","37612500"],"breathlab":["25101026","28890890","29209423","35623448","36624160"],"consult":["10000000","11150111","12551878","15273333","18489614","21030466","21205966","25982160","26415143","26681314","28726084","28816346","30467245","30646252","30879355","30932247","31127824","31642874","33528542","33847711","34427594","36036785","36277076","36378202","37657418","38490803","39808425"],"dashboard":["15586779","26039963","26758673","29162583","31127824","31177185","32502973","33378539"],"doctor":["15932096","24760709","27541692","29262154","29262215","29763038","29763182","29763208","30521296","30571059","30725817","30725824","30725982","30844170","30860700","30860728","30860733","30969563","30969623","30969723","31082036","31082073","31334962","32587364","33432173","37131020","37821233","37871201"],"eatout":["22106948","23700076","24499144","26368271","26803805","29482264"],"emotions":["12916575","17576282","22582737","28874542"],"glp":["33567185","35441470","35658024","37796527","37952131","38078870","38937282","40450457"],"digest":["24076059","28323273","31427404","32023228","33315591","33903147","34376515","34431172","35838272","36602836","37375587","39127844","40258374","40622403","9299672"],"liftcoach":["20180176","21311352","27038416"],"metab":["11782653","15394301","1645211","30646252","3087938","34809986"],"mindset":["14737157","17073523","17201571","19493324","22582737","23459093","24405362","25133846","27697851","29029675","29276344","29451967","29505339","31391586","31545815","34054628","35939827","36227318","9572006"],"moveanat":["11138576","11194098","11210948","11747879","15047009","18018689","19897168","21873902","22797000","36828324","3988782","5921536","7775488","9535592","9660906"],"practice":["11958969","12119224","18329323","21071660","21654968","22114193","23740695","23781266","23922209","24395196","24979314","25293689","25783612","25818837","26116216","26698309","26707903","27119968","27225071","27694559","28863392","29050510","29697885","30073406","30098791","30245619","32135090","32217980","32385728","32820538","33176590","35623448","36398843","36630953","40307561"],"symmetry":["11676731","12123620","14998709","17193868","18230848","18448578","19150859","19589822","1962720","19839175","21924681","22973462","23529145","23659650","24100287","25455510","25549774","26200193","27140680","2750859","27582260","28698222","28767317","28936703","29541965","29668382","29704637","29993119","31354103","33770741","5146491","8337069"],"techlab":["15784787","19250003","19681059","22124524","22765281","23740695","24125857","25705824","26329399","27001189","27647157","28478782","28803030","29034226","29755363","29849692","30073406","30142802","30547232","30703272","33206062","34125411","34639599","36853902","37640530","38903627","39661381","41401441","42391776","42477971","42742930","42757739","42909756"],"wbscan":["15273333","17978290","19687093","22911290","25430861","28572266","30467245","30932247","33904776","34996801","39075300","40072304","40884613"]}};
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — LIVE LEARNING: the self-learning engine keeps reading the world, every day, while Myo is open ═══
-   Sources (public, free, no keys and no accounts):
-   · New research   Europe PMC: meta-analyses, systematic reviews, randomised trials and guidelines first published since
-                    the last check, on the engine's topics. The engine cleans and grades them and the best join its library
-                    (each topic keeps its 9 strongest and 3 newest studies, so the library turns over as science moves).
-   · Retractions    Europe PMC, weekly: every study in the library and every PubMed study cited on Myo's pages
-                    (js/citations.js, built by tools/build-citations.js). Retracted studies leave the library; a retracted
-                    citation is flagged so the page can be corrected in the next version.
-   · New trials     ClinicalTrials.gov: trials recruiting now or soon on the same topics, with the sponsor as the registry
-                    lists it (university or hospital, company, government). Listing is not an endorsement.
-   · Recalls        openFDA enforcement reports (medicines; foods and supplements; devices). The whole recent list is
-                    downloaded and matched on this device against the member's medicines list and devices: nothing about
-                    the member is sent. A match says "may involve": the lot on the pack decides.
-   · Clearances     openFDA 510(k): new FDA clearances for heart, brain, movement, lab, sleep, hearing and imaging devices.
-                    Cleared means "like a device already sold", not "proven to improve health".
-   · Preprints      Europe PMC (bioRxiv, medRxiv): early and not peer reviewed. Off by default, never used for advice.
-   How it runs: each source has its own interval. A scheduler checks what is due 20 seconds after Myo opens, every 15
-   minutes while it is open and in view, and when the connection comes back (not on Data Saver unless asked). Each source
-   remembers how far it got (a date cursor) so it only asks for what is new; a failing source backs off (15 minutes,
-   doubling, up to a day). Browsers and phones pause web apps in the background, so Myo catches up when it next opens.
-   What it changes: the library (and so Ask the research, Myo AI's sources and the Evidence review queue, where strong
-   new evidence flags the rules it touches for a person to review). Advice, rules and medicines never change by
-   themselves. Recalls that may involve the member's list show on Today and Medicines.
-   Privacy: only topic words, date ranges and public study ids are sent. Feed, cursors and settings stay on this device
-   (localStorage "myo-watch"). Myo AI gets counts only. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey, addDays, fmtDate } = OS;
-  const KEY = 'myo-watch', H = 36e5;
-  let MEM = null;
-  const read = () => { if (MEM) return MEM; try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); MEM = null; } catch { MEM = d; } };
-  const PREFS = { on: true, research: true, retract: true, trials: true, recalls: true, clear: true, preprints: false };
-  function data() {
-    const d = read(); d.prefs = Object.assign({}, PREFS, d.prefs || {});
-    ['cur', 'last', 'fail', 'stat'].forEach((k) => { d[k] = d[k] && typeof d[k] === 'object' ? d[k] : {}; });
-    d.feed = Array.isArray(d.feed) ? d.feed : []; d.log = Array.isArray(d.log) ? d.log : []; d.done = Array.isArray(d.done) ? d.done : [];
-    d.mine = typeof d.mine === 'string' ? d.mine : ''; return d;
-  }
-  const W = { busy: '', tab: 'feed', kind: 'all', prev: null, ticking: false, lastTick: 0, all: false };
-
-  // [id, label, every (hours), first look-back (days), what it reads, what is sent]
-  const SOURCES = [
-    ['research', 'New research', 24, 7, 'Europe PMC (EMBL-EBI): new meta-analyses, systematic reviews, randomised trials and guidelines on Myo\'s topics', 'Topic words and a date range'],
-    ['retract', 'Retraction check', 168, 0, 'Europe PMC: every study in your library and every PubMed study Myo\'s pages cite', 'Public PubMed ID numbers'],
-    ['trials', 'New trials', 48, 14, 'ClinicalTrials.gov (US National Library of Medicine): trials recruiting now or soon, and who runs them', 'Topic words and a date range'],
-    ['recalls', 'Recalls', 24, 60, 'openFDA (US FDA) enforcement reports for medicines, foods and supplements, and devices, matched on this device', 'A date range only'],
-    ['clear', 'Device clearances', 168, 30, 'openFDA (US FDA) 510(k) decisions for heart, brain, movement, lab, sleep, hearing and imaging devices', 'A date range only'],
-    ['preprints', 'Preprints', 72, 7, 'Europe PMC: bioRxiv and medRxiv preprints, not peer reviewed (off unless you turn it on)', 'Topic words and a date range']
-  ];
-  const SRC = (id) => SOURCES.find((x) => x[0] === id);
-  const EP = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search', CT = 'https://clinicaltrials.gov/api/v2/studies', FDA = 'https://api.fda.gov';
-  const iso = () => new Date().toISOString();
-  const ymd = (k) => String(k).replace(/-/g, '');                       // 2026-12-10 → 20261210 for openFDA
-  const fromYmd = (x) => (/^\d{8}$/.test(String(x)) ? `${String(x).slice(0, 4)}-${String(x).slice(4, 6)}-${String(x).slice(6, 8)}` : String(x || '').slice(0, 10));
-  const back = (days) => dayKey(addDays(new Date(), -days));
-  const words = (t) => String(t || '').toLowerCase().match(/[a-z0-9][a-z0-9-]*/g) || [];
-  const clip = (t, n) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1).trim()}…` : s; };
-  const strip = (t) => (OS.engine && OS.engine.strip ? OS.engine.strip(t) : String(t || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
-  async function getJSON(url, ms, notFoundOk) {
-    const ctl = typeof AbortController === 'function' ? new AbortController() : null, t = ctl ? setTimeout(() => ctl.abort(), ms || 20000) : null;
-    try {
-      const r = await fetch(url, ctl ? { signal: ctl.signal } : {});
-      if (notFoundOk && r.status === 404) return null;
-      if (!r.ok) throw new Error(`${new URL(url).hostname} answered ${r.status}`);
-      return await r.json();
-    } catch (e) { if (e && e.name === 'AbortError') throw new Error(`${new URL(url).hostname} took too long`); throw e; } finally { if (t) clearTimeout(t); }
-  }
-
-  /* ── which Evidence-review rules a topic's strong new studies flag (js/research.js keeps the rules) ── */
-  const TOPIC_RULES = { sleep: ['p-cort', 'p-light'], protein: ['p-prot'], cardio: ['p-z2'], fibre: ['p-fiber'], stress: ['p-breath'],
-    'm-apob': ['p-fiber', 'p-z2'], 'm-ldl': ['p-fiber', 'p-z2'], 'm-a1c': ['p-z2'], 'm-glu': ['p-z2'], 'm-ins': ['p-z2'], 'm-crp': ['p-crp', 'p-o3'], 'm-tg': ['p-o3'], 'm-vitd': ['p-vitd'], 'm-hcy': ['p-hcy'] };
-  const ruleName = (id) => { const R = OS.evidence && OS.evidence.RULES; return R && R[id] ? R[id][0] : id; };
-
-  /* ── sources ── */
-  async function runResearch(s, d, put) {
-    const E = OS.engine; if (!E || !E.epmc) throw new Error('The engine isn\'t in this build');
-    if (E.state.busy) return { skip: true };
-    const T = E.topics(s, E.data()), a = d.cur.research || back(7), b = dayKey(), items = [], seen = new Set();
-    let n = 0, next = 0;
-    // three topics at a time, like the engine's full read: gentle on Europe PMC, about a third of the time
-    const one = async ([key, label, q]) => {
-      const R = await E.epmc(`(${q}) AND ${E.DESIGNQ} AND SRC:MED AND LANG:eng AND FIRST_PDATE:[${a} TO ${b}]`, 8, '');
-      n += R.length; const terms = E.termsOf(q);
-      R.forEach((r) => {
-        if (E.clean(r)) return; const x = E.calibrate(r, terms, key); if (!x.id || seen.has(x.id)) return; seen.add(x.id);
-        const types = ((r.pubTypeList && r.pubTypeList.pubType) || []).map((t) => String(t).toLowerCase());
-        items.push({ x, gl: types.some((t) => t.includes('guideline')), label });
-      });
-    };
-    const worker = async () => { while (next < T.length) await one(T[next++]); };
-    await Promise.all([worker(), worker(), worker()]);
-    if (E.state.busy) return { skip: true };   // a full library rebuild started meanwhile: try again later
-    const { kept } = E.absorb(items.map((i) => i.x)), K = new Set(kept);
-    put(items.map(({ x, gl, label }) => ({ id: `r:${x.id}`, k: gl ? 'guideline' : 'research', d: x.pd || '', t: x.t, sub: `${x.j}${x.j ? ' · ' : ''}${x.y} · Grade ${x.g}${x.n ? ` · ${x.n.toLocaleString()} people` : ''}`,
-      link: E.linkOf(x), topic: label, tk: x.topic, g: x.g, kept: K.has(x.id), rules: x.g === 'A' ? (TOPIC_RULES[x.topic] || []) : [] })));
-    return { cur: b, n, found: items.length, kept: kept.length, note: `${items.length} new stud${items.length === 1 ? 'y' : 'ies'} read, ${kept.length} kept in the library` };
-  }
-  async function runRetract(s, d, put) {
-    const E = OS.engine, lib = E ? E.data().kb.map((x) => String(x.pmid || '')).filter((x) => /^\d{6,9}$/.test(x)) : [], where = {};
-    Object.entries((OS.CITED && OS.CITED.pages) || {}).forEach(([route, ids]) => ids.forEach((id) => { (where[id] = where[id] || []).push(route); }));
-    const all = [...new Set(lib.concat(Object.keys(where)))], hits = [];
-    for (let i = 0; i < all.length; i += 40) {
-      const q = `(${all.slice(i, i + 40).map((id) => `EXT_ID:${id}`).join(' OR ')}) AND SRC:MED AND PUB_TYPE:"retracted publication"`;
-      const j = await getJSON(`${EP}?query=${encodeURIComponent(q)}&format=json&resultType=lite&pageSize=100`, 45000);
-      ((j && j.resultList && j.resultList.result) || []).forEach((r) => { if (r.pmid) hits.push({ pmid: String(r.pmid), t: strip(r.title) }); });
-    }
-    const gone = E && E.remove ? E.remove(hits.map((h) => h.pmid)) : [];
-    put(hits.map((h) => { const on = (where[h.pmid] || []).filter((r) => !OS.views || OS.views[r]); return { id: `x:${h.pmid}`, k: on.length ? 'cited' : 'retracted', d: dayKey(), t: h.t,
-      sub: on.length ? `Cited on: ${on.map((r) => (OS.views[r] && OS.views[r].title) || r).join(', ')}` : 'Removed from your library', link: `https://pubmed.ncbi.nlm.nih.gov/${h.pmid}/`, routes: on }; }));
-    return { n: all.length, found: hits.length, removed: gone.length, note: `${all.length} studies checked, ${hits.length} retracted${gone.length ? `, ${gone.length} removed from the library` : ''}` };
-  }
-  // ClinicalTrials.gov wording for the engine's topics (personal topics use their marker or goal)
-  const CTQ = { sleep: 'insomnia OR sleep quality', protein: 'protein supplementation AND muscle', strength: 'resistance training', cardio: 'aerobic exercise OR interval training', fibre: 'dietary fiber',
-    stress: 'mindfulness OR breathing exercises OR stress reduction', gut: 'irritable bowel syndrome OR FODMAP OR bloating', glp1: 'semaglutide OR tirzepatide', habits: 'habit formation OR behavior change',
-    'g-fatloss': 'weight loss AND lifestyle', 'g-muscle': 'sarcopenia OR muscle mass', 'g-brain': 'cognitive decline prevention', 'g-longevity': 'healthy aging', 'g-endurance': 'endurance training', 'g-stress': 'burnout OR stress management',
-    'm-apob': 'LDL cholesterol AND lifestyle', 'm-ldl': 'LDL cholesterol AND lifestyle', 'm-a1c': 'prediabetes', 'm-glu': 'prediabetes', 'm-ins': 'insulin resistance', 'm-crp': 'inflammation AND diet', 'm-vitd': 'vitamin D', 'm-tg': 'hypertriglyceridemia', 'm-ferr': 'iron deficiency', 'm-hcy': 'homocysteine' };
-  const SPONSOR = { INDUSTRY: 'Company', NIH: 'US government (NIH)', FED: 'US government', OTHER_GOV: 'Government', NETWORK: 'Research network', INDIV: 'Individual researcher', OTHER: 'University or hospital' };
-  async function runTrials(s, d, put) {
-    const E = OS.engine, T = E ? E.topics(s, E.data()) : [], a = d.cur.trials || back(14), list = [], seen = new Set();
-    let total = 0;
-    for (const [key, label] of T) {
-      const q = CTQ[key]; if (!q) continue;
-      const u = `${CT}?${new URLSearchParams({ 'query.term': q, 'filter.overallStatus': 'RECRUITING|NOT_YET_RECRUITING', 'filter.advanced': `AREA[StudyFirstPostDate]RANGE[${a},MAX]`, sort: 'StudyFirstPostDate:desc', pageSize: '4', countTotal: 'true',
-        fields: 'NCTId,BriefTitle,OverallStatus,LeadSponsorName,LeadSponsorClass,Phase,StudyFirstPostDate,StudyType,LocationCountry' })}`;
-      const j = await getJSON(u); total += +(j && j.totalCount) || 0;
-      ((j && j.studies) || []).forEach((x) => {
-        const p = x.protocolSection || {}, id = (p.identificationModule || {}).nctId || ''; if (!/^NCT\d{8}$/.test(id) || seen.has(id)) return; seen.add(id);
-        const sp = (p.sponsorCollaboratorsModule || {}).leadSponsor || {}, dm = p.designModule || {}, ph = (dm.phases || []).filter((z) => z !== 'NA').map((z) => z.replace('EARLY_PHASE1', 'Early phase 1').replace(/^PHASE(\d)$/, 'Phase $1')).join('/');
-        const cs = [...new Set(((p.contactsLocationsModule || {}).locations || []).map((l) => l.country).filter(Boolean))];
-        list.push({ id: `t:${id}`, k: 'trial', d: ((p.statusModule || {}).studyFirstPostDateStruct || {}).date || '', t: clip((p.identificationModule || {}).briefTitle, 200),
-          sub: [clip(sp.name, 80), SPONSOR[sp.class] || '', ph || (dm.studyType === 'OBSERVATIONAL' ? 'Observational' : ''), (p.statusModule || {}).overallStatus === 'NOT_YET_RECRUITING' ? 'Not recruiting yet' : 'Recruiting',
-            cs.length ? `${cs.slice(0, 3).join(', ')}${cs.length > 3 ? ` +${cs.length - 3}` : ''}` : ''].filter(Boolean).join(' · '), link: `https://clinicaltrials.gov/study/${id}`, topic: label, ind: sp.class === 'INDUSTRY' });
-      });
-    }
-    put(list); const ind = list.filter((x) => x.ind).length;
-    return { cur: dayKey(), n: total, found: list.length, ind, note: `${list.length} new trial${list.length === 1 ? '' : 's'} shown of ${total} posted (${ind} run by companies)` };
-  }
-
-  /* ── recalls: download the recent list, match on this device ── */
-  const STOPW = new Set('mg mcg g ml iu units tablet tablets tab tabs capsule capsules caps softgel softgels oral daily once twice weekly extended release er xr sr dr ec hcl hydrochloride sodium potassium vitamin vitamins supplement supplements powder gummies gummy liquid drops cream gel spray patch injection pen solution suspension plus with and the of for organic natural extract complex formula my generic brand'.split(' '));
-  const COMMON = new Set('magnesium calcium potassium zinc iron copper selenium iodine chromium omega fish krill protein whey collagen creatine caffeine fiber fibre probiotic probiotics melatonin turmeric curcumin glycinate citrate oxide sulfate'.split(' '));
-  const sig = (name) => words(name).filter((w) => w.length >= 3 && !STOPW.has(w) && !/^\d/.test(w));
-  function matches(item, text, names) {
-    const W = sig(item); if (!W.length || !W.some((w) => w.length >= 5)) return false;
-    const T = ` ${words(text).join(' ')} `;
-    if (W.every((w) => T.includes(` ${w} `))) return true;
-    // a medicine's own name in the FDA's drug fields is enough on its own (not a common mineral or supplement word)
-    const N = ` ${words(names).join(' ')} `;
-    return W.length > 1 && W.some((w) => w.length >= 5 && !COMMON.has(w) && N.includes(` ${w} `));
-  }
-  const medNames = (s) => { try { return (OS.record ? OS.record.R(s).hist.meds : []).filter((m) => m && m.name && !m.stopped).map((m) => String(m.name)); } catch { return []; } };
-  // connected wearables match only when their maker is the recalling company (another maker's app that mentions a watch isn't a watch recall)
-  const WEAR = { oura: ['Oura ring', 'oura'], whoop: ['WHOOP', 'whoop'], apple: ['Apple Watch', 'apple'], garmin: ['Garmin', 'garmin'] };
-  const wearOn = (s) => Object.entries((s && s.wearables) || {}).filter(([k, on]) => on && WEAR[k]).map(([k]) => WEAR[k]);
-  const typed = (d) => String(d.mine || '').split(/[,;\n]+/).map((x) => x.trim()).filter((x) => x.length >= 3).slice(0, 25);
-  const deviceNames = (s, d) => wearOn(s).map((w) => w[0]).concat(typed(d));
-  const hash = (a) => a.map((x) => x.toLowerCase()).sort().join('|');
-  async function fdaRecent(path, a, b, extra, limit) {
-    const q = `report_date:[${ymd(a)} TO ${ymd(b)}]${extra ? ` AND ${extra}` : ''}`;
-    const j = await getJSON(`${FDA}/${path}.json?search=${encodeURIComponent(q)}&sort=report_date:desc&limit=${limit}`, 30000, true);
-    return j ? { total: (j.meta && j.meta.results && j.meta.results.total) || 0, list: j.results || [] } : { total: 0, list: [] };
-  }
-  async function runRecalls(s, d, put) {
-    const meds = medNames(s), devs = deviceNames(s, d), key = hash(meds.concat(devs)), b = dayKey();
-    // look back two weeks past the last check (reports land late); a new medicine or device re-checks the last 60 days
-    const a = d.cur.recalls && d.stat.recallsKey === key ? dayKey(addDays(new Date(`${d.cur.recalls}T12:00:00`), -14)) : back(60);
-    const out = []; let n = 0;
-    const take = (r, kind, item) => out.push({ id: `f:${r.recall_number || `${r.recalling_firm}-${r.report_date}`}`, k: 'recall', d: fromYmd(r.report_date), t: clip(r.product_description, 160),
-      sub: [r.classification, clip(r.recalling_firm, 60), r.status].filter(Boolean).join(' · '), why: clip(r.reason_for_recall, 260), match: item, kind, num: r.recall_number || '',
-      sev: r.classification === 'Class I' ? 'bad' : 'warn', link: 'https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts' });
-    if (meds.length) {
-      const [dr, fo] = [await fdaRecent('drug/enforcement', a, b, '', 400), await fdaRecent('food/enforcement', a, b, '', 400)]; n += dr.list.length + fo.list.length;
-      dr.list.forEach((r) => { const o = r.openfda || {}, names = [].concat(o.brand_name || [], o.generic_name || [], o.substance_name || []).join(' ');
-        const m = meds.find((x) => matches(x, `${r.product_description} ${names}`, names)); if (m) take(r, 'Medicine', m); });
-      fo.list.forEach((r) => { const m = meds.find((x) => matches(x, `${r.product_description} ${r.recalling_firm}`, '')); if (m) take(r, 'Food or supplement', m); });
-    }
-    if (devs.length) {
-      const dv = await fdaRecent('device/enforcement', a, b, '', 400); n += dv.list.length;
-      const W2 = wearOn(s), T2 = typed(d);
-      dv.list.forEach((r) => { const firm = ` ${words(r.recalling_firm).join(' ')} `, w = W2.find(([, maker]) => firm.includes(` ${maker} `)), m = w ? w[0] : T2.find((x) => matches(x, `${r.product_description} ${r.recalling_firm}`, '')); if (m) take(r, 'Device', m); });
-    }
-    put(out);
-    return { cur: b, n, found: out.length, key, note: meds.length || devs.length ? `${n} recent recalls checked against ${meds.length} medicine${meds.length === 1 ? '' : 's'} and ${devs.length} device${devs.length === 1 ? '' : 's'}: ${out.length} may involve your list` : 'Nothing on your medicines list or devices yet, so nothing to match' };
-  }
-  const CLEAR_RX = /wearable|watch\b|\bring\b|sleep|apnea|apnoea|electrocardio|\becg\b|\bekg\b|arrhythm|atrial|heart rate|blood pressure|sphygmo|glucose|oximet|spo2|activity|stimulat|\btens\b|neuromusc|software|algorithm|machine learning|artificial intelligence|monitor|thermomet|body composition|hearing|\beeg\b|electroenceph|\bcgm\b|magnetic resonance|\bmri\b|ultraso|computed tomography|x-ray|radiolog/i;
-  async function runClear(s, d, put) {
-    const a = dayKey(addDays(new Date(`${(d.cur.clear || back(16))}T12:00:00`), -14)), b = dayKey();   // decisions are posted late: look back two weeks past the last check
-    const q = `decision_date:[${ymd(a)} TO ${ymd(b)}] AND advisory_committee:(CV NE PM CH AN RA EN HO)`;
-    const j = await getJSON(`${FDA}/device/510k.json?search=${encodeURIComponent(q)}&sort=decision_date:desc&limit=300`, 30000, true);
-    const R = ((j && j.results) || []).filter((r) => /^K\d{6}$/.test(r.k_number || '') && CLEAR_RX.test(`${r.device_name} ${(r.openfda && r.openfda.device_name) || ''}`));
-    const list = R.slice(0, 25).map((r) => ({ id: `k:${r.k_number}`, k: 'clear', d: String(r.decision_date || '').slice(0, 10), t: clip(r.device_name, 140),
-      sub: [clip(r.applicant, 70), r.advisory_committee_description, clip(r.openfda && r.openfda.device_name, 80)].filter(Boolean).join(' · '),
-      link: `https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=${r.k_number}` }));
-    put(list);
-    return { cur: b, n: (j && j.results && j.results.length) || 0, found: list.length, note: `${list.length} relevant clearance${list.length === 1 ? '' : 's'} among ${(j && j.results && j.results.length) || 0} decisions` };
-  }
-  async function runPreprints(s, d, put) {
-    const E = OS.engine; if (!E) throw new Error('The engine isn\'t in this build');
-    const T = E.TOPICS.slice(0, 8), a = d.cur.preprints || back(7), b = dayKey(), list = [], seen = new Set();
-    for (const [key, label, q] of T) {
-      const j = await getJSON(`${EP}?query=${encodeURIComponent(`(${q}) AND SRC:PPR AND FIRST_PDATE:[${a} TO ${b}]`)}&format=json&resultType=lite&pageSize=3`);
-      ((j && j.resultList && j.resultList.result) || []).forEach((r) => {
-        if (!/^PPR\d+$/.test(r.id || '') || seen.has(r.id)) return; seen.add(r.id);
-        list.push({ id: `p:${r.id}`, k: 'preprint', d: String(r.firstPublicationDate || '').slice(0, 10), t: clip(strip(r.title), 200),
-          sub: `${(r.bookOrReportDetails && r.bookOrReportDetails.publisher) || 'Preprint server'} · not peer reviewed`, link: `https://europepmc.org/article/PPR/${r.id}`, topic: label, tk: key });
-      });
-    }
-    put(list);
-    return { cur: b, n: list.length, found: list.length, note: `${list.length} new preprint${list.length === 1 ? '' : 's'}` };
-  }
-  const RUN = { research: runResearch, retract: runRetract, trials: runTrials, recalls: runRecalls, clear: runClear, preprints: runPreprints };
-
-  /* ── the scheduler ── */
-  const isOn = (d, id) => !!(d.prefs.on && d.prefs[id]);
-  function nextAt(d, id) { const f = d.fail[id]; if (f && f.next) return Date.parse(f.next); const l = d.last[id]; return l ? Date.parse(l) + SRC(id)[2] * H : 0; }
-  const isDue = (d, id) => isOn(d, id) && Date.now() >= nextAt(d, id);
-  const typing = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox'); };
-  function paint() { if (['watch', 'engine', 'today', 'meds', 'evidence'].includes(OS.current) && !typing()) OS.render(); }
-  async function runOne(id) {
-    const s = OS.state; if (!s || !RUN[id]) return;
-    W.busy = SRC(id)[1]; paint();
-    const t0 = Date.now(), fresh = []; let r = null, err = null;
-    try { r = await RUN[id](s, data(), (items) => { fresh.push(...items); }); } catch (e) { err = e; }
-    // read the store again: the member may have changed a setting while this ran
-    const d = data(), at = iso();
-    if (err) {
-      const f = d.fail[id] || { n: 0 }; f.n = Math.min(8, f.n + 1); f.at = at; f.msg = clip((err && err.message) || err, 140);
-      f.next = new Date(Date.now() + Math.min(24 * H, 15 * 60e3 * 2 ** (f.n - 1))).toISOString(); d.fail[id] = f;
-    } else if (r && !r.skip) {
-      const have = new Set(d.feed.map((x) => x.id)), add = fresh.filter((x) => x && x.id && !have.has(x.id)).map((x) => ({ ...x, at }));
-      const keep = (x) => (x.k === 'recall' || x.k === 'cited') ? !d.done.includes(x.id) || Date.parse(x.at) > Date.now() - 180 * 864e5 : Date.parse(x.at) > Date.now() - 120 * 864e5;
-      d.feed = add.concat(d.feed).filter(keep).slice(0, 400);
-      d.last[id] = at; if (r.cur) d.cur[id] = r.cur; delete d.fail[id];
-      if (id === 'recalls') d.stat.recallsKey = r.key;
-      d.stat[id] = { at, n: r.n || 0, found: r.found || 0, added: add.length, kept: r.kept, removed: r.removed, ind: r.ind, note: r.note || '', ms: Date.now() - t0 };
-      d.log.unshift({ at, src: id, found: r.found || 0, added: add.length, kept: r.kept || 0, removed: r.removed || 0 }); d.log = d.log.slice(0, 300);
-    }
-    write(d); W.busy = ''; paint();
-  }
-  async function tick(force) {
-    if (W.ticking || !OS.state || typeof fetch !== 'function') return;
-    const d = data();
-    if (!force && !d.prefs.on) return;
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    const c = typeof navigator !== 'undefined' && navigator.connection;
-    if (!force && ((c && c.saveData) || document.visibilityState === 'hidden')) return;
-    const ids = force && force !== true ? [force] : SOURCES.map((x) => x[0]).filter((id) => (force ? isOn(d, id) : isDue(d, id)));
-    if (!ids.length) return;
-    W.ticking = true; W.lastTick = Date.now();
-    try { for (const id of force ? ids : ids.slice(0, 2)) await runOne(id); } finally { W.ticking = false; W.busy = ''; }
-    paint();
-  }
-  setTimeout(() => { tick(); }, 20000);
-  setInterval(() => { tick(); }, 15 * 60e3);
-  window.addEventListener('online', () => setTimeout(() => tick(), 3000));
-  window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== 'watch') W.prev = null; });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - W.lastTick > 5 * 60e3) setTimeout(() => tick(), 2000); });
-
-  /* ── reading the feed ── */
-  const GROUPS = [['all', 'All'], ['research', 'Research'], ['trials', 'Trials'], ['safety', 'Recalls'], ['devices', 'Device clearances'], ['preprints', 'Preprints']];
-  const inGroup = (x, g) => g === 'all' || (g === 'research' ? ['research', 'guideline', 'retracted', 'cited'].includes(x.k) : g === 'trials' ? x.k === 'trial' : g === 'safety' ? x.k === 'recall' : g === 'devices' ? x.k === 'clear' : x.k === 'preprint');
-  const KIND = { research: ['muted', 'Study'], guideline: ['good', 'Guideline'], retracted: ['warn', 'Retracted'], cited: ['bad', 'Retracted source'], trial: ['muted', 'Trial'], recall: ['bad', 'Recall'], clear: ['muted', 'FDA clearance'], preprint: ['muted', 'Preprint'] };
-  const ORDER = { cited: 0, retracted: 1, guideline: 2, research: 3, recall: 4, trial: 5, clear: 6, preprint: 7 };
-  const since = (d, days) => d.feed.filter((x) => Date.parse(x.at) > Date.now() - days * 864e5);
-  const openRecalls = (d) => d.feed.filter((x) => x.k === 'recall' && !d.done.includes(x.id));
-  const openCited = (d) => d.feed.filter((x) => x.k === 'cited' && !d.done.includes(x.id));
-  const when = (t) => { if (!t) return 'never'; const ms = Date.now() - Date.parse(t); if (ms < 60e3) return 'just now'; if (ms < H) return `${Math.round(ms / 60e3)} min ago`; if (ms < 24 * H) return `${Math.round(ms / H)} h ago`; return fmtDate(t.slice(0, 10)); };
-  const nextWhen = (d, id) => { if (!isOn(d, id)) return 'Off'; const t = nextAt(d, id); if (t <= Date.now()) return 'Due now'; const ms = t - Date.now(); return ms < 24 * H ? `in ${Math.max(1, Math.round(ms / H))} h` : `in ${Math.round(ms / (24 * H))} days`; };
-  function lastAny(d) { return Object.values(d.last).filter(Boolean).sort().pop() || ''; }
-  function itemHtml(x, d) {
-    const [st, lab] = KIND[x.k] || ['muted', x.k], isNew = W.prev != null && Date.parse(x.at) > W.prev, done = d.done.includes(x.id);
-    const title = x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t);
-    const extra = [];
-    if (x.k === 'research' || x.k === 'guideline') extra.push(x.kept ? pill('good', 'Kept in your library') : '<span class="small muted">Read; the library already holds stronger studies on this</span>');
-    if (x.rules && x.rules.length) extra.push(`<span class="small">Flags for review: ${x.rules.map((r) => esc(ruleName(r))).join(', ')} · <a class="link" href="#evidence">Evidence review</a></span>`);
-    if (x.k === 'trial') extra.push(`<span class="small muted">${x.ind ? 'Run by a company. ' : ''}Listed from the registry, not an endorsement. Ask your clinician before joining.</span>`);
-    if (x.k === 'clear') extra.push('<span class="small muted">Cleared means the FDA found it like a device already on sale. It doesn\'t mean it\'s proven to improve health.</span>');
-    if (x.k === 'preprint') extra.push('<span class="small muted">Not peer reviewed. Myo never uses preprints for advice.</span>');
-    if (x.k === 'cited') extra.push(`<span class="small">Myo's team corrects the page in the next version. ${OS.views && OS.views.beta ? '<a class="link" href="#beta">Report it</a> to speed that up.' : ''}</span>`);
-    return `<li class="wt-it${done ? ' done' : ''}"><div class="wt-ih">${pill(x.k === 'recall' ? x.sev : st, lab)}${isNew ? pill('warn', 'New') : ''}<span class="small muted">${esc(x.topic || x.kind || '')}${x.d ? ` · ${esc(fmtDate(String(x.d).slice(0, 10)))}` : ''}</span></div>
-      <b class="wt-t">${title}</b>${x.sub ? `<span class="small muted block">${esc(x.sub)}</span>` : ''}${x.why ? `<span class="small block">${esc(x.why)}</span>` : ''}${extra.length ? `<div class="wt-x">${extra.join('')}</div>` : ''}</li>`;
-  }
-  function recallCard(d) {
-    const R = openRecalls(d); if (!R.length) return '';
-    return `<section class="card wt-alert" role="alert"><div class="card-h"><h2>${icon('alert', 18)} ${R.length === 1 ? 'A recall may involve your list' : `${R.length} recalls may involve your list`}</h2></div>
-      <ul class="wt-list">${R.map((x) => `<li class="wt-it"><div class="wt-ih">${pill(x.sev, esc(x.sub.split(' · ')[0] || 'Recall'))}<span class="small muted">${esc(x.kind)} · reported ${esc(fmtDate(x.d))}</span></div>
-        <b class="wt-t">${esc(x.t)}</b><span class="small block">Your list: <b>${esc(x.match)}</b></span><span class="small block">${esc(x.why)}</span><span class="small muted block">${esc(x.sub)}${x.num ? ` · recall ${esc(x.num)}` : ''}</span>
-        <div class="row"><button class="btn ghost sm" data-act="wt-done" data-id="${esc(x.id)}">${icon('check', 14)} I've checked my pack</button><button class="btn ghost sm" data-act="wt-care" data-id="${esc(x.id)}">Ask my pharmacist (add to Care)</button><a class="link small" href="${esc(x.link)}" target="_blank" rel="noopener">FDA recalls</a></div></li>`).join('')}</ul>
-      <p class="fine">"May involve" means the name matched. Whether your pack is affected depends on the strength, maker and lot number, so check them against the recall or ask your pharmacist. Don't stop a prescribed medicine without talking to your prescriber or pharmacist.</p></section>`;
-  }
-  function citedCard(d) {
-    const C = openCited(d); if (!C.length) return '';
-    return `<section class="card"><div class="card-h"><h2>A study Myo cites was retracted</h2></div><ul class="wt-list">${C.map((x) => itemHtml(x, d)).join('')}</ul>
-      <div class="row">${C.map((x) => `<button class="btn ghost sm" data-act="wt-done" data-id="${esc(x.id)}">Noted</button>`).join('')}</div></section>`;
-  }
-  function feedTab(s, d) {
-    const wk = since(d, 7), n = (k) => wk.filter((x) => (Array.isArray(k) ? k.includes(x.k) : x.k === k)).length;
-    const kept = wk.filter((x) => x.kept).length, rs = d.stat.recalls || {};
-    const tiles = [['New studies', n(['research', 'guideline']), `${kept} kept in your library`], ['Retracted', n(['retracted', 'cited']), 'Found this week'], ['New trials', n('trial'), `${wk.filter((x) => x.ind).length} run by companies`],
-      ['Recalls checked', rs.n || 0, `${openRecalls(d).length} may involve your list`], ['Device clearances', n('clear'), 'New this week']];
-    const groups = GROUPS.filter(([k]) => k !== 'preprints' || d.prefs.preprints || d.feed.some((x) => x.k === 'preprint'));
-    // newest check first; within a day, guidelines and studies before trials and clearances, then by the item's own date
-    const F = d.feed.filter((x) => inGroup(x, W.kind) && !(x.k === 'recall' && !d.done.includes(x.id)) && !(x.k === 'cited' && !d.done.includes(x.id)))
-      .sort((a, b) => b.at.slice(0, 10).localeCompare(a.at.slice(0, 10)) || (ORDER[a.k] - ORDER[b.k]) || String(b.d || '').localeCompare(String(a.d || '')));
-    const shown = W.all ? F : F.slice(0, 40);
-    return `${recallCard(d)}${citedCard(d)}
-      <div class="en-tiles wt-tiles">${tiles.map(([t, v, x]) => `<div class="en-tile"><span class="small muted">${t}</span><b class="num">${v}</b><span class="small muted">${x}</span></div>`).join('')}</div>
-      <section class="card"><div class="card-h"><h2>What Myo found</h2><span class="muted small">${d.feed.length} item${d.feed.length === 1 ? '' : 's'} · newest first</span></div>
-        <div class="seg wt-seg" role="group" aria-label="Show">${groups.map(([k, l]) => `<button data-act="wt-kind" data-k="${k}" aria-pressed="${W.kind === k}">${l}</button>`).join('')}</div>
-        ${shown.length ? `<ul class="wt-list">${shown.map((x) => itemHtml(x, d)).join('')}</ul>${F.length > shown.length ? `<button class="btn ghost sm" data-act="wt-all">Show all ${F.length}</button>` : ''}`
-          : `<p class="small muted">${d.feed.length ? 'Nothing of this kind yet.' : d.prefs.on ? (W.busy ? `Reading: ${esc(W.busy)}…` : 'Nothing yet. The first check runs a few seconds after Myo opens, or check now.') : 'Live learning is off. Turn it on under Sources.'}</p>`}
-        <p class="fine">Myo lists what it found; it doesn't endorse trials, companies or devices. Studies change advice only after a person reviews them.</p></section>`;
-  }
-  function sourcesTab(s, d) {
-    const devs = deviceNames(s, d), meds = medNames(s);
-    return `<section class="card"><div class="card-h"><h2>Sources</h2><span class="muted small">${d.prefs.on ? `On · last check ${esc(when(lastAny(d)))}` : 'Off'}</span></div>
-        <label class="en-sw2"><input type="checkbox" data-act="wt-pref" data-k="on" ${d.prefs.on ? 'checked' : ''}> <b>Keep learning while Myo is open</b></label>
-        <div class="tbl-wrap"><table class="tbl compact wt-src"><thead><tr><th scope="col">Source</th><th scope="col">How often</th><th scope="col">Last checked</th><th scope="col">Next</th><th scope="col">Result</th><th scope="col"><span class="sr">On</span></th></tr></thead><tbody>
-          ${SOURCES.map(([id, label, every, , reads, sent]) => { const f = d.fail[id], st = d.stat[id];
-            return `<tr><td><b>${esc(label)}</b><span class="small muted block">${esc(reads)}</span><span class="fine block">Sent: ${esc(sent)}</span></td><td class="small">${every >= 168 ? 'Weekly' : every >= 48 ? `Every ${every / 24} days` : 'Daily'}</td>
-              <td class="small">${esc(when(d.last[id]))}</td><td class="small">${esc(nextWhen(d, id))}</td>
-              <td class="small">${f ? `${pill('warn', 'Retrying')} <span class="block">${esc(f.msg)}</span>` : st ? esc(st.note) : '—'}</td>
-              <td><label class="en-sw2 small"><input type="checkbox" data-act="wt-pref" data-k="${id}" ${d.prefs[id] ? 'checked' : ''} aria-label="${esc(label)} on"> On</label>
-                <button class="btn ghost sm" data-act="wt-now" data-id="${id}" ${W.busy || !d.prefs[id] ? 'disabled' : ''}>Check now</button></td></tr>`; }).join('')}
-        </tbody></table></div>
-        <div class="row"><button class="btn" data-act="wt-now" data-id="all" ${W.busy || !d.prefs.on ? 'disabled' : ''}>${icon('rotate', 16)} ${W.busy ? `Reading: ${esc(W.busy)}` : 'Check everything now'}</button></div>
-        <p class="fine">Each source remembers how far it got, so it only asks for what's new. A source that fails waits 15 minutes and tries again, waiting longer each time (up to a day). Browsers and phones pause web apps in the background, so Myo catches up when you next open it. On Data Saver it waits until you check by hand.</p></section>
-      <section class="card"><div class="card-h"><h2>What recalls are matched against</h2></div>
-        <p class="small">Your medicines list: ${meds.length ? meds.map(esc).join(', ') : '<span class="muted">empty</span>'} <a class="link" href="#meds">Medicines</a></p>
-        <form data-submit="wt-mine" class="wt-mine"><label for="wt-mine-in" class="small"><b>Your devices</b> (connected wearables are added for you${devs.length ? `: ${devs.slice(0, 4).map(esc).join(', ')}` : ''})</label>
-          <textarea id="wt-mine-in" name="mine" rows="2" maxlength="400" placeholder="For example: blood pressure cuff brand and model, glucose sensor, CPAP machine, hearing aids">${esc(d.mine)}</textarea>
-          <button class="btn ghost sm">Save devices</button></form>
-        <p class="fine">Myo downloads the recent recall list and compares it on this device. Your medicines and devices are never sent.</p></section>`;
-  }
-  function changesTab(s, d) {
-    const E = OS.engine, ed = E ? E.data() : { kb: [] }, days = [];
-    for (let i = 29; i >= 0; i--) { const k = dayKey(addDays(new Date(), -i)), L = d.log.filter((x) => x.at.slice(0, 10) === k); days.push({ k, kept: L.reduce((t, x) => t + (x.kept || 0), 0), found: L.reduce((t, x) => t + (x.added || 0), 0) }); }
-    const max = Math.max(1, ...days.map((x) => x.found)), Wd = 600, Hh = 150, L = 34, B = 22, bw = (Wd - L - 8) / days.length;
-    const y = (v) => Hh - B - (v / max) * (Hh - B - 10);
-    const bars = days.map((x, i) => { const cx = L + i * bw; return `<g><title>${esc(fmtDate(x.k))}: ${x.found} new item${x.found === 1 ? '' : 's'} found, ${x.kept} stud${x.kept === 1 ? 'y' : 'ies'} kept</title><rect class="wt-hit" x="${cx}" y="0" width="${bw}" height="${Hh - B}"></rect>${x.found ? `<rect class="wt-bar" x="${cx + 1}" y="${y(x.found)}" width="${Math.max(1, bw - 2)}" height="${Hh - B - y(x.found)}" rx="2"></rect>` : ''}${x.kept ? `<rect class="wt-bar2" x="${cx + 1}" y="${y(x.kept)}" width="${Math.max(1, bw - 2)}" height="${Hh - B - y(x.kept)}" rx="2"></rect>` : ''}</g>`; }).join('');
-    const gone = (ed.removed || []).slice(-5).reverse();
-    return `<section class="card"><div class="card-h"><h2>What Myo found, last 30 days</h2><span class="muted small">Hover a day for numbers</span></div>
-        <svg class="wt-chart" viewBox="0 0 ${Wd} ${Hh}" role="img" aria-label="New items found per day over the last 30 days, ${days.reduce((t, x) => t + x.found, 0)} in all, ${days.reduce((t, x) => t + x.kept, 0)} studies kept">
-          <line class="wt-axis" x1="${L}" x2="${Wd - 8}" y1="${Hh - B}" y2="${Hh - B}"></line><text class="wt-lab" x="${L - 6}" y="${y(max) + 4}" text-anchor="end">${max}</text><text class="wt-lab" x="${L - 6}" y="${Hh - B}" text-anchor="end">0</text>
-          <text class="wt-lab" x="${L}" y="${Hh - 6}">${esc(fmtDate(days[0].k))}</text><text class="wt-lab" x="${Wd - 8}" y="${Hh - 6}" text-anchor="end">Today</text>${bars}</svg>
-        <p class="small wt-key"><span class="wt-sw"></span> New items found <span class="wt-sw wt-sw2"></span> Studies kept in your library</p></section>
-      <section class="card"><div class="card-h"><h2>The library now</h2><a class="link small" href="#engine">Self-learning engine</a></div>
-        <p class="small">${ed.kb.length} studies, ${ed.kb.filter((x) => x.g === 'A').length} of them strong (meta-analyses, reviews or guidelines). ${ed.live ? `Last new study added ${esc(when(ed.live))}.` : 'No studies added by Live learning yet.'}</p>
-        ${gone.length ? `<p class="small"><b>Removed as retracted:</b></p><ul class="small">${gone.map((x) => `<li>${esc(x.t)} <span class="muted">(${esc(fmtDate(x.at))})</span></li>`).join('')}</ul>` : '<p class="small muted">No retracted studies found in your library.</p>'}</section>
-      <section class="card"><div class="card-h"><h2>How Myo uses what it reads</h2></div>
-        <ul class="lm-list"><li><b>New studies</b><span class="small muted">Graded and added to the library, which answers Ask the research and gives Myo AI its sources. Strong new evidence flags the rules it touches on <a class="link" href="#evidence">Evidence review</a> for a person to check.</span></li>
-          <li><b>Retractions</b><span class="small muted">Retracted studies leave the library at once. A retracted study cited on a Myo page is flagged so the page is corrected in the next version.</span></li>
-          <li><b>Trials and clearances</b><span class="small muted">Shown so you know what's being tested and what's newly on sale. Not endorsements, and not used for advice.</span></li>
-          <li><b>Recalls</b><span class="small muted">Matched on this device against your medicines and devices, and shown on Today and Medicines.</span></li>
-          <li><b>Never automatic</b><span class="small muted">Myo doesn't change advice, rules or medicines on its own, buy anything or contact any company. People review; you decide.</span></li></ul></section>
-      <section class="card"><div class="card-h"><h2>Recent checks</h2></div>
-        ${d.log.length ? `<ul class="wt-log small">${d.log.slice(0, 20).map((x) => `<li><span class="muted">${esc(when(x.at))}</span> <b>${esc((SRC(x.src) || [, x.src])[1])}</b> · ${x.added} new${x.kept ? ` · ${x.kept} kept` : ''}${x.removed ? ` · ${x.removed} removed` : ''}</li>`).join('')}</ul>` : '<p class="small muted">No checks yet.</p>'}</section>`;
-  }
-
-  OS.register('watch', {
-    title: 'Live learning', icon: 'stream',
-    render(s) {
-      const d = data(), TABS = [['feed', 'What\'s new'], ['sources', 'Sources'], ['changes', 'What changed']];
-      const body = { feed: feedTab, sources: sourcesTab, changes: changesTab }[W.tab](s, d);
-      const state = !d.prefs.on ? pill('muted', 'Off') : W.busy ? pill('warn', `Reading: ${esc(W.busy)}`) : pill('good', `On · last check ${esc(when(lastAny(d)))}`);
-      return `${OS.ui.head('Self-learning engine · live', 'Live learning', 'Myo keeps reading the world for you: new research, retractions, new trials, recalls and device clearances, checked every day while Myo is open and matched to you on this device.')}
-        <div class="wt"><div class="row en-top"><div class="seg kt-tabs" role="tablist" aria-label="Live learning">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${W.tab === k}" data-act="wt-tab" data-t="${k}">${l}</button>`).join('')}</div>
-          <span class="wt-state">${state}</span></div>${body}</div>`;
-    },
-    // a visit starts when the page opens (every re-render mounts again): items found since the last visit are marked New;
-    // on the first visit ever, only what arrives from then on
-    mount() { const d = data(); if (W.prev == null) { W.prev = d.seen ? Date.parse(d.seen) : Date.now(); d.seen = iso(); write(d); } }
-  });
-  OS.act('wt-tab', (el) => { W.tab = ['feed', 'sources', 'changes'].includes(el.dataset.t) ? el.dataset.t : 'feed'; OS.render(); });
-  OS.act('wt-kind', (el) => { W.kind = GROUPS.some(([k]) => k === el.dataset.k) ? el.dataset.k : 'all'; W.all = false; OS.render(); });
-  OS.act('wt-all', () => { W.all = true; OS.render(); });
-  OS.act('wt-pref', (el) => { const d = data(), k = el.dataset.k; if (!(k in PREFS)) return; d.prefs[k] = !!el.checked; write(d); OS.render(); if (d.prefs.on && el.checked) setTimeout(() => tick(), 500); });
-  OS.act('wt-now', (el) => { const id = el.dataset.id; if (id === 'all') tick(true); else if (RUN[id]) tick(id); });
-  OS.act('wt-done', (el) => { const d = data(), id = el.dataset.id; if (!d.feed.some((x) => x.id === id)) return; d.done = [...new Set(d.done.concat(id))].slice(-400); write(d); OS.toast('Marked as checked'); OS.render(); });
-  OS.act('wt-care', (el) => {
-    const x = data().feed.find((z) => z.id === el.dataset.id); if (!x) return;
-    const q = `A ${x.kind.toLowerCase()} recall${x.num ? ` (${x.num})` : ''} may involve my ${x.match}. Is my pack affected, and what should I do?`;
-    OS.update((s) => { s.care = s.care || {}; s.care.questions = Array.isArray(s.care.questions) ? s.care.questions : []; if (!s.care.questions.includes(q)) s.care.questions.push(q); }, { keepSample: true });
-    OS.toast('Added to your Care questions');
-  });
-  OS.act('wt-mine', (f) => { const d = data(); d.mine = String(f.elements.mine.value || '').replace(/[<>]/g, ' ').slice(0, 400); d.stat.recallsKey = ''; write(d); OS.toast('Devices saved. Myo re-checks recent recalls next.'); OS.render(); if (d.prefs.on && d.prefs.recalls) setTimeout(() => tick('recalls'), 300); });
-
-  OS.watch = { KEY, read, write, data, tick, SOURCES, matches, state: W,
-    line() { const d = data(); if (!d.prefs.on) return 'Off: turn it on to keep learning every day'; const on = SOURCES.filter(([id]) => isOn(d, id)).length; return `${on} sources · last check ${when(lastAny(d))}`; },
-    // strong new studies since each rule's last review, for the Evidence review queue
-    ruleFlags(reviews) {
-      const R = (OS.evidence && OS.evidence.RULES) || {}, out = {};
-      data().feed.filter((x) => (x.k === 'research' || x.k === 'guideline') && x.rules && x.rules.length).forEach((x) => x.rules.forEach((r) => {
-        const since = (reviews && reviews[r] && reviews[r].at) || (R[r] && R[r][2]) || ''; if (x.at.slice(0, 10) > since) out[r] = (out[r] || 0) + 1; }));
-      return out;
-    },
-    banner(s, where) {
-      try { const R = openRecalls(data()); if (!R.length) return '';
-        return `<div class="banner warn wt-banner" role="alert"><div><b>${R.length === 1 ? 'A recall may involve something on your list' : `${R.length} recalls may involve things on your list`}:</b> ${esc(R.slice(0, 2).map((x) => x.match).join(', '))}. Check the lot on your pack.</div>${where === 'watch' ? '' : '<a class="btn ghost sm" href="#watch">See the recall</a>'}</div>`;
-      } catch { return ''; }
-    },
-    status() {
-      try { const d = data(), R = openRecalls(d).length; if (R) return [`${R} recall${R === 1 ? '' : 's'} may involve your list`, 'bad'];
-        if (!d.prefs.on) return ['Off', 'muted']; const l = lastAny(d); return l ? [`Checked ${when(l)}`, 'good'] : ['Starts when Myo opens', 'muted'];
-      } catch { return ['Reads the world for you', 'muted']; }
-    },
-    summary() {
-      try { const d = data(), wk = since(d, 7), n = (k) => wk.filter((x) => k.includes(x.k)).length;
-        return { on: d.prefs.on, sourcesOn: SOURCES.filter(([id]) => isOn(d, id)).map(([id]) => id), lastChecked: lastAny(d).slice(0, 16) || null,
-          last7Days: { newStudiesRead: n(['research', 'guideline']), keptInLibrary: wk.filter((x) => x.kept).length, guidelines: n(['guideline']), retractionsFound: n(['retracted', 'cited']), newTrials: n(['trial']), companyTrials: wk.filter((x) => x.ind).length, deviceClearances: n(['clear']), preprints: n(['preprint']) },
-          recallsChecked: (d.stat.recalls && d.stat.recalls.n) || 0, openRecallMatches: openRecalls(d).length, citedStudiesRetracted: openCited(d).length };
-      } catch { return null; }
-    }
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+/* Myo page scripts, bundle 5: 24 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[5] = [[4,"adopt.js"],[317,"livescan.js"],[720,"office.js"],[1429,"partners.js"],[1665,"consult.js"],[2103,"lifeos.js"],[2293,"twinsec.js"],[3032,"strap.js"],[3093,"metab.js"],[3409,"breathlab.js"],[3688,"liftcoach.js"],[3986,"reach.js"],[4206,"pathdata.js"],[5471,"pathways.js"],[5623,"twinlive.js"],[5859,"dashboard.js"],[6211,"techlab.js"],[6582,"genome.js"],[7282,"config.js"],[7302,"auth.js"],[7600,"roles.js"],[7767,"analytics.js"],[7936,"look.js"],[8007,"boot.js"]];
 try {
 /* ═══ MYO — FOR ORGANIZATIONS: where Myo can be adopted, the standards each market asks for, and the member's own health-record link ═══
    Markets   · 11 markets (app stores, clinics, EHR app galleries, health plans, employers, gyms and coaches, teams, elder care,
@@ -1876,7 +1005,7 @@ try {
   }
   function summaryBlocks(s) {
     const F = facts(s), { C, sc } = F, B = [{ title: 'Health summary' }, { small: `Made with Myo ${OS.VERSION || ''} on ${F.day}. ${s.sample ? 'This file shows sample data, not yours. ' : ''}It lists your own data and Myo’s plan. It is not a diagnosis.` }];
-    if (F.flags.length) { B.push({ h1: 'Needs in-person care' }); F.flags.forEach((f) => B.push({ bullet: `${f.name} ${f.value} ${f.unit}: ${f.why}.`, bold: true })); }
+    if (F.flags.length) { B.push({ h1: 'Plans paused for these results' }, { small: 'Outside the range Myo plans around. A healthcare professional can help you understand them. In an emergency, call 911 or your local emergency number.' }); F.flags.forEach((f) => B.push({ bullet: `${f.name} ${f.value} ${f.unit}: ${f.why}.`, bold: true })); }
     if (sc) B.push({ h1: 'Scores' }, { table: { cols: [{ h: 'Score', w: 3 }, { h: 'Out of 100', w: 1 }], rows: [['Myo Score', dash(sc.mk)], ['Readiness', dash(sc.readiness)], ...PARTS.map(([k, l]) => [l, sc.parts && sc.parts[k] != null ? Math.round(sc.parts[k]) : '—'])] } });
     B.push({ h1: 'Lab results' }, C.latest.length ? { table: { cols: [{ h: 'Test', w: 3 }, { h: 'Result', w: 1.2 }, { h: 'Unit', w: 1.2 }, { h: 'Normal range', w: 1.6 }, { h: 'Date', w: 1.4 }, { h: 'Status', w: 1.6 }], rows: C.latest.map((l) => [l.name, l.v, l.u, l.range, l.d, l.st]) } } : { p: 'No lab results yet.' });
     B.push({ h1: 'Vital signs' }, { table: { cols: [{ h: 'Measure', w: 2 }, { h: 'Latest', w: 2 }], rows: F.vitals.map(([l, v]) => [l, v || '—']) } });
@@ -1895,7 +1024,7 @@ try {
   function deckSlides(s) {
     const F = facts(s), { C, sc } = F, foot = `Myo · ${F.day} · ${s.sample ? 'Sample data · ' : ''}Not a diagnosis`;
     const watch = C.latest.filter((l) => l.st === 'Out of range' || l.st === 'Outside optimal').slice(0, 8);
-    const asks = [...F.flags.map((f) => `${f.name} ${f.value} ${f.unit}: needs in-person care`), ...C.questions, ...F.up.map((a) => `${a.d}${a.time ? ` ${a.time}` : ''}: ${a.title || 'Appointment'}`)].slice(0, 7);
+    const asks = [...F.flags.map((f) => `${f.name} ${f.value} ${f.unit}: plans paused, ask about it`), ...C.questions, ...F.up.map((a) => `${a.d}${a.time ? ` ${a.time}` : ''}: ${a.title || 'Appointment'}`)].slice(0, 7);
     return [
       { dark: 1, title: 'Health summary', sub: [F.day, `Made with Myo ${OS.VERSION || ''}${s.sample ? ' · sample data' : ''}`], foot },
       { title: 'Scores', bars: sc ? [['Myo Score', sc.mk], ...PARTS.map(([k, l]) => [l, sc.parts && sc.parts[k]])] : [], note: 'Scores run from 0 to 100 and come from your own labs, wearables and logs.', foot },
@@ -3772,7 +2901,7 @@ ${dots}
     coach: ['training', 'exercises', 'ar', 'recovery', 'fuel', 'techlab', 'coach'],
     life: ['secretary', 'compass', 'care', 'family', 'work', 'journal', 'office'],
     care: ['care', 'meds', 'record', 'report', 'emergency'],
-    learn: ['learn', 'academy', 'explorer', 'atlas', 'doctor', 'evidence', 'aibio'],
+    learn: ['learn', 'pathways', 'academy', 'explorer', 'atlas', 'doctor', 'evidence', 'aibio'],
     mind: ['mind', 'practice', 'mindset', 'sleep', 'social']
   };
   const DESK_WHAT = {
@@ -4854,6 +3983,1643 @@ try {
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
+/* ═══ MYO — REACH THE BODY: every route into and out of the human body, what Myo reads through each one today,
+   and what reaching further would take ═══
+   Routes   · 18 routes in five regions. For each: what can be read there, what Myo reads today (checked against the
+              pages actually in this build), the next reading step, what can be delivered or done through it, and the
+              US device class that version sits in, with the regulation linked.
+   Reads    · the reading layer Myo already runs, counted live, plus the free next steps
+   Treating · the regulated side in one table, and what Myo would need before anyone could use it
+   Brain    · the ladder from scalp to implant: what each rung reads, what it cannot do, and who may do it
+   Sources  · the Code of Federal Regulations sections and FDA pages cited, each linked
+   Myo reads and guides. It never treats, never stimulates and never delivers anything into a body. This page is
+   education and engineering planning: nothing here is a treatment, and it stores nothing. */
+(function () {
+  'use strict';
+  const { esc, icon, pill } = OS;
+  const TABS = [['routes', 'Routes'], ['reads', 'What Myo reads'], ['treat', 'Treating and delivering'], ['brain', 'The brain ladder'], ['src', 'Sources']];
+  const GROUPS = [['surface', 'Surface'], ['air', 'Breath and voice'], ['inside', 'Inside'], ['nerve', 'Nerves and muscle'], ['whole', 'Whole body']];
+  const R = { tab: 'routes', group: 'all', open: null };
+
+  const SRC = {
+    iont: ['21 CFR 890.5525, Iontophoresis device (Class II)', 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-890/subpart-F/section-890.5525', 'Read 24 December 2026'],
+    nmes: ['21 CFR 890.5850, Powered muscle stimulator (Class II)', 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-890/subpart-F/section-890.5850', 'Read 24 December 2026'],
+    tens: ['21 CFR 882.5890, Transcutaneous electrical nerve stimulator for pain relief (Class II)', 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-882/subpart-F/section-882.5890', 'Read 24 December 2026'],
+    pump: ['21 CFR 880.5725, Infusion pump (Class II)', 'https://www.ecfr.gov/current/title-21/chapter-I/subchapter-H/part-880/subpart-F/section-880.5725', 'Read 24 December 2026'],
+    ide: ['FDA, Investigational Device Exemption (IDE)', 'https://www.fda.gov/medical-devices/premarket-submissions-selecting-and-preparing-correct-submission/investigational-device-exemption-ide', 'Read 24 December 2026']
+  };
+  const cite = (k, label) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${esc(label)}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
+  const has = (r) => !!(OS.views && OS.views[r]);
+  const link = (r) => (has(r) ? `<a class="chip-btn" href="#${r}">${esc(OS.views[r].title)}</a>` : '');
+  const links = (list) => { const h = (list || []).map(link).filter(Boolean).join(''); return h ? `<div class="rch-links">${h}</div>` : ''; };
+
+  /* [id, group, name, what can be read there, Myo pages that read it, next reading step, what goes in, class, source key] */
+  const L = (id, group, name, reads, pages, next, into, cls, src) => ({ id, group, name, reads, pages, next, into, cls, src });
+  const ROUTES = [
+    L('skin', 'surface', 'Skin', 'Pulse, heart-rate variability, skin temperature, movement, and chemistry in sweat.', ['heart', 'twinlive', 'recovery'],
+      'Sweat patches that read sodium or lactate exist in research. None is a finished consumer product Myo could read.',
+      'A patch carries a medicine slowly through the skin. A small current can push it in faster, which is called iontophoresis.',
+      'Class II. For general drug delivery it is a prescription device with special controls.', 'iont'),
+    L('light', 'surface', 'Light through the skin', 'Pulse waveform, blood oxygen and blood flow, read by shining light through tissue.', ['face', 'livescan', 'flow'],
+      'Blood pressure from the pulse waveform, with no cuff. Myo leaves this out: the accuracy is not settled.',
+      'Red and near-infrared light is sold for recovery. The evidence is thin, and what the seller claims decides how it is regulated.',
+      'Depends on the claim. A wellness lamp is not regulated as a device; a treatment claim makes it one.', null),
+    L('ear', 'surface', 'Ear canal and behind the ear', 'Brain waves from the ear, temperature, and pulse. The ear sits close to the brain and holds still.', ['bci', 'chip'],
+      'Ear brain waves from the Myo Chip dock behind the ear. That is a concept, it senses only, and nothing is inserted or injected.',
+      'A branch of the vagus nerve reaches the outer ear, so some devices send current there.',
+      'A nerve stimulator. The class follows the claim and the nerve. Myo never stimulates.', null),
+    L('eye', 'surface', 'Eye', 'Pupil response, eye movement, and photographs of the retina, the one place blood vessels can be seen directly.', ['face', 'areas'],
+      'Pupil tests with the phone camera. Myo would label the numbers estimates, as it does for every camera measure.',
+      'Drops for the surface of the eye. Injections into the eye are done in a clinic.',
+      'A medicine, prescribed and dispensed by other people.', null),
+    L('mouth', 'surface', 'Mouth and teeth', 'Gum health, and markers in saliva such as cortisol.', ['areas', 'care'],
+      'Nothing new is needed. Care already tracks when a dental check-up is due.',
+      'A tablet under the tongue reaches the blood quickly and skips the gut.',
+      'A medicine. Myo points to where to get one and never supplies it.', null),
+    L('nose', 'surface', 'Nose', 'Smell tests. Smell fades early in some brain conditions, years before anything else shows.', [],
+      'A simple scratch-and-sniff test a person does themselves. Myo has no such test today.',
+      'Sprays treat the nose itself. Research is testing whether some molecules can travel from the nose to the brain along the nerves there.',
+      'A medicine. The route to the brain is research, not practice.', null),
+    L('breath', 'air', 'Breath', 'Breathing rate and pattern, carbon dioxide, and volatile markers of how the body is burning fuel.', ['breathlab', 'metab'],
+      'A cheap carbon-dioxide sensor would let Myo check breath pacing properly instead of counting breaths.',
+      'An inhaler puts medicine straight into the lungs. Anaesthetic gases reach the whole body in seconds.',
+      'A drug and device together. Gases are given by clinicians only.', null),
+    L('voice', 'air', 'Voice', 'Speed, pauses and tremor in speech, which track tiredness and strain.', ['face', 'coach'],
+      'Nothing new is needed: the microphone is already there and the processing stays on the device.',
+      'Nothing goes in this way. Voice is read-only.',
+      'Not a route in.', null),
+    L('blood', 'inside', 'Blood', 'Nearly everything measurable: around 100 markers from one draw, from cholesterol to hormones.', ['record', 'aging'],
+      'Nothing technical is missing. The work is getting results into the record, which Myo already reads from a PDF.',
+      'Injections and drips. The fastest route in, and the least forgiving, because nothing can be taken back out.',
+      'Class II for the pump itself. Whatever goes through it is a medicine.', 'pump'),
+    L('gut', 'inside', 'Gut', 'What you eat, how digestion feels, markers in stool, and the mix of bacteria living there.', ['gut', 'fuel'],
+      'Reading a stool-test PDF into the record, the same way blood results already arrive.',
+      'Swallowing is the commonest route of all: slow, variable between people, and safe enough to use at home.',
+      'A medicine or a supplement bought from others. Myo guides and never sells them.', null),
+    L('urine', 'inside', 'Urine', 'Hydration, kidney markers, and some hormones.', ['record', 'areas'],
+      'Home strip tests photographed with the phone. Reading colours from a photo is error-prone, so Myo has held off.',
+      'Nothing routine goes in this way.',
+      'Not a route in.', null),
+    L('muscle', 'nerve', 'Muscle', 'Electrical activity, force, and how fast a muscle tires.', ['neuromotor', 'liftcoach', 'formcheck'],
+      'A cheap armband that reads muscle electrical activity would plug into the file reader the Neuromotor lab already has.',
+      'An injection into muscle. Electrical stimulation makes a muscle contract without the brain asking it to.',
+      'Class II, a powered muscle stimulator.', 'nmes'),
+    L('pnerve', 'nerve', 'Peripheral nerve', 'How fast signals travel along a nerve, and how reflexes behave.', ['symmetry', 'neuromotor'],
+      'Reaction and tapping tests on the phone, which the Symmetry lab already runs.',
+      'Current through the skin, an injection around a nerve, or a stimulator placed under it.',
+      'Class II for current through the skin for pain. An implanted stimulator is a higher class.', 'tens'),
+    L('scalp', 'nerve', 'Scalp', 'Brain waves through the skin of the head: cheap, safe, and blurry, because the skull spreads the signal out.', ['bci', 'brainrec', 'neuro'],
+      'Dry, high-density headsets get better and cheaper every year, and Myo already reads standard recording files.',
+      'Current or magnetic pulses through the skull. Myo records brain activity and never stimulates it.',
+      'Varies by the claim and the device. Myo carries no protocol for any of it.', null),
+    L('skull', 'nerve', 'Inside the skull', 'Electrodes on or in the brain read single cells, and give by far the clearest signal there is.', [],
+      'Nothing Myo builds. Myo would be the app on top, connecting through a licensed maker\u2019s own software inside their approved study.',
+      'Deep brain stimulation, and medicines put into the fluid around the brain.',
+      'Investigational. A study needs an FDA investigational device exemption, a review board, and consent from every participant.', 'ide'),
+    L('heart', 'whole', 'Heart and vessels', 'The electrical trace of each beat, blood pressure, and blood flow by ultrasound.', ['heart', 'flow'],
+      'Pairing a validated blood pressure cuff, so readings arrive without being typed in.',
+      'Catheters reach the heart through an artery, in a hospital.',
+      'Clinical procedures, not anything an app does.', null),
+    L('bone', 'whole', 'Bone', 'Density and body composition, from a scan that uses two X-ray energies.', ['body', 'bodycheck'],
+      'Nothing new: Body composition already reads a DEXA report.',
+      'Nothing routine goes in this way.',
+      'Not a route in.', null),
+    L('image', 'whole', 'Imaging', 'MRI, CT and ultrasound see inside without opening anything.', ['wbscan', 'scan'],
+      'Reading more report formats into the record. Myo already takes several.',
+      'Focused ultrasound can heat and destroy tissue, and in trials it briefly opens the barrier that keeps medicines out of the brain.',
+      'A treatment device used in hospitals and trials.', null),
+    L('field', 'whole', 'Around the body', 'Air quality, light, heat, noise and pollen, which change how a body performs without touching it.', ['env'],
+      'Nothing new: Environment already reads local air, sun and heat.',
+      'Nothing enters the body. Changing the room is the oldest intervention there is, and the only one with no class at all.',
+      'Not a device.', null)
+  ];
+  const byId = Object.fromEntries(ROUTES.map((x) => [x.id, x]));
+  const livePages = (x) => (x.pages || []).filter(has);
+  const readNow = () => ROUTES.filter((x) => livePages(x).length > 0);
+
+  /* ── routes ── */
+  function routeCard(x) {
+    const now = livePages(x), open = R.open === x.id;
+    return `<article class="card rch-card">
+      <div class="card-h"><h3>${esc(x.name)}</h3>${now.length ? pill('good', `Myo reads this`) : pill('muted', 'Not read yet')}</div>
+      <p class="small">${esc(x.reads)}</p>
+      ${now.length ? links(now.map((p) => p)) : ''}
+      <button class="btn ghost sm" data-act="rch-open" data-id="${x.id}" aria-expanded="${open}">${open ? 'Hide' : 'Reaching in through here'}</button>
+      ${open ? `<dl class="rch-dl">
+        <dt>Next step for reading</dt><dd>${esc(x.next)}</dd>
+        <dt>What can go in this way</dt><dd>${esc(x.into)}</dd>
+        <dt>How that is regulated in the US</dt><dd>${esc(x.cls)}${x.src ? cite(x.src, 'rule') : ''}</dd>
+        <dt>What Myo does</dt><dd>Reads, where it can. It never delivers anything, and never stimulates.</dd></dl>` : ''}</article>`;
+  }
+  function routesTab() {
+    const list = R.group === 'all' ? ROUTES : ROUTES.filter((x) => x.group === R.group);
+    const chips = [['all', 'All routes']].concat(GROUPS).map(([k, l]) => `<button role="tab" aria-selected="${R.group === k}" data-act="rch-grp" data-g="${k}">${esc(l)}</button>`).join('');
+    return `<section class="card"><div class="card-h"><h2>Every way in and out</h2><span class="muted small">${ROUTES.length} routes · ${readNow().length} Myo reads today</span></div>
+        <p class="small">A body is reached through a fixed set of doors: its surface, the air it moves, the fluids inside it, its nerves and muscles, and the fields and waves that pass through it. Each one can be read, and most can also be used to put something in. Myo uses the reading half.</p>
+        <p class="fine">Myo reads and guides. It never treats, never stimulates and never delivers anything into a body. The regulation column describes the treating version, which other companies make and clinicians use.</p></section>
+      <div class="seg kt-tabs" role="tablist" aria-label="Regions">${chips}</div>
+      <div class="grid g-2 rch-grid">${list.map(routeCard).join('')}</div>`;
+  }
+
+  /* ── what Myo reads ── */
+  function readsTab() {
+    const now = readNow(), open = ROUTES.filter((x) => livePages(x).length === 0);
+    const rows = now.map((x) => `<tr><th scope="row">${esc(x.name)}</th><td class="small">${esc(x.reads)}</td><td>${links(livePages(x)) || '<span class="muted small">—</span>'}</td></tr>`).join('');
+    return `<section class="card"><div class="card-h"><h2>The reading layer Myo runs today</h2><span class="muted small">${now.length} of ${ROUTES.length} routes</span></div>
+        <p class="small">Counted from the pages in this build, not from a plan. A route counts only when a page that reads it is here.</p>
+        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Routes Myo reads, and the pages that read them</caption>
+          <thead><tr><th scope="col">Route</th><th scope="col">What it gives</th><th scope="col">Where in Myo</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+      <div class="grid g-2">
+        <section class="card"><div class="card-h"><h2>Free next steps</h2></div>
+          <ul class="nr-list">${ROUTES.filter((x) => x.next && !/^Nothing new/.test(x.next)).slice(0, 8).map((x) => `<li><b>${esc(x.name)}</b><span class="small muted block">${esc(x.next)}</span></li>`).join('')}</ul>
+          <p class="fine">Each of these is reading only, needs no clearance, and costs nothing but the work.</p></section>
+        <section class="card"><div class="card-h"><h2>Not read yet</h2></div>
+          <ul class="nr-list">${open.map((x) => `<li><b>${esc(x.name)}</b><span class="small muted block">${esc(x.next)}</span></li>`).join('') || '<li class="small muted">Every route has a reader in this build.</li>'}</ul></section></div>`;
+  }
+
+  /* ── treating and delivering ── */
+  function treatTab() {
+    const real = ROUTES.filter((x) => x.src || !/^Not a route in\.|^Not a device\./.test(x.cls));
+    const rows = real.map((x) => `<tr><th scope="row">${esc(x.name)}</th><td class="small">${esc(x.into)}</td><td class="small">${esc(x.cls)}${x.src ? cite(x.src, 'rule') : ''}</td></tr>`).join('');
+    const need = [['A quality system', 'ISO 13485 for how the thing is designed, built and changed, with records that survive an inspection.'],
+      ['A software lifecycle', 'IEC 62304 for medical-device software, and ISO 14971 risk management, applied to every release.'],
+      ['A cleared or approved device', 'Either a partner\u2019s cleared device that Myo talks to, or Myo\u2019s own submission. Neither exists.'],
+      ['A study, for anything investigational', 'An FDA investigational device exemption, a review board, and informed consent from every participant.'],
+      ['A clinician who carries the decision', 'Someone licensed who decides, prescribes and is accountable. Software is not that person.'],
+      ['Money and time', 'A cleared Class II device is a year or more of work. Class III is several years and a trial.']];
+    return `<section class="card"><div class="card-h"><h2>What Myo will not do</h2></div>
+        <ul class="nr-list"><li>Deliver, dose, start or stop a medicine, a hormone or anything else that enters a body.</li>
+          <li>Stimulate the brain, a nerve or a muscle, or carry a protocol for doing so.</li>
+          <li>Diagnose a condition, or treat one.</li>
+          <li>Drive a treating device, even a cleared one, or hold the switch while it runs.</li>
+          <li>Sell a medicine or a drug. Myo guides and points to marketplaces, and nothing more.</li></ul>
+        <p class="fine">These are not limits of the code. They are what keeps Myo a wellness system rather than a regulated medical device, and they hold whatever a page could technically be made to do.</p></section>
+      <section class="card"><div class="card-h"><h2>If a route were used to treat</h2></div>
+        <p class="small">What already exists for each route, and how the United States regulates it. Every class here is a published classification, linked.</p>
+        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Delivery and treatment through each route, and its device class</caption>
+          <thead><tr><th scope="col">Route</th><th scope="col">What goes in, or what is done</th><th scope="col">How it is regulated</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="fine">Classes are the device itself, not the medicine. A medicine is approved separately, and the two together make a combination product.</p></section>
+      <section class="card"><div class="card-h"><h2>What Myo would need first</h2></div>
+        <ol class="rch-steps">${need.map(([t, d], i) => `<li><span class="rch-n">${i + 1}</span><div><b>${esc(t)}</b><p class="small">${esc(d)}</p></div></li>`).join('')}</ol>
+        <p class="small">The honest order is the reverse of the excitement: the quality system and the partner come years before any member touches anything. Until then Myo is the layer that reads, explains and connects.${cite('ide', 'IDE')}</p></section>`;
+  }
+
+  /* ── the brain ladder ── */
+  function brainTab() {
+    const RUNG = [['Now', 'Brain waves from the scalp', 'A headset on the skin of the head. Myo reads live signals and standard recording files, turns them into features, and keeps the raw signal on the device.', 'Reads only. No diagnosis, no stimulation, no flashing lights.', ['bci', 'brainrec']],
+      ['Now', 'What the brain does, read indirectly', 'Sleep, heart-rate variability, reaction time, mood and urges are all downstream of the brain, and all already in Myo.', 'A model of the brain, not a measurement of it, and labelled that way.', ['neuro', 'mindset', 'insights']],
+      ['Next', 'Better scalp sensing', 'Dry, high-density headsets, more channels, and the same file formats. This is a device purchase, not a new category.', 'Still reading only.', ['bci']],
+      ['Concept', 'The ear dock', 'The needle-free Myo Chip could read brain waves from behind the ear, for sleep and alertness. Nothing is inserted or injected, and it senses only.', 'Sense-only by design: a fault can stop data and nothing else.', ['chip']],
+      ['Partner only', 'Electrodes inside the skull', 'Myo does not make an implant and never will. It would be the app on top of a licensed maker\u2019s device, inside their approved study, through their own software.', 'Needs an investigational device exemption, a review board and consent. Implanted systems today are for people with paralysis, in trials.', []],
+      ['Never', 'Writing to the brain', 'Current, magnetic pulses or deep stimulation. Myo carries no protocol and drives no stimulator, at any rung.', 'Out of scope permanently, not pending.', []]];
+    const TONE = { Now: 'good', Next: 'good', Concept: 'muted', 'Partner only': 'warn', Never: 'bad' };
+    return `<section class="card"><div class="card-h"><h2>Unlocking the brain, rung by rung</h2></div>
+        <p class="small">The brain is reached from outside in: the skin of the head, then the ear, then the skull, then the tissue itself. Each rung gives a clearer signal and costs more in risk, money and permission. Myo climbs the reading side and stops where writing begins.</p>
+        <ol class="rch-ladder">${RUNG.map(([w, t, d, b, pages]) => `<li><div class="card-h"><h3>${esc(t)}</h3>${pill(TONE[w] || 'muted', w)}</div>
+          <p class="small">${esc(d)}</p><p class="small"><b>Boundary:</b> ${esc(b)}</p>${links(pages)}</li>`).join('')}</ol>
+        <p class="fine">Neural data is treated as sensitive everywhere in Myo: raw signals stay on the device, only summaries are saved and only when chosen, and none of it is sold or used for advertising.${cite('ide', 'IDE')}</p></section>`;
+  }
+
+  /* ── sources ── */
+  const srcTab = () => `<section class="card"><div class="card-h"><h2>Sources</h2></div>
+      <ol class="ai-src">${Object.keys(SRC).map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol>
+      <p class="small">Device classes come from the Code of Federal Regulations, which is the published classification rather than anyone\u2019s summary of it. Classifications change, so check the linked section before relying on it.</p>
+      <p class="fine">Education and engineering planning, not medical or legal advice. Myo is a wellness and performance system to use alongside your own care. Nothing on this page treats anyone, and this page stores nothing on your device.</p></section>`;
+
+  OS.register('reach', {
+    title: 'Reach the body', icon: 'link',
+    render() {
+      const body = { routes: routesTab, reads: readsTab, treat: treatTab, brain: brainTab, src: srcTab }[R.tab]();
+      return `${OS.ui.head('Sensing \u00b7 access \u00b7 boundaries', 'Reach the body', 'Every route into and out of a body, what Myo reads through each one today, and exactly what reaching further would take.')}
+        <div class="banner"><strong>Myo reads and guides. It never treats, never stimulates and never delivers anything.</strong> The treating column describes what other companies make and what clinicians do, so you can see where Myo stops and why.</div>
+        <div class="seg kt-tabs" role="tablist" aria-label="Reach the body">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${R.tab === k}" data-act="rch-tab" data-t="${k}">${esc(l)}</button>`).join('')}</div>
+        ${body}`;
+    }
+  });
+  OS.act('rch-tab', (el) => { R.tab = el.dataset.t; R.open = null; OS.render(); });
+  OS.act('rch-grp', (el) => { R.group = el.dataset.g; OS.render(); });
+  OS.act('rch-open', (el) => { R.open = R.open === el.dataset.id ? null : el.dataset.id; OS.render(); });
+  OS.reach = { ROUTES, byId, readNow: () => readNow().map((x) => x.id) };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — PATHWAY DATA: the lessons behind the Metabolic pathways page (js/pathways.js) ═══
+   One entry per pathway. steps: one line each, "from > to | enzyme | EC number | note | key", where "key" marks a main
+   control point. EC numbers are checked against the ExPASy ENZYME database with tools/check-pathways.mjs.
+   life: h = people, p = plants, m = microbes. kegg: the KEGG reference map numbers it belongs to.
+   quiz: [question, options, index of the right answer, why]. Education only: disorders are named, never treated here. */
+(function () {
+  'use strict';
+  const GROUPS = [
+    ['energy', 'Core energy'], ['carb', 'Sugars'], ['lipid', 'Fats and steroids'], ['amino', 'Amino acids'],
+    ['nuc', 'DNA building blocks'], ['cof', 'Vitamins, heme and cofactors'], ['detox', 'Defence and detox'],
+    ['plant', 'Plants and light'], ['micro', 'Microbes and the planet']
+  ];
+  const D = [];
+  const P = (id, group, life, kegg, name, where, why, net, steps, on, off, wrong, next, labs, quiz) => D.push({
+    id, group, life, kegg: kegg.split(' '), name, where, why, net,
+    steps: steps.trim().split('\n').map((l) => { const [r, enzyme, ec, note, key] = l.split('|').map((x) => x.trim()), [from, to] = r.split(' > '); return { from, to, enzyme, ec: ec || '', note: note || '', key: key === 'key' }; }),
+    on, off, wrong, next: next.split(' ').filter(Boolean), labs: labs.split(' ').filter(Boolean), quiz
+  });
+
+  /* ═══ core energy ═══ */
+  P('glycolysis', 'energy', 'hpm', '00010', 'Glycolysis', 'Cytosol of every cell',
+    'Splits one glucose into two pyruvate. It needs no oxygen, so it powers sprints, and it is the only energy source red blood cells have.',
+    'Glucose + 2 NAD⁺ + 2 ADP + 2 Pi → 2 pyruvate + 2 NADH + 2 ATP', `
+Glucose > Glucose 6-phosphate | Hexokinase (glucokinase in liver) | 2.7.1.1 | Uses 1 ATP and traps glucose in the cell | key
+Glucose 6-phosphate > Fructose 6-phosphate | Glucose-6-phosphate isomerase | 5.3.1.9
+Fructose 6-phosphate > Fructose 1,6-bisphosphate | 6-phosphofructokinase | 2.7.1.11 | Uses 1 ATP. The main control point | key
+Fructose 1,6-bisphosphate > Glyceraldehyde 3-phosphate + DHAP | Fructose-bisphosphate aldolase | 4.1.2.13 | Six carbons become two threes
+DHAP > Glyceraldehyde 3-phosphate | Triose-phosphate isomerase | 5.3.1.1 | From here everything happens twice
+Glyceraldehyde 3-phosphate > 1,3-bisphosphoglycerate | Glyceraldehyde-3-phosphate dehydrogenase | 1.2.1.12 | Makes NADH
+1,3-bisphosphoglycerate > 3-phosphoglycerate | Phosphoglycerate kinase | 2.7.2.3 | Makes ATP
+3-phosphoglycerate > 2-phosphoglycerate | Phosphoglycerate mutase | 5.4.2.11
+2-phosphoglycerate > Phosphoenolpyruvate | Phosphopyruvate hydratase (enolase) | 4.2.1.11 | Releases water
+Phosphoenolpyruvate > Pyruvate | Pyruvate kinase | 2.7.1.40 | Makes ATP | key`,
+    'Low energy (AMP), insulin and fructose 2,6-bisphosphate', 'Plenty of ATP, citrate, acid, and glucagon in the liver',
+    'Pyruvate kinase deficiency starves red blood cells of ATP and causes anemia. Many cancers run glycolysis fast even with oxygen, called the Warburg effect.',
+    'pdh lactate ppp gluconeogenesis glycogenesis', 'glu',
+    [['What is the net ATP made directly by glycolysis from one glucose?', ['1', '2', '4', '30'], 1, 'Four are made and two are spent, so the net is two.']]);
+
+  P('pdh', 'energy', 'hpm', '00620', 'Pyruvate to acetyl-CoA', 'Mitochondrial matrix',
+    'The one-way gate from sugar to the citric acid cycle. Once pyruvate becomes acetyl-CoA, animals cannot turn it back into glucose.',
+    'Pyruvate + CoA + NAD⁺ → acetyl-CoA + CO₂ + NADH', `
+Pyruvate > Hydroxyethyl group on E1 + CO₂ | Pyruvate dehydrogenase (E1) | 1.2.4.1 | Needs thiamine (vitamin B1) | key
+Hydroxyethyl group > Acetyl-CoA | Dihydrolipoyllysine-residue acetyltransferase (E2) | 2.3.1.12 | Needs lipoic acid and CoA (vitamin B5)
+Reduced lipoamide > Lipoamide | Dihydrolipoyl dehydrogenase (E3) | 1.8.1.4 | Needs FAD (B2) and NAD⁺ (B3), makes NADH`,
+    'Insulin, calcium during exercise, and plenty of pyruvate', 'Acetyl-CoA, NADH and ATP; fasting and fat burning switch it off through a kinase',
+    'Severe thiamine deficiency (beriberi, Wernicke encephalopathy) stalls this step, and nerves and heart suffer first. Inherited deficiency causes lactic acidosis.',
+    'tca glycolysis fasynth', '',
+    [['Why can’t people make glucose from most fat?', ['Pyruvate dehydrogenase cannot run backwards', 'Fat contains no carbon', 'The liver has no mitochondria', 'Insulin blocks it at all times'], 0, 'Fatty acids become acetyl-CoA, and there is no route from acetyl-CoA back to pyruvate in animals.']]);
+
+  P('tca', 'energy', 'hpm', '00020', 'Citric acid cycle (Krebs, TCA)', 'Mitochondrial matrix',
+    'The hub where sugar, fat and protein meet. Each turn burns one acetyl group to CO₂ and hands the energy to electron carriers.',
+    'Acetyl-CoA + 3 NAD⁺ + FAD + GDP + Pi + 2 H₂O → 2 CO₂ + 3 NADH + FADH₂ + GTP + CoA', `
+Oxaloacetate + acetyl-CoA > Citrate | Citrate (Si)-synthase | 2.3.3.1 | | key
+Citrate > Isocitrate | Aconitate hydratase (aconitase) | 4.2.1.3 | An iron-sulfur enzyme
+Isocitrate > 2-oxoglutarate + CO₂ | Isocitrate dehydrogenase (NAD⁺) | 1.1.1.41 | Makes NADH. The main control point | key
+2-oxoglutarate > Succinyl-CoA + CO₂ | Oxoglutarate dehydrogenase | 1.2.4.2 | Makes NADH, needs thiamine | key
+Succinyl-CoA > Succinate | Succinate-CoA ligase (GDP-forming) | 6.2.1.4 | Makes GTP, equal to one ATP
+Succinate > Fumarate | Succinate dehydrogenase | 1.3.5.1 | Makes FADH₂. Also complex II of the respiratory chain
+Fumarate > Malate | Fumarate hydratase (fumarase) | 4.2.1.2
+Malate > Oxaloacetate | Malate dehydrogenase | 1.1.1.37 | Makes NADH and closes the loop`,
+    'ADP, calcium and NAD⁺: signs that energy is being spent', 'ATP, NADH and succinyl-CoA',
+    'Inherited faults in fumarase or succinate dehydrogenase let fumarate or succinate build up, which can drive rare tumours.',
+    'oxphos pdh gluconeogenesis transamination heme fasynth', '',
+    [['How many NADH does one turn of the cycle make?', ['1', '2', '3', '6'], 2, 'Three NADH, one FADH₂ and one GTP per acetyl-CoA.']]);
+
+  P('oxphos', 'energy', 'hpm', '00190', 'Oxidative phosphorylation', 'Inner mitochondrial membrane',
+    'Makes most of your ATP. Electrons from food flow to the oxygen you breathe, the flow pumps protons, and the protons turn a tiny rotary motor.',
+    'About 2.5 ATP per NADH and 1.5 per FADH₂: roughly 30 to 32 ATP from one glucose in total', `
+NADH + ubiquinone > NAD⁺ + ubiquinol | NADH:ubiquinone reductase (complex I) | 7.1.1.2 | Pumps 4 protons
+Succinate + ubiquinone > Fumarate + ubiquinol | Succinate dehydrogenase (complex II) | 1.3.5.1 | Pumps none
+Ubiquinol + cytochrome c > Ubiquinone + reduced cytochrome c | Quinol–cytochrome-c reductase (complex III) | 7.1.1.8 | Moves 4 protons across
+Reduced cytochrome c + O₂ > Water | Cytochrome-c oxidase (complex IV) | 7.1.1.9 | Pumps 2 protons per pair of electrons. This is why you breathe | key
+ADP + Pi > ATP | H⁺-transporting two-sector ATPase (ATP synthase) | 7.1.2.2 | Spins as protons flow back`,
+    'ADP: the faster you spend ATP, the faster it runs', 'Lack of oxygen or ADP. Cyanide and carbon monoxide block complex IV',
+    'Mitochondrial diseases hit the brain, muscle and heart hardest. Brown fat uncouples the chain on purpose to make heat.',
+    'tca shuttles ros coq', '',
+    [['What does the oxygen you breathe end up as in this pathway?', ['Carbon dioxide', 'Water', 'Glucose', 'ATP'], 1, 'Oxygen takes the electrons at complex IV and becomes water. The CO₂ you breathe out comes from earlier steps.']]);
+
+  P('gluconeogenesis', 'energy', 'hm', '00010', 'Gluconeogenesis', 'Liver, and kidney in longer fasts',
+    'Builds new glucose from lactate, amino acids and glycerol, so the brain and red blood cells stay fed between meals.',
+    '2 pyruvate + 4 ATP + 2 GTP + 2 NADH → glucose + 4 ADP + 2 GDP + 6 Pi + 2 NAD⁺', `
+Pyruvate + CO₂ > Oxaloacetate | Pyruvate carboxylase | 6.4.1.1 | Uses ATP and biotin; needs acetyl-CoA to switch on | key
+Oxaloacetate > Phosphoenolpyruvate + CO₂ | Phosphoenolpyruvate carboxykinase (GTP) | 4.1.1.32 | Uses GTP | key
+Fructose 1,6-bisphosphate > Fructose 6-phosphate | Fructose-bisphosphatase | 3.1.3.11 | Bypasses phosphofructokinase | key
+Glucose 6-phosphate > Glucose | Glucose-6-phosphatase | 3.1.3.9 | Only liver, kidney and gut have it, so muscle cannot release glucose`,
+    'Glucagon, cortisol, adrenaline and fat burning', 'Insulin, AMP and fructose 2,6-bisphosphate; alcohol slows it',
+    'In type 2 diabetes the liver keeps making glucose when it should stop. Glucose-6-phosphatase deficiency (von Gierke disease) causes low blood sugar.',
+    'glycolysis lactate transamination lipolysis', 'glu a1c',
+    [['Why can’t muscle send its glucose out to the blood?', ['It lacks glucose-6-phosphatase', 'It has no glycogen', 'It has no mitochondria', 'Insulin destroys the glucose'], 0, 'Without that enzyme, glucose stays phosphorylated and trapped in the fibre.']]);
+
+  P('lactate', 'energy', 'hm', '00620', 'Lactate and the Cori cycle', 'Muscle and red cells make it; liver, heart and slow fibres use it',
+    'When glycolysis outruns the mitochondria, pyruvate becomes lactate, which frees NAD⁺ so glycolysis can continue. Lactate is a fuel, not a waste product.',
+    'Glucose → 2 lactate (+2 ATP) in muscle; 2 lactate → glucose (−6 ATP) in liver', `
+Pyruvate + NADH > Lactate + NAD⁺ | L-lactate dehydrogenase | 1.1.1.27 | Runs both ways | key
+Lactate > Pyruvate | L-lactate dehydrogenase | 1.1.1.27 | In heart, slow muscle and liver
+Pyruvate > Alanine | Alanine transaminase | 2.6.1.2 | The parallel glucose–alanine cycle carries nitrogen to the liver`,
+    'Hard exercise and low oxygen', 'Trained mitochondria, which clear lactate faster',
+    'Lactate does not cause next-day soreness. Very high resting lactate is a sign of poor oxygen delivery in serious illness.',
+    'glycolysis gluconeogenesis transamination', 'alt',
+    [['What does making lactate do for a hard-working muscle?', ['Recycles NAD⁺ so glycolysis can go on', 'Stores fat', 'Makes oxygen', 'Builds protein'], 0, 'Glycolysis stops without NAD⁺. Making lactate gives it back.']]);
+
+  P('shuttles', 'energy', 'h', '00190', 'NADH shuttles', 'Between cytosol and mitochondria',
+    'NADH made in glycolysis cannot cross into mitochondria. Two shuttles carry its electrons in instead.',
+    'Malate–aspartate shuttle: about 2.5 ATP per NADH. Glycerol phosphate shuttle: about 1.5', `
+Oxaloacetate + NADH > Malate + NAD⁺ | Malate dehydrogenase (cytosol) | 1.1.1.37 | Malate crosses into the mitochondrion
+Malate + NAD⁺ > Oxaloacetate + NADH | Malate dehydrogenase (mitochondria) | 1.1.1.37 | The electrons are now inside
+Oxaloacetate + glutamate > Aspartate + 2-oxoglutarate | Aspartate transaminase | 2.6.1.1 | Aspartate goes back out
+DHAP + NADH > Glycerol 3-phosphate + NAD⁺ | Glycerol-3-phosphate dehydrogenase (NAD⁺) | 1.1.1.8 | Fast shuttle in muscle and brain
+Glycerol 3-phosphate + ubiquinone > DHAP + ubiquinol | Glycerol-3-phosphate dehydrogenase (membrane) | 1.1.5.3 | Enters the chain at ubiquinone`,
+    'High glycolysis', 'A backlog of NADH inside the mitochondria',
+    'Which shuttle a tissue uses is why textbooks give 30 or 32 ATP per glucose rather than one number.',
+    'oxphos glycolysis tca', '',
+    [['Why do shuttles exist?', ['NADH cannot cross the inner mitochondrial membrane', 'ATP is too heavy', 'Oxygen blocks it', 'Glucose is toxic'], 0, 'Only its electrons get in, carried by malate or glycerol 3-phosphate.']]);
+
+  P('creatine', 'energy', 'h', '00330', 'Creatine and phosphocreatine', 'Made in kidney and liver, used in muscle and brain',
+    'A rechargeable battery beside the muscle machinery. It refills ATP within a fraction of a second, for about the first 10 seconds of all-out effort.',
+    'Phosphocreatine + ADP ⇌ creatine + ATP', `
+Arginine + glycine > Guanidinoacetate + ornithine | Glycine amidinotransferase | 2.1.4.1 | In the kidney | key
+Guanidinoacetate + SAM > Creatine | Guanidinoacetate N-methyltransferase | 2.1.1.2 | In the liver; uses a methyl group
+Creatine + ATP > Phosphocreatine + ADP | Creatine kinase | 2.7.3.2 | Charges at rest, discharges in effort`,
+    'Rest and recovery recharge it', 'Creatine itself turns down the first enzyme',
+    'Creatine breaks down without an enzyme to creatinine at a steady rate, so blood creatinine estimates kidney function and rises with muscle mass.',
+    'arginine methionine oxphos', 'ck egfr',
+    [['Which effort leans most on phosphocreatine?', ['A 5-second sprint', 'A marathon', 'Sleep', 'A 40-minute jog'], 0, 'The store is small and fast, and is largely spent within about 10 seconds.']]);
+
+  /* ═══ sugars ═══ */
+  P('glycogenesis', 'carb', 'hm', '00500', 'Glycogen building', 'Cytosol of liver and muscle',
+    'Stores glucose as a branched chain. An adult holds very roughly 100 g in the liver, for the whole body, and 400 g in muscle, for that muscle only.',
+    'Glucose + ATP + UTP → glycogen (one unit longer) + ADP + UDP + 2 Pi', `
+Glucose 6-phosphate > Glucose 1-phosphate | Phosphoglucomutase | 5.4.2.2
+Glucose 1-phosphate + UTP > UDP-glucose | UTP–glucose-1-phosphate uridylyltransferase | 2.7.7.9
+UDP-glucose > First short chain | Glycogenin glucosyltransferase | 2.4.1.186 | The protein at the core
+UDP-glucose + chain > Longer chain | Glycogen(starch) synthase | 2.4.1.11 | Adds α-1,4 links | key
+Straight chain > Branched chain | 1,4-α-glucan branching enzyme | 2.4.1.18 | Adds α-1,6 branches, giving more ends to work on`,
+    'Insulin, a high glucose 6-phosphate, and emptied muscle after training', 'Glucagon and adrenaline',
+    'Branching enzyme deficiency (Andersen disease) makes long, poorly soluble chains that damage the liver.',
+    'glycogenolysis glycolysis', 'glu',
+    [['Which hormone switches on glycogen building?', ['Insulin', 'Glucagon', 'Adrenaline', 'Cortisol only'], 0, 'Insulin signals plenty, so glucose is stored.']]);
+
+  P('glycogenolysis', 'carb', 'hm', '00500', 'Glycogen breakdown', 'Cytosol of liver and muscle',
+    'Releases stored glucose within seconds: the liver to steady blood sugar, muscle to power itself.',
+    'Glycogen + Pi → glucose 1-phosphate + shorter glycogen', `
+Glycogen + Pi > Glucose 1-phosphate | Glycogen phosphorylase | 2.4.1.1 | Needs vitamin B6 | key
+Branch point > Free glucose + straight chain | Amylo-α-1,6-glucosidase (debranching enzyme) | 3.2.1.33
+Glucose 1-phosphate > Glucose 6-phosphate | Phosphoglucomutase | 5.4.2.2
+Glucose 6-phosphate > Glucose | Glucose-6-phosphatase | 3.1.3.9 | Liver only, for the blood`,
+    'Glucagon (liver), adrenaline, calcium and AMP (muscle)', 'Insulin, ATP and glucose 6-phosphate',
+    'McArdle disease, a missing muscle phosphorylase, causes cramps early in exercise that ease with a “second wind”. Pompe disease is a lysosome fault.',
+    'glycogenesis glycolysis gluconeogenesis', 'glu ck',
+    [['What makes muscle glycogen break down the moment you start to move?', ['Calcium from contraction and rising AMP', 'Insulin', 'Vitamin C', 'Bile'], 0, 'The same calcium that triggers contraction switches on breakdown.']]);
+
+  P('ppp', 'carb', 'hpm', '00030', 'Pentose phosphate pathway', 'Cytosol; busy in liver, fat, adrenal and red blood cells',
+    'A side road from glycolysis that makes NADPH, for building fats and fighting oxidation, and ribose for DNA and RNA.',
+    'Glucose 6-phosphate + 2 NADP⁺ + H₂O → ribulose 5-phosphate + 2 NADPH + CO₂', `
+Glucose 6-phosphate > 6-phosphogluconolactone | Glucose-6-phosphate dehydrogenase (NADP⁺) | 1.1.1.49 | Makes NADPH | key
+6-phosphogluconolactone > 6-phosphogluconate | 6-phosphogluconolactonase | 3.1.1.31
+6-phosphogluconate > Ribulose 5-phosphate + CO₂ | Phosphogluconate dehydrogenase (NADP⁺, decarboxylating) | 1.1.1.44 | Makes NADPH
+Ribulose 5-phosphate > Ribose 5-phosphate | Ribose-5-phosphate isomerase | 5.3.1.6 | For DNA and RNA
+Pentoses > Seven- and three-carbon sugars | Transketolase | 2.2.1.1 | Needs thiamine
+Seven + three carbons > Fructose 6-phosphate + four carbons | Transaldolase | 2.2.1.2 | Returns carbon to glycolysis`,
+    'A shortage of NADPH, and insulin', 'Plenty of NADPH',
+    'G6PD deficiency affects several hundred million people. Red cells can burst after fava beans, some infections or certain medicines.',
+    'glutathione fasynth nucsynth glycolysis', 'hgb',
+    [['What are the two main products of this pathway?', ['NADPH and ribose 5-phosphate', 'ATP and lactate', 'Ketones and CO₂', 'Urea and water'], 0, 'NADPH for building and defence, ribose for DNA and RNA. It makes no ATP directly.']]);
+
+  P('fructose', 'carb', 'h', '00051', 'Fructose metabolism', 'Mainly small intestine and liver',
+    'Turns fructose from fruit, honey and table sugar into glycolysis intermediates. It joins below the main control point, so large loads are pushed towards fat.',
+    'Fructose + 2 ATP → glyceraldehyde 3-phosphate + DHAP + 2 ADP', `
+Fructose > Fructose 1-phosphate | Ketohexokinase (fructokinase) | 2.7.1.3 | Fast, with little braking | key
+Fructose 1-phosphate > DHAP + glyceraldehyde | Fructose-bisphosphate aldolase (aldolase B) | 4.1.2.13
+Glyceraldehyde > Glyceraldehyde 3-phosphate | Triokinase | 2.7.1.28`,
+    'Fructose itself', 'Little feedback control',
+    'Hereditary fructose intolerance (aldolase B) causes vomiting and low blood sugar after fruit or sugar. Fructokinase deficiency is harmless.',
+    'glycolysis fasynth polyol', 'tg alt',
+    [['Why can a large fructose load turn into liver fat more easily?', ['It enters after the main control point of glycolysis', 'It has more calories than fat', 'It blocks insulin fully', 'It cannot be absorbed'], 0, 'It skips phosphofructokinase, the step that normally limits the flow.']]);
+
+  P('galactose', 'carb', 'hm', '00052', 'Galactose (Leloir pathway)', 'Mainly liver',
+    'Converts galactose, half of milk sugar, into glucose.',
+    'Galactose + ATP → glucose 1-phosphate + ADP', `
+Lactose > Glucose + galactose | Lactase | 3.2.1.108 | On the gut lining; falls after childhood in most people
+Galactose > Galactose 1-phosphate | Galactokinase | 2.7.1.6
+Galactose 1-phosphate + UDP-glucose > Glucose 1-phosphate + UDP-galactose | UDP-glucose–hexose-1-phosphate uridylyltransferase | 2.7.7.12 | Missing in classic galactosemia | key
+UDP-galactose > UDP-glucose | UDP-glucose 4-epimerase | 5.1.3.2`,
+    'Galactose arriving from milk', 'Product build-up',
+    'Classic galactosemia is found by newborn screening, because it harms the liver, eyes and brain early. Lactose intolerance is different: undigested lactose feeds gut bacteria.',
+    'glycolysis glycogenesis polyol', '',
+    [['Lactose intolerance is a shortage of which enzyme?', ['Lactase', 'Galactokinase', 'Amylase', 'Pepsin'], 0, 'Lactase splits lactose at the gut wall. Galactosemia is a fault further on.']]);
+
+  P('polyol', 'carb', 'h', '00051', 'Polyol (sorbitol) pathway', 'Lens, nerve, retina, kidney, seminal vesicles',
+    'Turns extra glucose into sorbitol and then fructose. It is quiet at normal blood sugar and busy when blood sugar is high.',
+    'Glucose + NADPH + NAD⁺ → fructose + NADP⁺ + NADH', `
+Glucose + NADPH > Sorbitol | Aldose reductase | 1.1.1.21 | Uses up NADPH | key
+Sorbitol + NAD⁺ > Fructose | L-iditol 2-dehydrogenase (sorbitol dehydrogenase) | 1.1.1.14`,
+    'High glucose in tissues that do not need insulin to take it up', 'Normal blood glucose',
+    'Sorbitol build-up and lost NADPH are part of how long-term high blood sugar harms the lens, nerves and retina.',
+    'fructose glutathione', 'glu a1c',
+    [['When does the polyol pathway matter most?', ['When blood sugar stays high', 'During sleep', 'In vitamin C deficiency', 'After a protein meal'], 0, 'Aldose reductase binds glucose weakly, so it only gets busy at high levels.']]);
+
+  P('uronic', 'carb', 'hp', '00040 00053', 'Glucuronate and vitamin C', 'Liver; vitamin C is made in most animals and plants, but not in people',
+    'Makes glucuronic acid, the tag the liver uses to clear bilirubin, hormones and medicines. Most animals carry on to vitamin C. People lost the last enzyme.',
+    'UDP-glucose + 2 NAD⁺ + H₂O → UDP-glucuronate + 2 NADH', `
+UDP-glucose > UDP-glucuronate | UDP-glucose 6-dehydrogenase | 1.1.1.22 | | key
+Glucuronate > L-gulonate | Glucuronate reductase | 1.1.1.19
+L-gulono-1,4-lactone > Vitamin C (ascorbate) | L-gulonolactone oxidase | 1.1.3.8 | Broken gene in people, other apes and guinea pigs`,
+    'Demand for detox tags', 'Product build-up',
+    'Because the last enzyme is missing, people without vitamin C in food develop scurvy: bleeding gums and poor wound healing.',
+    'bilirubin xeno gag', '',
+    [['Why do people need vitamin C in food when dogs don’t?', ['We lost a working L-gulonolactone oxidase', 'Dogs do not use vitamin C', 'We have no liver', 'We cannot absorb glucose'], 0, 'The gene is still in our genome, but it is broken.']]);
+
+  P('hexosamine', 'carb', 'hpm', '00520', 'Amino sugars (hexosamine pathway)', 'Cytosol',
+    'Diverts a few percent of glucose into UDP-GlcNAc, the building block for sugar chains on proteins, for cartilage, and for chitin in fungi and insects.',
+    'Fructose 6-phosphate + glutamine + acetyl-CoA + UTP → UDP-GlcNAc + glutamate + CoA + PPi', `
+Fructose 6-phosphate + glutamine > Glucosamine 6-phosphate | Glutamine–fructose-6-phosphate transaminase (isomerizing) | 2.6.1.16 | | key
+Glucosamine 6-phosphate + acetyl-CoA > N-acetylglucosamine 6-phosphate | Glucosamine-phosphate N-acetyltransferase | 2.3.1.4
+N-acetylglucosamine 6-phosphate > N-acetylglucosamine 1-phosphate | Phosphoacetylglucosamine mutase | 5.4.2.3
+N-acetylglucosamine 1-phosphate + UTP > UDP-GlcNAc | UDP-N-acetylglucosamine diphosphorylase | 2.7.7.23`,
+    'Plenty of glucose, glutamine and acetyl-CoA', 'UDP-GlcNAc',
+    'UDP-GlcNAc also tags proteins inside the cell, a nutrient sensor that is studied in diabetes.',
+    'nglycan gag glycolysis', '',
+    [['UDP-GlcNAc is mainly used to…', ['Build sugar chains and structural sugars', 'Make ATP', 'Carry oxygen', 'Burn fat'], 0, 'It feeds glycoproteins, cartilage and chitin.']]);
+
+  P('nglycan', 'carb', 'hpm', '00510 00513', 'N-glycan building', 'Endoplasmic reticulum, then Golgi',
+    'Attaches a ready-made tree of 14 sugars to new proteins, then trims it. The tree helps folding and acts as an address label.',
+    'Protein + dolichol-linked tree → glycoprotein', `
+Dolichol phosphate + UDP-GlcNAc > First sugar on dolichol | UDP-GlcNAc–dolichyl-phosphate N-acetylglucosaminephosphotransferase | 2.7.8.15 | Blocked by tunicamycin | key
+14-sugar tree > Protein asparagine | Dolichyl-diphosphooligosaccharide–protein glycotransferase | 2.4.99.18 | Moves the whole tree at once
+Tree on protein > Trimmed tree | Mannosyl-oligosaccharide glucosidase | 3.2.1.106 | Starts the folding check
+Trimmed tree > Complex glycan | Alpha-1,3-mannosyl-glycoprotein 2-β-N-acetylglucosaminyltransferase | 2.4.1.101 | In the Golgi`,
+    'Protein production', 'A shortage of dolichol or sugar donors',
+    'Congenital disorders of glycosylation affect many organs at once, because so many proteins carry these trees.',
+    'hexosamine cholesterol', '',
+    [['Where is the sugar tree first attached to a new protein?', ['Endoplasmic reticulum', 'Mitochondria', 'Nucleus', 'Outside the cell'], 0, 'It is attached in the ER and remodelled in the Golgi.']]);
+
+  P('gag', 'carb', 'h', '00532 00534 00533 00531', 'Glycosaminoglycans', 'Golgi and cell surface; broken down in lysosomes',
+    'Builds long, water-holding sugar chains: chondroitin in cartilage, heparan on cell surfaces, hyaluronan in joints and skin.',
+    'Alternating amino sugar + uronic acid units, most of them sulfated', `
+Core protein + UDP-xylose > Xylose on serine | Protein xylosyltransferase | 2.4.2.26 | Starts chondroitin and heparan chains | key
+UDP-GlcNAc + UDP-glucuronate > Hyaluronan | Hyaluronan synthase | 2.4.1.212 | Made at the cell membrane, with no core protein
+Chondroitin + PAPS > Chondroitin 4-sulfate | Chondroitin 4-sulfotransferase | 2.8.2.5 | Sulfate holds water
+Old chains > Shorter chains | L-iduronidase | 3.2.1.76 | In lysosomes`,
+    'Growth signals and loading of cartilage', 'Age and inflammation',
+    'Missing lysosomal enzymes cause the mucopolysaccharidoses, such as Hurler syndrome (iduronidase).',
+    'hexosamine uronic sulfur', '',
+    [['Why does cartilage resist squashing?', ['Its sulfated sugar chains hold water', 'It is full of air', 'It is made of calcium only', 'It contains muscle'], 0, 'Negative charges draw in water, which pushes back under load.']]);
+
+  /* ═══ fats and steroids ═══ */
+  P('lipolysis', 'lipid', 'h', '00561', 'Lipolysis: releasing stored fat', 'Fat cells, and droplets inside muscle',
+    'Breaks stored triglyceride into three fatty acids and glycerol, which travel to muscle, heart and liver.',
+    'Triglyceride + 3 H₂O → 3 fatty acids + glycerol', `
+Triglyceride > Diacylglycerol + fatty acid | Triacylglycerol lipase (ATGL) | 3.1.1.3 | | key
+Diacylglycerol > Monoacylglycerol + fatty acid | Hormone-sensitive lipase | 3.1.1.79 | Switched on by adrenaline
+Monoacylglycerol > Glycerol + fatty acid | Acylglycerol lipase | 3.1.1.23
+Glycerol > Glycerol 3-phosphate | Glycerol kinase | 2.7.1.30 | In the liver; can become glucose`,
+    'Adrenaline, noradrenaline, fasting and exercise', 'Insulin, even at low levels',
+    'In insulin resistance, fat cells keep releasing fatty acids, which raises liver fat and triglycerides.',
+    'betaox tagsynth gluconeogenesis', 'tg ins',
+    [['Which hormone most strongly stops fat release?', ['Insulin', 'Adrenaline', 'Glucagon', 'Growth hormone'], 0, 'Even a small rise in insulin slows lipolysis.']]);
+
+  P('betaox', 'lipid', 'hpm', '00071', 'Beta-oxidation: burning fat', 'Mitochondrial matrix; very long chains start in peroxisomes',
+    'Cuts fatty acids two carbons at a time into acetyl-CoA. It is the main fuel at rest and in easy exercise.',
+    'Palmitate (16 carbons) → 8 acetyl-CoA + 7 FADH₂ + 7 NADH, about 106 ATP net', `
+Fatty acid + CoA + ATP > Acyl-CoA | Long-chain-fatty-acid–CoA ligase | 6.2.1.3 | Costs the equal of 2 ATP
+Acyl-CoA + carnitine > Acylcarnitine | Carnitine O-palmitoyltransferase (CPT1) | 2.3.1.21 | The gate into the mitochondrion | key
+Acyl-CoA > Trans-2-enoyl-CoA | Medium-chain acyl-CoA dehydrogenase (one of a set by length) | 1.3.8.7 | Makes FADH₂
+Trans-2-enoyl-CoA > 3-hydroxyacyl-CoA | Enoyl-CoA hydratase | 4.2.1.17 | Adds water
+3-hydroxyacyl-CoA > 3-oxoacyl-CoA | 3-hydroxyacyl-CoA dehydrogenase | 1.1.1.35 | Makes NADH
+3-oxoacyl-CoA + CoA > Acetyl-CoA + shorter acyl-CoA | Acetyl-CoA C-acyltransferase (thiolase) | 2.3.1.16 | Then round again`,
+    'Fasting, easy steady exercise, and training that adds mitochondria', 'Malonyl-CoA, made when carbohydrate is plentiful, closes the CPT1 gate',
+    'MCAD deficiency is on newborn screening: fasting can cause dangerous low blood sugar with few ketones.',
+    'tca ketogenesis lipolysis propionate', 'tg',
+    [['What carries long-chain fatty acids into the mitochondrion?', ['Carnitine', 'Insulin', 'Hemoglobin', 'Bile'], 0, 'CPT1 swaps CoA for carnitine so the fatty acid can cross.']]);
+
+  P('ketogenesis', 'lipid', 'h', '00650', 'Ketogenesis: making ketones', 'Liver mitochondria',
+    'In a fast or on very low carbohydrate, the liver turns acetyl-CoA into ketones, a water-soluble fuel the brain can use.',
+    '2 acetyl-CoA → acetoacetate + 2 CoA', `
+2 acetyl-CoA > Acetoacetyl-CoA | Acetyl-CoA C-acetyltransferase | 2.3.1.9
+Acetoacetyl-CoA + acetyl-CoA > HMG-CoA | Hydroxymethylglutaryl-CoA synthase | 2.3.3.10 | | key
+HMG-CoA > Acetoacetate + acetyl-CoA | Hydroxymethylglutaryl-CoA lyase | 4.1.3.4
+Acetoacetate + NADH > β-hydroxybutyrate | 3-hydroxybutyrate dehydrogenase | 1.1.1.30 | The main ketone in blood`,
+    'Low insulin, high glucagon and plenty of fatty acids', 'Insulin and carbohydrate',
+    'Nutritional ketosis is mild. Diabetic ketoacidosis is an emergency in which, without insulin, ketones rise far enough to make the blood acidic.',
+    'ketolysis betaox cholesterol', 'glu ins',
+    [['Which organ makes ketones but cannot burn them?', ['Liver', 'Brain', 'Heart', 'Muscle'], 0, 'The liver lacks the transferase that turns acetoacetate back into fuel.']]);
+
+  P('ketolysis', 'lipid', 'h', '00650', 'Ketolysis: burning ketones', 'Mitochondria of brain, heart and muscle',
+    'Turns ketones back into acetyl-CoA. After a few days of fasting, ketones can supply more than half of the brain’s energy.',
+    'Acetoacetate + succinyl-CoA + CoA → 2 acetyl-CoA + succinate', `
+β-hydroxybutyrate + NAD⁺ > Acetoacetate + NADH | 3-hydroxybutyrate dehydrogenase | 1.1.1.30
+Acetoacetate + succinyl-CoA > Acetoacetyl-CoA + succinate | 3-oxoacid CoA-transferase | 2.8.3.5 | Missing in liver | key
+Acetoacetyl-CoA + CoA > 2 acetyl-CoA | Acetyl-CoA C-acetyltransferase | 2.3.1.9`,
+    'Ketones in the blood', 'Low ketones',
+    'Deficiency of the transferase causes repeated bouts of ketoacidosis from childhood.',
+    'ketogenesis tca', '',
+    [['Why does ketone use spare muscle in a long fast?', ['The brain needs less glucose made from amino acids', 'Ketones build protein', 'Ketones stop breathing', 'Muscle stops working'], 0, 'Less demand for new glucose means less muscle protein broken down to make it.']]);
+
+  P('fasynth', 'lipid', 'hpm', '00061', 'Making fatty acids', 'Cytosol of liver and fat cells; plastids in plants',
+    'Turns extra carbohydrate into fat, two carbons at a time, using NADPH.',
+    '8 acetyl-CoA + 7 ATP + 14 NADPH → palmitate + 7 ADP + 7 Pi + 14 NADP⁺ + 8 CoA + 6 H₂O', `
+Citrate + CoA + ATP > Acetyl-CoA + oxaloacetate | ATP citrate synthase (citrate lyase) | 2.3.3.8 | Brings carbon out of the mitochondrion
+Acetyl-CoA + CO₂ > Malonyl-CoA | Acetyl-CoA carboxylase | 6.4.1.2 | Uses biotin and ATP | key
+Malonyl-CoA + acetyl-CoA > Palmitate | Fatty-acid synthase system | 2.3.1.85 | One large enzyme that runs seven rounds`,
+    'Insulin, citrate and a carbohydrate surplus', 'Glucagon, AMP-activated kinase (exercise) and palmitoyl-CoA',
+    'When this runs high in the liver, fat builds up there and more triglyceride leaves in VLDL.',
+    'tagsynth elongation ppp betaox', 'tg alt',
+    [['Malonyl-CoA builds fat. What else does it do?', ['Blocks fat from entering mitochondria to be burned', 'Makes glucose', 'Carries oxygen', 'Raises ketones'], 0, 'It shuts the CPT1 gate, so a cell does not build and burn fat at the same time.']]);
+
+  P('elongation', 'lipid', 'hpm', '00062 01040 00591 00592', 'Longer and unsaturated fats (omega-3 and omega-6)', 'Endoplasmic reticulum',
+    'Adds carbons and double bonds. People cannot place the double bonds that define omega-3 and omega-6, so those two must come from food.',
+    'α-linolenic acid (18:3) → EPA (20:5) → DHA (22:6), a slow conversion in people', `
+Stearoyl-CoA > Oleoyl-CoA | Stearoyl-CoA 9-desaturase | 1.14.19.1 | Makes the main fat in olive oil
+α-linolenoyl-CoA > Stearidonoyl-CoA | Acyl-CoA 6-desaturase | 1.14.19.3 | Omega-3 and omega-6 compete here | key
+18-carbon acyl-CoA + malonyl-CoA > 20-carbon acyl-CoA | Very-long-chain 3-oxoacyl-CoA synthase | 2.3.1.199 | Adds two carbons
+20:4 omega-3 acyl-CoA > EPA-CoA | Acyl-CoA (8-3)-desaturase | 1.14.19.44`,
+    'Insulin and a low intake of ready-made long fats', 'Long-chain polyunsaturated fats from food',
+    'Conversion of plant omega-3 to DHA is low in most adults, which is why fish or algae raise the omega-3 index more.',
+    'eicosanoids fasynth phospholipid', 'o3',
+    [['Why are omega-3 and omega-6 called essential?', ['People lack the enzymes to make them', 'They contain protein', 'They cannot be stored', 'They hold vitamins'], 0, 'Plants can add those double bonds. Animals cannot.']]);
+
+  P('tagsynth', 'lipid', 'hpm', '00561', 'Making triglyceride', 'Endoplasmic reticulum of liver, fat and gut cells',
+    'Joins three fatty acids to glycerol, the densest way the body stores energy.',
+    'Glycerol 3-phosphate + 3 acyl-CoA + H₂O → triglyceride + 3 CoA + Pi', `
+Glycerol 3-phosphate + acyl-CoA > Lysophosphatidate | Glycerol-3-phosphate 1-O-acyltransferase | 2.3.1.15 | | key
+Lysophosphatidate + acyl-CoA > Phosphatidate | 1-acylglycerol-3-phosphate O-acyltransferase | 2.3.1.51
+Phosphatidate > Diacylglycerol | Phosphatidate phosphatase (lipin) | 3.1.3.4
+Diacylglycerol + acyl-CoA > Triglyceride | Diacylglycerol O-acyltransferase | 2.3.1.20`,
+    'Insulin and a supply of fatty acids', 'Glucagon and adrenaline',
+    'When fat cells cannot expand enough, triglyceride settles in liver and muscle, where it goes with insulin resistance.',
+    'lipolysis fasynth phospholipid', 'tg',
+    [['Gram for gram, how does fat compare with carbohydrate as an energy store?', ['More than double the energy', 'The same', 'Half', 'It holds none'], 0, 'About 9 kcal per gram against 4, and fat is stored with almost no water.']]);
+
+  P('phospholipid', 'lipid', 'hpm', '00564 00565', 'Membrane phospholipids', 'Endoplasmic reticulum',
+    'Makes the molecules that form every cell membrane, and choline-based signals.',
+    'Choline + ATP + CTP + diacylglycerol → phosphatidylcholine + ADP + CMP + PPi', `
+Choline + ATP > Phosphocholine | Choline kinase | 2.7.1.32
+Phosphocholine + CTP > CDP-choline | Choline-phosphate cytidylyltransferase | 2.7.7.15 | | key
+CDP-choline + diacylglycerol > Phosphatidylcholine | Diacylglycerol cholinephosphotransferase | 2.7.8.2
+Phosphatidylethanolamine + 3 SAM > Phosphatidylcholine | Phosphatidylethanolamine N-methyltransferase | 2.1.1.17 | Liver backup route
+Phosphatidylcholine > Lysophospholipid + arachidonate | Phospholipase A2 | 3.1.1.4 | Starts eicosanoid signals`,
+    'Cell growth and a membrane short of phosphatidylcholine', 'Enough phosphatidylcholine',
+    'Too little choline lets fat build up in the liver, because VLDL needs phosphatidylcholine to leave.',
+    'eicosanoids sphingolipid methionine tagsynth', 'alt',
+    [['What are cell membranes mostly built from?', ['Phospholipids', 'Triglycerides', 'Glycogen', 'Collagen'], 0, 'Their water-loving heads and water-avoiding tails line up into a double layer.']]);
+
+  P('sphingolipid', 'lipid', 'hpm', '00600 00601 00603 00604', 'Sphingolipids', 'Endoplasmic reticulum and Golgi; broken down in lysosomes',
+    'Makes ceramide, myelin’s sphingomyelin, and the sugar-tipped fats on nerve cells and red blood cells.',
+    'Serine + palmitoyl-CoA → → ceramide → sphingomyelin or glycolipids', `
+Serine + palmitoyl-CoA > 3-ketosphinganine | Serine C-palmitoyltransferase | 2.3.1.50 | Needs vitamin B6 | key
+Sphinganine + acyl-CoA > Dihydroceramide | Sphingosine N-acyltransferase (ceramide synthase) | 2.3.1.24
+Ceramide + phosphatidylcholine > Sphingomyelin | Sphingomyelin synthase | 2.7.8.27
+Ceramide + UDP-glucose > Glucosylceramide | Ceramide glucosyltransferase | 2.4.1.80
+Glucosylceramide > Ceramide + glucose | Glucosylceramidase | 3.2.1.45 | In lysosomes`,
+    'Supply of palmitate and serine', 'Ceramide sensors (ORMDL proteins)',
+    'Lysosome faults cause Gaucher, Tay-Sachs, Niemann-Pick, Fabry and Krabbe diseases. High ceramides go with insulin resistance and heart risk.',
+    'phospholipid serine', '',
+    [['Which tissue is richest in sphingomyelin?', ['Myelin around nerves', 'Bone mineral', 'Hair', 'Blood plasma'], 0, 'It insulates nerve fibres and speeds up signals.']]);
+
+  P('cholesterol', 'lipid', 'hpm', '00900 00100', 'Cholesterol (mevalonate pathway)', 'Cytosol and endoplasmic reticulum, mostly liver',
+    'Builds cholesterol from acetyl-CoA in about 30 steps. The same road makes coenzyme Q, dolichol, and the anchors that hold signalling proteins to membranes.',
+    '18 acetyl-CoA + 18 ATP + 16 NADPH + 11 O₂ → 1 cholesterol, approximately', `
+Acetoacetyl-CoA + acetyl-CoA > HMG-CoA | Hydroxymethylglutaryl-CoA synthase | 2.3.3.10
+HMG-CoA + 2 NADPH > Mevalonate | Hydroxymethylglutaryl-CoA reductase (NADPH) | 1.1.1.34 | The step statins block | key
+Mevalonate > Mevalonate 5-phosphate | Mevalonate kinase | 2.7.1.36
+Isopentenyl-PP + dimethylallyl-PP > Farnesyl-PP | (2E,6E)-farnesyl diphosphate synthase | 2.5.1.10 | Branch point to CoQ and dolichol
+2 farnesyl-PP > Squalene | Squalene synthase | 2.5.1.21 | Now committed to sterols
+Squalene > Squalene epoxide | Squalene monooxygenase | 1.14.14.17 | Needs oxygen
+Squalene epoxide > Lanosterol | Lanosterol synthase | 5.4.99.7 | Closes the four rings
+7-dehydrocholesterol > Cholesterol | 7-dehydrocholesterol reductase | 1.3.1.21`,
+    'Low cholesterol in the cell (SREBP-2), and insulin', 'Cholesterol itself, glucagon and AMP-activated kinase',
+    'Familial hypercholesterolemia is a fault in clearing LDL, not in making cholesterol. Smith-Lemli-Opitz syndrome is a fault in the last step.',
+    'bile steroid vitd coq mep', 'ldl apob hdl',
+    [['Which enzyme do statins block?', ['HMG-CoA reductase', 'Lipase', 'Hexokinase', 'Squalene synthase'], 0, 'Blocking it lowers the liver’s own cholesterol, so the liver pulls more LDL from the blood.']]);
+
+  P('bile', 'lipid', 'hm', '00120 00121', 'Bile acids', 'Liver, then gut bacteria',
+    'Turns cholesterol into detergents that let you absorb fat. It is the main way cholesterol leaves the body.',
+    'Cholesterol → cholic and chenodeoxycholic acid; about 95% is reabsorbed and reused', `
+Cholesterol > 7α-hydroxycholesterol | Cholesterol 7α-monooxygenase | 1.14.14.23 | | key
+Cholesterol > 27-hydroxycholesterol | Cholestanetriol 26-monooxygenase (CYP27A1) | 1.14.15.15 | The alternative route
+Choloyl-CoA + glycine or taurine > Bile salt | Bile acid-CoA:amino acid N-acyltransferase | 2.3.1.65 | Makes it a better detergent
+Bile salt > Free bile acid | Choloylglycine hydrolase | 3.5.1.24 | By gut bacteria, which go on to make secondary bile acids`,
+    'Cholesterol in the liver', 'Returning bile acids, through FXR and FGF19',
+    'Soluble fibre and bile-acid binders lower LDL because lost bile acids must be replaced from cholesterol. Gallstones form when bile holds too much cholesterol.',
+    'cholesterol scfa', 'ldl',
+    [['How does soluble fibre help lower LDL?', ['It carries bile acids out, so the liver uses cholesterol to make more', 'It dissolves plaque', 'It blocks insulin', 'It burns fat directly'], 0, 'The liver takes LDL from the blood to replace the bile acids.']]);
+
+  P('steroid', 'lipid', 'h', '00140', 'Steroid hormones', 'Adrenal glands, testes, ovaries, placenta',
+    'Turns cholesterol into cortisol, aldosterone, testosterone, estradiol and progesterone.',
+    'Cholesterol → pregnenolone → all steroid hormones', `
+Cholesterol > Pregnenolone | Cholesterol monooxygenase (side-chain-cleaving, CYP11A1) | 1.14.15.6 | In mitochondria | key
+Pregnenolone > Progesterone | 3β-hydroxy-Δ5-steroid dehydrogenase | 1.1.1.145
+Progesterone > 17α-hydroxyprogesterone | Steroid 17α-monooxygenase (CYP17A1) | 1.14.14.19 | Leads to cortisol and sex hormones
+17α-hydroxyprogesterone > 11-deoxycortisol | Steroid 21-monooxygenase (CYP21A2) | 1.14.14.16
+11-deoxycortisol > Cortisol | Steroid 11β-monooxygenase (CYP11B1) | 1.14.15.4
+Androstenedione > Testosterone | 17β-hydroxysteroid dehydrogenase | 1.1.1.51
+Testosterone > Estradiol | Aromatase | 1.14.14.14 | Also in fat tissue
+Testosterone > Dihydrotestosterone | 3-oxo-5α-steroid 4-dehydrogenase (5α-reductase) | 1.3.1.22 | In skin and prostate`,
+    'ACTH (adrenal) and LH (testes and ovaries)', 'The hormones themselves, by feedback on the brain',
+    '21-hydroxylase deficiency is the commonest cause of congenital adrenal hyperplasia and is on newborn screening.',
+    'cholesterol catechol', 'tt ft cort',
+    [['Every steroid hormone starts from…', ['Cholesterol', 'Tyrosine', 'Glucose', 'Vitamin C'], 0, 'Cutting cholesterol’s side chain gives pregnenolone, the parent of them all.']]);
+
+  P('eicosanoids', 'lipid', 'h', '00590', 'Eicosanoids: prostaglandins and leukotrienes', 'Most cells, close to where they act',
+    'Turns 20-carbon fats from membranes into short-lived local signals for pain, fever, clotting and airway tone.',
+    'Arachidonate + 2 O₂ → prostaglandins, thromboxane or leukotrienes', `
+Membrane phospholipid > Arachidonate | Phospholipase A2 | 3.1.1.4 | Blocked indirectly by cortisol | key
+Arachidonate > Prostaglandin H2 | Prostaglandin-endoperoxide synthase (COX-1, COX-2) | 1.14.99.1 | Blocked by aspirin and ibuprofen | key
+Prostaglandin H2 > Prostaglandin E2 | Prostaglandin-E synthase | 5.3.99.3 | Pain, fever, stomach protection
+Prostaglandin H2 > Thromboxane A2 | Thromboxane-A synthase | 5.3.99.5 | In platelets; promotes clotting
+Prostaglandin H2 > Prostacyclin | Prostaglandin-I synthase | 5.3.99.4 | In vessel walls; opposes clotting
+Arachidonate > Leukotriene A4 | Arachidonate 5-lipoxygenase | 1.13.11.34 | Tightens airways in asthma`,
+    'Injury, infection and immune signals', 'Cortisol; omega-3 fats compete and give milder signals',
+    'Some people with asthma react to aspirin: blocking COX pushes more arachidonate towards leukotrienes.',
+    'elongation phospholipid', 'crp o3',
+    [['Aspirin and ibuprofen act on which enzyme?', ['Cyclooxygenase (COX)', 'Lipoxygenase', 'Lactase', 'Aromatase'], 0, 'COX makes prostaglandin H2, the parent of prostaglandins and thromboxane.']]);
+
+  P('propionate', 'lipid', 'hm', '00640', 'Propionate: odd-chain fats', 'Mitochondria',
+    'Handles the three-carbon piece left from odd-chain fats, some amino acids and gut fermentation, and feeds it into the citric acid cycle.',
+    'Propionyl-CoA + CO₂ + ATP → succinyl-CoA + ADP + Pi', `
+Propionyl-CoA + CO₂ > (S)-methylmalonyl-CoA | Propionyl-CoA carboxylase | 6.4.1.3 | Needs biotin | key
+(S)-methylmalonyl-CoA > (R)-methylmalonyl-CoA | Methylmalonyl-CoA epimerase | 5.1.99.1
+(R)-methylmalonyl-CoA > Succinyl-CoA | Methylmalonyl-CoA mutase | 5.4.99.2 | Needs vitamin B12`,
+    'Supply of propionyl-CoA', 'Lack of biotin or B12',
+    'In B12 deficiency, methylmalonic acid builds up, so it is used as a test when a B12 result is borderline.',
+    'tca bcaa betaox methionine', 'b12',
+    [['Which vitamin does the last step need?', ['B12', 'C', 'D', 'K'], 0, 'Only two human enzymes need B12: this one and methionine synthase.']]);
+
+  /* ═══ amino acids ═══ */
+  P('transamination', 'amino', 'hpm', '00250', 'Moving nitrogen: transamination and glutamine', 'Liver, muscle, brain',
+    'Passes amino groups between molecules, so spare amino acids can be burned and new ones built. Glutamine carries ammonia safely in the blood.',
+    'Amino acid + 2-oxoglutarate ⇌ keto acid + glutamate', `
+Alanine + 2-oxoglutarate > Pyruvate + glutamate | Alanine transaminase (ALT) | 2.6.1.2 | Needs vitamin B6
+Aspartate + 2-oxoglutarate > Oxaloacetate + glutamate | Aspartate transaminase (AST) | 2.6.1.1 | Needs vitamin B6
+Glutamate + NAD⁺ > 2-oxoglutarate + NH₄⁺ | Glutamate dehydrogenase | 1.4.1.3 | Releases ammonia for urea | key
+Glutamate + NH₄⁺ + ATP > Glutamine | Glutamine synthetase | 6.3.1.2 | Mops up ammonia
+Glutamine > Glutamate + NH₄⁺ | Glutaminase | 3.5.1.2 | In kidney and gut
+Aspartate + glutamine > Asparagine + glutamate | Asparagine synthase (glutamine-hydrolysing) | 6.3.5.4`,
+    'A protein surplus, fasting and ADP', 'GTP and ATP',
+    'ALT and AST leak into blood when liver or muscle cells are damaged, so hard training can raise them too.',
+    'urea tca lactate glutathione', 'alt',
+    [['Which vitamin do transaminases need?', ['B6', 'B12', 'C', 'E'], 0, 'Its active form, pyridoxal phosphate, holds the amino group during the swap.']]);
+
+  P('urea', 'amino', 'h', '00220', 'Urea cycle', 'Liver: starts in mitochondria, finishes in cytosol',
+    'Turns toxic ammonia from protein into harmless urea for the kidneys to remove.',
+    'NH₄⁺ + HCO₃⁻ + aspartate + 3 ATP → urea + fumarate + 2 ADP + AMP + 4 Pi', `
+NH₄⁺ + HCO₃⁻ + 2 ATP > Carbamoyl phosphate | Carbamoyl-phosphate synthase (ammonia) | 6.3.4.16 | | key
+Carbamoyl phosphate + ornithine > Citrulline | Ornithine carbamoyltransferase | 2.1.3.3
+Citrulline + aspartate > Argininosuccinate | Argininosuccinate synthase | 6.3.4.5 | Brings the second nitrogen
+Argininosuccinate > Arginine + fumarate | Argininosuccinate lyase | 4.3.2.1 | Links to the citric acid cycle
+Arginine > Urea + ornithine | Arginase | 3.5.3.1 | Ornithine goes round again`,
+    'A high protein intake, fasting, and N-acetylglutamate', 'Low protein intake',
+    'Ornithine carbamoyltransferase deficiency is the commonest inherited fault: ammonia rises and affects the brain. Liver failure does the same.',
+    'transamination arginine tca pyrimidine', 'egfr',
+    [['What is the point of making urea?', ['To remove ammonia safely', 'To store energy', 'To make glucose', 'To carry oxygen'], 0, 'Ammonia is toxic to the brain. Urea is not, and it dissolves well in urine.']]);
+
+  P('bcaa', 'amino', 'hm', '00280', 'Branched-chain amino acid breakdown', 'Starts in muscle, finishes in liver and other tissues',
+    'Burns leucine, isoleucine and valine. Leucine is also a signal that switches on muscle protein building.',
+    'Leucine → acetyl-CoA + acetoacetate; valine → succinyl-CoA; isoleucine → both kinds', `
+Leucine, isoleucine, valine > Branched-chain keto acids | Branched-chain-amino-acid transaminase | 2.6.1.42 | Needs vitamin B6
+Branched-chain keto acids > Branched-chain acyl-CoA + CO₂ | 3-methyl-2-oxobutanoate dehydrogenase (BCKDH) | 1.2.4.4 | Needs thiamine | key
+Isovaleryl-CoA (from leucine) > 3-methylcrotonyl-CoA | Isovaleryl-CoA dehydrogenase | 1.3.8.4
+3-methylcrotonyl-CoA + CO₂ > 3-methylglutaconyl-CoA | Methylcrotonoyl-CoA carboxylase | 6.4.1.4 | Needs biotin`,
+    'Exercise and a high intake', 'A kinase that switches BCKDH off when intake is low',
+    'Maple syrup urine disease is a missing BCKDH; it is on newborn screening. Higher blood levels of these amino acids go with insulin resistance.',
+    'propionate ketogenesis tca', 'ins',
+    [['Which amino acid is the strongest signal for muscle building?', ['Leucine', 'Glycine', 'Proline', 'Alanine'], 0, 'Leucine activates mTORC1, but all the essential amino acids are needed to build.']]);
+
+  P('phetyr', 'amino', 'hm', '00360 00350', 'Phenylalanine and tyrosine breakdown', 'Liver',
+    'Turns phenylalanine into tyrosine, then burns tyrosine for energy.',
+    'Phenylalanine → tyrosine → fumarate + acetoacetate', `
+Phenylalanine + O₂ > Tyrosine | Phenylalanine 4-monooxygenase | 1.14.16.1 | Needs tetrahydrobiopterin (BH4) | key
+Tyrosine > 4-hydroxyphenylpyruvate | Tyrosine transaminase | 2.6.1.5
+4-hydroxyphenylpyruvate > Homogentisate | 4-hydroxyphenylpyruvate dioxygenase | 1.13.11.27
+Homogentisate > 4-maleylacetoacetate | Homogentisate 1,2-dioxygenase | 1.13.11.5 | Missing in alkaptonuria
+4-fumarylacetoacetate > Fumarate + acetoacetate | Fumarylacetoacetase | 3.7.1.2 | Missing in tyrosinemia type 1`,
+    'Phenylalanine itself', 'Lack of BH4',
+    'Phenylketonuria (PKU) is found by newborn screening. A low-phenylalanine diet started early protects the brain. It is why diet drinks with aspartame carry a warning.',
+    'catechol melanin thyroid tca', '',
+    [['What builds up in PKU?', ['Phenylalanine', 'Urea', 'Glycogen', 'Cholesterol'], 0, 'The enzyme that turns it into tyrosine is missing or weak.']]);
+
+  P('catechol', 'amino', 'h', '00350', 'Dopamine, noradrenaline and adrenaline', 'Brain, nerve endings and the adrenal medulla',
+    'Builds the messengers of drive, focus and fight-or-flight from tyrosine.',
+    'Tyrosine → L-DOPA → dopamine → noradrenaline → adrenaline', `
+Tyrosine + O₂ > L-DOPA | Tyrosine 3-monooxygenase | 1.14.16.2 | Needs BH4 and iron | key
+L-DOPA > Dopamine + CO₂ | Aromatic-L-amino-acid decarboxylase | 4.1.1.28 | Needs vitamin B6
+Dopamine > Noradrenaline | Dopamine β-monooxygenase | 1.14.17.1 | Needs vitamin C and copper
+Noradrenaline + SAM > Adrenaline | Phenylethanolamine N-methyltransferase | 2.1.1.28 | Switched on by cortisol
+Catecholamines + SAM > Methylated products | Catechol O-methyltransferase | 2.1.1.6 | Clearance
+Monoamines + O₂ > Aldehydes | Monoamine oxidase | 1.4.3.4 | Clearance`,
+    'Stress, nerve firing and cortisol', 'The catecholamines themselves',
+    'Parkinson’s disease is a loss of dopamine-making cells. L-DOPA is used because it crosses into the brain and dopamine does not.',
+    'phetyr melanin methionine', 'cort',
+    [['Which is the slowest, controlling step?', ['Tyrosine to L-DOPA', 'L-DOPA to dopamine', 'Dopamine to noradrenaline', 'Noradrenaline to adrenaline'], 0, 'Tyrosine monooxygenase sets the pace, so extra tyrosine changes little in a rested person.']]);
+
+  P('melanin', 'amino', 'hpm', '00350', 'Melanin', 'Pigment cells of skin, hair and eyes',
+    'Makes the pigments that absorb UV light and colour skin and hair.',
+    'Tyrosine → dopaquinone → eumelanin (brown-black) or pheomelanin (red-yellow)', `
+Tyrosine + O₂ > Dopaquinone | Tyrosinase | 1.14.18.1 | A copper enzyme | key
+Dopachrome > DHICA | L-dopachrome isomerase | 5.3.3.12
+Dopaquinone + cysteine > Pheomelanin | No enzyme needed | | Red and blond pigment`,
+    'UV light and melanocyte-stimulating hormone', 'Lack of tyrosinase activity',
+    'Albinism is most often a fault in tyrosinase or in the transport that feeds pigment cells. It raises the risk of sunburn and skin cancer.',
+    'phetyr catechol', '',
+    [['Which metal does tyrosinase need?', ['Copper', 'Iron', 'Zinc', 'Magnesium'], 0, 'Two copper atoms at its core bind oxygen.']]);
+
+  P('tryptophan', 'amino', 'h', '00380', 'Tryptophan: serotonin, melatonin and kynurenine', 'Gut, brain, pineal gland and liver',
+    'A small share becomes serotonin and melatonin. Most of what is broken down goes along the kynurenine route, which can make NAD⁺.',
+    'Tryptophan → serotonin → melatonin, or → kynurenine → NAD⁺', `
+Tryptophan + O₂ > 5-hydroxytryptophan | Tryptophan 5-monooxygenase | 1.14.16.4 | Needs BH4 | key
+5-hydroxytryptophan > Serotonin + CO₂ | Aromatic-L-amino-acid decarboxylase | 4.1.1.28 | Needs vitamin B6
+Serotonin + acetyl-CoA > N-acetylserotonin | Aralkylamine N-acetyltransferase | 2.3.1.87 | Rises in the dark
+N-acetylserotonin + SAM > Melatonin | Acetylserotonin O-methyltransferase | 2.1.1.4
+Tryptophan + O₂ > N-formylkynurenine | Tryptophan 2,3-dioxygenase | 1.13.11.11 | In liver; cortisol raises it | key
+Tryptophan + O₂ > N-formylkynurenine | Indoleamine 2,3-dioxygenase | 1.13.11.52 | In immune cells; inflammation raises it`,
+    'Darkness (melatonin), inflammation and cortisol (kynurenine)', 'Light at night stops melatonin',
+    'Around 90% of the body’s serotonin is made in the gut, and it does not cross into the brain.',
+    'nad catechol folate', '',
+    [['What does bright light in the evening do to this pathway?', ['Cuts melatonin production', 'Raises melatonin', 'Turns it into insulin', 'Nothing'], 0, 'The enzyme that starts melatonin from serotonin falls quickly in light.']]);
+
+  P('methionine', 'amino', 'hpm', '00270', 'Methionine, methylation and homocysteine', 'All cells; clearance mainly in liver and kidney',
+    'Makes SAM, the universal methyl donor for DNA, hormones and creatine, then recycles or clears the homocysteine left behind.',
+    'Methionine → SAM → homocysteine → methionine again, or → cysteine', `
+Methionine + ATP > S-adenosylmethionine (SAM) | Methionine adenosyltransferase | 2.5.1.6
+S-adenosylhomocysteine > Homocysteine + adenosine | Adenosylhomocysteinase | 3.13.2.1 | After SAM gives its methyl group away
+Homocysteine + 5-methyl-THF > Methionine + THF | Methionine synthase | 2.1.1.13 | Needs B12 and folate | key
+Homocysteine + betaine > Methionine | Betaine–homocysteine S-methyltransferase | 2.1.1.5 | Backup route in liver and kidney
+Homocysteine + serine > Cystathionine | Cystathionine β-synthase | 4.2.1.22 | Needs vitamin B6 | key
+Cystathionine > Cysteine + 2-oxobutanoate | Cystathionine γ-lyase | 4.4.1.1 | Needs vitamin B6`,
+    'SAM pushes homocysteine towards cysteine', 'Lack of folate, B12 or B6',
+    'Homocystinuria, usually a cystathionine β-synthase fault, causes clots and lens problems. Mildly raised homocysteine is a marker of B-vitamin status and heart risk.',
+    'folate glutathione creatine catechol', 'hcy b12',
+    [['Which two vitamins does methionine synthase depend on?', ['B12 and folate', 'C and D', 'A and E', 'B1 and K'], 0, 'Folate carries the methyl group and B12 hands it over.']]);
+
+  P('serine', 'amino', 'hpm', '00260', 'Serine, glycine and threonine', 'Cytosol and mitochondria',
+    'Makes serine from glycolysis and glycine from serine. The leftover carbon feeds folate. Glycine is every third amino acid in collagen.',
+    '3-phosphoglycerate + glutamate + NAD⁺ → serine + 2-oxoglutarate + NADH + Pi', `
+3-phosphoglycerate > 3-phosphohydroxypyruvate | Phosphoglycerate dehydrogenase | 1.1.1.95 | | key
+3-phosphohydroxypyruvate + glutamate > Phosphoserine | Phosphoserine transaminase | 2.6.1.52
+Phosphoserine > Serine | Phosphoserine phosphatase | 3.1.3.3
+Serine + THF > Glycine + 5,10-methylene-THF | Glycine hydroxymethyltransferase | 2.1.2.1 | Main source of one-carbon units
+Glycine + THF > CO₂ + NH₃ + 5,10-methylene-THF | Glycine dehydrogenase (glycine cleavage system) | 1.4.4.2`,
+    'Cell growth', 'Serine',
+    'Nonketotic hyperglycinemia, a fault in glycine cleavage, causes severe seizures in newborns.',
+    'folate glycolysis glutathione heme sphingolipid', '',
+    [['Which protein is one-third glycine?', ['Collagen', 'Hemoglobin', 'Insulin', 'Keratin'], 0, 'Only glycine is small enough to fit inside collagen’s triple helix.']]);
+
+  P('histidine', 'amino', 'h', '00340', 'Histidine and histamine', 'Mast cells, stomach, brain and liver',
+    'Makes histamine, the signal behind allergy, stomach acid and wakefulness. The rest is broken down to glutamate.',
+    'Histidine → histamine + CO₂, or → glutamate + a one-carbon unit', `
+Histidine > Histamine + CO₂ | Histidine decarboxylase | 4.1.1.22 | Needs vitamin B6 | key
+Histamine + SAM > N-methylhistamine | Histamine N-methyltransferase | 2.1.1.8 | Clearance in tissues
+Histamine + O₂ > Imidazole acetaldehyde | Diamine oxidase | 1.4.3.22 | Clearance in the gut
+Histidine > Urocanate + NH₃ | Histidine ammonia-lyase | 4.3.1.3 | The breakdown route
+Formiminoglutamate + THF > Glutamate | Glutamate formimidoyltransferase | 2.1.2.5 | Needs folate`,
+    'Allergens on mast cells, and gastrin in the stomach', 'Clearance enzymes; antihistamines block the receptor instead',
+    'Histidinemia, a missing ammonia-lyase, is usually harmless. Spoiled fish can contain enough histamine to cause flushing.',
+    'folate transamination', '',
+    [['Why do older antihistamines make people sleepy?', ['Histamine in the brain keeps you awake', 'They raise melatonin', 'They lower blood sugar', 'They block oxygen'], 0, 'They cross into the brain and block histamine’s wakefulness signal.']]);
+
+  P('arginine', 'amino', 'hpm', '00330', 'Arginine, nitric oxide, polyamines and proline', 'Blood vessels, immune cells and dividing cells',
+    'One amino acid, several jobs: it relaxes blood vessels, fuels cell growth, and helps supply collagen.',
+    '2 arginine + 3 NADPH + 4 O₂ → 2 citrulline + 2 nitric oxide', `
+Arginine + O₂ > Citrulline + nitric oxide | Nitric-oxide synthase (NADPH) | 1.14.13.39 | Needs BH4 | key
+Ornithine > Putrescine + CO₂ | Ornithine decarboxylase | 4.1.1.17 | Starts polyamines, needed for growth | key
+Putrescine > Spermidine | Spermidine synthase | 2.5.1.16
+Ornithine > Glutamate 5-semialdehyde | Ornithine aminotransferase | 2.6.1.13
+Pyrroline 5-carboxylate > Proline | Pyrroline-5-carboxylate reductase | 1.5.1.2 | For collagen
+Collagen proline > Hydroxyproline | Procollagen-proline 4-dioxygenase | 1.14.11.2 | Needs vitamin C and iron`,
+    'Blood flow along the vessel wall (exercise), and growth signals', 'ADMA, a natural blocker, and too little BH4',
+    'Low nitric oxide in vessel walls is an early step in artery disease. Weak collagen from lack of vitamin C is scurvy.',
+    'urea creatine transamination', 'egfr',
+    [['What does nitric oxide do to blood vessels?', ['Relaxes and widens them', 'Hardens them', 'Fills them with fat', 'Nothing'], 0, 'It signals the muscle in the vessel wall to relax.']]);
+
+  P('lysine', 'amino', 'h', '00310', 'Lysine breakdown and carnitine', 'Liver mitochondria',
+    'Burns lysine to acetyl-CoA. A little of it, once methylated in proteins, becomes carnitine for fat burning.',
+    'Lysine → glutaryl-CoA → crotonyl-CoA → 2 acetyl-CoA', `
+Lysine + 2-oxoglutarate > Saccharopine | Saccharopine dehydrogenase (NADP⁺, L-lysine-forming) | 1.5.1.8 | | key
+Saccharopine > 2-aminoadipate semialdehyde + glutamate | Saccharopine dehydrogenase (NAD⁺, L-glutamate-forming) | 1.5.1.9
+Glutaryl-CoA > Crotonyl-CoA + CO₂ | Glutaryl-CoA dehydrogenase | 1.3.8.6 | Missing in glutaric aciduria type 1
+γ-butyrobetaine + O₂ > Carnitine | γ-butyrobetaine dioxygenase | 1.14.11.1 | Needs vitamin C and iron`,
+    'Lysine intake', 'Low lysine intake',
+    'Lysine is the amino acid most often short in grain-based diets. Beans supply it, which is why grains and beans go well together.',
+    'betaox ketogenesis', '',
+    [['Which food pairing fixes the low lysine in grains?', ['Beans or lentils', 'Butter', 'Sugar', 'Tea'], 0, 'Legumes are rich in lysine, and grains supply the methionine beans lack.']]);
+
+  P('gaba', 'amino', 'hpm', '00250 00410', 'GABA shunt', 'Brain; also plants and bacteria',
+    'Turns glutamate, the brain’s main exciter, into GABA, its main calmer, then returns the carbon to the citric acid cycle.',
+    'Glutamate → GABA + CO₂ → succinate', `
+Glutamate > GABA + CO₂ | Glutamate decarboxylase | 4.1.1.15 | Needs vitamin B6 | key
+GABA + 2-oxoglutarate > Succinate semialdehyde + glutamate | 4-aminobutyrate–2-oxoglutarate transaminase | 2.6.1.19
+Succinate semialdehyde > Succinate | Succinate-semialdehyde dehydrogenase (NAD⁺) | 1.2.1.24`,
+    'Nerve activity', 'Lack of vitamin B6',
+    'Severe B6 deficiency in infants can cause seizures. Antibodies to glutamate decarboxylase are a marker of type 1 diabetes.',
+    'transamination tca', '',
+    [['GABA is made from which amino acid?', ['Glutamate', 'Tyrosine', 'Leucine', 'Cysteine'], 0, 'One step removes a carbon and turns the brain’s main “go” signal into its main “slow” signal.']]);
+
+  /* ═══ DNA building blocks ═══ */
+  P('nucsynth', 'nuc', 'hpm', '00230', 'Building purines (A and G)', 'Cytosol, mostly liver',
+    'Builds adenine and guanine step by step on a ribose, from amino acids, folate units and CO₂.',
+    'Ribose 5-phosphate → PRPP → IMP (10 steps from PRPP) → AMP and GMP', `
+Ribose 5-phosphate + ATP > PRPP | Ribose-phosphate diphosphokinase | 2.7.6.1 | | key
+PRPP + glutamine > 5-phosphoribosylamine | Amidophosphoribosyltransferase | 2.4.2.14 | The committed step | key
+Late ring intermediate > IMP | IMP cyclohydrolase | 3.5.4.10 | Folate supplies two of the carbons on the way
+IMP + aspartate > Adenylosuccinate, then AMP | Adenylosuccinate synthase | 6.3.4.4 | Uses GTP
+IMP > XMP, then GMP | IMP dehydrogenase | 1.1.1.205 | GMP is then made with ATP, so the two stay balanced`,
+    'PRPP and cell growth', 'AMP, GMP and IMP',
+    'Dividing cells depend on this, so several cancer, transplant and arthritis medicines act here.',
+    'uricacid folate ppp dntp', '',
+    [['Making AMP uses GTP, and making GMP uses ATP. Why is that useful?', ['It keeps the two in balance', 'It saves water', 'It makes heat', 'It has no use'], 0, 'If one runs high, it helps the other to be made.']]);
+
+  P('uricacid', 'nuc', 'hpm', '00230', 'Purine salvage and uric acid', 'All tissues; uric acid mainly in liver and gut',
+    'Most used purines are recycled. The rest become uric acid, the end point in people because we lost the next enzyme.',
+    'Hypoxanthine + PRPP → IMP (recycled), or → xanthine → uric acid', `
+Adenosine > Inosine + NH₃ | Adenosine deaminase | 3.5.4.4 | Missing in one form of severe immune deficiency
+Inosine > Hypoxanthine | Purine-nucleoside phosphorylase | 2.4.2.1
+Hypoxanthine + PRPP > IMP | Hypoxanthine phosphoribosyltransferase (HPRT) | 2.4.2.8 | Salvage | key
+Hypoxanthine, then xanthine > Uric acid | Xanthine oxidase | 1.17.3.2 | Blocked by allopurinol | key`,
+    'High cell turnover, fructose, alcohol and purine-rich food', 'Kidney clearance lowers the level',
+    'Gout is uric acid crystals in a joint. Lesch-Nyhan syndrome is a missing HPRT. Most high uric acid comes from too little leaving through the kidneys.',
+    'nucsynth fructose', 'egfr',
+    [['Why do people get gout when most mammals don’t?', ['We lost a working uricase enzyme', 'We eat no plants', 'We have no kidneys', 'Our joints are colder'], 0, 'Most mammals turn uric acid into the more soluble allantoin.']]);
+
+  P('pyrimidine', 'nuc', 'hpm', '00240', 'Building pyrimidines (C, T and U)', 'Cytosol, with one step in mitochondria',
+    'Builds the ring first and then adds the ribose, the opposite order to purines.',
+    'Glutamine + CO₂ + aspartate + PRPP → → UMP → UTP → CTP', `
+Glutamine + HCO₃⁻ + 2 ATP > Carbamoyl phosphate | Carbamoyl-phosphate synthase (glutamine-hydrolysing) | 6.3.5.5 | | key
+Carbamoyl phosphate + aspartate > Carbamoyl aspartate | Aspartate carbamoyltransferase | 2.1.3.2 | The control point in bacteria
+Dihydroorotate > Orotate | Dihydroorotate dehydrogenase (quinone) | 1.3.5.2 | On the mitochondrial membrane
+Orotate + PRPP > OMP | Orotate phosphoribosyltransferase | 2.4.2.10
+OMP > UMP + CO₂ | Orotidine-5′-phosphate decarboxylase | 4.1.1.23 | One of the most powerful enzymes known
+UTP + glutamine > CTP | CTP synthase (glutamine hydrolysing) | 6.3.4.2`,
+    'PRPP and ATP', 'UTP',
+    'Orotic aciduria is a rare fault that causes anemia. Orotic acid also rises in ornithine carbamoyltransferase deficiency.',
+    'dntp urea nucsynth', '',
+    [['How does pyrimidine building differ from purine building?', ['The ring is made before ribose is added', 'It needs no ATP', 'It happens in the nucleus', 'It makes uric acid'], 0, 'Purines are built on the ribose from the start.']]);
+
+  P('dntp', 'nuc', 'hpm', '00230 00240', 'From RNA letters to DNA letters', 'Cytosol of dividing cells',
+    'Removes one oxygen from ribose to make DNA’s building blocks, and makes thymine, the letter only DNA uses.',
+    'NDP + thioredoxin (reduced) → dNDP; dUMP + methylene-THF → dTMP + DHF', `
+Ribonucleotide (NDP) > Deoxyribonucleotide (dNDP) | Ribonucleoside-diphosphate reductase | 1.17.4.1 | An iron enzyme in people | key
+dUTP > dUMP + PPi | dUTP diphosphatase | 3.6.1.23 | Keeps uracil out of DNA
+dUMP + 5,10-methylene-THF > dTMP + DHF | Thymidylate synthase | 2.1.1.45 | Blocked by fluorouracil | key
+DHF + NADPH > THF | Dihydrofolate reductase | 1.5.1.3 | Blocked by methotrexate`,
+    'Cell division', 'dATP',
+    'Low folate or B12 slows dTMP, so blood cells grow large but divide late: megaloblastic anemia.',
+    'folate pyrimidine nucsynth', 'b12 hgb',
+    [['Which letter is found in DNA but not normally in RNA?', ['Thymine', 'Adenine', 'Guanine', 'Cytosine'], 0, 'RNA uses uracil in its place.']]);
+
+  /* ═══ vitamins, heme and cofactors ═══ */
+  P('folate', 'cof', 'hpm', '00670 00790', 'Folate and one-carbon units', 'Cytosol and mitochondria',
+    'Carries single carbons for DNA, for amino acids and for methylation. Bacteria and plants make folate. People must eat it.',
+    'Serine + THF → 5,10-methylene-THF → DNA, or → 5-methyl-THF → methionine', `
+Folic acid or DHF > Tetrahydrofolate (THF) | Dihydrofolate reductase | 1.5.1.3
+Serine + THF > 5,10-methylene-THF + glycine | Glycine hydroxymethyltransferase | 2.1.2.1 | Loads the carbon | key
+5,10-methylene-THF > 5-methyl-THF | Methylenetetrahydrofolate reductase (MTHFR, NADPH) | 1.5.1.53 | One-way, needs riboflavin (B2) | key
+5-methyl-THF + homocysteine > THF + methionine | Methionine synthase | 2.1.1.13 | Needs B12
+Pteridine + p-aminobenzoate > Dihydropteroate | Dihydropteroate synthase | 2.5.1.15 | Only in microbes and plants; blocked by sulfa antibiotics`,
+    'Cell growth', 'SAM slows MTHFR',
+    'Too little folate early in pregnancy raises the risk of neural tube defects, so many countries fortify flour. Without B12, folate gets stuck as 5-methyl-THF, the “methyl trap”.',
+    'methionine dntp serine nucsynth', 'hcy b12',
+    [['Why do sulfa antibiotics harm bacteria but not our folate?', ['We don’t make folate, so we lack the enzyme they block', 'They are destroyed in the mouth', 'We have thicker cells', 'Folate protects us'], 0, 'Bacteria must make their own. We get ours from food.']]);
+
+  P('heme', 'cof', 'hpm', '00860', 'Heme building', 'Starts and ends in mitochondria, middle in cytosol; bone marrow and liver',
+    'Makes the iron-holding ring in hemoglobin, myoglobin and many enzymes. Plants use the same road to make chlorophyll.',
+    '8 glycine + 8 succinyl-CoA + Fe²⁺ → → heme', `
+Glycine + succinyl-CoA > 5-aminolevulinate (ALA) | 5-aminolevulinate synthase | 2.3.1.37 | Needs vitamin B6 | key
+2 ALA > Porphobilinogen | Porphobilinogen synthase | 4.2.1.24 | A zinc enzyme, blocked by lead
+4 porphobilinogen > Hydroxymethylbilane | Hydroxymethylbilane synthase | 2.5.1.61
+Uroporphyrinogen III > Coproporphyrinogen III | Uroporphyrinogen decarboxylase | 4.1.1.37
+Protoporphyrinogen IX > Protoporphyrin IX | Protoporphyrinogen oxidase | 1.3.3.4
+Protoporphyrin IX + Fe²⁺ > Heme | Protoporphyrin ferrochelatase | 4.98.1.1 | Adds the iron; also blocked by lead`,
+    'Low heme, and erythropoietin in the marrow', 'Heme itself, and lack of iron',
+    'Porphyrias are faults along this road that cause belly pain, nerve symptoms or skin that blisters in sun. Lead poisoning blocks two steps.',
+    'bilirubin tca', 'hgb ferr',
+    [['Lead poisoning causes anemia because it…', ['Blocks enzymes that build heme', 'Eats red cells', 'Removes oxygen from air', 'Raises insulin'], 0, 'Porphobilinogen synthase and ferrochelatase are both sensitive to lead.']]);
+
+  P('bilirubin', 'cof', 'h', '00860', 'Heme breakdown and bilirubin', 'Spleen, then liver, then gut',
+    'Recycles about 6 g of hemoglobin a day. Iron is saved, and the ring becomes bilirubin and leaves in bile.',
+    'Heme → biliverdin + CO + Fe²⁺ → bilirubin → bilirubin glucuronide', `
+Heme + 3 O₂ > Biliverdin + CO + Fe²⁺ | Heme oxygenase (biliverdin-producing) | 1.14.14.18 | The green of an old bruise | key
+Biliverdin + NADPH > Bilirubin | Biliverdin reductase | 1.3.1.24 | The yellow
+Bilirubin + UDP-glucuronate > Bilirubin glucuronide | Glucuronosyltransferase (UGT1A1) | 2.4.1.17 | Makes it soluble for bile`,
+    'Worn-out or bursting red cells', 'Weak UGT1A1',
+    'Gilbert syndrome, a slower UGT1A1, is common and harmless: bilirubin rises a little with fasting or illness. Jaundice can also mean liver or bile duct disease and needs a clinician.',
+    'heme uronic', 'hgb alt',
+    [['What do a bruise’s changing colours show?', ['Heme being broken down', 'Infection', 'Vitamin loss', 'New blood vessels'], 0, 'Red-purple heme turns to green biliverdin and then yellow bilirubin.']]);
+
+  P('nad', 'cof', 'hpm', '00760', 'NAD⁺ (vitamin B3)', 'All cells',
+    'Makes and recycles the electron carrier behind hundreds of reactions. Repair enzymes and sirtuins use it up, so it must be rebuilt every day.',
+    'Nicotinamide → NMN → NAD⁺ (the main recycling route)', `
+Nicotinamide + PRPP > NMN | Nicotinamide phosphoribosyltransferase (NAMPT) | 2.4.2.12 | | key
+NMN + ATP > NAD⁺ | Nicotinamide-nucleotide adenylyltransferase | 2.7.7.1
+Nicotinate + PRPP > Nicotinate mononucleotide | Nicotinate phosphoribosyltransferase | 6.3.4.21 | From niacin
+Quinolinate + PRPP > Nicotinate mononucleotide | Nicotinate-nucleotide diphosphorylase (carboxylating) | 2.4.2.19 | From tryptophan
+NAD⁺ + ATP > NADP⁺ | NAD⁺ kinase | 2.7.1.23`,
+    'Exercise and fasting raise NAMPT', 'NAD⁺ itself',
+    'Lack of B3 and tryptophan causes pellagra: diarrhea, dermatitis and dementia. NAD⁺ falls with age in several tissues; whether raising it with supplements helps people is still being tested.',
+    'tryptophan oxphos', '',
+    [['Which amino acid can the body turn into some NAD⁺?', ['Tryptophan', 'Glycine', 'Lysine', 'Alanine'], 0, 'The kynurenine route makes it, slowly: roughly 60 mg of tryptophan for 1 mg of niacin.']]);
+
+  P('coa', 'cof', 'hpm', '00770', 'Coenzyme A (vitamin B5)', 'Cytosol and mitochondria',
+    'Turns pantothenate into CoA, the handle that carries acetyl and fatty acid groups through metabolism.',
+    'Pantothenate + cysteine + 4 ATP → coenzyme A', `
+Pantothenate + ATP > 4′-phosphopantothenate | Pantothenate kinase | 2.7.1.33 | | key
+4′-phosphopantothenate + cysteine > Phosphopantothenoylcysteine | Phosphopantothenate–cysteine ligase (ATP) | 6.3.2.51
+Phosphopantothenoylcysteine > 4′-phosphopantetheine | Phosphopantothenoylcysteine decarboxylase | 4.1.1.36
+4′-phosphopantetheine + ATP > Dephospho-CoA | Pantetheine-phosphate adenylyltransferase | 2.7.7.3
+Dephospho-CoA + ATP > Coenzyme A | Dephospho-CoA kinase | 2.7.1.24`,
+    'Fasting raises CoA in the liver', 'Acetyl-CoA',
+    'Deficiency is very rare, because B5 is in most foods. Faults in one pantothenate kinase cause iron build-up in the brain.',
+    'pdh betaox fasynth', '',
+    [['Coenzyme A is built from which vitamin?', ['B5 (pantothenate)', 'B12', 'C', 'K'], 0, 'The vitamin forms the flexible arm that ends in a reactive sulfur.']]);
+
+  P('bvit', 'cof', 'hpm', '00730 00740 00750 00780 00785', 'Switching on B1, B2, B6 and biotin', 'Liver and all cells',
+    'B vitamins do nothing until enzymes turn them into coenzymes. These are the switch-on steps.',
+    'Vitamin + ATP → working coenzyme', `
+Thiamine (B1) + ATP > Thiamine diphosphate | Thiamine diphosphokinase | 2.7.6.2 | Used by pyruvate dehydrogenase and transketolase
+Riboflavin (B2) + ATP > FMN | Riboflavin kinase | 2.7.1.26
+FMN + ATP > FAD | FAD synthase | 2.7.7.2 | Used by complex II and MTHFR
+Pyridoxal (B6) + ATP > Pyridoxal phosphate | Pyridoxal kinase | 2.7.1.35 | Used by more than 100 enzymes
+Biotin (B7) + enzyme > Active carboxylase | Biotin–[propionyl-CoA-carboxylase (ATP-hydrolysing)] ligase | 6.3.4.10
+Biocytin > Biotin + lysine | Biotinidase | 3.5.1.12 | Recycles biotin; on newborn screening`,
+    'Supply of the vitamin', 'Alcohol impairs thiamine uptake and use',
+    'High-dose biotin supplements can distort some blood tests, including thyroid and troponin tests, so tell the lab.',
+    'pdh transamination folate propionate', 'tsh',
+    [['Why might a lab ask whether you take biotin?', ['High doses can distort some test results', 'It turns blood blue', 'It thins blood', 'It raises HbA1c in everyone'], 0, 'Many test kits use biotin to hold their parts together.']]);
+
+  P('retinoid', 'cof', 'hm', '00830', 'Vitamin A and vision', 'Gut, liver and the retina',
+    'Turns plant beta-carotene into vitamin A, and recycles the light-catching molecule in your eye.',
+    'β-carotene + O₂ → 2 retinal ⇌ retinol → retinoic acid', `
+β-carotene + O₂ > 2 retinal | β-carotene 15,15′-dioxygenase | 1.13.11.63 | | key
+Retinal + NADPH > Retinol | NADP-retinol dehydrogenase | 1.1.1.300 | Retinol is stored in the liver as an ester
+Retinyl ester > 11-cis-retinol | Retinoid isomerohydrolase (RPE65) | 3.1.1.64 | Resets the eye’s light sensor
+Retinal > Retinoic acid | Retinal dehydrogenase | 1.2.1.36 | Controls genes for growth and skin; one-way`,
+    'Low vitamin A stores', 'Good stores slow the conversion from beta-carotene',
+    'Lack of vitamin A causes night blindness first and is a leading preventable cause of childhood blindness. Too much preformed vitamin A is toxic and harms a pregnancy.',
+    'carotenoid', '',
+    [['What is often the first sign of vitamin A deficiency?', ['Poor night vision', 'Bleeding gums', 'Bone pain', 'Hair growth'], 0, 'Rod cells, which work in dim light, run short of retinal.']]);
+
+  P('vitd', 'cof', 'h', '00100', 'Vitamin D activation', 'Skin, then liver, then kidney',
+    'UV-B light makes vitamin D in skin. Two enzymes then switch it on, so it can raise calcium absorption.',
+    '7-dehydrocholesterol → vitamin D3 → 25-OH D → 1,25-(OH)₂ D', `
+7-dehydrocholesterol > Vitamin D3 | UV-B light and warmth, no enzyme | | In the skin
+Vitamin D3 > 25-hydroxyvitamin D | Vitamin D 25-hydroxylase (CYP2R1) | 1.14.14.24 | In the liver. This is the form labs measure
+25-hydroxyvitamin D > 1,25-dihydroxyvitamin D | 25-hydroxyvitamin D 1α-hydroxylase (CYP27B1) | 1.14.15.18 | In the kidney; the active hormone | key
+25-hydroxyvitamin D > 24,25-dihydroxyvitamin D | Vitamin D 24-hydroxylase (CYP24A1) | 1.14.15.16 | Clearance`,
+    'Parathyroid hormone and low phosphate or calcium', 'FGF23, high calcium and the active hormone itself',
+    'Lack of vitamin D causes rickets in children and soft bones in adults. In kidney disease the last activation step weakens.',
+    'cholesterol', 'vitd mg egfr',
+    [['Which form does a standard vitamin D blood test measure?', ['25-hydroxyvitamin D', '1,25-dihydroxyvitamin D', '7-dehydrocholesterol', 'Vitamin D2 only'], 0, 'It reflects stores over weeks. The active form is held steady and can look normal in deficiency.']]);
+
+  P('coq', 'cof', 'hpm', '00130', 'Coenzyme Q and the vitamin K cycle', 'Mitochondria (CoQ); liver endoplasmic reticulum (vitamin K)',
+    'Two quinones: CoQ carries electrons in the respiratory chain, and vitamin K switches on clotting and bone proteins, then gets recycled.',
+    'Vitamin K hydroquinone + glutamate residue + CO₂ + O₂ → Gla residue + vitamin K epoxide', `
+4-hydroxybenzoate + polyprenyl-PP > Polyprenyl-hydroxybenzoate | 4-hydroxybenzoate polyprenyltransferase | 2.5.1.39 | Starts CoQ; the tail comes from the mevalonate pathway | key
+Clotting protein + vitamin K hydroquinone > Active clotting protein | Peptidyl-glutamate 4-carboxylase | 4.1.1.90 | Factors II, VII, IX and X
+Vitamin K epoxide > Vitamin K | Vitamin-K-epoxide reductase (warfarin-sensitive) | 1.17.4.4 | Blocked by warfarin | key`,
+    'Demand for clotting proteins', 'Warfarin blocks recycling',
+    'Newborns have little vitamin K, so they are given it at birth to prevent bleeding. People on warfarin are told to keep their vitamin K intake steady.',
+    'oxphos cholesterol', '',
+    [['How does warfarin slow clotting?', ['It stops vitamin K from being recycled', 'It destroys platelets', 'It dilutes blood', 'It removes iron'], 0, 'Without recycled vitamin K, clotting factors are made but do not work.']]);
+
+  P('thyroid', 'cof', 'h', '00350', 'Thyroid hormone', 'Thyroid gland, then liver, muscle and brain',
+    'Adds iodine to tyrosine to make T4, which tissues trim to active T3, the hormone that sets metabolic rate.',
+    '2 tyrosine + 4 iodide → T4; T4 − 1 iodine → T3', `
+Iodide + tyrosine in thyroglobulin > Iodotyrosines, then T4 | Iodide peroxidase (thyroid peroxidase) | 1.11.1.8 | An iron (heme) enzyme | key
+T4 > T3 (active) | Thyroxine 5′-deiodinase | 1.21.99.4 | A selenium enzyme
+T4 > Reverse T3 (inactive) | Thyroxine 5-deiodinase | 1.21.99.3 | Rises in illness and starvation
+Iodotyrosine > Tyrosine + iodide | Iodotyrosine deiodinase | 1.21.1.1 | Saves iodine`,
+    'TSH from the pituitary', 'T3 and T4 by feedback; very high iodine for a short time',
+    'Hashimoto disease (low) and Graves disease (high) are autoimmune. Lack of iodine is the main cause of goitre worldwide.',
+    'phetyr', 'tsh ft3',
+    [['Which mineral do the enzymes that make T3 contain?', ['Selenium', 'Calcium', 'Sodium', 'Zinc only'], 0, 'Deiodinases carry selenium as selenocysteine at their core.']]);
+
+  /* ═══ defence and detox ═══ */
+  P('glutathione', 'detox', 'hpm', '00480', 'Glutathione', 'All cells, most in liver',
+    'Makes and recycles the cell’s main antioxidant, a tripeptide that neutralises peroxides and tags toxins.',
+    'Glutamate + cysteine + glycine + 2 ATP → glutathione (GSH)', `
+Glutamate + cysteine + ATP > γ-glutamylcysteine | Glutamate–cysteine ligase | 6.3.2.2 | Cysteine is usually the limit | key
+γ-glutamylcysteine + glycine + ATP > Glutathione (GSH) | Glutathione synthase | 6.3.2.3
+2 GSH + H₂O₂ > GSSG + 2 H₂O | Glutathione peroxidase | 1.11.1.9 | A selenium enzyme
+GSSG + NADPH > 2 GSH | Glutathione-disulfide reductase | 1.8.1.7 | Needs B2; NADPH comes from the pentose pathway
+GSH + toxin > Tagged toxin | Glutathione transferase | 2.5.1.18`,
+    'Oxidative stress, through the Nrf2 switch', 'Glutathione itself',
+    'An acetaminophen (paracetamol) overdose uses up liver glutathione. It is an emergency even if the person feels well; hospitals give a cysteine source.',
+    'ppp methionine ros xeno', 'alt',
+    [['Which building block usually limits glutathione?', ['Cysteine', 'Glycine', 'Glutamate', 'Glucose'], 0, 'That is why N-acetylcysteine, a cysteine source, is the hospital antidote for acetaminophen.']]);
+
+  P('ros', 'detox', 'hpm', '00190', 'Clearing reactive oxygen', 'Mitochondria, cytosol and peroxisomes',
+    'A small share of oxygen turns into reactive forms. Three enzyme teams make them safe, while leaving enough for signalling.',
+    '2 O₂⁻ + 2 H⁺ → H₂O₂ + O₂; 2 H₂O₂ → 2 H₂O + O₂', `
+Superoxide > Hydrogen peroxide + O₂ | Superoxide dismutase | 1.15.1.1 | Copper-zinc or manganese | key
+2 hydrogen peroxide > 2 water + O₂ | Catalase | 1.11.1.6 | In peroxisomes
+Hydrogen peroxide + reduced thioredoxin > Water | Thioredoxin-dependent peroxiredoxin | 1.11.1.24
+O₂ + NADPH > Superoxide | NAD(P)H oxidase (H₂O₂-forming) | 1.6.3.1 | Immune cells make a burst of oxidants on purpose`,
+    'Exercise, which trains these enzymes up', 'Lack of their metals',
+    'Very high antioxidant supplement intake around training can blunt some training gains in studies. In chronic granulomatous disease the immune burst is missing.',
+    'glutathione oxphos ppp', '',
+    [['Are reactive oxygen species always bad?', ['No, cells use them as signals and weapons', 'Yes, always', 'Only at night', 'Only in plants'], 0, 'White blood cells make them to kill microbes, and muscle uses them as a training signal.']]);
+
+  P('xeno', 'detox', 'hpm', '00980 00982 00983', 'How the body clears medicines and toxins', 'Mostly liver, also gut and kidney',
+    'Phase I exposes a handle on a fat-soluble molecule. Phase II attaches a water-soluble tag. Then kidney or bile removes it.',
+    'Fat-soluble drug → oxidised drug → tagged drug → urine or bile', `
+Drug + O₂ + NADPH > Oxidised drug | Cytochrome P450 (unspecific monooxygenase) | 1.14.14.1 | Phase I; a large family, with CYP3A4 the busiest | key
+Drug + UDP-glucuronate > Drug glucuronide | Glucuronosyltransferase | 2.4.1.17 | Phase II
+Drug + PAPS > Drug sulfate | Aryl sulfotransferase | 2.8.2.1 | Phase II
+Drug + acetyl-CoA > Acetylated drug | Arylamine N-acetyltransferase | 2.3.1.5 | Phase II; people are fast or slow by their genes
+Drug + glutathione > Drug conjugate | Glutathione transferase | 2.5.1.18 | Phase II`,
+    'Smoking, St John’s wort and some medicines speed it up', 'Grapefruit and some medicines slow it down',
+    'This is why medicines interact and why the same dose acts differently in two people. Ask a pharmacist before mixing medicines, herbs or grapefruit. “Detox” products don’t speed this up in any proven way.',
+    'glutathione uronic caffeine ethanol', 'alt',
+    [['Why do some medicines warn against grapefruit?', ['It blocks a gut enzyme (CYP3A4) that breaks them down', 'It is acidic', 'It has caffeine', 'It speeds up the kidneys'], 0, 'More of the medicine then reaches the blood.']]);
+
+  P('ethanol', 'detox', 'hm', '00010', 'Alcohol breakdown', 'Liver, a little in stomach',
+    'Turns ethanol into toxic acetaldehyde and then acetate. It runs at a nearly fixed rate, so only time sobers you up.',
+    'Ethanol + 2 NAD⁺ + H₂O → acetate + 2 NADH', `
+Ethanol + NAD⁺ > Acetaldehyde + NADH | Alcohol dehydrogenase | 1.1.1.1 | | key
+Acetaldehyde + NAD⁺ > Acetate + NADH | Aldehyde dehydrogenase (NAD⁺) | 1.2.1.3 | A weak form causes flushing
+Ethanol + O₂ + NADPH > Acetaldehyde | Cytochrome P450 2E1 (unspecific monooxygenase) | 1.14.14.1 | Grows with heavy drinking
+Acetate + CoA + ATP > Acetyl-CoA | Acetate–CoA ligase | 6.2.1.1 | Burned in muscle and other tissues`,
+    'Heavy drinking raises CYP2E1', 'A limited supply of NAD⁺',
+    'The flood of NADH blocks new glucose and fat burning, so drinking can cause low blood sugar and fatty liver. Acetaldehyde is a carcinogen.',
+    'xeno gluconeogenesis tagsynth', 'alt tg',
+    [['What causes the flush some people get from alcohol?', ['Acetaldehyde building up', 'Too much vitamin C', 'Low blood pressure only', 'Sugar in the drink'], 0, 'A common gene variant makes aldehyde dehydrogenase weak. It also raises cancer risk in people who drink.']]);
+
+  P('caffeine', 'detox', 'hp', '00232', 'Caffeine breakdown', 'Liver',
+    'One liver enzyme does most of the work, and its speed differs widely between people. The usual half-life is about 5 hours.',
+    'Caffeine → paraxanthine (about 80%), theobromine, theophylline → uric acid relatives', `
+Caffeine > Paraxanthine | Cytochrome P450 1A2 (unspecific monooxygenase) | 1.14.14.1 | | key
+Paraxanthine products > Methylated uric acids | Xanthine oxidase | 1.17.3.2 | These do not cause gout
+Paraxanthine products > Acetylated uracil (AFMU) | Arylamine N-acetyltransferase | 2.3.1.5`,
+    'Smoking speeds it up', 'Pregnancy and oral contraceptives slow it a lot',
+    'With a 5-hour half-life, a quarter of a 2 pm coffee is still there at midnight.',
+    'xeno uricacid', '',
+    [['If the half-life is 5 hours, how much caffeine is left after 10 hours?', ['A quarter', 'Half', 'None', 'Three-quarters'], 0, 'Half after 5 hours, then half of that after 10.']]);
+
+  /* ═══ plants and light ═══ */
+  P('light', 'plant', 'pm', '00195 00196', 'Photosynthesis: the light reactions', 'Thylakoid membranes in chloroplasts; cyanobacteria',
+    'Uses sunlight to split water, releasing the oxygen we breathe and making ATP and NADPH.',
+    '2 H₂O + 2 NADP⁺ + about 3 ADP + 3 Pi + light → O₂ + 2 NADPH + about 3 ATP', `
+2 water + light > O₂ + 4 H⁺ + electrons | Photosystem II | 1.10.3.9 | A manganese-calcium cluster splits the water | key
+Plastoquinol > Plastocyanin (reduced) | Plastoquinol–plastocyanin reductase (cytochrome b6f) | 7.1.1.6 | Pumps protons
+Plastocyanin + light > Reduced ferredoxin | Photosystem I | 1.97.1.12 | A second push from light
+Reduced ferredoxin + NADP⁺ > NADPH | Ferredoxin–NADP⁺ reductase | 1.18.1.2
+ADP + Pi > ATP | H⁺-transporting two-sector ATPase (ATP synthase) | 7.1.2.2 | The same motor as in mitochondria`,
+    'Light', 'Too much light: plants then release the extra as heat',
+    'Several weedkillers, such as atrazine, block photosystem II.',
+    'calvin oxphos', '',
+    [['Where does the oxygen from photosynthesis come from?', ['Water', 'Carbon dioxide', 'Soil', 'Glucose'], 0, 'Photosystem II splits water and releases its oxygen.']]);
+
+  P('calvin', 'plant', 'pm', '00710', 'Calvin cycle: turning CO₂ into sugar', 'Chloroplast stroma; cyanobacteria and many bacteria',
+    'Fixes carbon dioxide into sugar with the ATP and NADPH from light. Nearly all food starts here.',
+    '3 CO₂ + 9 ATP + 6 NADPH → glyceraldehyde 3-phosphate + 9 ADP + 8 Pi + 6 NADP⁺', `
+CO₂ + ribulose 1,5-bisphosphate > 2 × 3-phosphoglycerate | Ribulose-bisphosphate carboxylase (Rubisco) | 4.1.1.39 | Among the most abundant proteins on Earth | key
+3-phosphoglycerate + ATP > 1,3-bisphosphoglycerate | Phosphoglycerate kinase | 2.7.2.3
+1,3-bisphosphoglycerate + NADPH > Glyceraldehyde 3-phosphate | Glyceraldehyde-3-phosphate dehydrogenase (NADP⁺, phosphorylating) | 1.2.1.13 | One in six leaves as product
+Fructose 1,6-bisphosphate > Fructose 6-phosphate | Fructose-bisphosphatase | 3.1.3.11 | Switched on by light
+Sedoheptulose 1,7-bisphosphate > Sedoheptulose 7-phosphate | Sedoheptulose-bisphosphatase | 3.1.3.37
+Ribulose 5-phosphate + ATP > Ribulose 1,5-bisphosphate | Phosphoribulokinase | 2.7.1.19 | Resets the cycle`,
+    'Light, through thioredoxin and rising pH and magnesium', 'Darkness',
+    'Rubisco is slow and sometimes grabs oxygen instead of CO₂, which starts photorespiration.',
+    'light photoresp c4 starch', '',
+    [['Which enzyme captures CO₂ in this cycle?', ['Rubisco', 'Hexokinase', 'Catalase', 'Nitrogenase'], 0, 'It joins CO₂ to a five-carbon sugar.']]);
+
+  P('photoresp', 'plant', 'p', '00630', 'Photorespiration', 'Chloroplast, peroxisome and mitochondrion working together',
+    'Rescues carbon when Rubisco binds oxygen by mistake. It costs energy and releases some CO₂, more so in hot, dry weather.',
+    '2 phosphoglycolate → → 3-phosphoglycerate + CO₂ + NH₃', `
+O₂ + ribulose 1,5-bisphosphate > 3-phosphoglycerate + 2-phosphoglycolate | Ribulose-bisphosphate carboxylase (Rubisco) | 4.1.1.39 | The mistake | key
+2-phosphoglycolate > Glycolate | Phosphoglycolate phosphatase | 3.1.3.18
+Glycolate + O₂ > Glyoxylate + H₂O₂ | (S)-2-hydroxy-acid oxidase (glycolate oxidase) | 1.1.3.15 | In peroxisomes
+2 glycine > Serine + CO₂ + NH₃ | Glycine dehydrogenase (glycine cleavage system) | 1.4.4.2 | In mitochondria
+Hydroxypyruvate + NADH > Glycerate | Glycerate dehydrogenase | 1.1.1.29`,
+    'Heat, drought and low CO₂', 'High CO₂',
+    'It can cost crops such as wheat and rice a fifth or more of their potential yield, so scientists are engineering shortcuts.',
+    'calvin c4 serine', '',
+    [['When is photorespiration worst?', ['Hot, dry days', 'Cold nights', 'In deep water', 'In winter snow'], 0, 'Leaves close their pores to save water, so CO₂ runs low and oxygen builds up.']]);
+
+  P('c4', 'plant', 'p', '00710', 'C4 and CAM: beating the heat', 'C4: two leaf cell types. CAM: the same cell, day and night',
+    'Concentrates CO₂ around Rubisco. C4 plants (maize, sugarcane) do it in separate cells. CAM plants (cacti, pineapple) do it at separate times.',
+    'CO₂ is first caught as a four-carbon acid, then released beside Rubisco', `
+HCO₃⁻ + phosphoenolpyruvate > Oxaloacetate | Phosphoenolpyruvate carboxylase | 4.1.1.31 | Ignores oxygen | key
+Oxaloacetate + NADPH > Malate | Malate dehydrogenase (NADP⁺) | 1.1.1.82
+Malate > Pyruvate + CO₂ | Malate dehydrogenase (oxaloacetate-decarboxylating, NADP⁺) | 1.1.1.40 | Releases CO₂ at Rubisco
+Pyruvate + ATP + Pi > Phosphoenolpyruvate | Pyruvate, phosphate dikinase | 2.7.9.1 | Costs the equal of 2 ATP`,
+    'Heat and bright light (C4); night (CAM)', 'Cool, shaded conditions, where the extra ATP is not worth it',
+    'C4 plants are about 3% of flowering plant species but do close to a quarter of land photosynthesis.',
+    'calvin photoresp', '',
+    [['How does a cactus save water?', ['It takes in CO₂ at night', 'It has no pores', 'It does not use CO₂', 'It absorbs oxygen only'], 0, 'Its pores open in the cool of night, and the CO₂ is stored as acid until daylight.']]);
+
+  P('starch', 'plant', 'pm', '00500', 'Starch, sucrose and cellulose', 'Chloroplasts and storage organs; sucrose in cytosol; cellulose at the cell membrane',
+    'Turns new sugar into sucrose for transport, starch for storage and cellulose for structure.',
+    'Glucose 1-phosphate + ATP → ADP-glucose → starch', `
+Glucose 1-phosphate + ATP > ADP-glucose | Glucose-1-phosphate adenylyltransferase | 2.7.7.27 | | key
+ADP-glucose + chain > Longer starch | Starch synthase | 2.4.1.21
+UDP-glucose + fructose 6-phosphate > Sucrose 6-phosphate | Sucrose-phosphate synthase | 2.4.1.14
+Sucrose 6-phosphate > Sucrose | Sucrose-phosphate phosphatase | 3.1.3.24 | Table sugar
+UDP-glucose > Cellulose | Cellulose synthase (UDP-forming) | 2.4.1.12 | The most abundant organic polymer on Earth
+Starch > Maltose + shorter chains | α-amylase | 3.2.1.1 | In your saliva and pancreas too`,
+    'Light and high sugar', 'Low sugar and phosphate build-up',
+    'People digest starch but not cellulose. The only difference is how the glucose units are linked.',
+    'calvin glycolysis scfa', 'glu',
+    [['Starch and cellulose are both glucose chains. Why can’t we digest cellulose?', ['Our enzymes cannot cut its β-links', 'It contains nitrogen', 'It is toxic', 'It is too sweet'], 0, 'Amylase cuts α-links only. Gut bacteria ferment some fibre for us.']]);
+
+  P('shikimate', 'plant', 'pm', '00400', 'Shikimate pathway: aromatic amino acids', 'Plastids in plants; bacteria and fungi',
+    'Makes phenylalanine, tyrosine and tryptophan. Animals lack it, so phenylalanine and tryptophan are essential in our diet.',
+    'Phosphoenolpyruvate + erythrose 4-phosphate → → chorismate → Phe, Tyr, Trp', `
+Phosphoenolpyruvate + erythrose 4-phosphate > DAHP | 3-deoxy-7-phosphoheptulonate synthase | 2.5.1.54 | | key
+3-dehydroshikimate + NADPH > Shikimate | Shikimate dehydrogenase (NADP⁺) | 1.1.1.25
+Shikimate 3-phosphate + phosphoenolpyruvate > EPSP | 3-phosphoshikimate 1-carboxyvinyltransferase (EPSP synthase) | 2.5.1.19 | Blocked by glyphosate | key
+EPSP > Chorismate | Chorismate synthase | 4.2.3.5 | The branch point
+Chorismate > Prephenate | Chorismate mutase | 5.4.99.5 | To phenylalanine and tyrosine
+Chorismate + glutamine > Anthranilate | Anthranilate synthase | 4.1.3.27 | To tryptophan`,
+    'Demand for protein and lignin', 'The finished amino acids',
+    'Glyphosate targets an enzyme people don’t have. Many gut bacteria do have it, and what that means for health is still being studied.',
+    'phenylprop tryptophan phetyr', '',
+    [['Why are phenylalanine and tryptophan essential for people?', ['We lack the shikimate pathway', 'We destroy them', 'They are vitamins', 'They are made only in sunlight'], 0, 'Only plants and microbes can build the ring from scratch.']]);
+
+  P('mep', 'plant', 'pm', '00900 00902 00904 00909', 'MEP pathway and terpenes', 'Plastids; most bacteria; the malaria parasite',
+    'A second route to the five-carbon unit behind scents, rubber, carotenoids and the tail of chlorophyll.',
+    'Pyruvate + glyceraldehyde 3-phosphate → → isopentenyl-PP + dimethylallyl-PP', `
+Pyruvate + glyceraldehyde 3-phosphate > DXP + CO₂ | 1-deoxy-D-xylulose-5-phosphate synthase | 2.2.1.7 | Needs thiamine | key
+DXP + NADPH > MEP | 1-deoxy-D-xylulose-5-phosphate reductoisomerase | 1.1.1.267 | Blocked by fosmidomycin
+HMBPP > Isopentenyl-PP + dimethylallyl-PP | 4-hydroxy-3-methylbut-2-enyl diphosphate reductase | 1.17.7.4
+Isopentenyl-PP + dimethylallyl-PP > Geranyl-PP | Dimethylallyltranstransferase | 2.5.1.1 | Leads to menthol, limonene and other scents`,
+    'Light', 'Its own products',
+    'Because people use the mevalonate pathway instead, this one is a target for malaria and antibacterial research.',
+    'cholesterol carotenoid light', '',
+    [['Why is this pathway a good drug target?', ['Many microbes need it and people don’t have it', 'It makes ATP', 'It is in our nucleus', 'It is found only in animals'], 0, 'Blocking it should spare human cells.']]);
+
+  P('carotenoid', 'plant', 'pm', '00906', 'Carotenoids', 'Plastids, algae, fungi and bacteria',
+    'Makes the yellow, orange and red pigments that protect leaves from too much light and give us vitamin A.',
+    '2 geranylgeranyl-PP → phytoene → lycopene → β-carotene → zeaxanthin', `
+2 geranylgeranyl-PP > Phytoene | 15-cis-phytoene synthase | 2.5.1.32 | | key
+Phytoene > ζ-carotene | 15-cis-phytoene desaturase | 1.3.5.5 | Bleaching herbicides block it
+Lycopene > β-carotene | Lycopene β-cyclase | 5.5.1.19 | Red tomatoes to orange carrots
+β-carotene > Zeaxanthin | β-carotene 3-hydroxylase | 1.14.15.24 | Found in the centre of your retina`,
+    'Bright light and fruit ripening', 'Darkness',
+    'Golden Rice was given two of these genes so that the grain makes beta-carotene.',
+    'mep retinoid', '',
+    [['Which pigment makes tomatoes red?', ['Lycopene', 'Chlorophyll', 'Heme', 'Melanin'], 0, 'It is one step before beta-carotene.']]);
+
+  P('phenylprop', 'plant', 'p', '00940 00941 00942 00943 00944 00945', 'Phenylpropanoids: lignin, flavonoids and polyphenols', 'Plant cytosol and cell walls',
+    'Turns phenylalanine into lignin, which makes wood stiff, and into the flavonoids that colour berries, tea and red wine.',
+    'Phenylalanine → cinnamate → p-coumaroyl-CoA → lignin or flavonoids', `
+Phenylalanine > Cinnamate + NH₃ | Phenylalanine ammonia-lyase | 4.3.1.24 | | key
+Cinnamate + O₂ > p-coumarate | Trans-cinnamate 4-monooxygenase | 1.14.14.91
+p-coumarate + CoA > p-coumaroyl-CoA | 4-coumarate–CoA ligase | 6.2.1.12 | The branch point
+p-coumaroyl-CoA + 3 malonyl-CoA > Naringenin chalcone | Chalcone synthase | 2.3.1.74 | To flavonoids and anthocyanins
+Coumaroyl aldehyde + NADPH > Lignin building block | Cinnamyl-alcohol dehydrogenase | 1.1.1.195 | To lignin`,
+    'UV light, wounding and infection', 'Cinnamate',
+    'Diets rich in polyphenol foods go with better heart health. Most are changed by gut bacteria before they reach the blood.',
+    'shikimate', '',
+    [['What gives wood its stiffness?', ['Lignin', 'Starch', 'Chlorophyll', 'Sucrose'], 0, 'It fills the spaces between cellulose fibres, like concrete around steel.']]);
+
+  P('glyoxylate', 'plant', 'pm', '00630', 'Glyoxylate cycle: fat into sugar', 'Glyoxysomes of seeds; bacteria and fungi',
+    'A shortcut across the citric acid cycle that skips the two CO₂-losing steps, so oily seeds can turn fat into sugar.',
+    '2 acetyl-CoA + NAD⁺ + 2 H₂O → succinate + 2 CoA + NADH', `
+Isocitrate > Succinate + glyoxylate | Isocitrate lyase | 4.1.3.1 | | key
+Glyoxylate + acetyl-CoA > Malate | Malate synthase | 2.3.3.9
+Malate > Oxaloacetate | Malate dehydrogenase | 1.1.1.37 | On to sugar by gluconeogenesis`,
+    'Growth on fat or acetate', 'Glucose',
+    'The tuberculosis bacterium uses this cycle to live on fat inside our cells.',
+    'tca betaox gluconeogenesis', '',
+    [['What can a sprouting sunflower seed do that you can’t?', ['Turn fat into sugar', 'Burn glucose', 'Make ATP', 'Use oxygen'], 0, 'The glyoxylate cycle saves both carbons of acetyl-CoA. Animals lose them as CO₂.']]);
+
+  /* ═══ microbes and the planet ═══ */
+  P('ferment', 'micro', 'pm', '00620 00010 00650', 'Fermentation', 'Yeast and bacteria without oxygen',
+    'Regenerates NAD⁺ without oxygen by turning pyruvate into alcohol, lactic acid or other products. It gives us bread, yogurt, beer and kimchi.',
+    'Glucose + 2 ADP + 2 Pi → 2 ethanol + 2 CO₂ + 2 ATP', `
+Pyruvate > Acetaldehyde + CO₂ | Pyruvate decarboxylase | 4.1.1.1 | The bubbles in bread; needs thiamine | key
+Acetaldehyde + NADH > Ethanol + NAD⁺ | Alcohol dehydrogenase | 1.1.1.1
+Pyruvate + NADH > D-lactate or L-lactate | L-lactate dehydrogenase | 1.1.1.27 | Yogurt, sauerkraut and kimchi
+Pyruvate + CoA > Acetyl-CoA + formate | Formate C-acetyltransferase | 2.3.1.54 | Mixed-acid route in gut bacteria`,
+    'No oxygen; in yeast, high sugar as well', 'Oxygen',
+    'It yields only 2 ATP per glucose, against about 30 with oxygen, so microbes run it fast.',
+    'glycolysis lactate scfa', '',
+    [['What makes bread rise?', ['CO₂ from yeast fermentation', 'Oxygen from flour', 'Steam only', 'Lactic acid'], 0, 'Pyruvate decarboxylase releases CO₂, and the dough traps it.']]);
+
+  P('scfa', 'micro', 'hm', '00650 00640', 'Gut fibre to short-chain fatty acids', 'Bacteria in the large intestine',
+    'Bacteria ferment fibre into acetate, propionate and butyrate. Butyrate is the main fuel of the cells lining your colon.',
+    'Fibre → pyruvate → acetyl-CoA → butyrate, acetate and propionate', `
+2 acetyl-CoA > Acetoacetyl-CoA | Acetyl-CoA C-acetyltransferase | 2.3.1.9
+Acetoacetyl-CoA > 3-hydroxybutyryl-CoA | 3-hydroxybutyryl-CoA dehydrogenase | 1.1.1.157
+Crotonyl-CoA > Butyryl-CoA | Butanoyl-CoA dehydrogenase complex (NAD⁺, ferredoxin) | 1.3.1.109 | Stores energy as well | key
+Butyryl-CoA + acetate > Butyrate + acetyl-CoA | Butyryl-CoA:acetate CoA-transferase | 2.8.3.8 | The main last step in the gut`,
+    'A varied, high-fibre diet', 'Low fibre and some antibiotics',
+    'Low fibre means less butyrate, and a gut barrier with less fuel. Most human evidence is about eating fibre, not about taking butyrate.',
+    'ferment propionate bile', '',
+    [['What do the cells lining your colon mainly burn?', ['Butyrate made by bacteria', 'Caffeine', 'Bilirubin', 'Lactose'], 0, 'It supplies most of their energy.']]);
+
+  P('ed', 'micro', 'pm', '00030', 'Entner–Doudoroff pathway', 'Many bacteria and archaea, some algae and plants',
+    'An alternative to glycolysis with only four special steps. It makes half the ATP but needs far less enzyme protein.',
+    'Glucose + NADP⁺ + NAD⁺ + ADP + Pi → 2 pyruvate + NADPH + NADH + ATP', `
+Glucose 6-phosphate > 6-phosphogluconolactone | Glucose-6-phosphate dehydrogenase (NADP⁺) | 1.1.1.49
+6-phosphogluconolactone > 6-phosphogluconate | 6-phosphogluconolactonase | 3.1.1.31
+6-phosphogluconate > KDPG | Phosphogluconate dehydratase | 4.2.1.12 | | key
+KDPG > Pyruvate + glyceraldehyde 3-phosphate | 2-dehydro-3-deoxy-phosphogluconate aldolase | 4.1.2.14`,
+    'Gluconate and oxygen-rich conditions', 'Depends on the species',
+    'Zymomonas, which ferments agave sap into pulque, uses it instead of glycolysis.',
+    'glycolysis ppp ferment', '',
+    [['What is the trade-off of this pathway?', ['Less ATP but less enzyme to build', 'More ATP but slower', 'It needs light', 'It needs no sugar'], 0, 'It gives 1 ATP per glucose instead of 2, at a lower protein cost.']]);
+
+  P('nfix', 'micro', 'm', '00910', 'Nitrogen fixation', 'Soil and ocean bacteria, and nodules on bean roots',
+    'Turns nitrogen gas into ammonia that life can use. Only some bacteria and archaea can do it, and it is costly.',
+    'N₂ + 8 H⁺ + 8 e⁻ + 16 ATP → 2 NH₃ + H₂ + 16 ADP + 16 Pi', `
+N₂ + 16 ATP > 2 NH₃ + H₂ | Nitrogenase | 1.18.6.1 | Iron-molybdenum core, destroyed by oxygen | key
+NH₄⁺ + glutamate + ATP > Glutamine | Glutamine synthetase | 6.3.1.2
+Glutamine + 2-oxoglutarate + NADPH > 2 glutamate | Glutamate synthase (NADPH) | 1.4.1.13 | Nitrogen now enters amino acids`,
+    'A shortage of fixed nitrogen', 'Ammonia and oxygen',
+    'Rotating crops with beans feeds the soil. Industry does the same reaction (Haber–Bosch) at high heat and pressure, using about 1 to 2% of the world’s energy.',
+    'ncycle transamination', '',
+    [['Why do farmers rotate crops with beans?', ['Bacteria in their roots fix nitrogen into the soil', 'Beans repel rain', 'Beans make iron', 'Beans need no water'], 0, 'The nodules hold rhizobia, protected from oxygen by a plant hemoglobin.']]);
+
+  P('ncycle', 'micro', 'pm', '00910', 'Nitrification, denitrification and nitrate use', 'Soil, water and wastewater; nitrate use also in plants',
+    'Moves nitrogen between ammonia, nitrate and gas. Some bacteria live on the energy.',
+    'NH₃ → NO₂⁻ → NO₃⁻ (nitrification); NO₃⁻ → NO₂⁻ → NO → N₂O → N₂ (denitrification)', `
+Ammonia + O₂ > Hydroxylamine | Ammonia monooxygenase | 1.14.99.39 | | key
+Nitrite > Nitrate | Nitrite oxidoreductase (a nitrate reductase working in reverse) | 1.7.5.1 | Completes nitrification
+Nitrate > Nitrite | Nitrate reductase (NADH) | 1.7.1.1 | In plants
+Nitrite > Nitric oxide | Nitrite reductase (NO-forming) | 1.7.2.1
+Nitrous oxide > N₂ | Nitrous-oxide reductase | 1.7.2.4 | A copper enzyme; without it, a greenhouse gas escapes`,
+    'Ammonia with oxygen (nitrification); nitrate without oxygen (denitrification)', 'Oxygen stops denitrification',
+    'Extra fertiliser feeds these bacteria, which release nitrous oxide, a strong greenhouse gas. Bacteria in your mouth turn nitrate from beets into nitrite, which can become nitric oxide.',
+    'nfix arginine', '',
+    [['Which greenhouse gas can this pathway release?', ['Nitrous oxide', 'Methane', 'Ozone', 'Helium'], 0, 'It escapes when the last step is incomplete.']]);
+
+  P('sulfur', 'micro', 'hpm', '00920', 'Sulfur metabolism', 'Plants, bacteria and archaea; people only activate sulfate',
+    'Plants and microbes turn sulfate into sulfide and then cysteine. Other microbes breathe sulfate instead of oxygen.',
+    'SO₄²⁻ → APS → SO₃²⁻ → S²⁻ → cysteine', `
+Sulfate + ATP > APS | Sulfate adenylyltransferase | 2.7.7.4 | Activates sulfate; people have it too | key
+APS + ATP > PAPS | Adenylyl-sulfate kinase | 2.7.1.25 | The sulfate donor for cartilage and detox
+Sulfite > Sulfide | Assimilatory sulfite reductase (ferredoxin) | 1.8.7.1 | In plants
+Sulfide + O-acetylserine > Cysteine | Cysteine synthase | 2.5.1.47
+Sulfite > Sulfate | Sulfite oxidase | 1.8.3.1 | In people; a molybdenum enzyme`,
+    'Demand for cysteine', 'Cysteine and sulfide',
+    'The rotten-egg smell of marshes is hydrogen sulfide from sulfate-breathing bacteria.',
+    'gag methionine glutathione', '',
+    [['What makes the rotten-egg smell of a marsh?', ['Hydrogen sulfide from bacteria', 'Ammonia', 'Oxygen', 'Carbon dioxide'], 0, 'Without oxygen, some bacteria breathe sulfate and give off sulfide.']]);
+
+  P('methane', 'micro', 'm', '00680', 'Methane: making it and eating it', 'Archaea in wetlands, cows and guts; methane-eating bacteria',
+    'Some archaea live by making methane. Other microbes eat it before it reaches the air.',
+    'CO₂ + 4 H₂ → CH₄ + 2 H₂O (making); CH₄ + 2 O₂ → CO₂ + 2 H₂O (eating)', `
+CO₂ + reduced ferredoxin > Formylmethanofuran | Formylmethanofuran dehydrogenase | 1.2.7.12 | The first step from CO₂
+Methyl-coenzyme M + coenzyme B > Methane | Coenzyme-B sulfoethylthiotransferase (methyl-CoM reductase) | 2.8.4.1 | A nickel enzyme that makes nearly all biological methane | key
+Methane + O₂ > Methanol | Methane monooxygenase (soluble) | 1.14.13.25 | The first step of eating it
+Methanol > Formaldehyde | Methanol dehydrogenase (cytochrome c) | 1.1.2.7`,
+    'Hydrogen, acetate and no oxygen', 'Oxygen stops methane-making',
+    'Methane from cattle, rice fields and wetlands warms the climate. In breath tests, methane shows that these archaea live in the gut.',
+    'acetogenesis ferment', '',
+    [['Which living things make methane?', ['Archaea', 'Plants', 'Yeasts', 'Viruses'], 0, 'The cow does not make it. The archaea in its rumen do.']]);
+
+  P('acetogenesis', 'micro', 'm', '00720', 'Other ways to fix carbon', 'Bacteria and archaea in vents, sediments and guts',
+    'Life has at least six other ways besides the Calvin cycle to build carbon from CO₂. The Wood–Ljungdahl route may be the oldest.',
+    'Wood–Ljungdahl: 2 CO₂ + 4 H₂ + CoA → acetyl-CoA + 3 H₂O', `
+CO₂ > CO | Carbon-monoxide dehydrogenase (ferredoxin) | 1.2.7.4 | A nickel-iron enzyme
+CO + methyl group + CoA > Acetyl-CoA | CO-methylating acetyl-CoA synthase | 2.3.1.169 | Wood–Ljungdahl | key
+Citrate + ATP + CoA > Acetyl-CoA + oxaloacetate | ATP citrate synthase | 2.3.3.8 | Reverse citric acid cycle
+Acetyl-CoA + CO₂ > Pyruvate | Pyruvate synthase | 1.2.7.1 | Reverse of burning pyruvate
+Acetyl-CoA + HCO₃⁻ > Malonyl-CoA | Acetyl-CoA carboxylase | 6.4.1.2 | 3-hydroxypropionate cycle`,
+    'Hydrogen and no oxygen', 'Oxygen, which destroys several of these enzymes',
+    'These routes feed whole ecosystems at deep-sea vents without any sunlight, and industry uses them to turn waste gas into fuel.',
+    'calvin tca methane', '',
+    [['Can life build itself from CO₂ without sunlight?', ['Yes, using chemical energy such as hydrogen', 'No, never', 'Only in animals', 'Only in deserts'], 0, 'Microbes at deep-sea vents do it, and animals there live on them.']]);
+
+  P('bcaasynth', 'micro', 'pm', '00290 00660', 'Making leucine, isoleucine and valine', 'Plastids; bacteria and fungi',
+    'Builds the branched-chain amino acids that people must get from food.',
+    '2 pyruvate → → valine; plus acetyl-CoA → leucine', `
+2 pyruvate > 2-acetolactate + CO₂ | Acetolactate synthase | 2.2.1.6 | Target of several weedkillers | key
+2-acetolactate + NADPH > 2,3-dihydroxyisovalerate | Ketol-acid reductoisomerase (NADP⁺) | 1.1.1.86
+2,3-dihydroxyisovalerate > 2-ketoisovalerate | Dihydroxy-acid dehydratase | 4.2.1.9
+2-ketoisovalerate + acetyl-CoA > 2-isopropylmalate | 2-isopropylmalate synthase | 2.3.3.13 | To leucine
+Threonine > 2-oxobutanoate + NH₃ | Threonine ammonia-lyase | 4.3.1.19 | To isoleucine`,
+    'Demand for protein', 'The finished amino acids',
+    'Because animals lack it, blockers of this pathway kill weeds with low toxicity to people.',
+    'bcaa aspfamily', '',
+    [['People get leucine from…', ['Food', 'Sunlight', 'Their own liver', 'Water'], 0, 'Only plants, fungi and bacteria can build it.']]);
+
+  P('aspfamily', 'micro', 'pm', '00300 00260 00270', 'Making lysine, threonine and methionine', 'Plastids and bacteria',
+    'One starting point, aspartate, gives three amino acids that are essential for people.',
+    'Aspartate → aspartate semialdehyde → lysine, threonine and methionine', `
+Aspartate + ATP > Aspartyl phosphate | Aspartate kinase | 2.7.2.4 | | key
+Aspartyl phosphate + NADPH > Aspartate semialdehyde | Aspartate-semialdehyde dehydrogenase | 1.2.1.11
+Aspartate semialdehyde + pyruvate > Dihydrodipicolinate precursor | 4-hydroxy-tetrahydrodipicolinate synthase | 4.3.3.7 | To lysine | key
+meso-diaminopimelate > Lysine + CO₂ | Diaminopimelate decarboxylase | 4.1.1.20
+Aspartate semialdehyde + NADPH > Homoserine | Homoserine dehydrogenase | 1.1.1.3 | To threonine and methionine`,
+    'Demand for protein', 'Lysine and threonine',
+    'Industry grows bacteria tuned for this pathway to make lysine for animal feed, millions of tonnes a year.',
+    'bcaasynth peptidoglycan lysine methionine', '',
+    [['Lysine, threonine and methionine all start from which amino acid?', ['Aspartate', 'Glycine', 'Tyrosine', 'Proline'], 0, 'They are called the aspartate family.']]);
+
+  P('hisynth', 'micro', 'pm', '00340', 'Making histidine', 'Plastids, bacteria and fungi',
+    'A ten-reaction route that borrows its ring atoms from ATP itself.',
+    'PRPP + ATP + glutamine → → histidine', `
+PRPP + ATP > Phosphoribosyl-ATP | ATP phosphoribosyltransferase | 2.4.2.17 | | key
+Imidazole glycerol phosphate > Imidazole acetol phosphate | Imidazoleglycerol-phosphate dehydratase | 4.2.1.19
+Histidinol phosphate > Histidinol | Histidinol-phosphatase | 3.1.3.15
+Histidinol + 2 NAD⁺ > Histidine | Histidinol dehydrogenase | 1.1.1.23`,
+    'Demand for protein', 'Histidine',
+    'In bacteria these genes sit side by side and switch on together, one of the first such groups (operons) to be studied.',
+    'histidine nucsynth', '',
+    [['Which molecule donates part of histidine’s ring?', ['ATP', 'Cholesterol', 'Urea', 'Heme'], 0, 'It is an unusual use of ATP: as building material, not as energy.']]);
+
+  P('peptidoglycan', 'micro', 'm', '00550 00552', 'Bacterial cell wall', 'Bacterial cytosol and membrane',
+    'Builds the mesh that stops bacteria from bursting. People have nothing like it, so it is the target of penicillin and many other antibiotics.',
+    'UDP-GlcNAc + phosphoenolpyruvate + amino acids → cross-linked wall', `
+UDP-GlcNAc + phosphoenolpyruvate > UDP-GlcNAc-enolpyruvate | UDP-N-acetylglucosamine 1-carboxyvinyltransferase (MurA) | 2.5.1.7 | Blocked by fosfomycin | key
+2 D-alanine + ATP > D-alanyl-D-alanine | D-alanine–D-alanine ligase | 6.3.2.4
+Lipid II > Longer sugar strand | Peptidoglycan glycosyltransferase | 2.4.99.28
+Neighbouring strands > Cross-linked wall | Serine-type D-Ala-D-Ala carboxypeptidase (penicillin-binding protein) | 3.4.16.4 | Blocked by penicillin; vancomycin hides its target | key`,
+    'Growth and division', 'Antibiotics',
+    'MRSA carries a changed cross-linking enzyme that penicillins cannot block. Antibiotics do nothing against viruses, which have no wall.',
+    'hexosamine aspfamily antibiotic', '',
+    [['Why does penicillin not harm human cells?', ['We have no peptidoglycan wall', 'We digest it first', 'Our cells are bigger', 'It only works in soil'], 0, 'Its target enzyme does not exist in our cells.']]);
+
+  P('lps', 'micro', 'm', '00540', 'Lipopolysaccharide (endotoxin)', 'Outer membrane of Gram-negative bacteria',
+    'Builds the outer coat of bacteria such as E. coli. Your immune system reads it as an alarm.',
+    'UDP-GlcNAc + fatty acids + Kdo → lipid A → lipopolysaccharide', `
+UDP-GlcNAc + acyl carrier > Acyl-UDP-GlcNAc | Acyl-[acyl-carrier-protein]–UDP-N-acetylglucosamine O-acyltransferase (LpxA) | 2.3.1.129
+Acyl-UDP-GlcNAc > Deacetylated product | UDP-3-O-acyl-N-acetylglucosamine deacetylase (LpxC) | 3.5.1.108 | The committed step | key
+Disaccharide + ATP > Lipid IVA | Tetraacyldisaccharide 4′-kinase | 2.7.1.130
+Lipid IVA + Kdo > Kdo-lipid IVA | Lipid IVA 3-deoxy-D-manno-octulosonic acid transferase | 2.4.99.12`,
+    'Bacterial growth', 'A protease that removes LpxC when there is enough',
+    'In sepsis, lipopolysaccharide in the blood can set off a dangerous whole-body reaction. Sepsis is an emergency.',
+    'peptidoglycan hexosamine', 'crp',
+    [['Which part of lipopolysaccharide triggers the immune alarm?', ['Lipid A', 'Water', 'Glycogen', 'DNA'], 0, 'The receptor TLR4 on immune cells recognises it.']]);
+
+  P('antibiotic', 'micro', 'pm', '00311 00998 01054 00522', 'Penicillin and other natural medicines', 'Fungi and soil bacteria',
+    'Large enzymes join amino acids or small acids like an assembly line, giving penicillin, erythromycin and many cancer medicines.',
+    'Aminoadipate + cysteine + valine → isopenicillin N → penicillin', `
+Aminoadipate + cysteine + valine > ACV tripeptide | N-(5-amino-5-carboxypentanoyl)-L-cysteinyl-D-valine synthase | 6.3.2.26 | An assembly-line enzyme | key
+ACV + O₂ > Isopenicillin N | Isopenicillin-N synthase | 1.21.3.1 | Closes both rings at once
+Isopenicillin N + phenylacetyl-CoA > Penicillin G | Isopenicillin-N N-acyltransferase | 2.3.1.164
+Propionyl-CoA + 6 methylmalonyl-CoA > 6-deoxyerythronolide B | 6-deoxyerythronolide-B synthase | 2.3.1.94 | A polyketide line, towards erythromycin`,
+    'Crowding and shortage of food', 'Easy sugar, such as glucose',
+    'About two-thirds of antibiotics in use come from natural products or are based on them. Bacteria fight back with enzymes that cut the penicillin ring.',
+    'peptidoglycan fasynth', '',
+    [['What kind of enzyme builds the penicillin backbone?', ['An assembly-line peptide synthase', 'A ribosome', 'Hemoglobin', 'Amylase'], 0, 'It joins three amino acids without a ribosome or messenger RNA.']]);
+
+  P('aromatic', 'micro', 'm', '00362 00623 00622 00624 00626', 'Breaking down pollutants', 'Soil and water bacteria',
+    'Opens the tough rings in oil, solvents and lignin, so bacteria can eat them. This is how oil spills are cleaned by nature.',
+    'Benzoate → catechol → ring opened → acetyl-CoA + succinyl-CoA', `
+Toluene + O₂ > Toluene cis-dihydrodiol | Toluene dioxygenase | 1.14.12.11
+Benzoate + O₂ > Benzoate dihydrodiol | Benzoate 1,2-dioxygenase | 1.14.12.10
+Catechol + O₂ > cis,cis-muconate | Catechol 1,2-dioxygenase | 1.13.11.1 | Opens the ring | key
+Catechol + O₂ > 2-hydroxymuconate semialdehyde | Catechol 2,3-dioxygenase | 1.13.11.2 | Opens it at another place`,
+    'The pollutant itself switches the genes on', 'Easier food nearby',
+    'Bioremediation adds air and nutrients to help these bacteria. Heavily chlorinated chemicals resist them and last for decades.',
+    'tca shikimate', '',
+    [['What is the hardest part of eating an oil molecule like benzene?', ['Opening its ring', 'Finding water', 'Making DNA', 'Moving it'], 0, 'The ring is very stable. Dioxygenases use oxygen to split it.']]);
+
+  /* ═══ every other KEGG metabolic map, in one line: [number, name, what it does, the taught pathway it sits nearest (or '')] ═══ */
+  const MORE = [
+    ['00073', 'Cutin, suberine and wax biosynthesis', 'Makes the waxy skin that keeps leaves from drying out.', 'elongation'],
+    ['00074', 'Mycolic acid biosynthesis', 'Makes the very long waxy fats around the tuberculosis bacterium; isoniazid blocks it.', 'fasynth'],
+    ['00232', 'Caffeine metabolism', '', 'caffeine'],
+    ['00253', 'Tetracycline biosynthesis', 'Soil bacteria make the four-ring tetracycline antibiotics.', 'antibiotic'],
+    ['00254', 'Aflatoxin biosynthesis', 'Moulds on nuts and grain make aflatoxin, a strong liver carcinogen.', 'antibiotic'],
+    ['00261', 'Monobactam biosynthesis', 'Bacteria make single-ring relatives of penicillin.', 'antibiotic'],
+    ['00331', 'Clavulanic acid biosynthesis', 'Makes the partner that protects amoxicillin from bacterial enzymes.', 'antibiotic'],
+    ['00332', 'Carbapenem biosynthesis', 'Makes carbapenems, antibiotics kept for hard-to-treat infections.', 'antibiotic'],
+    ['00333', 'Prodigiosin biosynthesis', 'Makes the blood-red pigment of Serratia bacteria.', 'antibiotic'],
+    ['00361', 'Chlorocyclohexane and chlorobenzene degradation', 'Bacteria strip chlorine from old pesticides such as lindane.', 'aromatic'],
+    ['00363', 'Bisphenol degradation', 'Bacteria break down BPA from plastics.', 'aromatic'],
+    ['00364', 'Fluorobenzoate degradation', 'Bacteria break down fluorine-carrying ring compounds.', 'aromatic'],
+    ['00365', 'Furfural degradation', 'Microbes clear furfural, which forms when plant sugars are heated.', 'aromatic'],
+    ['00401', 'Novobiocin biosynthesis', 'Makes an antibiotic that blocks a DNA-winding enzyme.', 'antibiotic'],
+    ['00402', 'Benzoxazinoid biosynthesis', 'Maize, wheat and rye make these against insects.', 'shikimate'],
+    ['00403', 'Indole diterpene alkaloid biosynthesis', 'Fungi make nerve toxins that cause staggers in grazing animals.', 'mep'],
+    ['00404', 'Staurosporine biosynthesis', 'Makes a molecule that inspired kinase-blocking cancer medicines.', 'tryptophan'],
+    ['00405', 'Phenazine biosynthesis', 'Pseudomonas makes coloured electron carriers that help it invade.', 'shikimate'],
+    ['00430', 'Taurine and hypotaurine metabolism', 'Makes taurine from cysteine. It tags bile acids and is plentiful in heart, muscle and retina.', 'bile'],
+    ['00440', 'Phosphonate and phosphinate metabolism', 'Handles molecules with a carbon-phosphorus bond, a phosphorus source for ocean microbes.', ''],
+    ['00450', 'Selenocompound metabolism', 'Turns dietary selenium into selenocysteine, the 21st amino acid, for thyroid and antioxidant enzymes.', 'glutathione'],
+    ['00460', 'Cyanoamino acid metabolism', 'Cassava and bitter almonds store cyanide in sugar-linked form. Correct preparation removes it.', ''],
+    ['00470', 'D-Amino acid metabolism', 'Mirror-image amino acids: D-alanine in bacterial walls, D-serine as a brain signal.', 'peptidoglycan'],
+    ['00511', 'Other glycan degradation', 'Lysosomes take sugar trees apart. Missing enzymes cause storage diseases.', 'nglycan'],
+    ['00512', 'Mucin type O-glycan biosynthesis', 'Adds the sugars that make mucus slippery.', 'nglycan'],
+    ['00514', 'Other types of O-glycan biosynthesis', 'Adds single sugars to proteins such as Notch, which steer development.', 'nglycan'],
+    ['00515', 'Mannose type O-glycan biosynthesis', 'Links muscle fibres to their surroundings. Faults cause some muscular dystrophies.', 'nglycan'],
+    ['00521', 'Streptomycin biosynthesis', 'Makes the first antibiotic that worked against tuberculosis.', 'antibiotic'],
+    ['00523', 'Polyketide sugar unit biosynthesis', 'Makes the unusual sugars that switch on antibiotics such as erythromycin.', 'antibiotic'],
+    ['00524', 'Neomycin, kanamycin and gentamicin biosynthesis', 'Makes the aminoglycoside antibiotics.', 'antibiotic'],
+    ['00525', 'Acarbose and validamycin biosynthesis', 'Bacteria make acarbose, which slows starch digestion and is used in diabetes.', 'starch'],
+    ['00541', 'Biosynthesis of various nucleotide sugars', 'Makes the activated sugars for bacterial coats.', 'hexosamine'],
+    ['00542', 'O-Antigen repeat unit structures', 'The outer sugar pattern that gives E. coli types names such as O157.', 'lps'],
+    ['00543', 'Exopolysaccharide biosynthesis', 'Makes the slime that holds biofilms together, including dental plaque.', 'lps'],
+    ['00562', 'Inositol phosphate metabolism', 'Makes signals that release calcium in cells, and phytate, the phosphorus store of seeds.', 'phospholipid'],
+    ['00563', 'GPI-anchor biosynthesis', 'Makes the fat-and-sugar anchors that hold many proteins to the cell surface.', 'nglycan'],
+    ['00566', 'Sulfoquinovose metabolism', 'Breaks down the sulfur sugar found in every green leaf.', 'sulfur'],
+    ['00571', 'Lipoarabinomannan biosynthesis', 'Makes a coat molecule that helps tuberculosis hide in immune cells.', 'lps'],
+    ['00572', 'Arabinogalactan biosynthesis (Mycobacterium)', 'Makes the middle layer of the tuberculosis cell wall; ethambutol blocks it.', 'peptidoglycan'],
+    ['00621', 'Dioxin degradation', 'A few bacteria can slowly break down dioxins.', 'aromatic'],
+    ['00625', 'Chloroalkane and chloroalkene degradation', 'Bacteria strip chlorine from dry-cleaning and degreasing solvents.', 'aromatic'],
+    ['00627', 'Aminobenzoate degradation', 'Bacteria break down nitrogen-carrying ring compounds and some dyes.', 'aromatic'],
+    ['00633', 'Nitrotoluene degradation', 'Microbes break down TNT at old weapons sites.', 'aromatic'],
+    ['00642', 'Ethylbenzene degradation', 'Bacteria eat this part of petrol, with or without oxygen.', 'aromatic'],
+    ['00643', 'Styrene degradation', 'Bacteria and fungi eat the building block of polystyrene.', 'aromatic'],
+    ['00791', 'Atrazine degradation', 'Soil bacteria evolved within decades to eat this weedkiller.', 'aromatic'],
+    ['00901', 'Indole alkaloid biosynthesis', 'Plants make vincristine-type cancer medicines and others from tryptophan.', 'tryptophan'],
+    ['00903', 'Limonene degradation', 'Microbes eat the scent of citrus peel.', 'mep'],
+    ['00905', 'Brassinosteroid biosynthesis', 'Makes the plant’s own steroid growth hormones.', 'cholesterol'],
+    ['00907', 'Pinene, camphor and geraniol degradation', 'Microbes eat pine and camphor scents.', 'mep'],
+    ['00908', 'Zeatin biosynthesis', 'Makes cytokinins, the plant hormones that keep leaves young.', 'mep'],
+    ['00930', 'Caprolactam degradation', 'Bacteria eat the building block of nylon.', 'aromatic'],
+    ['00946', 'Degradation of flavonoids', 'Gut bacteria turn plant polyphenols into the forms that reach your blood.', 'phenylprop'],
+    ['00950', 'Isoquinoline alkaloid biosynthesis', 'The opium poppy makes morphine and codeine from tyrosine.', 'phetyr'],
+    ['00960', 'Tropane, piperidine and pyridine alkaloid biosynthesis', 'Plants make atropine, cocaine and nicotine.', 'arginine'],
+    ['00965', 'Betalain biosynthesis', 'Makes the red of beets.', 'phetyr'],
+    ['00966', 'Glucosinolate metabolism', 'Makes the bite of mustard and broccoli. Chopping releases sulforaphane.', 'methionine'],
+    ['00970', 'Aminoacyl-tRNA biosynthesis', 'Loads each amino acid onto its carrier for protein building: where metabolism meets the genetic code.', ''],
+    ['00975', 'Biosynthesis of various siderophores', 'Bacteria make iron-grabbing molecules to steal iron from us.', 'heme'],
+    ['00981', 'Insect hormone biosynthesis', 'Makes the hormones that time moulting and adulthood in insects.', 'cholesterol'],
+    ['00984', 'Steroid degradation', 'Bacteria eat cholesterol. Tuberculosis does it inside our cells.', 'cholesterol'],
+    ['00996', 'Biosynthesis of various alkaloids', 'A group of smaller alkaloid routes in plants and fungi.', 'phetyr'],
+    ['00997', 'Biosynthesis of various other secondary metabolites', 'A group of smaller routes to defensive and signalling molecules.', 'antibiotic'],
+    ['00999', 'Biosynthesis of various plant secondary metabolites', 'A group of smaller plant routes, many with useful drugs or flavours.', 'phenylprop'],
+    ['01051', 'Biosynthesis of ansamycins', 'Makes rifamycins, the parents of the tuberculosis medicine rifampicin.', 'antibiotic'],
+    ['01052', 'Type I polyketide structures', 'Structures made by large assembly-line enzymes, including erythromycin.', 'antibiotic'],
+    ['01053', 'Biosynthesis of siderophore group nonribosomal peptides', 'Assembly lines for iron-grabbing peptides.', 'heme'],
+    ['01055', 'Biosynthesis of vancomycin group antibiotics', 'Makes vancomycin, used against resistant infections.', 'antibiotic'],
+    ['01056', 'Biosynthesis of type II polyketide backbone', 'Makes the ringed backbones behind several antibiotics.', 'antibiotic'],
+    ['01057', 'Biosynthesis of type II polyketide products', 'Finishes those backbones into products such as the cancer medicine doxorubicin.', 'antibiotic'],
+    ['01059', 'Biosynthesis of enediyne antibiotics', 'Makes some of the most potent DNA-cutting molecules known.', 'antibiotic']
+  ].filter((x) => x[2]);
+
+  /* the crossroads: [molecule, what it is, pathways that make it, pathways that use it] */
+  const HUBS = [
+    ['Glucose 6-phosphate', 'The first form of glucose inside a cell. Four roads leave from here.', 'glycogenolysis gluconeogenesis', 'glycolysis glycogenesis ppp'],
+    ['Pyruvate', 'The end of glycolysis and the fork between using oxygen or not.', 'glycolysis ed c4', 'pdh lactate gluconeogenesis ferment'],
+    ['Acetyl-CoA', 'The meeting point of sugar, fat and protein.', 'pdh betaox ketolysis bcaa', 'tca fasynth ketogenesis cholesterol'],
+    ['Oxaloacetate', 'Keeps the citric acid cycle turning and starts new glucose.', 'tca gluconeogenesis', 'tca gluconeogenesis transamination'],
+    ['2-oxoglutarate and glutamate', 'The exchange desk for nitrogen.', 'tca transamination', 'transamination gaba glutathione arginine'],
+    ['NADPH', 'Power for building and for defence.', 'ppp light', 'fasynth cholesterol glutathione dntp'],
+    ['PRPP', 'Activated ribose, the start of DNA and RNA letters.', 'nucsynth', 'nucsynth uricacid pyrimidine nad hisynth'],
+    ['SAM', 'The methyl donor for more than 100 reactions.', 'methionine', 'creatine catechol phospholipid tryptophan'],
+    ['Succinyl-CoA', 'Links odd-chain fats and some amino acids to heme.', 'tca propionate', 'heme ketolysis'],
+    ['Chorismate', 'The plant and microbe branch point for ring-shaped molecules.', 'shikimate', 'shikimate folate']
+  ];
+  /* what runs when: [state, what is happening, on, off] */
+  const STATES = [
+    ['Just after a meal', 'Insulin is high. Sugar is burned and stored, and extra becomes fat.', 'glycolysis glycogenesis fasynth tagsynth cholesterol', 'lipolysis ketogenesis gluconeogenesis glycogenolysis'],
+    ['Overnight', 'Insulin falls and glucagon rises. The liver feeds the brain from glycogen, then from new glucose.', 'glycogenolysis gluconeogenesis lipolysis betaox', 'glycogenesis fasynth'],
+    ['Days without food', 'Fat supplies most energy, and ketones feed the brain and spare muscle.', 'lipolysis betaox ketogenesis ketolysis gluconeogenesis', 'glycolysis fasynth'],
+    ['A 10-second sprint', 'Stored phosphocreatine and fast glycolysis. Oxygen plays a small part.', 'creatine glycogenolysis glycolysis lactate', 'fasynth'],
+    ['An easy hour of exercise', 'Mitochondria do the work, burning fat and some carbohydrate.', 'betaox tca oxphos lipolysis pdh', 'fasynth glycogenesis'],
+    ['Recovery with carbohydrate and protein', 'Muscle refills glycogen and builds protein.', 'glycogenesis nucsynth serine', 'glycogenolysis'],
+    ['Growth and wound healing', 'Cells copy DNA and build membranes and collagen.', 'ppp nucsynth pyrimidine dntp folate phospholipid arginine', '']
+  ];
+  const SOURCES = [
+    ['KEGG PATHWAY', 'https://www.kegg.jp/kegg/pathway.html', 'The reference maps this page is organised by. Each pathway links to its map.'],
+    ['ExPASy ENZYME', 'https://enzyme.expasy.org/', 'The enzyme names and EC numbers, from the SIB Swiss Institute of Bioinformatics.'],
+    ['Reactome', 'https://reactome.org/', 'Free, peer-reviewed human pathways with their literature.'],
+    ['Zell-Atlas, med.nexframe', 'https://med.nexframe.de/apps/zelle', 'The “See it in 3D” links: enzyme models you can turn, made from published structures by Viktor Bossert. The pages are in German.'],
+    ['OpenStax Biology 2e', 'https://openstax.org/details/books/biology-2e', 'A free textbook for metabolism and photosynthesis.'],
+    ['StatPearls, NCBI Bookshelf', 'https://www.ncbi.nlm.nih.gov/books/NBK430685/', 'Free clinical chapters on biochemistry and inherited disorders.'],
+    ['MedlinePlus Genetics', 'https://medlineplus.gov/genetics/condition/', 'Plain-language pages on inherited conditions, from the US National Library of Medicine.']
+  ];
+  /* 3D enzyme models in the Zell-Atlas by med.nexframe (Viktor Bossert), by EC number. Links only: its content may not be
+     copied without written permission. Human or animal enzymes, so they are shown only in lessons that include people. */
+  const MODELS = { '2.7.1.1': 'hexokinase', '2.7.1.11': 'pfk', '4.1.2.13': 'aldolase', '1.2.1.12': 'gapdh', '2.7.2.3': 'pgk', '4.2.1.11': 'enolase', '2.7.1.40': 'pkm2', '1.1.1.27': 'ldh',
+    '2.3.1.12': 'pdh-core', '2.3.3.1': 'citrate-synthase', '4.2.1.3': 'aconitase', '1.1.1.37': 'mdh2', '7.1.1.2': 'complex1', '1.3.5.1': 'complex2', '7.1.1.8': 'complex3', '7.1.1.9': 'complex4',
+    '7.1.2.2': 'atp-synthase', '2.7.3.2': 'creatine-kinase', '1.11.1.6': 'catalase', '2.4.99.18': 'ost' };
+  const MODEL_URL = 'https://med.nexframe.de/apps/zelle/3d/';
+  OS.pathdata = { MODELS, MODEL_URL, GROUPS, PATHWAYS: D, MORE, HUBS, STATES, SOURCES };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — METABOLIC PATHWAYS: how life moves energy and matter, in people, plants and microbes ═══
+   Pathways    · every taught pathway (js/pathdata.js): where it runs, why it matters, each step with its enzyme and EC number,
+                 control points, what switches it on and off, what goes wrong, the member's own related labs, and a quiz
+   Connections · the crossroad molecules, and which pathways run when (fed, fasting, sprinting, recovering)
+   Every map   · every KEGG metabolic map, each either taught here or explained in one line, with a link to KEGG
+   Sources     · the references; enzyme numbers are checked with tools/check-pathways.mjs
+   Missed questions join Learn biology's spaced review (s.learn.cards, ids "pw:<pathway>:<n>"). Best scores: s.learn.paths.
+   Education only: nothing here diagnoses or treats. */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey, addDays } = OS;
+  const { GROUPS, PATHWAYS, MORE, HUBS, STATES, SOURCES, MODELS, MODEL_URL } = OS.pathdata;
+  const byId = Object.fromEntries(PATHWAYS.map((p) => [p.id, p])), PASS = 0.66;
+  const TABS = [['all', 'Pathways'], ['links', 'How they connect'], ['maps', 'Every map'], ['src', 'Sources']];
+  const LIFE = { h: 'People', p: 'Plants', m: 'Microbes' };
+  const W = { tab: 'all', group: 'all', open: null, res: null, q: '' };
+  const kegg = (n) => `https://www.kegg.jp/pathway/map${n}`;
+  const ext = (href, label) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}<span class="sr"> (opens a new tab)</span></a>`;
+  const model = (p, x) => (p.life.includes('h') && MODELS[x.ec] && !x.enzyme.includes('(cytosol)') ? ` · ${ext(MODEL_URL + MODELS[x.ec], 'See it in 3D (German)')}` : '');
+  const best = (s, id) => { const x = s.learn && s.learn.paths && s.learn.paths[id]; return x ? x.best : null; };
+  const done = (s) => PATHWAYS.filter((p) => best(s, p.id) >= PASS).length;
+  const short = (e) => e.replace(/\s*\([^()]*\)\s*$/, '');
+
+  /* ── quizzes: the written question, then two made from the steps, always in the same order for a pathway ── */
+  const hash = (t) => { let h = 7; for (const c of t) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
+  function options(right, pool, seed) {
+    const wrong = []; for (let i = 0; wrong.length < 3 && i < pool.length; i++) { const o = pool[(seed + i * 37) % pool.length]; if (o !== right && !wrong.includes(o)) wrong.push(o); }
+    const at = seed % (wrong.length + 1), out = wrong.slice(); out.splice(at, 0, right); return [out, at];
+  }
+  function quiz(p) {
+    const out = p.quiz.map(([q, o, a, why], i) => { const seed = hash(p.id + i), n = o.length, rot = seed % n, r = o.slice(rot).concat(o.slice(0, rot)); return [q, r, r.indexOf(o[a]), why]; });
+    const mine = new Set(p.steps.map((x) => x.ec)), names = new Set(p.steps.map((x) => short(x.enzyme))), K = p.steps.find((x) => x.key && x.ec);
+    const others = PATHWAYS.filter((x) => x.id !== p.id && x.group === p.group).concat(PATHWAYS.filter((x) => x.group !== p.group)).flatMap((x) => x.steps).filter((x) => x.ec && !mine.has(x.ec) && !names.has(short(x.enzyme)));
+    if (K) { const [o, a] = options(short(K.enzyme), others.filter((x) => x.key).map((x) => short(x.enzyme)), hash(p.id + 'key')); out.push([`Which enzyme is a main control point of this pathway?`, o, a, `${short(K.enzyme)} controls the step from ${K.from} to ${K.to}.`]); }
+    const S = p.steps.filter((x) => x.ec && x !== K), x = S[hash(p.id) % (S.length || 1)];
+    if (x) { const say = (y) => `${y.from} → ${y.to}`, [o, a] = options(say(x), others.map(say), hash(p.id + 'step')); out.push([`Which step does ${short(x.enzyme)} carry out here?`, o, a, `${short(x.enzyme)}: ${say(x)}.`]); }
+    return out;
+  }
+  // used by Learn biology's review tab
+  function question(id) { const [, p, i] = id.split(':'); return byId[p] ? quiz(byId[p])[+i] || null : null; }
+
+  /* ── the list ── */
+  const text = (p) => [p.name, p.where, p.why, p.wrong, p.steps.map((x) => `${x.from} ${x.to} ${x.enzyme} ${x.ec}`).join(' ')].join(' ').toLowerCase();
+  const card = (s, p) => { const b = best(s, p.id); return `<button class="le-unit pw-card" data-act="pw-open" data-p="${p.id}" data-find="${esc(text(p))}"><b>${esc(p.name)}</b><span class="muted small">${esc(p.where)}</span><span class="small pw-life">${[...p.life].map((l) => LIFE[l]).join(' · ')}</span>${b == null ? pill('muted', 'New') : b >= PASS ? pill('good', `Done · ${Math.round(b * 100)}%`) : pill('warn', `Best ${Math.round(b * 100)}%`)}</button>`; };
+  function listTab(s) {
+    const n = done(s), due = OS.learn ? OS.learn.dueCards(s).length : 0;
+    const chips = [['all', 'All']].concat(GROUPS).map(([k, l]) => `<button aria-pressed="${W.group === k}" data-act="pw-grp" data-g="${k}">${esc(l)}</button>`).join('');
+    return `<section class="card le-sum"><div class="le-prog"><b class="num">${n}<small>/${PATHWAYS.length}</small></b><span>pathways learned</span></div>
+        <div class="le-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${PATHWAYS.length}" aria-valuenow="${n}" aria-label="Pathways learned"><i style="width:${Math.round((n / PATHWAYS.length) * 100)}%"></i></div>
+        <p class="small">${due ? `${due} question${due === 1 ? '' : 's'} to review today in <a href="#learn">Learn biology</a>.` : 'New to this? Start with glycolysis, then follow “Leads to” at the end of each lesson.'}</p></section>
+      <label class="field pw-find"><span>Find a pathway, molecule, enzyme or condition</span><input type="search" id="pw-q" value="${esc(W.q)}" placeholder="For example: lactate, gout, vitamin B6" autocomplete="off"></label>
+      <div class="seg kt-tabs" role="group" aria-label="Kind of pathway">${chips}</div>
+      ${GROUPS.filter(([k]) => W.group === 'all' || W.group === k).map(([k, l]) => `<section class="pw-group"><h2>${esc(l)}</h2><div class="le-grid">${PATHWAYS.filter((p) => p.group === k).map((p) => card(s, p)).join('')}</div></section>`).join('')}
+      <p class="small" id="pw-none" role="status" hidden>Nothing matches. Try another word, or look in <button class="link" data-act="pw-tab" data-t="maps">Every map</button>.</p>`;
+  }
+
+  /* ── one pathway ── */
+  function labs(s, p) {
+    const xs = p.labs.map((id) => s.markers.find((m) => m.id === id)).filter((m) => m && OS.hasValue(m));
+    if (!xs.length || !OS.views.biology) return '';
+    return `<section class="card"><div class="card-h"><h2>Your related labs</h2></div><div class="chips">${xs.map((m) => { const e = OS.markerEval(m); return `<a class="chip" href="#biology">${esc(m.name)}: ${esc(m.value)} ${esc(m.unit)} ${pill(e.status, e.label)}</a>`; }).join('')}</div>
+      <p class="fine">These results touch this pathway. One result can’t show how a pathway is working, and this isn’t a diagnosis.</p></section>`;
+  }
+  const jump = (ids) => ids.filter((i) => byId[i]).map((i) => `<button class="chip-btn" data-act="pw-open" data-p="${i}">${esc(byId[i].name)}</button>`).join('');
+  function lesson(s, p) {
+    const qs = quiz(p), R = W.res && W.res.id === p.id ? W.res : null;
+    return `<button class="link small le-back" data-act="pw-back">← All pathways</button>
+      <section class="card"><div class="card-h"><h2>${icon('pathway', 20)} ${esc(p.name)}</h2><span class="muted small">${[...p.life].map((l) => LIFE[l]).join(' · ')}</span></div>
+        <p>${esc(p.why)}</p>
+        <dl class="rch-dl"><dt>Where</dt><dd>${esc(p.where)}</dd><dt>Overall</dt><dd class="pw-net">${esc(p.net)}</dd></dl></section>
+      <section class="card"><div class="card-h"><h2>Step by step</h2><span class="muted small">${p.steps.length} steps shown</span></div>
+        <ol class="pw-steps">${p.steps.map((x) => `<li class="${x.key ? 'key' : ''}"><div class="pw-rx"><b>${esc(x.from)}</b><span class="pw-ar" aria-label="becomes">→</span><b>${esc(x.to)}</b>${x.key ? pill('info', 'Control point') : ''}</div>
+          <p class="small">${esc(x.enzyme)}${x.ec ? ` · ${ext(`https://enzyme.expasy.org/EC/${x.ec}`, `EC ${x.ec}`)}` : ''}${model(p, x)}</p>${x.note ? `<p class="small muted">${esc(x.note)}</p>` : ''}</li>`).join('')}</ol>
+        <p class="fine">Some lessons show the main steps rather than all of them. Full map at KEGG: ${p.kegg.map((k) => ext(kegg(k), `map${k}`)).join(', ')}.</p></section>
+      <section class="card"><div class="card-h"><h2>Control and what goes wrong</h2></div>
+        <dl class="rch-dl"><dt>Turned up by</dt><dd>${esc(p.on)}</dd><dt>Turned down by</dt><dd>${esc(p.off)}</dd><dt>Why it matters</dt><dd>${esc(p.wrong)}</dd></dl>
+        <p class="small"><b>Leads to</b></p><div class="rch-links">${jump(p.next)}</div></section>
+      ${labs(s, p)}
+      <section class="card le-quiz" id="pw-quiz"><div class="card-h"><h2>Check yourself</h2><span class="muted small">${qs.length} questions${R ? ` · ${R.right} of ${qs.length} right` : ''}</span></div>
+        <form data-submit="pw-quiz" data-p="${p.id}">${qs.map((q, i) => { const pick = R ? R.picks[i] : null; return `<fieldset class="le-q ${R ? (pick === q[2] ? 'ok' : 'no') : ''}"><legend>${i + 1}. ${esc(q[0])}</legend>${q[1].map((o, j) => `<label class="le-o ${R && j === q[2] ? 'right' : ''}"><input type="radio" name="q${i}" value="${j}" ${pick === j ? 'checked' : ''} ${R ? 'disabled' : ''} required> ${esc(o)}</label>`).join('')}${R ? `<p class="small le-why">${pick === q[2] ? '✓' : '✗'} ${esc(q[3])}</p>` : ''}</fieldset>`; }).join('')}
+          <div class="row">${R ? `<button type="button" class="btn ghost" data-act="pw-retry">Try again</button>${next(p) ? `<button type="button" class="btn" data-act="pw-open" data-p="${next(p).id}">Next: ${esc(next(p).name)}</button>` : ''}` : '<button class="btn" type="submit">Check answers</button>'}</div></form>
+        ${R && R.right < qs.length ? '<p class="fine">Missed questions come back tomorrow in Learn biology’s review.</p>' : ''}</section>`;
+  }
+  const next = (p) => PATHWAYS[PATHWAYS.indexOf(p) + 1] || null;
+
+  /* ── connections, index, sources ── */
+  const ids = (t) => t.split(' ').filter(Boolean);
+  function linksTab() {
+    return `<section class="card"><div class="card-h"><h2>What runs when</h2></div><p class="small">The body never runs everything at once. Hormones and energy use decide which pathways are busy.</p>
+        <div class="pw-states">${STATES.map(([n, d, on, off]) => `<article><h3>${esc(n)}</h3><p class="small">${esc(d)}</p><p class="small muted">Busy</p><div class="rch-links">${jump(ids(on))}</div>${off ? `<p class="small muted">Quiet</p><div class="rch-links">${jump(ids(off))}</div>` : ''}</article>`).join('')}</div></section>
+      <section class="card"><div class="card-h"><h2>The crossroads</h2></div><p class="small">A few molecules join most of metabolism together. Learn these ten and the map makes sense.</p>
+        <div class="pw-states">${HUBS.map(([n, d, from, to]) => `<article><h3>${esc(n)}</h3><p class="small">${esc(d)}</p><p class="small muted">Comes from</p><div class="rch-links">${jump(ids(from))}</div><p class="small muted">Used by</p><div class="rch-links">${jump(ids(to))}</div></article>`).join('')}</div></section>`;
+  }
+  const taught = () => new Set(PATHWAYS.flatMap((p) => p.kegg));
+  function mapsTab() {
+    const T = [...taught()].sort();
+    return `<section class="card"><div class="card-h"><h2>Every metabolic map</h2><span class="muted small">${T.length} taught here · ${MORE.length} in one line</span></div>
+        <p class="small">KEGG, a reference used by biologists worldwide, sorts known metabolism into ${T.length + MORE.length} detailed maps. Each one is either part of a lesson above or explained here in one line. Living things still hold reactions nobody has mapped.</p></section>
+      <section class="card"><div class="card-h"><h2>Taught step by step</h2></div><ul class="pw-maps">${T.map((k) => `<li><span class="num small">${ext(kegg(k), k)}</span><div class="rch-links">${jump(PATHWAYS.filter((p) => p.kegg.includes(k)).map((p) => p.id))}</div></li>`).join('')}</ul></section>
+      <section class="card"><div class="card-h"><h2>In one line</h2></div><ul class="pw-maps">${MORE.map(([k, n, d, near]) => `<li><span class="num small">${ext(kegg(k), k)}</span><div><b>${esc(n)}</b><p class="small">${esc(d)}</p>${near ? `<p class="small muted">Closest lesson: <button class="link" data-act="pw-open" data-p="${near}">${esc(byId[near].name)}</button></p>` : ''}</div></li>`).join('')}</ul></section>`;
+  }
+  function srcTab() {
+    return `<section class="card"><div class="card-h"><h2>Where this comes from</h2></div><ul class="pw-maps one">${SOURCES.map(([n, u, d]) => `<li><div><b>${ext(u, n)}</b><p class="small">${esc(d)}</p></div></li>`).join('')}</ul>
+      <p class="small">Every enzyme number was checked against ExPASy ENZYME, and the list of maps against KEGG, on 25 December 2026. The explanations are Myo’s own words, written from standard biochemistry. They have not been reviewed by a biochemist or clinician yet.</p>
+      <p class="fine">Myo isn’t affiliated with these sites and sends them nothing. This page is education. It doesn’t diagnose or treat, and medicines are named only to show which step they act on: questions about yours belong with your clinician or pharmacist.</p></section>`;
+  }
+
+  OS.register('pathways', {
+    title: 'Metabolic pathways', icon: 'pathway',
+    render(s) {
+      const p = W.tab === 'all' && W.open && byId[W.open];
+      const body = p ? lesson(s, p) : W.tab === 'links' ? linksTab() : W.tab === 'maps' ? mapsTab() : W.tab === 'src' ? srcTab() : listTab(s);
+      return `${OS.ui.head('Body · Biochemistry', 'Metabolic pathways', `${PATHWAYS.length} lessons on how people, plants and microbes turn food, light and air into energy and living matter.`, OS.views.biochem ? `<a class="btn ghost" href="#biochem">${icon('biology', 16)} Your labs on pathways</a>` : '')}
+        <div class="le bc fl pw"><div class="seg kt-tabs" role="tablist" aria-label="Metabolic pathways">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${W.tab === k}" data-act="pw-tab" data-t="${k}">${esc(l)}</button>`).join('')}</div>${body}</div>`;
+    },
+    mount(root) {
+      const q = root.querySelector('#pw-q'); if (!q) return;
+      const run = () => {
+        W.q = q.value; const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+        root.querySelectorAll('.pw-group').forEach((g) => { let k = 0; g.querySelectorAll('.pw-card').forEach((c) => { const on = words.every((w) => c.dataset.find.includes(w)); c.hidden = !on; if (on) k++; }); g.hidden = !k; n += k; });
+        root.querySelector('#pw-none').hidden = n > 0;
+      };
+      q.addEventListener('input', run); if (W.q) run();
+    }
+  });
+  const top = () => { const m = document.getElementById('main'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); };
+  OS.act('pw-tab', (el) => { W.tab = el.dataset.t; W.open = null; W.res = null; OS.render(); });
+  OS.act('pw-grp', (el) => { W.group = el.dataset.g; OS.render(); });
+  OS.act('pw-open', (el) => { if (!byId[el.dataset.p]) return; W.tab = 'all'; W.open = el.dataset.p; W.res = null; OS.render(); top(); });
+  OS.act('pw-back', () => { W.open = null; W.res = null; OS.render(); top(); });
+  OS.act('pw-retry', () => { W.res = null; OS.render(); });
+  OS.act('pw-quiz', (f) => {
+    const p = byId[f.dataset.p]; if (!p) return;
+    const qs = quiz(p), picks = qs.map((_, i) => { const el = f.querySelector(`input[name="q${i}"]:checked`); return el ? +el.value : -1; });
+    if (picks.some((x) => x < 0)) { OS.toast('Answer every question first'); return; }
+    const right = picks.filter((x, i) => x === qs[i][2]).length, score = right / qs.length;
+    W.res = { id: p.id, picks, right };
+    OS.update((s) => {
+      const L = s.learn = s.learn || {}; L.units = L.units || {}; L.cards = L.cards || {}; L.paths = L.paths || {};
+      const was = L.paths[p.id]; L.paths[p.id] = { best: Math.max(score, was ? was.best : 0), at: dayKey(new Date()), n: (was ? was.n : 0) + 1 };
+      qs.forEach((q, i) => { if (picks[i] !== q[2]) L.cards[`pw:${p.id}:${i}`] = { box: 1, due: dayKey(addDays(new Date(), 1)) }; });
+    }, { keepSample: true });
+  });
+
+  OS.pathways = {
+    PATHWAYS, byId, quiz, question,
+    open(id) { W.tab = 'all'; W.open = byId[id] ? id : null; W.res = null; OS.go('pathways'); },
+    status(s) { const n = done(s); return n ? [`${n} of ${PATHWAYS.length} pathways learned`, 'good'] : [`${PATHWAYS.length} lessons`, 'muted']; }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
 /* ═══ MYO — LIVE TWIN: your hologram, moved by your wearables, and with you on every page ═══
    Live twin page  · the hologram twin (js/twinsec.js) driven by the member's own signals: its heart beats at their pulse,
                      its chest rises at their breathing rate, and a layer glows for each signal a wearable sends. With a
@@ -5853,7 +6619,7 @@ try {
   const AREA = Object.fromEntries(AREAS.map((a) => [a[0], a]));
   const EV = { A: ['Strong evidence', 'Replicated in large studies, or used in clinical guidelines'], B: ['Moderate evidence', 'Shown in several studies; details still debated'], C: ['Early evidence', 'Small or mixed studies: treat as a hint'] };
   const FX = { large: 'Large effect', medium: 'Medium effect', small: 'Small effect' };
-  const PS = [['food', 'Food and nutrients'], ['supp', 'Supplements, only where your blood calls for them'], ['drink', 'Caffeine and alcohol'], ['move', 'Training and recovery'], ['mind', 'Mind and sleep'], ['test', 'Tests to get'], ['doc', 'Tell a clinician']];
+  const PS = [['food', 'Food and nutrients'], ['supp', 'Supplements to ask about, only where your blood suggests it'], ['drink', 'Caffeine and alcohol'], ['move', 'Training and recovery'], ['mind', 'Mind and sleep'], ['test', 'Tests to get'], ['doc', 'Tell a clinician']];
 
   /* ── the variants. e = effect allele and o = other allele, both on the forward strand (GRCh37/38, as 23andMe and
      AncestryDNA report them); gt = genotype names for 0, 1 and 2 effect alleles; min = effect alleles to count as
@@ -6183,17 +6949,17 @@ try {
       add('doc', 'Keep ApoB, blood pressure and blood sugar in the optimal range: with APOE e4 they matter for the brain as well as the heart. Consider genetic counselling before telling family or insurers.', `APOE ${ap.label}`, 'doc');
       add('move', 'Move most days, sleep 7 to 9 hours and stay socially and mentally active: the same habits cut dementia risk more for e4 carriers.', `APOE ${ap.label}`, 'know', { habit: ['20 min cardio', 'move'] });
     }
-    // supplements: dosed to your blood, nudged by your genes
+    // supplements: what your blood and genes suggest asking about; never an amount
     const G = D.G, vd = val(s, 'vitd'), hc = val(s, 'hcy'), o3 = val(s, 'o3');
     const gw = (id) => (G[id] != null && notable(VI[id], G[id]) ? `, ${VI[id].g} ${gtOf(VI[id], G[id])}` : '');
     if (vd) {
-      if (vd.v < 20) add('supp', 'Vitamin D3, 2,000 IU a day with a meal; retest in 12 weeks. Aim for 30 to 60 ng/mL.', `Vitamin D ${vd.v} ng/mL${gw('gc')}`, gw('gc') ? 'act' : 'lab', { re: 'vitd' });
-      else if (vd.v < 30 || (vd.v < 40 && notable(VI.gc, G.gc))) add('supp', 'Vitamin D3, 1,000 to 2,000 IU a day through autumn and winter; retest in 12 weeks. Aim for 30 to 60 ng/mL.', `Vitamin D ${vd.v} ng/mL${gw('gc')}`, gw('gc') ? 'act' : 'lab', { re: 'vitd' });
-      else if (vd.v > 80) add('supp', 'Pause any vitamin D supplement until you retest: your level is high.', `Vitamin D ${vd.v} ng/mL`, 'lab', { re: 'vitd' });
-    } else if (notable(VI.gc, G.gc)) add('test', 'Test vitamin D (25-OH) before taking any: dose to your result, not your gene.', `GC: ${gtOf(VI.gc, G.gc)}`, 'test');
-    if (hc && (hc.v > 10 || (hc.v > 8 && G.mthfr677 === 2))) add('supp', 'A B-complex with 400 mcg folate (folic acid or methylfolate), B6 and B12; retest homocysteine in 8 to 12 weeks.', `Homocysteine ${hc.v} µmol/L${gw('mthfr677')}`, gw('mthfr677') ? 'act' : 'lab', { re: 'hcy' });
+      if (vd.v < 20) add('supp', 'Your vitamin D is low: ask your clinician whether to supplement and how much. Retest in 12 weeks.', `Vitamin D ${vd.v} ng/mL${gw('gc')}`, gw('gc') ? 'act' : 'lab', { re: 'vitd' });
+      else if (vd.v < 30 || (vd.v < 40 && notable(VI.gc, G.gc))) add('supp', 'Ask your clinician or pharmacist about vitamin D, especially in autumn and winter. Retest in 12 weeks.', `Vitamin D ${vd.v} ng/mL${gw('gc')}`, gw('gc') ? 'act' : 'lab', { re: 'vitd' });
+      else if (vd.v > 80) add('supp', 'Your vitamin D is high: ask your clinician about any vitamin D you take, and retest.', `Vitamin D ${vd.v} ng/mL`, 'lab', { re: 'vitd' });
+    } else if (notable(VI.gc, G.gc)) add('test', 'Test vitamin D (25-OH) before taking any: your result matters more than your gene.', `GC: ${gtOf(VI.gc, G.gc)}`, 'test');
+    if (hc && (hc.v > 10 || (hc.v > 8 && G.mthfr677 === 2))) add('supp', 'Ask your clinician about folate, B6 and B12, and eat leafy greens and beans daily. Retest homocysteine in 8 to 12 weeks.', `Homocysteine ${hc.v} µmol/L${gw('mthfr677')}`, gw('mthfr677') ? 'act' : 'lab', { re: 'hcy' });
     else if (!hc && G.mthfr677 === 2) add('test', 'Test homocysteine, with folate and B12.', `MTHFR C677T: TT`, 'test');
-    if (o3 && o3.v < 8) add('supp', 'EPA and DHA, 1 to 2 g a day with food (fish oil or algae oil); retest the omega-3 index in 4 months.', `Omega-3 index ${o3.v}%${gw('fads1')}`, gw('fads1') ? 'act' : 'lab', { re: 'o3' });
+    if (o3 && o3.v < 8) add('supp', 'Oily fish twice a week, or ask a pharmacist about an omega-3 supplement (algae oil if you don’t eat fish). Retest the omega-3 index in 4 months.', `Omega-3 index ${o3.v}%${gw('fads1')}`, gw('fads1') ? 'act' : 'lab', { re: 'o3' });
     if (notable(VI.hfe282, G.hfe282) || G.hfe63 === 2) add('supp', 'No iron supplements or multivitamins with iron unless a clinician finds low iron.', notable(VI.hfe282, G.hfe282) ? `HFE C282Y: ${gtOf(VI.hfe282, G.hfe282).toLowerCase()}` : 'HFE H63D: two copies', 'know', { re: 'ferr' });
     return P;
   }
@@ -6699,7 +7465,7 @@ try {
     </form>
     ${providers().length ? `<div class="acct-or">or</div>
     <div class="acct-providers">${providers().map((p) => `<button type="button" class="btn ghost" data-act="acct-oauth" data-p="${p}">Continue with ${p === 'google' ? 'Google' : 'Apple'}</button>`).join('')}</div>` : ''}
-    <p class="fine">New here? The same code creates your account. By signing in you agree to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>. ${cfg() && !cfg().fixed ? '<button type="button" class="link small" data-act="acct-cfg-edit">Change Supabase project</button>' : ''}</p>`;
+    <p class="fine">New here? The same code creates your account. By signing in you confirm you are 18 or over and agree to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>. ${cfg() && !cfg().fixed ? '<button type="button" class="link small" data-act="acct-cfg-edit">Change Supabase project</button>' : ''}</p>`;
   }
   function codeForm() {
     return `<p class="small">${esc(A.msg)}</p>
@@ -7246,13 +8012,13 @@ try {
   const GROUPS = [
     { k: 'intro', label: 'Intro', items: ['welcome'] },
     { k: 'today', label: 'Today', items: ['today'] },
-    { k: 'body', label: 'Body', items: ['whole', 'record', 'dna', 'scorecard', 'body', 'atlas', 'doctor', 'explorer', 'aibio', 'learn', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'oral', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'livescan', 'biology', 'biochem', 'metab', 'sleep', 'looks', 'recovery', 'wave', 'pt', 'surgery', 'imaging', 'wbscan', 'ultrasound', 'mirror', 'function', 'longevity', 'wearables'] },
+    { k: 'body', label: 'Body', items: ['whole', 'record', 'dna', 'scorecard', 'body', 'atlas', 'doctor', 'explorer', 'aibio', 'learn', 'pathways', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'oral', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'livescan', 'biology', 'biochem', 'metab', 'sleep', 'looks', 'recovery', 'wave', 'pt', 'surgery', 'imaging', 'wbscan', 'ultrasound', 'mirror', 'function', 'longevity', 'wearables'] },
     { k: 'training', label: 'Training', items: [ 'training', 'liftcoach', 'exercises', 'ar', 'moveanat', 'motion', 'biomech', 'neuromotor', 'symmetry', 'athlete', 'machines', 'gym', 'techlab'] },
-    { k: 'myo', label: 'Myo', items: ['myo', 'dashboard', 'twinlive', 'twinsec', 'lifeos', 'optimize', 'compass', 'secretary', 'learning', 'engine', 'watch', 'twin', 'insights', 'graph', 'mode', 'score', 'stream', 'face', 'brainrec', 'bci', 'chip', 'biocompute', 'brainai', 'coach'] },
+    { k: 'myo', label: 'Myo', items: ['myo', 'dashboard', 'twinlive', 'twinsec', 'lifeos', 'optimize', 'compass', 'secretary', 'learning', 'engine', 'watch', 'twin', 'insights', 'graph', 'mode', 'score', 'stream', 'face', 'brainrec', 'bci', 'chip', 'reach', 'biocompute', 'brainai', 'coach'] },
     { k: 'life', label: 'Life', items: ['fuel', 'kitchen', 'food', 'digest', 'eatout', 'life', 'mind', 'emotions', 'practice', 'breathlab', 'mindset', 'design', 'neuro', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'env', 'journal', 'logbook', 'enhance'] },
     { k: 'more', label: 'More', items: ['education', 'governance', 'emergency', 'afterdeath', 'meds', 'glp', 'care', 'market', 'cancer', 'cases', 'academy', 'connect', 'office', 'adopt', 'facility', 'partners', 'consult', 'evidence', 'report', 'augment', 'system', 'beta'] }
   ];
-  const DESC = { liftcoach: 'A coach in your ear: your phone counts reps and speed, times your rest and sets the next weight; brings in sets from other lifting wearables', metab: 'VO₂max, thresholds, fat and carbohydrate use and resting calories, from a mask test file or report', breathlab: 'Paced breathing by eye, ear or clock, your own best pace, and a routine for big moments', twinlive: 'Your hologram twin, moved by your wearables and with you on every page; watch, glasses and hologram-stand views', biomech: 'Joint angles from an OpenCap or OpenSim motion file: every joint’s range, charts, and left against right', emotions: 'Log an emotion as it happens, see your patterns, and steer what you do next; stays on this device', education: 'Learning paths, your progress, every teaching page and how Myo keeps what it teaches honest', governance: 'Where your data lives, who can see it, the safety rules every page follows, how AI is used and how Myo checks itself', facility: 'For staff at hospitals, clinics, rehab and wellness centers, gyms and clubs: the recovery suite, member safety screens, sessions sent to members’ own Myo, and integrations', design: 'A Human Design–style chart from your birth date, time and place, for reflection; kept on this device', afterdeath: 'The first hours, caring for the body, burial and cremation choices, how faiths honour the dead, and your own wishes', dashboard: 'Vitals, sleep, glucose, training load, biomarkers and readiness on one screen, each number with where it came from', twinsec: 'Your digital twin as a hologram and life secretary: a briefing from every desk, tasks in plain words, coaching, learning and your week, by text or voice', techlab: 'Which training, recovery and brain technologies are worth your time and money: a 2-minute plan, 27 technologies graded by evidence, a center-menu grader, and whether each works for you', lifeos: 'One view of everything Myo looks after: where you are in life from the first cell to after death, every body system and part of life, the wellness industry sector by sector, and how Myo learns about you', oral: 'Dental check-ups, gums, your daily routine and the signs that need a dentist', office: 'Export your record to Excel, Word, PowerPoint and Outlook, and import lab results, vitals, appointments and contacts from Microsoft 365 files', consult: 'Myo as a consulting tool for longevity clinics and programs: grade tests, run the member journey, check outcomes and claims, plan the numbers', partners: 'Where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan to grow', livescan: 'One live scan with every input on this device: face-camera pulse and breathing, balance, hand steadiness, taps, voice, Bluetooth health devices and skin spots, mapped onto your body systems', adopt: 'Markets that can adopt Myo, the health-data standards each asks for, connect a health record (SMART on FHIR) and FHIR export', engine: 'How Myo trains itself: graded research, your own normal, forecasts it scores every day, and what to test next', watch: 'New research, retractions, new trials, recalls and device clearances, read every day and matched to you on this device', digest: 'Breath readings, meals and symptoms, then bring foods back one group at a time', eatout: 'Good orders in 16 cuisines and a menu checker, for your goals and your gut', glp: 'For a GLP-1 medicine your clinician prescribed: keep muscle, eat well, spot warning signs', wbscan: 'Whether a whole-body scan suits you, how scans and providers compare, and your results and follow-ups', brainrec: 'EEG, MEG, fMRI and fNIRS explained, how one AI model learns from them all, and your own EEG file', moveanat: 'Inside five lifts: the muscle, its tendon and the levers, live as the joint moves', mindset: 'Change beliefs and habits that hold you back, with graded methods and real steps', doctor: 'Every body system in clinical depth, cell to after death, and your record as a clinician reads it', whole: 'All 12 body systems and 16 parts of life, and where you have data', lungs: 'Oxygen, breathlessness, cough, air and smoking', immune: 'Illness log, inflammation, vaccines and allergies', gut: 'Stool chart, symptoms, fibre, teeth and gums', kidneys: 'Kidney labs, hydration, urine colour and symptoms', senses: 'Amsler grid, hearing check, eye and ear care', sexual: 'Testing, vaccines, contraception; stays on this device', social: 'Loneliness, well-being, people, nature and purpose', substances: 'AUDIT-C, drinks, nicotine, cannabis and caffeine', work: 'Burnout, hours, money stress and the cost of care', family: 'Caregiving strain, family history, planning ahead', secretary: 'Your personal secretary: tasks, bills, renewals, money and habits', compass: 'Goals in every part of life, a planned week and a guide for big decisions', neuro: 'What your inputs push on in your brain, urge forecasts, habit change', practice: 'Meditation, yoga, breath and sound in one daily practice, and how consciousness works', beta: 'Beta missions, feedback and bug reports, and what is not live yet', market: 'Tests, supplements, devices and people, matched to your data', brainai: 'Spiking networks that learn like synapses, brains that compute with rhythm, a live brain to teach, and an API', biocompute: 'Computing with lab-grown neurons: a simulated organoid and an API', journal: 'Notes with #tags and [[links]] to the rest of Myo', graph: 'Everything you log, drawn as one connected network', scorecard: 'Every marker, where it sits, when to retest', meds: 'Tick doses, see refills; tracking only', explorer: 'Real human brain tissue in 3D, a guided tour', aibio: 'How AI predicts proteins, designs medicines and models cells', mode: 'Full-screen neuro and body dashboard with a full scan', score: 'Your five systems, trend and QR sharing', kitchen: 'Food search, recipes, week plan, supplements, partners', mind: 'Check-ins, self-checks, strategies and support', motion: 'XR vector analysis: jumps and movement screens', dna: 'Your raw DNA file read on this device, checked against your blood tests, turned into a plan', symmetry: 'Left-right imbalances, your dominant and non-dominant sides, and retraining the weaker side', exercises: 'Every exercise with cues, the camera form check and recommendations', neuromotor: 'How your nervous system learns and adapts movement: readiness, rep capture, skill learning, EMG and force', biochem: 'Metabolic pathways mapped to your labs', evidence: 'New studies and the review queue', myo: 'Every function around the living cell', coach: 'Ask Myo by voice or text', report: 'A printable summary for you or your clinician', profile: 'Account, sync and your data rights', today: "Today's protocol and scores", connect: 'MedTech devices, Bluetooth and the Ingest API', looks: 'Physique, skin, face and procedures build', sleep: '14-night study, sleep reports and recordings', recovery: 'Sonosphere sound, heat, cold, red light', pt: 'Rehab plans with pain monitoring', body: 'Real 3D anatomy, and your life dashboard from embryo to end of life', biology: 'Biomarkers against optimal ranges', imaging: 'CT, MRI, X-ray, ultrasound and DEXA viewer', heart: 'Anatomy, one heartbeat, ECG rhythm, coronary views', stream: 'Camera pulse, heart sounds, breathing, Bluetooth strap', logbook: 'Every input on one timeline, plus symptoms', bodycomp: 'Smart scale, DEXA and your scale-to-DEXA offset', bodyscan: 'Measure your shape from two photos or a 3D scan; it shapes your twin', bodycheck: 'Your BMI, body fat and every vital, fitness, blood and mind reading against published cut-offs', twin: 'A 3D model of you: systems, what-if plans, AI', surgery: 'Surgery companion and OR workflow board', atlas: 'Every system, how they connect, embryo to end of life', flow: 'Circulation, Doppler monitor, perfusion, vascular scans', ultrasound: 'Live view, freeze and measure from any scanner', pregnancy: 'Dates, scans, growth chart and red flags', wave: 'StemWave and shockwave sessions by area', food: 'Grow, harvest, pantry, barcode scanner, additives and pesticides', chip: 'Implant concept: architecture, power, protocol, server, safety', emergency: 'Call, first-aid steps, CPR coach, seizure timer, medical ID', insights: 'Your week, what moves together, experiments, does a protocol work', cycle: 'Periods, phases, symptoms and menopause', env: 'Air quality, UV, heat and the best time to train outside', care: 'Care team, appointments, visit prep, routines, one calendar', cases: 'For providers: assess a member step by step, with sources', academy: 'Internal training: lessons, practice cases, certificate', face: 'Silent commands, face scan, voice in noise', bci: 'EEG lab, decoders, implant design, neural API', mirror: 'Live x-ray of head and hands', function: 'Movement, cognition and mood tests', longevity: 'Biological age and healthspan plan', wearables: 'Oura and WHOOP sync', training: "Today's session and program", athlete: 'Build toward an athlete type', ar: 'Form coaching on camera', machines: 'APS, ISO Flow and connected gear', gym: 'Plan a facility', fuel: 'Meals, protein and water', life: 'Habits, schedule and goals', enhance: 'Supplements, graded by evidence', augment: 'Ascend tiers and devices', system: 'How Myo is built and MVP status', welcome: 'Introduction and setup', record: 'Every panel and input: labs, hormones, history, intrinsic, extrinsic, vitals', optimize: 'Goals turned into a 12-week personal process', learning: 'How Myo learns you: baselines, patterns, responses, stages', learn: 'Twelve biology units with quizzes and spaced review', cancer: 'Screening plan, warning signs, results; no diagnosis' };
+  const DESC = { pathways: 'Every metabolic pathway, step by step: sugars, fats, amino acids, vitamins, photosynthesis and microbes, with quizzes', reach: 'Every route into and out of the body, what Myo reads through each one, and what reaching further would take', liftcoach: 'A coach in your ear: your phone counts reps and speed, times your rest and sets the next weight; brings in sets from other lifting wearables', metab: 'VO₂max, thresholds, fat and carbohydrate use and resting calories, from a mask test file or report', breathlab: 'Paced breathing by eye, ear or clock, your own best pace, and a routine for big moments', twinlive: 'Your hologram twin, moved by your wearables and with you on every page; watch, glasses and hologram-stand views', biomech: 'Joint angles from an OpenCap or OpenSim motion file: every joint’s range, charts, and left against right', emotions: 'Log an emotion as it happens, see your patterns, and steer what you do next; stays on this device', education: 'Learning paths, your progress, every teaching page and how Myo keeps what it teaches honest', governance: 'Where your data lives, who can see it, the safety rules every page follows, how AI is used and how Myo checks itself', facility: 'For staff at hospitals, clinics, rehab and wellness centers, gyms and clubs: the recovery suite, member safety screens, sessions sent to members’ own Myo, and integrations', design: 'A Human Design–style chart from your birth date, time and place, for reflection; kept on this device', afterdeath: 'The first hours, caring for the body, burial and cremation choices, how faiths honour the dead, and your own wishes', dashboard: 'Vitals, sleep, glucose, training load, biomarkers and readiness on one screen, each number with where it came from', twinsec: 'Your digital twin as a hologram and life secretary: a briefing from every desk, tasks in plain words, coaching, learning and your week, by text or voice', techlab: 'Which training, recovery and brain technologies are worth your time and money: a 2-minute plan, 27 technologies graded by evidence, a center-menu grader, and whether each works for you', lifeos: 'One view of everything Myo looks after: where you are in life from the first cell to after death, every body system and part of life, the wellness industry sector by sector, and how Myo learns about you', oral: 'Dental check-ups, gums, your daily routine and the signs that need a dentist', office: 'Export your record to Excel, Word, PowerPoint and Outlook, and import lab results, vitals, appointments and contacts from Microsoft 365 files', consult: 'Myo as a consulting tool for longevity clinics and programs: grade tests, run the member journey, check outcomes and claims, plan the numbers', partners: 'Where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan to grow', livescan: 'One live scan with every input on this device: face-camera pulse and breathing, balance, hand steadiness, taps, voice, Bluetooth health devices and skin spots, mapped onto your body systems', adopt: 'Markets that can adopt Myo, the health-data standards each asks for, connect a health record (SMART on FHIR) and FHIR export', engine: 'How Myo trains itself: graded research, your own normal, forecasts it scores every day, and what to test next', watch: 'New research, retractions, new trials, recalls and device clearances, read every day and matched to you on this device', digest: 'Breath readings, meals and symptoms, then bring foods back one group at a time', eatout: 'Good orders in 16 cuisines and a menu checker, for your goals and your gut', glp: 'For a GLP-1 medicine your clinician prescribed: keep muscle, eat well, spot warning signs', wbscan: 'Whether a whole-body scan suits you, how scans and providers compare, and your results and follow-ups', brainrec: 'EEG, MEG, fMRI and fNIRS explained, how one AI model learns from them all, and your own EEG file', moveanat: 'Inside five lifts: the muscle, its tendon and the levers, live as the joint moves', mindset: 'Change beliefs and habits that hold you back, with graded methods and real steps', doctor: 'Every body system in clinical depth, cell to after death, and your record as a clinician reads it', whole: 'All 12 body systems and 16 parts of life, and where you have data', lungs: 'Oxygen, breathlessness, cough, air and smoking', immune: 'Illness log, inflammation, vaccines and allergies', gut: 'Stool chart, symptoms, fibre, teeth and gums', kidneys: 'Kidney labs, hydration, urine colour and symptoms', senses: 'Amsler grid, hearing check, eye and ear care', sexual: 'Testing, vaccines, contraception; stays on this device', social: 'Loneliness, well-being, people, nature and purpose', substances: 'AUDIT-C, drinks, nicotine, cannabis and caffeine', work: 'Burnout, hours, money stress and the cost of care', family: 'Caregiving strain, family history, planning ahead', secretary: 'Your personal secretary: tasks, bills, renewals, money and habits', compass: 'Goals in every part of life, a planned week and a guide for big decisions', neuro: 'What your inputs push on in your brain, urge forecasts, habit change', practice: 'Meditation, yoga, breath and sound in one daily practice, and how consciousness works', beta: 'Beta missions, feedback and bug reports, and what is not live yet', market: 'Tests, supplements, devices and people, matched to your data', brainai: 'Spiking networks that learn like synapses, brains that compute with rhythm, a live brain to teach, and an API', biocompute: 'Computing with lab-grown neurons: a simulated organoid and an API', journal: 'Notes with #tags and [[links]] to the rest of Myo', graph: 'Everything you log, drawn as one connected network', scorecard: 'Every marker, where it sits, when to retest', meds: 'Tick doses, see refills; tracking only', explorer: 'Real human brain tissue in 3D, a guided tour', aibio: 'How AI predicts proteins, designs medicines and models cells', mode: 'Full-screen neuro and body dashboard with a full scan', score: 'Your five systems, trend and QR sharing', kitchen: 'Food search, recipes, week plan, supplements, partners', mind: 'Check-ins, self-checks, strategies and support', motion: 'XR vector analysis: jumps and movement screens', dna: 'Your raw DNA file read on this device, checked against your blood tests, turned into a plan', symmetry: 'Left-right imbalances, your dominant and non-dominant sides, and retraining the weaker side', exercises: 'Every exercise with cues, the camera form check and recommendations', neuromotor: 'How your nervous system learns and adapts movement: readiness, rep capture, skill learning, EMG and force', biochem: 'Metabolic pathways mapped to your labs', evidence: 'New studies and the review queue', myo: 'Every function around the living cell', coach: 'Ask Myo by voice or text', report: 'A printable summary for you or your clinician', profile: 'Account, sync and your data rights', today: "Today's protocol and scores", connect: 'MedTech devices, Bluetooth and the Ingest API', looks: 'Physique, skin, face and procedures build', sleep: '14-night study, sleep reports and recordings', recovery: 'Sonosphere sound, heat, cold, red light', pt: 'Exercise plans for common aches, with pain monitoring', body: 'Real 3D anatomy, and your life dashboard from embryo to end of life', biology: 'Biomarkers against optimal ranges', imaging: 'CT, MRI, X-ray, ultrasound and DEXA viewer', heart: 'Anatomy, one heartbeat, ECG rhythm, coronary views', stream: 'Camera pulse, heart sounds, breathing, Bluetooth strap', logbook: 'Every input on one timeline, plus symptoms', bodycomp: 'Smart scale, DEXA and your scale-to-DEXA offset', bodyscan: 'Measure your shape from two photos or a 3D scan; it shapes your twin', bodycheck: 'Your BMI, body fat and every vital, fitness, blood and mind reading against published cut-offs', twin: 'A 3D model of you: systems, what-if plans, AI', surgery: 'Surgery companion and OR workflow board', atlas: 'Every system, how they connect, embryo to end of life', flow: 'Circulation, Doppler monitor, perfusion, vascular scans', ultrasound: 'Live view, freeze and measure from any scanner', pregnancy: 'Dates, scans, growth chart and red flags', wave: 'StemWave and shockwave sessions by area', food: 'Grow, harvest, pantry, barcode scanner, additives and pesticides', chip: 'Implant concept: architecture, power, protocol, server, safety', emergency: 'Call, first-aid steps, CPR coach, seizure timer, medical ID', insights: 'Your week, what moves together, experiments, does a protocol work', cycle: 'Periods, phases, symptoms and menopause', env: 'Air quality, UV, heat and the best time to train outside', care: 'Care team, appointments, visit prep, routines, one calendar', cases: 'For providers: assess a member step by step, with sources', academy: 'Internal training: lessons, practice cases, certificate', face: 'Silent commands, face scan, voice in noise', bci: 'EEG lab, decoders, implant design, neural API', mirror: 'Live x-ray of head and hands', function: 'Movement, cognition and mood tests', longevity: 'Biological age and healthspan plan', wearables: 'Oura and WHOOP sync', training: "Today's session and program", athlete: 'Build toward an athlete type', ar: 'Form coaching on camera', machines: 'APS, ISO Flow and connected gear', gym: 'Plan a facility', fuel: 'Meals, protein and water', life: 'Habits, schedule and goals', enhance: 'Supplements, graded by evidence', augment: 'Ascend tiers and devices', system: 'How Myo is built and MVP status', welcome: 'Introduction and setup', record: 'Every panel and input: labs, hormones, history, intrinsic, extrinsic, vitals', optimize: 'Goals turned into a 12-week personal process', learning: 'How Myo learns you: baselines, patterns, responses, stages', learn: 'Twelve biology units with quizzes and spaced review', cancer: 'Screening plan, warning signs, results; no diagnosis' };
   OS.navDesc = DESC;
   const TABS = ['today', 'myo', 'body', 'training'];
   const chev = '<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
@@ -7385,4 +8151,4 @@ try {
   offline();
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-5.504215fae0.js.map
+//# sourceMappingURL=myo-5.6d3167bc96.js.map

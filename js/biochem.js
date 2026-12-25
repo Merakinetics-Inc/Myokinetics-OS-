@@ -34,7 +34,7 @@
       rx: 'Thyroid medication is for your prescriber. Out-of-range TSH needs a clinician, not supplements.' },
     { k: 'vitd', name: 'Vitamin D and minerals', what: 'Vitamin D from sun or food is activated in liver and kidney; magnesium is a cofactor at each step.',
       steps: [['Sun or food vitamin D', null], ['Liver: 25-OH vitamin D', 'vitd'], ['Magnesium cofactor', 'mg'], ['Kidney: active vitamin D', null], ['Bone, muscle, immunity', null]],
-      levers: [['Vitamin D3 with K2, taken with a meal that has fat', 'A', 'Raises 25-OH D predictably; retest in 90 days.', 'supplement'], ['Magnesium glycinate at night', 'B', 'Supports vitamin D activation and sleep.', 'supplement'], ['10–20 minutes of midday sun when the UV index allows', 'B', 'The skin makes vitamin D; never burn.', 'mind']],
+      levers: [['Vitamin D foods and sensible sun; ask a clinician about a supplement', 'A', 'Raises 25-OH D; retest in about 90 days.', 'nutrition'], ['Magnesium-rich foods: seeds, nuts, beans, greens', 'B', 'Supports vitamin D activation and sleep.', 'supplement'], ['10–20 minutes of midday sun when the UV index allows', 'B', 'The skin makes vitamin D; never burn.', 'mind']],
       rx: '' },
     { k: 'hpa', name: 'Stress and sex hormones', what: 'The stress axis (cortisol) and the sex-hormone axis (testosterone) share inputs: sleep, energy and training load.',
       steps: [['Sleep and recovery', null], ['Morning cortisol', 'cort'], ['Brain signal (LH)', null], ['Total testosterone', 'tt'], ['Free testosterone', 'ft']],
@@ -82,7 +82,7 @@
           <h3>Levers</h3><ul class="bc-levers">${P.levers.map(([t, g, d, cat], i) => `<li><span class="bc-grade g-${g}" title="Evidence grade ${g}">${g}</span><span><b>${esc(t)}</b><span class="muted small block">${esc(d)}</span></span><button class="btn ghost sm" data-act="bc-add" data-p="${P.k}" data-i="${i}">${icon('plus', 14)} Protocol</button></li>`).join('')}</ul>
           ${P.rx ? `<p class="fine"><b>With your prescriber:</b> ${esc(P.rx)}</p>` : ''}</section>`;
       })() : '';
-      return `${OS.ui.head('Body · Biochemistry', 'Metabolic pathways', 'See how your labs connect inside the body, and which levers move each pathway. Pathways most in need sit first.', `<a class="btn ghost" href="#biology">${icon('biology', 16)} Labs</a>`)}
+      return `${OS.ui.head('Body · Biochemistry', 'Metabolic pathways', 'See how your labs connect inside the body, and which levers move each pathway. Pathways most in need sit first.', `<a class="btn ghost" href="#biology">${icon('biology', 16)} Labs</a>${OS.views.pathways ? `<a class="btn ghost" href="#pathways">${icon('learn', 16)} Learn every pathway</a>` : ''}`)}
         ${OS.sampleBanner ? OS.sampleBanner(s) : ''}
         ${detail}
         <div class="bc-grid">${cards.map(({ P: p, sc }) => `<button class="card bc-card ${open === p.k ? 'on' : ''}" data-act="bc-open" data-p="${p.k}"><span class="bc-sc num ${sc == null ? 'none' : sc >= 88 ? 'good' : sc >= 60 ? 'warn' : 'bad'}">${OS.dash(sc)}</span><span><b>${esc(p.name)}</b><span class="muted small block">${esc(p.what)}</span></span></button>`).join('')}</div>

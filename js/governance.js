@@ -41,6 +41,7 @@
 
   const RULES = [
     ['No diagnosis, no medicine changes', 'Myo is for wellness and performance. It never diagnoses, and never starts, stops or doses a medicine or hormone. A clinician helps with any reading or result.'],
+    ['Guidance, never a seller of medicines', 'Myo gives guidance and points to marketplaces. It never sells a medicine or drug, never picks one for you and earns nothing from one. Sellers of unapproved drugs, such as SARMs and “research” peptides, are kept out.'],
     ['Pauses, not alarms', 'When a result is outside the range Myo plans around, Myo stops planning for it and says so in neutral words. It doesn’t raise urgent warnings from a number.'],
     ['Emergencies go to people', 'Readings and results point to your local emergency number for anything urgent, and the Emergency page has first-aid steps and a CPR coach.'],
     ['Surgery comes first', 'For 42 days after a surgery you record, or until your surgical team clears you, hard training is paused everywhere in Myo.'],

@@ -123,7 +123,7 @@
         <p class="fine">For tracking, not diagnosis. Your surgical team's instructions come first; if something worries you, call them.</p>
         ${OS.procedure ? OS.procedure.clearLine(s) : ''}</section>
       <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Pain trend</h2></div>${chart}${rhr}<div class="st-go"><a class="btn ghost sm" href="#pt">Rehab plans</a><a class="btn ghost sm" href="#logbook">Log book</a></div></section>
+        <section class="card"><div class="card-h"><h2>Pain trend</h2></div>${chart}${rhr}<div class="st-go"><a class="btn ghost sm" href="#pt">Recovery exercise</a><a class="btn ghost sm" href="#logbook">Log book</a></div></section>
         <section class="card"><div class="card-h"><h2>Check-ins</h2><span class="muted small">${ci.length}</span></div>
           ${ci.length ? `<div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Recovery check-ins</caption><thead><tr><th scope="col">Day</th><th scope="col">Pain</th><th scope="col">Temp</th><th scope="col">Wound</th><th scope="col">Flags</th></tr></thead><tbody>
             ${ci.slice(0, 14).map((c) => { const r = redOf(c); return `<tr><th scope="row" class="small">${esc(fmtDate(c.d))}</th><td class="num">${c.pain}</td><td class="num">${c.temp != null ? `${c.temp}°${c.tempU || 'C'}` : '—'}</td><td class="small">${esc({ ok: 'As expected', fluid: 'Clear fluid', red: 'Spreading redness', pus: 'Pus or smell', open: 'Opening' }[c.wound] || '')}</td><td>${r ? pill('bad', r.lvl === 'now' ? 'Emergency' : 'Call team') : pill('good', 'None')}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="small muted">No check-ins yet.</p>'}</section></div>`;
