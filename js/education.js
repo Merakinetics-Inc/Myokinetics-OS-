@@ -12,7 +12,7 @@
   'use strict';
   const { esc, icon, pill } = OS;
   const PATHS = [
-    ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D, understand your emotions and read your own results.', ['learn', 'pathways', 'atlas', 'body', 'explorer', 'emotions', 'doctor', 'aibio', 'record']],
+    ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D, understand your emotions and read your own results.', ['learn', 'cells', 'pathways', 'atlas', 'body', 'explorer', 'emotions', 'doctor', 'aibio', 'record']],
     ['move', 'Training and movement', 'How muscles, joints and the nervous system work, how to measure movement, and how to train well.', ['moveanat', 'exercises', 'ar', 'biomech', 'neuromotor', 'symmetry', 'techlab']],
     ['staff', 'Clinicians, coaches and staff', 'The clinical view of each system, the case-assessment process and running a facility safely.', ['doctor', 'academy', 'cases', 'facility', 'evidence']],
     ['org', 'Organizations', 'What adopting Myo takes, the standards it uses, and how programs check their own claims.', ['adopt', 'consult', 'facility', 'governance']]
@@ -80,7 +80,7 @@
       ${LIBRARY.map(([sec, L]) => `<h3 class="edu-lib-h">${esc(sec)}</h3><ul class="edu-lib">${L.map(([n, url, d, who, free, r]) => `<li><a class="edu-lib-a" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b> <span aria-hidden="true">↗</span></a><span class="small">${esc(d)}</span><span class="edu-lib-m"><span class="chip">${esc(who)}</span><span class="chip">${esc(free)}</span>${go(r)}</span></li>`).join('')}</ul>`).join('')}
       <p class="fine">Run by others: Myo isn’t affiliated with them, doesn’t endorse them and sends them nothing. Check each site’s own terms, especially for commercial use.</p></section>`;
   }
-  const TEACH = ['biomech', 'emotions', 'learn', 'pathways', 'atlas', 'explorer', 'doctor', 'aibio', 'moveanat', 'exercises', 'brainrec', 'brainai', 'biocompute', 'biochem', 'practice', 'mindset', 'academy', 'evidence', 'watch', 'engine', 'techlab', 'consult', 'adopt', 'lifeos', 'whole'];
+  const TEACH = ['biomech', 'emotions', 'learn', 'cells', 'pathways', 'atlas', 'explorer', 'doctor', 'aibio', 'moveanat', 'exercises', 'brainrec', 'brainai', 'biocompute', 'biochem', 'practice', 'mindset', 'academy', 'evidence', 'watch', 'engine', 'techlab', 'consult', 'adopt', 'lifeos', 'whole'];
   const have = (r) => !!OS.views[r] && (!OS.canSee || OS.canSee(r)) && !(OS.OMITTED || []).includes(r);
   const link = (r) => `<a href="#${r}"><span class="su-ic">${icon(OS.views[r].icon, 18)}</span><span><b>${esc(OS.views[r].title)}</b><span class="small muted block">${esc((OS.navDesc || {})[r] || '')}</span></span></a>`;
 

@@ -18,11 +18,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WdlbY9zq3MNssYCq+yUfoJcYFNJoV9eV9l6xnEU6+Fg=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://storage.googleapis.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" href="js/myo-1.c53259c8f9.js" as="script">
-<link rel="preload" href="js/myo-2.935a1cf232.js" as="script">
-<link rel="preload" href="js/myo-3.9ea295787f.js" as="script">
-<link rel="preload" href="js/myo-4.03d39f889b.js" as="script">
-<link rel="preload" href="js/myo-5.6d3167bc96.js" as="script">
+<link rel="preload" href="js/myo-1.6a5ee27cca.js" as="script">
+<link rel="preload" href="js/myo-2.d12e217e3c.js" as="script">
+<link rel="preload" href="js/myo-3.7804bd353f.js" as="script">
+<link rel="preload" href="js/myo-4.5a4570ba99.js" as="script">
+<link rel="preload" href="js/myo-5.89a4bcd683.js" as="script">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2467,6 +2467,20 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in s
 .pw-states article { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .pw-states h3 { margin: 0; font-size: 15px; } .pw-states p { margin: 6px 0 4px; }
 .pw .chip-btn { white-space: normal; text-align: left; }
 .pw-maps { list-style: none; margin: 0; padding: 0; } .pw-maps li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); } .pw-maps li:first-child { border-top: 0; } .pw-maps.one li { grid-template-columns: minmax(0, 1fr); } .pw-maps p { margin: 2px 0 0; }
+/* ── Living cells (js/cells.js) ── */
+.cel { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); } .cel .kt-tabs { margin-bottom: 0; justify-self: start; }
+.cel-scenes { max-width: 100%; overflow-x: auto; justify-self: start; } .cel-scenes button { white-space: nowrap; }
+.cel-stage { position: relative; border-radius: var(--r-sm); overflow: hidden; background: #071022; } .cel-stage canvas { display: block; width: 100%; height: clamp(260px, 46vh, 460px); } .cel-stage.scope canvas { height: auto; max-height: 70vh; object-fit: contain; }
+.cel-tag { position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 99px; background: rgba(3, 9, 24, .78); color: #eaf6ff; font-size: 12.5px; }
+.cel-play { position: absolute; right: 10px; bottom: 10px; }
+.cel-under { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px 32px; margin: 16px 0 12px; } .cel-under h2 { margin: 0 0 6px; } .cel-under p { margin: 0 0 10px; } .cel-under .row { margin-top: 10px; }
+.cel-facts { margin: 0; display: grid; gap: 12px; } .cel-facts.wide { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); margin-bottom: 14px; } .cel-facts dt { font-size: 13px; color: var(--muted); } .cel-facts dd { margin: 2px 0 0; } .cel-facts dd b { font-size: 21px; } .cel-facts small { display: block; font-size: 12.5px; color: var(--muted); }
+.cel-kind { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 99px; background: var(--card-2); font-size: 12.5px; } .cel-kind[data-k="live"] { background: var(--accent); color: var(--accent-fg); }
+.cel-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13.5px; } .cel-try input { flex: 1 1 150px; min-height: 32px; accent-color: var(--accent); }
+.cel-count { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px 28px; } .cel-count b { display: block; font: 600 clamp(28px, 5vw, 44px)/1.15 var(--f-display); font-variant-numeric: tabular-nums; } .cel-count span { font-size: 13.5px; color: var(--muted); }
+.cel-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 12px 0 8px; } .cel-ctl label { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; } .cel-ctl input { accent-color: var(--accent); } .cel-ctl select { max-width: 200px; }
+.cel-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+
 /* ── Reach the body (js/reach.js) ── */
 .rch-grid { align-items: start; }
 .rch-card .chip-btn { margin-right: 6px; }
@@ -4947,8 +4961,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" role="status" hidden></div>
 
-<script src="js/myo-1.c53259c8f9.js"></script>
-<script src="js/myo-2.935a1cf232.js"></script>
-<script src="js/myo-3.9ea295787f.js"></script>
-<script src="js/myo-4.03d39f889b.js"></script>
-<script src="js/myo-5.6d3167bc96.js"></script>
+<script src="js/myo-1.6a5ee27cca.js"></script>
+<script src="js/myo-2.d12e217e3c.js"></script>
+<script src="js/myo-3.7804bd353f.js"></script>
+<script src="js/myo-4.5a4570ba99.js"></script>
+<script src="js/myo-5.89a4bcd683.js"></script>
