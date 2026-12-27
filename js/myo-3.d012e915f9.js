@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 3: 27 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[3] = [[4,"brainai.js"],[609,"insights.js"],[803,"proof.js"],[1095,"cycle.js"],[1237,"env.js"],[1380,"care.js"],[1591,"cases.js"],[1854,"academy.js"],[2006,"face.js"],[2311,"cancer.js"],[2564,"learn.js"],[2952,"explorer.js"],[3146,"lifedash.js"],[3353,"aibio.js"],[3566,"record.js"],[4035,"scorecard.js"],[4252,"meds.js"],[4410,"journal.js"],[4622,"graph.js"],[4903,"optimize.js"],[5234,"learning.js"],[5439,"areas.js"],[6129,"whole.js"],[6277,"neuro.js"],[6678,"market.js"],[6874,"compass.js"],[7555,"secretary.js"]];
+(self.__myoParts = self.__myoParts || {})[3] = [[4,"brainai.js"],[609,"insights.js"],[803,"proof.js"],[1095,"cycle.js"],[1237,"env.js"],[1380,"care.js"],[1591,"cases.js"],[1854,"academy.js"],[2006,"face.js"],[2311,"cancer.js"],[2564,"learn.js"],[2952,"explorer.js"],[3146,"lifedash.js"],[3353,"aibio.js"],[3569,"record.js"],[4038,"scorecard.js"],[4255,"meds.js"],[4413,"journal.js"],[4625,"graph.js"],[4906,"optimize.js"],[5237,"learning.js"],[5442,"areas.js"],[6132,"whole.js"],[6280,"neuro.js"],[6681,"market.js"],[6877,"compass.js"],[7558,"secretary.js"]];
 try {
 /* ═══ MYO — BRAIN-INSPIRED AI: spiking networks that learn like brains do, a live embodied lab, and OS.brain ═══
    What it is   · spiking, brain-inspired AI in plain words: the sense → encode → think → act → learn loop, the six
@@ -3380,6 +3380,8 @@ try {
     cg: ['Google, "CellGemma: Predicting cell responses to help accelerate cancer research" (S. Azizi and J. Barral, Google DeepMind)', 'https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/', 'Published 1 December 2026'],
     pre: ['CellGemma preprint: "Predicting Transcriptional Responses to Diverse Perturbations with CellGemma"', 'https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf', 'PDF'],
     card: ['CellGemma model card and benchmarks', 'https://gemma.ai/models/cellgemma/model-card/', ''],
+    eg: ['Google, “Introducing EmbeddingGemma for Biomedicine” (P. Palleti and S. Zhang, Google DeepMind)', 'https://blog.google/innovation-and-ai/technology/health/embeddinggemma-biomed/', 'Published 17 December 2026'],
+    egc: ['EmbeddingGemma for Biomedicine model card', 'https://developers.google.com/health-ai-developer-foundations/embeddinggemma-biomed/model-card', 'Read 26 December 2026'],
     hf: ['CellGemma weights on Hugging Face (google/cellgemma-e4b)', 'https://huggingface.co/google/cellgemma-e4b', 'Apache 2.0']
   };
   const ext = (k, label, cls = 'btn ghost sm') => `<a class="${cls}" href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(label)} <span aria-hidden="true">↗</span><span class="sr"> (opens a new tab)</span></a>`;
@@ -3518,10 +3520,11 @@ try {
     return `<h3>Can Myo connect to these models?</h3>
       <ul class="cs-list">
         <li><b>Isomorphic Labs</b><span class="small">Its drug design engine is used inside the company. There is no public tool to connect, and Myo does not claim any link to it. Myo never sells medicines, from this company or any other.</span></li>
-        <li><b>CellGemma</b> ${pill('muted', 'Open model, Apache 2.0')}<span class="small">The weights are free to download, and Google offers demos on Hugging Face, Google Colab and Google AI Studio.${cite('cg')} Wiring it into Myo would need three things Myo does not have today: gene-activity data from single cells (Myo stores blood test results, which are not cell sentences), a GPU server to run it (it cannot run in a phone or browser tab), and a research setting with ethics approval, because predicting treatment responses for a real person would be a medical claim. For now Myo explains it and links to it; nothing is sent to any model.</span></li></ul>
-      <div class="st-go">${ext('hf', 'CellGemma on Hugging Face')}${ext('card', 'Model card')}</div>
+        <li><b>CellGemma</b> ${pill('muted', 'Open model, Apache 2.0')}<span class="small">The weights are free to download, and Google offers demos on Hugging Face, Google Colab and Google AI Studio.${cite('cg')} Wiring it into Myo would need three things Myo does not have today: gene-activity data from single cells (Myo stores blood test results, which are not cell sentences), a GPU server to run it (it cannot run in a phone or browser tab), and a research setting with ethics approval, because predicting treatment responses for a real person would be a medical claim. For now Myo explains it and links to it; nothing is sent to any model.</span></li>
+        <li><b>EmbeddingGemma for Biomedicine</b> ${pill('muted', 'Open model, Google health AI terms')}<span class="small">A search model, not one that answers questions. It turns medical images, clinical text and single-cell data into lists of numbers, so similar things can be found together.${cite('eg')} It is small enough to run on a phone or a hospital computer, so records need not leave the building. It is made for developers and must be tested before any real use.${cite('egc')} Myo doesn’t use it.</span></li></ul>
+      <div class="st-go">${ext('hf', 'CellGemma on Hugging Face')}${ext('card', 'Model card')}${ext('eg', 'About EmbeddingGemma for Biomedicine')}</div>
       <h3>Sources</h3>
-      <ol class="ai-src">${['iso', 'msd', 'vbi', 'cg', 'pre'].map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol>
+      <ol class="ai-src">${['iso', 'msd', 'vbi', 'cg', 'pre', 'eg', 'egc'].map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol>
       <p class="fine">Myo is not affiliated with, endorsed by or partnered with Isomorphic Labs, Google or Google DeepMind. Their names are used only to describe their published research.</p>
       <h3>Check yourself</h3>
       <form data-submit="ai-quiz">${QUIZ.map(([qq, opts, a], i) => `<fieldset class="ac-q"><legend>${i + 1}. ${esc(qq)}</legend>${opts.map((o, j) => `<label class="${q ? (j === a ? 'ac-right' : q.picks[i] === j ? 'ac-wrong' : '') : ''}"><input type="radio" name="q${i}" value="${j}" ${q && q.picks[i] === j ? 'checked' : ''}> ${esc(o)}</label>`).join('')}${q ? `<p class="small">${esc(QUIZ[i][3])}</p>` : ''}</fieldset>`).join('')}
@@ -8311,4 +8314,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-3.7804bd353f.js.map
+//# sourceMappingURL=myo-3.d012e915f9.js.map

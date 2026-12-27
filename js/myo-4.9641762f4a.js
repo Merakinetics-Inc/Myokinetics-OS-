@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 4: 25 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"bodyscan.js"],[798,"bodycheck.js"],[1410,"neuromotor.js"],[2385,"symmetry.js"],[2971,"doctor.js"],[3416,"practice.js"],[4177,"beta.js"],[4333,"brainrec.js"],[5031,"moveanat.js"],[5508,"mindset.js"],[5852,"ephem.js"],[5976,"design.js"],[6170,"afterdeath.js"],[6320,"facility.js"],[6875,"education.js"],[6993,"governance.js"],[7075,"biomech.js"],[7217,"emotions.js"],[7333,"engine.js"],[7819,"gut.js"],[8071,"eatout.js"],[8205,"glp.js"],[8321,"wbscan.js"],[8519,"citations.js"],[8524,"watch.js"]];
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"bodyscan.js"],[798,"bodycheck.js"],[1410,"neuromotor.js"],[2385,"symmetry.js"],[2971,"doctor.js"],[3416,"practice.js"],[4177,"beta.js"],[4333,"brainrec.js"],[5031,"moveanat.js"],[5508,"mindset.js"],[5852,"ephem.js"],[5976,"design.js"],[6170,"afterdeath.js"],[6320,"facility.js"],[6875,"education.js"],[6996,"governance.js"],[7078,"biomech.js"],[7220,"emotions.js"],[7336,"engine.js"],[7822,"gut.js"],[8074,"eatout.js"],[8208,"glp.js"],[8324,"wbscan.js"],[8522,"citations.js"],[8527,"watch.js"]];
 try {
 /* ═══ MYO — 3D BODY SCAN: your measured shape, which your digital twin takes on ═══
    Photo scan   · a front and a side photo (chosen, or taken with Myo's 10-second camera timer) and your height. MediaPipe Pose
@@ -6900,6 +6900,7 @@ try {
       ['myPhysione 3D anatomy', 'https://www.myphysione.com/anatomy', 'More than 2,100 bones, muscles, ligaments, nerves and vessels in 3D, with each muscle’s attachments and nerve supply, plus physiotherapy courses.', 'Rehab, students', 'Free learning features', 'moveanat']]],
     ['Brain and emotions', [
       ['NeuroUnknown', 'https://omnivalent.github.io/neurounknown/', 'A 3D brain atlas built from an average of many research MRI brains: 146 structures in 21 systems with MRI slices in three planes, the arteries and the cranial nerves, plus exam-style questions, a 3D lesion game, 18 conditions, how EEG and brain scans see the brain, and brain-disease genes on every chromosome. In 7 languages.', 'Students, clinicians, anyone', 'Free, no sign-up', 'explorer'],
+      ['Planum Atlas', 'https://planumatlas.com/', 'A 3D brain atlas built from one real person’s MRI, so the surface, the slices and the wiring all line up. Click a region to see what published studies found there, with sources, or follow a guided tour. By Joshua Duquette. In English and French.', 'Students, researchers', 'Free, no sign-up', 'explorer'],
       ['The Folded Mind', 'https://thefoldedmind.com', 'A 3D brain atlas built from MRI templates: 79 structures, neurotransmitter pathways and the circuits linked to common conditions.', 'Anyone, students', 'Free', 'neuro'],
       ['Neurosynth', 'https://neurosynth.org/', 'Brain maps combined from more than 14,000 published fMRI studies: search a word like “pain” or “memory” and see where it shows up.', 'Students, researchers', 'Free, no sign-up', 'brainrec'],
       ['Allen Brain Map', 'https://portal.brain-map.org/', 'Atlases of gene expression, cell types and connections across the human and mouse brain.', 'Researchers', 'Free', 'explorer'],
@@ -6924,6 +6925,8 @@ try {
       ['Zeigefinger live', 'https://med.nexframe.de/apps/finger', 'How the tendons and pulleys of a finger work together, moved by your own hand on camera. A teaching model, not a measuring tool. By med.nexframe.', 'Students, hand rehab', 'Free · in German', 'moveanat'],
       ['Studien visualisiert', 'https://med.nexframe.de/studien', 'Published trials and reviews in sport, orthopedics, heart health and medicine, each explained as one question, one answer and one picture. By med.nexframe.', 'Rehab, clinicians, students', 'Free · in German', 'evidence']]],
     ['Clinical skills', [
+      ['CardioRender', 'https://cardiorender.com/', '21 heart simulators for ECGs, heart rhythms, heart ultrasound and pacemakers: block an artery and watch the heart and its ECG change together. By cardiologist Dr Dinesh Raja Palanisamy.', 'Clinicians, students', 'Free', 'heart'],
+      ['Medara', 'https://medaralearning.com/', 'Practise listening to the heart and lungs, of people and dogs: place a stethoscope on a 3D chest, hear teaching sounds and take quizzes. The sounds are computer-made, not patient recordings.', 'Clinicians, students, vets', 'Some free, most paid', 'heart'],
       ['Open Sim Lab', 'https://opensimlab.com/', '256 clinical simulation scenarios across 16 specialties, from emergency medicine to oncology. No account; works offline.', 'Clinicians, students', 'Free', 'cases'],
       ['OcuLearning', 'https://www.oculearning.com/', 'A virtual eye exam, the visual pathways shown with what the patient sees, and more than 130 eye-condition guides.', 'Clinicians, students', 'Free', 'senses'],
       ['WebPath', 'https://webpath.med.utah.edu/', 'Pathology images and tutorials from the University of Utah.', 'Students, clinicians', 'Free', 'doctor']]]
@@ -8938,4 +8941,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.5a4570ba99.js.map
+//# sourceMappingURL=myo-4.9641762f4a.js.map

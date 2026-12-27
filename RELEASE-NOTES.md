@@ -1,4 +1,4 @@
-# Myo 2.12.0 (build 110) — release notes · Beta 1 · Living cells
+# Myo 2.12.1 (build 111) — release notes · Beta 1 · Living cells
 
 Released 26 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,14 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.12.1 (build 111): more learning links
+
+- **Three more tools in the Education Library**, as links: Planum Atlas (a 3D brain atlas from one person's MRI),
+  CardioRender (21 heart simulators) and Medara (heart and lung listening practice; some free, most paid).
+- **AI in biology** now explains Google's EmbeddingGemma for Biomedicine, a search model for medical images and text, with
+  its sources. Myo doesn't use it.
+- Myo isn't affiliated with any of them, copies nothing and sends them nothing.
 
 ## New in 2.12.0 (build 110): Living cells
 
