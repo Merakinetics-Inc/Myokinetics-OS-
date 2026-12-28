@@ -1,799 +1,5 @@
-/* Myo page scripts, bundle 4: 25 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"bodyscan.js"],[798,"bodycheck.js"],[1410,"neuromotor.js"],[2385,"symmetry.js"],[2971,"doctor.js"],[3416,"practice.js"],[4177,"beta.js"],[4333,"brainrec.js"],[5031,"moveanat.js"],[5508,"mindset.js"],[5852,"ephem.js"],[5976,"design.js"],[6170,"afterdeath.js"],[6320,"facility.js"],[6875,"education.js"],[6996,"governance.js"],[7078,"biomech.js"],[7220,"emotions.js"],[7336,"engine.js"],[7822,"gut.js"],[8074,"eatout.js"],[8208,"glp.js"],[8324,"wbscan.js"],[8522,"citations.js"],[8527,"watch.js"]];
-try {
-/* ═══ MYO — 3D BODY SCAN: your measured shape, which your digital twin takes on ═══
-   Photo scan   · a front and a side photo (chosen, or taken with Myo's 10-second camera timer) and your height. MediaPipe Pose
-                  Landmarker finds 33 body points and the body's outline on this device. Myo reads the outline's width (front)
-                  and depth (side) at the neck, chest, waist, hips, thigh, calf and upper arm, scales them by your height and
-                  turns each width and depth into a girth with Ramanujan's ellipse formula. Every edge can be dragged before saving.
-   3D scan file · an OBJ, PLY or STL from a 3D scanning app (a phone with a depth sensor, say) or a body scanner. Myo finds which
-                  way is up and the units, trims a floor, slices the body at the same levels and measures around the convex
-                  outline of each slice, the way a tape spans hollows.
-   Tape         · typed tape-measure girths. A tape check within a week of a photo scan sets a personal correction for photos.
-   Your shape   · girths and their change, waist-to-height and waist-to-hip ratios, two body-fat estimates (US Navy, RFM), left
-                  and right differences, a turning 3D figure of your measured shape, and the digital twin, which is reshaped from
-                  your latest scan at every level.
-   Privacy      · photos and scan files are read in the browser and never saved or sent anywhere; only the measurements are
-                  kept (s.bodyscan), with the rest of your Myo data: in Download my data, removed by Delete my data.
-   Estimates, not a diagnosis: photo girths are typically within a few centimetres of a tape, not exact. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey, addDays, clamp, uid } = OS;
-  const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-  const POSE = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
-  const KEYS = [['neck', 'Neck'], ['chest', 'Chest'], ['waist', 'Waist'], ['hip', 'Hips'], ['thigh', 'Thigh'], ['calf', 'Calf'], ['arm', 'Upper arm']];
-  const NAME = Object.fromEntries(KEYS);
-  // plausible adult girths (cm): outside these an edge is probably wrong
-  const OK = { neck: [25, 60], chest: [60, 175], waist: [50, 175], hip: [60, 185], thigh: [30, 95], calf: [20, 65], arm: [15, 60] };
-  // typical depth-to-width ratio of each cross-section, used only to draw a typed girth
-  const ASPECT = { neck: 0.95, chest: 0.7, waist: 0.74, hip: 0.8, thigh: 1, calf: 1, arm: 1 };
-  // girth as a share of height for a neutral figure, where a level hasn't been measured
-  const NEUTRAL = { neck: 0.215, chest: 0.55, waist: 0.47, hip: 0.57, thigh: 0.33, calf: 0.21, arm: 0.18 };
-  // at the chest and hips a body's cross-section is fuller than an ellipse (flatter sides); measured on Myo's 3D model
-  const FULL = { chest: 1.035, hip: 1.035 };
-  // an upper arm is deeper front to back than it is wide, and the side photo can't see it apart from the body
-  const ARM_DEPTH = 1.2;
-  const SRC = { photo: 'Photo scan', mesh: '3D scan file', tape: 'Tape measure' };
-  const TABS = [['shape', 'Your shape'], ['photo', 'Photo scan'], ['file', '3D scan file'], ['tape', 'Tape measure'], ['how', 'How it works']];
-  const BS = { tab: null, h: '', front: null, side: null, res: null, busy: '', err: '', ex: false, truth: null, mesh: null, meshErr: '', cam: { on: false, stream: null, facing: 'environment', n: 0, timer: 0 }, yaw: 0.5, drag: null, use: true };
-  const r1 = (x) => Math.round(x * 10) / 10;
-  const f1 = (x) => (x == null || !Number.isFinite(x) ? '–' : (Math.round(x * 10) / 10).toFixed(1));
-  const ell = (W, D) => { const a = W / 2, b = D / 2, h = ((a - b) / (a + b)) ** 2; return Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h))); };
-  const fmt = (k) => OS.fmtDate ? OS.fmtDate(k) : k;
-  const sexOf = (s) => (s.profile && s.profile.sex === 'F' ? 'F' : 'M');
-
-  /* ── stored scans ── */
-  function ensure(s) { if (!s.bodyscan || typeof s.bodyscan !== 'object') s.bodyscan = {}; const B = s.bodyscan; if (!Array.isArray(B.scans)) B.scans = []; if (!B.cal || typeof B.cal !== 'object') B.cal = {}; return B; }
-  const scans = (s) => ((s.bodyscan && s.bodyscan.scans) || []).slice().sort((a, b) => a.d.localeCompare(b.d) || (a.at || '').localeCompare(b.at || ''));
-  // a photo scan with the member's tape correction applied
-  function fixed(sc, cal) {
-    if (!sc) return null; const g = { ...sc.g };
-    if (sc.src === 'photo' && cal) KEYS.forEach(([k]) => { if (g[k] != null && cal[k]) g[k] = r1(g[k] * cal[k]); });
-    return { ...sc, g, corrected: sc.src === 'photo' && cal && KEYS.some(([k]) => sc.g[k] != null && cal[k]) };
-  }
-  // your shape now: the newest value of each girth from scans in the 90 days before the latest one, so a quick tape
-  // check of the waist doesn't drop the other girths a photo or 3D scan measured
-  function shapeFrom(L, cal) {
-    if (!L.length) return null; const top = L[L.length - 1], cut = dayKey(addDays(new Date(`${top.d}T12:00:00`), -90)), g = {}, from = {};
-    let W = null, D = null, sh = null, lr = null;
-    for (let i = L.length - 1; i >= 0; i--) {
-      const x = fixed(L[i], cal); if (x.d < cut) break;
-      KEYS.forEach(([k]) => { if (g[k] == null && x.g[k] != null) { g[k] = x.g[k]; from[k] = x.id; } });
-      if (sh == null && x.sh) sh = x.sh; if (!W && x.W) { W = x.W; D = x.D; } if (!lr && x.lr) lr = x.lr;
-    }
-    return { ...fixed(top, cal), g, sh, W, D, lr, from, parts: new Set(Object.values(from)).size, corrected: KEYS.some(([k]) => from[k] && cal && cal[k] && (L.find((x) => x.id === from[k]) || {}).src === 'photo') };
-  }
-  function latest(s) { return shapeFrom(scans(s), (s.bodyscan || {}).cal); }
-
-  /* ── pose and outline (MediaPipe, on this device) ── */
-  let LM = null, LMp = null;
-  function loadPose() {
-    if (LM) return Promise.resolve(LM);
-    if (!LMp) LMp = (async () => {
-      const vision = await import(MP + '/vision_bundle.mjs'), files = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
-      const mk = (d) => vision.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: POSE, delegate: d }, runningMode: 'IMAGE', numPoses: 1, outputSegmentationMasks: true });
-      try { LM = await mk('GPU'); } catch { LM = await mk('CPU'); }
-      return LM;
-    })().catch((e) => { LMp = null; throw e; });
-    return LMp;
-  }
-  // photos are scaled to at most 1024 px tall before measuring
-  function toCanvas(img) {
-    const w0 = img.naturalWidth || img.videoWidth || img.width, h0 = img.naturalHeight || img.videoHeight || img.height, k = Math.min(1, 1024 / h0);
-    const c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
-  }
-  function maskOf(mk) { const w = mk.width, h = mk.height, f = mk.getAsFloat32Array(), a = new Uint8Array(w * h); for (let i = 0; i < a.length; i++) a[i] = f[i] > 0.5 ? 1 : 0; return { w, h, a }; }
-  function runs(M, y) {
-    y = Math.round(y); if (y < 0 || y >= M.h) return [];
-    const o = y * M.w, out = []; let s = -1;
-    for (let x = 0; x <= M.w; x++) { const on = x < M.w && M.a[o + x]; if (on && s < 0) s = x; else if (!on && s >= 0) { if (x - s >= 3) out.push([s, x - 1]); s = -1; } }
-    return out;
-  }
-  const gap = (r, x) => (x < r[0] ? r[0] - x : x > r[1] ? x - r[1] : 0);
-  const runNear = (R, x) => R.reduce((b, r) => (!b || gap(r, x) < gap(b, x) ? r : b), null);
-  const longest = (R) => R.reduce((b, r) => (!b || r[1] - r[0] > b[1] - b[0] ? r : b), null);
-  const hSeg = (k, y, r) => { const cx = (r[0] + r[1] + 1) / 2; return { k, c: [cx, y], d: [1, 0], t0: r[0] - cx, t1: r[1] + 1 - cx }; };
-  function scanRows(y0, y1, get, pick) {
-    let best = null;
-    for (let y = Math.round(y0); y <= Math.round(y1); y++) { const r = get(y); if (!r) continue; const w = r[1] - r[0]; if (!best || (pick === 'min' ? w < best.w : w > best.w)) best = { y, r, w }; }
-    return best;
-  }
-  function extent(M, L) {
-    const xs = L.filter((p) => p.visibility == null || p.visibility > 0.3).map((p) => p.x * M.w);
-    const lo = Math.min(...xs), hi = Math.max(...xs), pad = (hi - lo) * 0.6 + 20; let top = -1, bot = -1;
-    for (let y = 0; y < M.h; y++) if (runs(M, y).some((r) => r[1] >= lo - pad && r[0] <= hi + pad)) { if (top < 0) top = y; bot = y; }
-    return { top, bot };
-  }
-  async function detect(cv) {
-    const lm = await loadPose(), r = lm.detect(cv);
-    try {
-      if (!r.landmarks || !r.landmarks.length || !r.segmentationMasks || !r.segmentationMasks.length) return null;
-      const M = maskOf(r.segmentationMasks[0]), L = r.landmarks[0], e = extent(M, L);
-      return e.top < 0 ? null : { M, lm: L, ...e };
-    } finally { (r.segmentationMasks || []).forEach((m) => { try { m.close(); } catch { /* already closed */ } }); }
-  }
-  function tint(M) {
-    const c = document.createElement('canvas'); c.width = M.w; c.height = M.h; const x = c.getContext('2d'), im = x.createImageData(M.w, M.h);
-    for (let i = 0; i < M.a.length; i++) if (M.a[i]) { im.data[i * 4] = 40; im.data[i * 4 + 1] = 120; im.data[i * 4 + 2] = 220; im.data[i * 4 + 3] = 70; }
-    x.putImageData(im, 0, 0); return c;
-  }
-
-  /* ── where to measure: the front photo ── */
-  function front(det) {
-    const M = det.M, L = det.lm, P = (i) => [L[i].x * M.w, L[i].y * M.h], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const S = mid(P(11), P(12)), Hp = mid(P(23), P(24)), K = mid(P(25), P(26)), A = mid(P(27), P(28)), Mo = mid(P(9), P(10));
-    const span = Hp[1] - S[1], cx = (S[0] + Hp[0]) / 2, segs = [], warn = [];
-    const at = (x) => (y) => runNear(runs(M, y), x), clipped = new Set();
-    // where an arm touches the body, cut the torso's edge at the arm's inner side, found from the line of the arm
-    const armX = (y, ids) => { const p = ids.map(P); for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; if ((y - a[1]) * (y - b[1]) <= 0 && a[1] !== b[1]) return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]); } return null; };
-    const hw = 0.022 * (det.bot - det.top);
-    const torso = (y) => {
-      const r = runNear(runs(M, y), cx); if (!r) return null; let [a, b] = r, cut = false;
-      for (const ids of [[11, 13, 15, 19], [12, 14, 16, 20]]) { const x = armX(y, ids); if (x == null) continue; if (x < cx && a < x + hw) { a = Math.round(x + hw); cut = true; } if (x > cx && b > x - hw) { b = Math.round(x - hw); cut = true; } }
-      if (b - a < 4) return null; const o = [a, b]; o.cut = cut; return o;
-    };
-    const add = (k, b) => { if (b && b.r) { segs.push(hSeg(k, b.y, b.r)); if (b.r.cut) clipped.add(k); } else warn.push(k); };
-    add('neck', scanRows(Mo[1] + 0.35 * (S[1] - Mo[1]), S[1] - 0.15 * (S[1] - Mo[1]), at(S[0]), 'min'));
-    const shY = S[1] + 0.06 * span; add('sh', { y: shY, r: at(cx)(shY) });
-    const chY = S[1] + 0.3 * span; add('chest', { y: chY, r: torso(chY) });
-    add('waist', scanRows(S[1] + 0.5 * span, S[1] + 0.85 * span, torso, 'min'));
-    add('hip', scanRows(Hp[1] - 0.08 * span, Hp[1] + 0.15 * (K[1] - Hp[1]), torso, 'max'));
-    // legs: each leg's run is the one nearest the line from its hip (or knee) to its knee (or ankle); touching legs are split between them
-    const along = (a, b, y) => { const p = P(a), q = P(b), t = (y - p[1]) / ((q[1] - p[1]) || 1); return p[0] + (q[0] - p[0]) * t; };
-    const leg = (y, side, upper) => {
-      const R = runs(M, y), xl = upper ? along(23, 25, y) : along(25, 27, y), xr = upper ? along(24, 26, y) : along(26, 28, y);
-      const rl = runNear(R, xl), rr = runNear(R, xr); if (!rl || !rr) return null;
-      if (rl === rr) { const m = Math.round((xl + xr) / 2), x = side === 'L' ? xl : xr; return x < m ? [rl[0], m - 1] : [m, rl[1]]; }
-      return side === 'L' ? rl : rr;
-    };
-    const thY = Hp[1] + 0.3 * (K[1] - Hp[1]);
-    ['L', 'R'].forEach((sd) => { add('thigh' + sd, { y: thY, r: leg(thY, sd, true) }); add('calf' + sd, scanRows(K[1] + 0.15 * (A[1] - K[1]), K[1] + 0.55 * (A[1] - K[1]), (y) => leg(y, sd, false), 'max')); });
-    // upper arm: cuts straight across the arm from 35% to 75% of the way from shoulder to elbow; small holes in the
-    // outline are bridged, a cut that runs on into the body is dropped, and the middle width is kept
-    const arm = (si, ei, k) => {
-      const s = P(si), e = P(ei), len = Math.hypot(e[0] - s[0], e[1] - s[1]) || 1, d = [-(e[1] - s[1]) / len, (e[0] - s[0]) / len], lim = 0.05 * (det.bot - det.top);
-      const on = (c, t) => { const x = Math.round(c[0] + d[0] * t), y = Math.round(c[1] + d[1] * t); return x >= 0 && y >= 0 && x < M.w && y < M.h && M.a[y * M.w + x]; };
-      const edge = (c, t, dir) => { let miss = 0, last = t; for (let q = t; Math.abs(q) <= lim; q += dir) { if (on(c, q)) { last = q; miss = 0; } else if (++miss > 3) return last; } return null; };
-      const got = [];
-      for (let f = 0.35; f <= 0.751; f += 0.05) {
-        const c = [s[0] + (e[0] - s[0]) * f, s[1] + (e[1] - s[1]) * f]; let t = null;
-        for (let q = 0; q < 15 && t == null; q++) { if (on(c, q)) t = q; else if (on(c, -q)) t = -q; }
-        if (t == null) continue; const a = edge(c, t, -1), b = edge(c, t, 1); if (a == null || b == null) continue;
-        got.push({ c, t0: a, t1: b + 1, w: b + 1 - a });
-      }
-      if (!got.length) return warn.push(k);
-      got.sort((p, q) => p.w - q.w); const m = got[Math.floor(got.length / 2)];
-      segs.push({ k, c: m.c, d, t0: m.t0, t1: m.t1 });
-    };
-    arm(11, 13, 'armL'); arm(12, 14, 'armR');
-    const turned = Math.abs(P(11)[0] - P(12)[0]) / ((det.bot - det.top) || 1) < 0.12;
-    const lowVis = [0, 11, 12, 23, 24, 25, 26, 27, 28].some((i) => L[i].visibility != null && L[i].visibility < 0.5);
-    return { segs, warn, turned, lowVis, clipped: [...clipped] };
-  }
-  /* ── the side photo, at the same heights ── */
-  function side(det, fr) {
-    const M = det.M, segs = [], warn = [], H = det.bot - det.top, get = (y) => longest(runs(M, y));
-    const opts = { neck: [0.012, 'min'], chest: [0, null], waist: [0, null], hip: [0.02, 'max'], thigh: [0, null], calf: [0.03, 'max'] };
-    Object.entries(opts).forEach(([k, [w, p]]) => {
-      if (fr[k] == null) return; const yc = det.top + fr[k] * H;
-      const b = p ? scanRows(yc - w * H, yc + w * H, get, p) : { y: yc, r: get(yc) };
-      if (b && b.r) segs.push(hSeg(k, b.y, b.r)); else warn.push(k);
-    });
-    const L = det.lm, wide = Math.abs(L[11].x - L[12].x) * M.w / (H || 1) > 0.12;
-    return { segs, warn, wide };
-  }
-  function fracs(F) {
-    const y = (k) => { const s = F.segs.find((q) => q.k === k); return s ? (s.c[1] - F.det.top) / (F.det.bot - F.det.top) : null; };
-    const avg = (a, b) => (a != null && b != null ? (a + b) / 2 : a ?? b);
-    return { neck: y('neck'), chest: y('chest'), waist: y('waist'), hip: y('hip'), thigh: avg(y('thighL'), y('thighR')), calf: avg(y('calfL'), y('calfR')) };
-  }
-  function compute() {
-    const F = BS.front, S = BS.side, h = +BS.h;
-    if (!F || !S || !F.segs || !S.segs || !(h >= 100 && h <= 230)) return null;
-    const cmF = h / (F.det.bot - F.det.top), cmS = h / (S.det.bot - S.det.top);
-    const w = (X, k, cm) => { const s = X.segs.find((q) => q.k === k); return s ? (s.t1 - s.t0) * cm : null; };
-    const pair = (a, b) => (a != null && b != null ? (a + b) / 2 : a ?? b);
-    const W = {}, D = {}, lr = { arm: [w(F, 'armL', cmF), w(F, 'armR', cmF)], thigh: [w(F, 'thighL', cmF), w(F, 'thighR', cmF)], calf: [w(F, 'calfL', cmF), w(F, 'calfR', cmF)] };
-    ['neck', 'sh', 'chest', 'waist', 'hip'].forEach((k) => { W[k] = w(F, k, cmF); });
-    W.thigh = pair(...lr.thigh); W.calf = pair(...lr.calf); W.arm = pair(...lr.arm);
-    ['neck', 'chest', 'waist', 'hip', 'thigh', 'calf'].forEach((k) => { D[k] = w(S, k, cmS); });
-    const g = {}; ['neck', 'chest', 'waist', 'hip', 'thigh', 'calf'].forEach((k) => { if (W[k] && D[k]) g[k] = r1(ell(W[k], D[k]) * (FULL[k] || 1)); });
-    if (W.arm) g.arm = r1(ell(W.arm, W.arm * ARM_DEPTH));
-    const rnd = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null).map(([k, v]) => [k, r1(v)]));
-    const odd = KEYS.filter(([k]) => g[k] != null && (g[k] < OK[k][0] || g[k] > OK[k][1])).map(([k]) => k);
-    return { W: rnd(W), D: rnd(D), g, sh: W.sh ? r1(W.sh) : null, lr: Object.fromEntries(Object.entries(lr).map(([k, v]) => [k, v.map((x) => (x == null ? null : r1(x)))])), odd };
-  }
-  async function measure() {
-    BS.err = ''; BS.res = null;
-    if (!(+BS.h >= 100 && +BS.h <= 230)) { BS.err = 'Add your height (100 to 230 cm) first: it sets the scale.'; return OS.render(); }
-    if (!BS.front || !BS.side) { BS.err = 'Add a front and a side photo.'; return OS.render(); }
-    BS.busy = 'Loading the body model (about 9 MB, once)…'; OS.render();
-    try {
-      await loadPose(); BS.busy = 'Finding your outline…'; OS.render(); await new Promise((r) => setTimeout(r, 30));
-      const dF = await detect(BS.front.cv), dS = await detect(BS.side.cv);
-      if (!dF || !dS) { BS.busy = ''; BS.err = `Myo couldn't find a whole body in the ${!dF ? 'front' : 'side'} photo. Stand fully in the frame, head to feet, against a plain background.`; return OS.render(); }
-      const fr = front(dF); BS.front.det = dF; BS.front.segs = fr.segs; BS.front.tint = tint(dF.M);
-      const sd = side(dS, fracs(BS.front)); BS.side.det = dS; BS.side.segs = sd.segs; BS.side.tint = tint(dS.M);
-      BS.warn = [...(fr.turned ? ['The front photo looks turned sideways. Face the camera square on.'] : []), ...(sd.wide ? ['The side photo looks turned towards the camera. Stand side-on.'] : []),
-        ...(fr.lowVis ? ['Part of your body was hard to see in the front photo. Check the edges below.'] : []), ...(fr.clipped.length ? [`Your arms touched your sides at the ${fr.clipped.map((k) => NAME[k].toLowerCase()).join(' and ')}, so Myo cut them off along the line of the arm. Check ${fr.clipped.length > 1 ? 'those edges' : 'that edge'}, or hold your arms further out.`] : []), ...([...fr.warn, ...sd.warn].length ? [`Myo couldn't place: ${[...new Set([...fr.warn, ...sd.warn].map((k) => (NAME[k.replace(/[LR]$/, '')] || (k === 'sh' ? 'Shoulders' : k)).toLowerCase()))].join(', ')}.`] : [])];
-      BS.res = compute(); BS.busy = '';
-    } catch (e) { BS.busy = ''; BS.err = `The body model couldn't load (${(e && e.message) || 'no connection'}). It needs a connection the first time. You can still use a 3D scan file or a tape measure.`; }
-    OS.render();
-  }
-
-  /* ── 3D scan files: OBJ, PLY, STL (points, and triangles where the file has them) ── */
-  function parseOBJ(buf) {
-    const t = new TextDecoder().decode(buf), P = [], T = []; let i = 0;
-    while (i < t.length) {
-      let j = t.indexOf('\n', i); if (j < 0) j = t.length;
-      const c0 = t.charCodeAt(i), c1 = t.charCodeAt(i + 1);
-      if (c0 === 118 && c1 === 32) { const p = t.slice(i + 2, j).trim().split(/\s+/); P.push(+p[0], +p[1], +p[2]); }
-      else if (c0 === 102 && c1 === 32) { const nv = P.length / 3, f = t.slice(i + 2, j).trim().split(/\s+/).map((q) => { const v = parseInt(q, 10); return v < 0 ? nv + v : v - 1; }); for (let k = 1; k + 1 < f.length; k++) T.push(f[0], f[k], f[k + 1]); }
-      i = j + 1;
-    }
-    return { P: new Float32Array(P), T: T.length ? Uint32Array.from(T) : null };
-  }
-  function parseSTL(buf) {
-    const dv = new DataView(buf); let P = null;
-    if (buf.byteLength >= 84) { const n = dv.getUint32(80, true); if (84 + n * 50 === buf.byteLength) { P = new Float32Array(n * 9); for (let t = 0; t < n; t++) for (let v = 0; v < 9; v++) P[t * 9 + v] = dv.getFloat32(84 + t * 50 + 12 + v * 4, true); } }
-    if (!P) { const t = new TextDecoder().decode(buf), out = [], re = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/g; let m; while ((m = re.exec(t))) out.push(+m[1], +m[2], +m[3]); P = new Float32Array(out); }
-    const T = new Uint32Array(P.length / 3); for (let i = 0; i < T.length; i++) T[i] = i;
-    return { P, T };
-  }
-  function parsePLY(buf) {
-    const u8 = new Uint8Array(buf), head = new TextDecoder().decode(u8.slice(0, Math.min(u8.length, 8192))), end = head.indexOf('end_header');
-    if (!head.startsWith('ply') || end < 0) throw new Error('This isn’t a PLY file Myo can read.');
-    const lines = head.slice(0, end).split(/\r?\n/), fmtL = (lines.find((l) => l.startsWith('format')) || '').split(/\s+/)[1] || '';
-    const SZ = { char: 1, int8: 1, uchar: 1, uint8: 1, short: 2, int16: 2, ushort: 2, uint16: 2, int: 4, int32: 4, uint: 4, uint32: 4, float: 4, float32: 4, double: 8, float64: 8 };
-    const els = [];
-    lines.forEach((l) => { const p = l.trim().split(/\s+/); if (p[0] === 'element') els.push({ name: p[1], n: +p[2], props: [] }); else if (p[0] === 'property' && els.length) els[els.length - 1].props.push(p[1] === 'list' ? { list: true, ct: p[2], it: p[3], name: p[4] } : { ty: p[1], name: p[2] }); });
-    const V = els.find((e) => e.name === 'vertex'); if (!V || !V.n) throw new Error('No points in this PLY file.');
-    const ix = ['x', 'y', 'z'].map((k) => V.props.findIndex((p) => p.name === k)); if (ix.some((i) => i < 0)) throw new Error('No x, y, z in this PLY file.');
-    if (V.props.some((p) => p.list)) throw new Error('This PLY file stores its points in a way Myo can’t read.');
-    let off = end + 'end_header'.length; while (off < u8.length && u8[off] !== 10) off++; off++;
-    const P = new Float32Array(V.n * 3), T = [], isFace = (e, p) => e.name === 'face' && /^vertex_ind/.test(p.name);
-    if (fmtL === 'ascii') {
-      const rows = new TextDecoder().decode(u8.slice(off)).split(/\r?\n/); let r = 0;
-      for (const e of els) for (let k = 0; k < e.n && r < rows.length; k++, r++) {
-        const p = rows[r].trim().split(/\s+/);
-        if (e === V) { P[k * 3] = +p[ix[0]]; P[k * 3 + 1] = +p[ix[1]]; P[k * 3 + 2] = +p[ix[2]]; }
-        else if (e.props[0] && isFace(e, e.props[0])) { const c = +p[0]; for (let q = 2; q < c; q++) T.push(+p[1], +p[q], +p[q + 1]); }
-      }
-      return { P, T: T.length ? Uint32Array.from(T) : null };
-    }
-    const le = fmtL === 'binary_little_endian', dv = new DataView(buf);
-    const rd = (o, ty) => { switch (ty) { case 'char': case 'int8': return dv.getInt8(o); case 'uchar': case 'uint8': return dv.getUint8(o); case 'short': case 'int16': return dv.getInt16(o, le); case 'ushort': case 'uint16': return dv.getUint16(o, le); case 'int': case 'int32': return dv.getInt32(o, le); case 'uint': case 'uint32': return dv.getUint32(o, le); case 'float': case 'float32': return dv.getFloat32(o, le); default: return dv.getFloat64(o, le); } };
-    let o = off;
-    for (const e of els) {
-      if (e.props.every((p) => !p.list)) {
-        const offs = [], stride = e.props.reduce((a, p) => { offs.push(a); return a + (SZ[p.ty] || 4); }, 0);
-        if (e === V) { for (let k = 0; k < e.n && o + stride <= buf.byteLength; k++, o += stride) for (let a = 0; a < 3; a++) P[k * 3 + a] = rd(o + offs[ix[a]], V.props[ix[a]].ty); }
-        else o += stride * e.n;
-        continue;
-      }
-      for (let k = 0; k < e.n && o < buf.byteLength; k++) for (const p of e.props) {
-        if (!p.list) { o += SZ[p.ty] || 4; continue; }
-        const c = rd(o, p.ct), s = SZ[p.it] || 4; o += SZ[p.ct] || 1;
-        if (isFace(e, p)) { const a0 = rd(o, p.it); for (let q = 1; q + 1 < c; q++) T.push(a0, rd(o + q * s, p.it), rd(o + (q + 1) * s, p.it)); }
-        o += c * s;
-      }
-    }
-    return { P, T: T.length ? Uint32Array.from(T) : null };
-  }
-  // convex hull of [x0,y0,x1,y1,...]: indices in order (Andrew's monotone chain)
-  function hull(xy) {
-    const n = xy.length / 2; if (n < 3) return [];
-    const id = Array.from({ length: n }, (_, i) => i).sort((a, b) => xy[2 * a] - xy[2 * b] || xy[2 * a + 1] - xy[2 * b + 1]);
-    const cr = (o, a, b) => (xy[2 * a] - xy[2 * o]) * (xy[2 * b + 1] - xy[2 * o + 1]) - (xy[2 * a + 1] - xy[2 * o + 1]) * (xy[2 * b] - xy[2 * o]);
-    const lo = [], up = [];
-    for (const p of id) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for (let k = id.length - 1; k >= 0; k--) { const p = id[k]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
-    lo.pop(); up.pop(); return lo.concat(up);
-  }
-  const perim = (xy, H) => { let s = 0; for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; s += Math.hypot(xy[2 * a] - xy[2 * b], xy[2 * a + 1] - xy[2 * b + 1]); } return s; };
-  // groups of nearby points in one slice (8-connected grid cells)
-  function clusters(xy, cell) {
-    const n = xy.length / 2; let mx = Infinity, my = Infinity; for (let i = 0; i < n; i++) { mx = Math.min(mx, xy[2 * i]); my = Math.min(my, xy[2 * i + 1]); }
-    const G = new Map(), key = (i, j) => i * 65536 + j;
-    for (let p = 0; p < n; p++) { const k = key(Math.floor((xy[2 * p] - mx) / cell) + 1, Math.floor((xy[2 * p + 1] - my) / cell) + 1); let a = G.get(k); if (!a) G.set(k, a = []); a.push(p); }
-    const seen = new Set(), out = [];
-    for (const k0 of G.keys()) {
-      if (seen.has(k0)) continue; seen.add(k0); const st = [k0], pts = [];
-      while (st.length) { const k = st.pop(); pts.push(...G.get(k)); const i = Math.floor(k / 65536), j = k % 65536; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = key(i + a, j + b); if (G.has(q) && !seen.has(q)) { seen.add(q); st.push(q); } } }
-      const sub = new Float64Array(pts.length * 2); let cx = 0, cy = 0; pts.forEach((p, i) => { sub[2 * i] = xy[2 * p]; sub[2 * i + 1] = xy[2 * p + 1]; cx += xy[2 * p]; cy += xy[2 * p + 1]; });
-      out.push({ xy: sub, n: pts.length, c: [cx / pts.length, cy / pts.length] });
-    }
-    return out;
-  }
-  function joined(xy, par, bridge) {
-    const n = xy.length / 2, fd = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, un = (a, b) => { a = fd(a); b = fd(b); if (a !== b) par[b] = a; };
-    if (bridge > 0) {
-      const G = new Map(), key = (i, j) => i * 1048576 + j, cx = (p) => Math.floor(xy[2 * p] / bridge) + 524288, cy = (p) => Math.floor(xy[2 * p + 1] / bridge) + 524288;
-      for (let p = 0; p < n; p++) { const k = key(cx(p), cy(p)); let a = G.get(k); if (!a) G.set(k, a = []); a.push(p); }
-      for (let p = 0; p < n; p++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = G.get(key(cx(p) + a, cy(p) + b)); if (L) for (const q of L) if (q > p && Math.hypot(xy[2 * p] - xy[2 * q], xy[2 * p + 1] - xy[2 * q + 1]) <= bridge) un(p, q); }
-    }
-    const M = new Map(); for (let p = 0; p < n; p++) { const r = fd(p); let a = M.get(r); if (!a) M.set(r, a = []); a.push(p); }
-    return [...M.values()].map((pts) => { const sub = new Float64Array(pts.length * 2); let cx2 = 0, cy2 = 0; pts.forEach((p, i) => { sub[2 * i] = xy[2 * p]; sub[2 * i + 1] = xy[2 * p + 1]; cx2 += xy[2 * p]; cy2 += xy[2 * p + 1]; }); return { xy: sub, n: pts.length, c: [cx2 / pts.length, cy2 / pts.length] }; });
-  }
-  /* A scan (or Myo's own model) measured: P is x,y,z per point; T, if the scan has them, its triangles. A mesh is cut by a
-     plane at each level, which gives the exact outline; a bare point cloud is cut as a thin slab of points. */
-  function analyse(P, hCm, T) {
-    const n = P.length / 3; if (n < 500) throw new Error('This file has too few points to be a body scan.');
-    const step = T ? 1 : Math.max(1, Math.floor(n / 600000)), bs = Math.max(1, Math.floor(n / 300000)), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < n; i += bs) for (let a = 0; a < 3; a++) { const v = P[i * 3 + a]; if (Number.isFinite(v)) { if (v < mn[a]) mn[a] = v; if (v > mx[a]) mx[a] = v; } }
-    const ext = [0, 1, 2].map((a) => mx[a] - mn[a]), up = ext.indexOf(Math.max(...ext)), ax = [0, 1, 2].filter((a) => a !== up);
-    if (!(ext[up] > 0)) throw new Error('This file has no shape to measure.');
-    // the width of each of 240 bands along the long axis, to trim a floor and tell head from feet
-    const NB = 240, bw = ext[up] / NB, bl = new Float64Array(NB * 4).fill(NaN), cnt = new Uint32Array(NB);
-    for (let i = 0; i < n; i += bs) {
-      const b = Math.min(NB - 1, Math.floor((P[i * 3 + up] - mn[up]) / bw)); if (!(b >= 0)) continue;
-      const u = P[i * 3 + ax[0]], v = P[i * 3 + ax[1]], o = b * 4; cnt[b]++;
-      if (!(u >= bl[o])) bl[o] = u; if (!(u <= bl[o + 1])) bl[o + 1] = u; if (!(v >= bl[o + 2])) bl[o + 2] = v; if (!(v <= bl[o + 3])) bl[o + 3] = v;
-    }
-    const wid = (b) => (cnt[b] ? Math.max(bl[b * 4 + 1] - bl[b * 4], bl[b * 4 + 3] - bl[b * 4 + 2]) : 0);
-    let lo = 0, hi = NB - 1; const rLo = wid(Math.round(NB * 0.1)) || 1e-9, rHi = wid(Math.round(NB * 0.9)) || 1e-9;
-    while (lo < NB * 0.06 && (!cnt[lo] || wid(lo) > 1.6 * rLo)) lo++;
-    while (hi > NB * 0.94 && (!cnt[hi] || wid(hi) > 1.6 * rHi)) hi--;
-    // feet are far wider than the crown of the head: compare the last few bands at each end
-    const span = hi - lo + 1, endW = (from, dir) => { let a = 0; for (let k = 1; k <= Math.max(2, Math.round(span * 0.04)); k++) a += wid(from + dir * k); return a; }, headTop = endW(hi, -1) <= endW(lo, 1);
-    const y0 = mn[up] + lo * bw, y1 = mn[up] + (hi + 1) * bw, E = y1 - y0;
-    const unit = E >= 1 && E <= 2.5 ? [1, 'metres'] : E >= 100 && E <= 250 ? [0.01, 'centimetres'] : E >= 1000 && E <= 2500 ? [0.001, 'millimetres'] : E >= 39 && E <= 99 ? [0.0254, 'inches'] : null;
-    const sc = unit ? unit[0] : (hCm > 100 ? hCm / 100 : 1.7) / E, H = E * sc;
-    // body coordinates in metres: height from the feet, and the two horizontal axes
-    const N = Math.ceil(n / step), hs = new Float32Array(N), us = new Float32Array(N), vs = new Float32Array(N);
-    for (let k = 0, i = 0; i < n; i += step, k++) { hs[k] = (headTop ? P[i * 3 + up] - y0 : y1 - P[i * 3 + up]) * sc; us[k] = P[i * 3 + ax[0]] * sc; vs[k] = P[i * 3 + ax[1]] * sc; }
-    const BW = 0.002, NB2 = Math.ceil(H / BW) + 1, bin = (h) => Math.min(NB2 - 1, Math.max(0, Math.floor(h / BW)));
-    let slice;
-    if (T) {
-      // triangles listed under every 2 mm band they cross, so a cut only looks at its own band
-      const nt = T.length / 3, ta = new Int32Array(nt), tb = new Int32Array(nt), start = new Uint32Array(NB2 + 1);
-      for (let t = 0; t < nt; t++) {
-        const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2]; ta[t] = 1; tb[t] = 0;
-        if (a >= N || b >= N || c >= N) continue;
-        const lo2 = Math.min(hs[a], hs[b], hs[c]), hi2 = Math.max(hs[a], hs[b], hs[c]); if (!(hi2 >= 0 && lo2 <= H)) continue;
-        ta[t] = bin(lo2); tb[t] = bin(hi2); for (let q = ta[t]; q <= tb[t]; q++) start[q + 1]++;
-      }
-      for (let q = 0; q < NB2; q++) start[q + 1] += start[q];
-      const list = new Uint32Array(start[NB2]), fill = start.slice(0, NB2);
-      for (let t = 0; t < nt; t++) for (let q = ta[t]; q <= tb[t]; q++) list[fill[q]++] = t;
-      slice = (f) => {
-        const y = f * H, b = bin(y), xy = [], par = [], seen = new Map();
-        const at = (i, j) => { const k = i < j ? i * N + j : j * N + i, o = seen.get(k); if (o != null) return o; const di = hs[i] - y, dj = hs[j] - y, s2 = di / (di - dj), p = xy.length / 2; xy.push(us[i] + (us[j] - us[i]) * s2, vs[i] + (vs[j] - vs[i]) * s2); par.push(p); seen.set(k, p); return p; };
-        for (let k = start[b]; k < start[b + 1]; k++) {
-          const t = list[k], id = [T[3 * t], T[3 * t + 1], T[3 * t + 2]], got = [];
-          for (let e = 0; e < 3; e++) { const i = id[e], j = id[(e + 1) % 3]; if ((hs[i] - y < 0) !== (hs[j] - y < 0)) got.push(at(i, j)); }
-          if (got.length === 2) { const r0 = got[0], r1b = got[1]; let a = r0, c = r1b; while (par[a] !== a) a = par[a]; while (par[c] !== c) c = par[c]; if (a !== c) par[c] = a; }
-        }
-        return { xy: new Float64Array(xy), par };
-      };
-    } else {
-      const start = new Uint32Array(NB2 + 1), order = new Uint32Array(N); let m = 0;
-      for (let i = 0; i < N; i++) if (hs[i] >= 0 && hs[i] <= H) start[bin(hs[i]) + 1]++;
-      for (let q = 0; q < NB2; q++) start[q + 1] += start[q];
-      const fill = start.slice(0, NB2); for (let i = 0; i < N; i++) if (hs[i] >= 0 && hs[i] <= H) { order[fill[bin(hs[i])]++] = i; m++; }
-      slice = (f) => {
-        let d = Math.max(0.002, 0.0025 * H), xy = [];
-        for (let tries = 0; tries < 3; tries++, d *= 2) {
-          xy = []; const a = bin(f * H - d), b = bin(f * H + d);
-          for (let k = start[a]; k < start[b + 1]; k++) { const i = order[k]; if (Math.abs(hs[i] - f * H) <= d) xy.push(us[i], vs[i]); }
-          if (xy.length >= 500) break;
-        }
-        const arr = new Float64Array(xy), Hh = hull(arr);
-        return { xy: arr, cell: clamp((1.8 * perim(arr, Hh)) / Math.max(1, arr.length / 2), 0.006, 0.03) };
-      };
-      void m;
-    }
-    const spread = (xy, a) => { let l2 = Infinity, h2 = -Infinity; for (let i = a; i < xy.length; i += 2) { l2 = Math.min(l2, xy[i]); h2 = Math.max(h2, xy[i]); } return h2 - l2; };
-    const mid = slice(0.52).xy, C = [0, 0]; for (let i = 0; i < mid.length; i += 2) { C[0] += mid[i]; C[1] += mid[i + 1]; } C[0] /= Math.max(1, mid.length / 2); C[1] /= Math.max(1, mid.length / 2);
-    const shs = slice(0.8).xy, lat = spread(shs, 0) >= spread(shs, 1) ? 0 : 1;
-    // the pieces a cut makes (torso, legs, arms, hands), without specks
-    const parts = (f) => { const S = slice(f); if (S.xy.length < 24) return []; const cl = S.par ? joined(S.xy, S.par, 0.01) : clusters(S.xy, S.cell), big = Math.max(...cl.map((c) => c.n)); return cl.filter((c) => c.n >= Math.max(6, big * 0.12)); };
-    const ringOf = (c, f) => { const Hh = hull(c.xy); return { per: perim(c.xy, Hh) * 100, f, poly: Hh.map((i) => [c.xy[2 * i], c.xy[2 * i + 1]]), c: c.c, lw: spread(c.xy, lat), dw: spread(c.xy, 1 - lat) }; };
-    const near = (c) => Math.hypot(c.c[0] - C[0], c.c[1] - C[1]);
-    const torsoOf = (P2) => P2.reduce((b, c) => (!b || near(c) < near(b) ? c : b), null);
-    const torso = (f) => {
-      const P2 = parts(f); if (!P2.length) return null;
-      const mid2 = P2.filter((c) => Math.abs(c.c[lat] - C[lat]) < 0.09 * H), use = mid2.length ? mid2 : [torsoOf(P2)];
-      if (use.length === 1) return ringOf(use[0], f);
-      const n2 = use.reduce((a, c) => a + c.n, 0), xy = new Float64Array(n2 * 2); let o = 0, cx = 0, cy = 0;
-      use.forEach((c) => { xy.set(c.xy, o); o += c.xy.length; cx += c.c[0] * c.n; cy += c.c[1] * c.n; });
-      return ringOf({ xy, n: n2, c: [cx / n2, cy / n2] }, f);
-    };
-    const legs = (f) => {
-      const all = parts(f), big = Math.max(0, ...all.map((c) => c.n)), P2 = all.filter((c) => c.n >= big * 0.3).sort((a, b) => Math.abs(a.c[lat] - C[lat]) - Math.abs(b.c[lat] - C[lat])).slice(0, 2);
-      if (P2.length === 2) return P2.map((c) => ringOf(c, f));
-      if (!P2.length) return [];
-      // legs touching: split the one piece down the middle
-      const c = P2[0], L2 = [], R2 = []; for (let i = 0; i < c.n; i++) (c.xy[2 * i + lat] < C[lat] ? L2 : R2).push(c.xy[2 * i], c.xy[2 * i + 1]);
-      return [L2, R2].filter((a) => a.length >= 16).map((a) => { const xy = new Float64Array(a); let cx = 0, cy = 0; for (let i = 0; i < xy.length; i += 2) { cx += xy[i]; cy += xy[i + 1]; } return ringOf({ xy, n: xy.length / 2, c: [cx / (xy.length / 2), cy / (xy.length / 2)] }, f); });
-    };
-    const arms = (f) => { const P2 = parts(f); if (P2.length < 2) return []; const t = torsoOf(P2); return P2.filter((c) => c !== t && c.n >= t.n * 0.15 && Math.abs(c.c[lat] - C[lat]) > 0.08).sort((a, b) => b.n - a.n).slice(0, 2).map((c) => ringOf(c, f)); };
-    const best = (lo2, hi2, fn, pick) => { let b = null; for (let f = lo2; f <= hi2 + 1e-9; f += 0.005) { const r = fn(f); if (r && r.per > 8 && (!b || (pick === 'min' ? r.per < b.per : r.per > b.per))) b = r; } return b; };
-    const meanRing = (lo2, hi2, fn) => { let b = null; for (let f = lo2; f <= hi2 + 1e-9; f += 0.005) { const R = fn(f); if (R.length === 2) { const m = (R[0].per + R[1].per) / 2; if (!b || m > b.m) b = { m, R }; } } return b; };
-    const rings = [], g = {}, W = {}, D = {}, at = {}, warn = [];
-    const keep = (k, r) => { if (r) { g[k] = r1(r.per); W[k] = r1(r.lw * 100); D[k] = r1(r.dw * 100); at[k] = r.f; rings.push({ k, f: r.f, poly: r.poly }); } else warn.push(k); };
-    keep('neck', best(0.815, 0.865, torso, 'min'));
-    const ch = best(0.7, 0.74, torso, 'max'); keep('chest', ch); if (ch && ch.lw > 0.3 * H) warn.push('chest-arms');
-    keep('waist', best(0.57, 0.66, torso, 'min')); keep('hip', best(0.48, 0.55, torso, 'max'));
-    const th = meanRing(0.38, 0.45, legs), ca = meanRing(0.16, 0.26, legs), ar = meanRing(0.64, 0.74, arms);
-    if (ar) ar.R.forEach((r) => {
-      const R2 = arms(r.f - 0.03); if (!R2.length) return;
-      const q = R2.reduce((b2, c) => (!b2 || Math.hypot(c.c[0] - r.c[0], c.c[1] - r.c[1]) < Math.hypot(b2.c[0] - r.c[0], b2.c[1] - r.c[1]) ? c : b2), null);
-      const th2 = Math.min(Math.atan2(Math.hypot(q.c[0] - r.c[0], q.c[1] - r.c[1]), 0.03 * H), 0.8);
-      r.per *= ell(r.lw * Math.cos(th2), r.dw) / ell(r.lw, r.dw);
-    });
-    if (ar) ar.m = ar.R.reduce((a, r) => a + r.per, 0) / ar.R.length;
-    [['thigh', th], ['calf', ca], ['arm', ar]].forEach(([k, b]) => { if (b) { g[k] = r1(b.m); at[k] = b.R[0].f; b.R.forEach((r) => rings.push({ k, f: r.f, poly: r.poly })); } else warn.push(k); });
-    let shW = 0; for (let f = 0.78; f <= 0.83; f += 0.005) { const xy = slice(f).xy; if (xy.length > 20) shW = Math.max(shW, spread(xy, lat)); }
-    // a light point cloud to draw
-    const pts = [], every = Math.max(1, Math.floor(N / 7000)); for (let i = 0; i < N; i += every) if (hs[i] >= 0 && hs[i] <= H) pts.push(lat === 0 ? us[i] - C[0] : vs[i] - C[1], hs[i], lat === 0 ? vs[i] - C[1] : us[i] - C[0]);
-    return { h: r1(H * 100), g, W, D, at, sh: shW ? r1(shW * 100) : null, unit: unit ? unit[1] : null, fitted: !unit, warn, mesh: !!T, pts: new Float32Array(pts), H,
-      rings: rings.map((r) => ({ k: r.k, y: r.f * H, poly: r.poly.map(([u, v]) => (lat === 0 ? [u - C[0], v - C[1]] : [v - C[1], u - C[0]])) })), odd: KEYS.filter(([k]) => g[k] != null && (g[k] < OK[k][0] || g[k] > OK[k][1])).map(([k]) => k) };
-  }
-
-  /* ── Myo's own neutral model, for the examples (rendered and sliced on this device) ── */
-  async function model() {
-    if (!OS.Anatomy || !OS.Anatomy.load) throw new Error('The model isn’t in this version.');
-    if (OS.Anatomy.webglOK && !OS.Anatomy.webglOK()) throw new Error('3D is off in this browser.');
-    const sk = await OS.Anatomy.load('skin'), src = sk.g.attributes.position.array, pos = new Float32Array(src);
-    let y0 = Infinity, y1 = -Infinity; for (let i = 1; i < pos.length; i += 3) { y0 = Math.min(y0, pos[i]); y1 = Math.max(y1, pos[i]); }
-    const H = y1 - y0, th = (22 * Math.PI) / 180, arm = new Uint8Array(pos.length / 3), reg = OS.twin && OS.twin.prep ? OS.twin.prep(pos).reg : null;
-    // arms out about 22°, as the scan asks people to stand; the skin is cut where arm meets body so the arms swing free
-    for (let i = 0; i < pos.length; i += 3) {
-      const x = pos[i], h = (pos[i + 1] - y0) / H; if (reg ? reg[i / 3] < 3 : !(h > 0.45 && h < 0.82 && Math.abs(x) > 0.185)) continue;
-      const sgn = x > 0 ? 1 : -1, px = 0.17 * sgn, py = y0 + 0.8 * H, dx = x - px, dy = pos[i + 1] - py, a = th * sgn;
-      pos[i] = px + dx * Math.cos(a) - dy * Math.sin(a); pos[i + 1] = py + dx * Math.sin(a) + dy * Math.cos(a); arm[i / 3] = 1;
-    }
-    const src2 = sk.g.index.array, keep = [];
-    for (let t = 0; t < src2.length; t += 3) { const a = arm[src2[t]], b = arm[src2[t + 1]], c = arm[src2[t + 2]]; if (a === b && b === c) keep.push(src2[t], src2[t + 1], src2[t + 2]); }
-    return { pos, index: { array: Uint32Array.from(keep) }, H };
-  }
-  async function exampleShots() {
-    const M = await model(), T = await OS.Anatomy.three(), W = 560, Hh = 1000;
-    const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W, Hh, false); r.setClearColor(0xeef0f3);
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(M.pos, 3)); g.setIndex(new T.BufferAttribute(M.index.array, 1)); g.computeBoundingBox();
-    const bb = g.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2, hh = ((bb.max.y - bb.min.y) * 1.12) / 2;
-    const sc = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0x667788, 1.5)); const dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(1, 2, 3); sc.add(dl);
-    sc.add(new T.Mesh(g, new T.MeshStandardMaterial({ color: 0xb58f78, roughness: 0.7, flatShading: true, side: T.DoubleSide })));
-    const cam = new T.OrthographicCamera(-hh * (W / Hh), hh * (W / Hh), hh, -hh, 0.01, 30), shot = (x, z) => { cam.position.set(x, cy, z); cam.lookAt(cx, cy, cz); r.render(sc, cam); const c = document.createElement('canvas'); c.width = W; c.height = Hh; c.getContext('2d').drawImage(r.domElement, 0, 0); return c; };
-    const f = shot(cx, cz + 6), s = shot(cx + 6, cz); g.dispose(); r.dispose(); try { r.forceContextLoss(); } catch { /* fine */ }
-    return { f, s, h: r1((bb.max.y - bb.min.y) * 100), M };
-  }
-
-  /* ── a turning figure: rings of your measured shape, or a scan's points ── */
-  function shapeOf(sc) {
-    const H = sc.h || 170, g = sc.g || {}, wd = (k) => {
-      if (sc.W && sc.W[k] && sc.D && sc.D[k]) { const q = g[k] ? g[k] / ell(sc.W[k], sc.D[k]) : 1; return [sc.W[k] * q, sc.D[k] * q]; }
-      const G = g[k] || NEUTRAL[k] * H, r = ASPECT[k], a = G / (ell(2, 2 * r) / 1); return [2 * a, 2 * a * r];
-    };
-    const rings = [], chain = (list) => { const c = []; list.forEach(([y, cx, W, D, hi]) => { c.push(rings.length); rings.push({ y, cx, W, D, hi }); }); return c; };
-    const [nW, nD] = wd('neck'), [cW, cD] = wd('chest'), [wW, wD2] = wd('waist'), [hW, hD] = wd('hip'), [tW, tD] = wd('thigh'), [kW, kD] = wd('calf'), [aW] = wd('arm'), sh = sc.sh || 0.255 * H, hd = (y) => Math.sqrt(Math.max(0, 1 - ((y - 0.935) / 0.065) ** 2));
-    const chains = [];
-    chains.push(chain([[1, 0, 0.6, 0.7], [0.985, 0, 0.089 * H * hd(0.985), 0.11 * H * hd(0.985)], [0.955, 0, 0.089 * H * hd(0.955), 0.11 * H * hd(0.955)], [0.92, 0, 0.089 * H * hd(0.92), 0.11 * H * hd(0.92)], [0.885, 0, 0.083 * H * hd(0.885), 0.1 * H * hd(0.885)]].map(([y, cx, W, D]) => [y * H, cx, W, D, false])
-      .concat([[0.845 * H, 0, nW, nD, !!g.neck], [0.81 * H, 0, sh, cD * 0.85, false], [0.72 * H, 0, cW, cD, !!g.chest], [0.61 * H, 0, wW, wD2, !!g.waist], [0.5 * H, 0, hW, hD, !!g.hip], [0.465 * H, 0, hW * 0.95, hD * 0.92, false]])));
-    [-1, 1].forEach((sd) => {
-      const lx = (sd * hW) / 4.2;
-      chains.push(chain([[0.455 * H, lx, tW * 1.05, tD * 1.05, false], [0.42 * H, lx, tW, tD, !!g.thigh], [0.285 * H, lx, (tW + kW) * 0.4, (tD + kD) * 0.4, false], [0.21 * H, lx, kW, kD, !!g.calf], [0.06 * H, lx, kW * 0.42, kD * 0.42, false], [0.015 * H, lx, kW * 0.5, kD * 0.6, false]]));
-      const ax = (y) => sd * (sh / 2 - aW / 2 + (0.8 * H - y) * 0.12);
-      chains.push(chain([[0.79 * H, ax(0.79 * H), aW * 1.1, aW * 1.1, false], [0.72 * H, ax(0.72 * H), aW, aW, !!g.arm], [0.63 * H, ax(0.63 * H), aW * 0.78, aW * 0.78, false], [0.57 * H, ax(0.57 * H), aW * 0.82, aW * 0.82, false], [0.49 * H, ax(0.49 * H), aW * 0.55, aW * 0.55, false], [0.44 * H, ax(0.44 * H), aW * 0.6, aW * 0.45, false]]));
-    });
-    const NP = 28; rings.forEach((r) => { r.p = []; for (let i = 0; i < NP; i++) { const t = (i / NP) * Math.PI * 2; r.p.push([r.cx + (Math.cos(t) * r.W) / 2, (Math.sin(t) * r.D) / 2]); } });
-    return { H, rings, chains, cm: true };
-  }
-  function drawFig(cv, F, yaw) {
-    const x = cv.getContext('2d'), w = cv.width, h = cv.height, cs = getComputedStyle(cv), acc = cs.getPropertyValue('--accent').trim() || '#2a78d6', mut = cs.getPropertyValue('--muted').trim() || '#8892a0';
-    x.clearRect(0, 0, w, h); const k = F.cm ? 1 : 100, sc = (h - 24) / (F.H * k), cy = h - 12, cx = w / 2, co = Math.cos(yaw), si = Math.sin(yaw);
-    const P = (X, Y, Z) => { const xr = X * co - Z * si, zr = X * si + Z * co; return [cx + xr * k * sc, cy - Y * k * sc, zr]; };
-    if (F.pts) { x.fillStyle = mut; for (let i = 0; i < F.pts.length; i += 3) { const p = P(F.pts[i], F.pts[i + 1], F.pts[i + 2]); x.globalAlpha = 0.25 + 0.35 * clamp(0.5 - p[2] * 2, 0, 1); x.fillRect(p[0], p[1], 1.4, 1.4); } x.globalAlpha = 1; }
-    const line = (pts, col, lw, a) => { x.strokeStyle = col; x.lineWidth = lw; x.globalAlpha = a; x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.stroke(); x.globalAlpha = 1; };
-    if (F.rings && F.chains) {
-      F.chains.forEach((ch) => { for (let j = 0; j < 28; j += 2) line(ch.map((ri) => { const r = F.rings[ri]; return P(r.p[j][0], r.y, r.p[j][1]); }), mut, 1, 0.35); });
-      F.rings.forEach((r) => line(r.p.concat([r.p[0]]).map(([a, b]) => P(a, r.y, b)), r.hi ? acc : mut, r.hi ? 2 : 1, r.hi ? 1 : 0.55));
-    }
-    if (F.scanRings) F.scanRings.forEach((r) => line(r.poly.concat([r.poly[0]]).map(([a, b]) => P(a, r.y, b)), acc, 2, 1));
-  }
-
-  /* ── camera with a timer, for scanning on your own ── */
-  function stopCam() { const C = BS.cam; clearInterval(C.timer); C.timer = 0; C.n = 0; if (C.stream) C.stream.getTracks().forEach((t) => t.stop()); C.stream = null; C.on = false; }
-  async function startCam() {
-    const C = BS.cam; if (C.stream) C.stream.getTracks().forEach((t) => t.stop());
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { BS.err = "This browser can't use a camera here. Choose photos instead."; return OS.render(); }
-    try { C.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: C.facing, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: false }); C.on = true; BS.err = ''; }
-    catch { C.on = false; BS.err = 'Myo couldn’t open the camera. Allow camera access, or choose photos instead.'; }
-    OS.render();
-  }
-  function beep(f = 880, ms = 120) { try { const A = beep.a || (beep.a = new (window.AudioContext || window.webkitAudioContext)()), o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; g.gain.value = 0.08; o.connect(g); g.connect(A.destination); o.start(); o.stop(A.currentTime + ms / 1000); } catch { /* no sound */ } }
-  function timed(slot) {
-    const C = BS.cam; clearInterval(C.timer); C.n = 10; C.slot = slot; beep(660);
-    const show = () => { const el = document.querySelector('.bs-count'); if (el) { el.hidden = !C.n; el.textContent = C.n ? String(C.n) : ''; } };
-    show();
-    C.timer = setInterval(() => {
-      C.n--; show(); if (C.n > 0 && C.n <= 3) beep(880);
-      if (C.n > 0) return;
-      clearInterval(C.timer); C.timer = 0; beep(1320, 220);
-      const v = document.querySelector('.bs-video'); if (!v || !v.videoWidth) return;
-      setSlot(slot, toCanvas(v), slot === 'front' ? 'Camera, front' : 'Camera, side');
-      OS.toast(slot === 'front' ? 'Front photo taken. Now turn side-on.' : 'Side photo taken.'); OS.render();
-    }, 1000);
-  }
-  function setSlot(slot, cv, name) { BS[slot] = { cv, name }; BS.res = null; BS.ex = false; BS.truth = null; }
-
-  /* ── the page ── */
-  const card = (title, aside, body, cls = '') => `<section class="card ${cls}"><div class="card-h"><h2>${title}</h2>${aside ? `<span class="muted small">${aside}</span>` : ''}</div>${body}</section>`;
-  function girthTable(g, prev, extra = {}) {
-    const rows = KEYS.filter(([k]) => g[k] != null || extra[k]);
-    return `<table class="cp-tbl bs-tbl"><thead><tr><th scope="col">Girth</th><th scope="col" class="num">cm</th>${prev ? '<th scope="col" class="num">Change</th>' : ''}${extra.head ? `<th scope="col" class="num">${esc(extra.head)}</th>` : ''}</tr></thead><tbody>
-      ${rows.map(([k, n]) => `<tr><th scope="row">${n}</th><td class="num">${f1(g[k])}</td>${prev ? `<td class="num">${prev[k] != null && g[k] != null ? `${g[k] - prev[k] > 0 ? '+' : g[k] - prev[k] < 0 ? '−' : ''}${f1(Math.abs(g[k] - prev[k]))}` : '–'}</td>` : ''}${extra.head ? `<td class="num">${f1(extra.vals && extra.vals[k])}</td>` : ''}</tr>`).join('')}
-    </tbody></table>`;
-  }
-  function ratios(s, sc) {
-    const g = sc.g, h = sc.h || +(s.profile && s.profile.heightCm) || null, sex = sexOf(s), out = [];
-    if (OS.bodycheck) { try { const G = OS.bodycheck.gather(s), B = OS.bodycheck.body(G); if (B.bmi) out.push(['BMI', B.bmi.toFixed(1), OS.bodycheck.bmiBand(B.bmi, G.low), `Weight ${(Math.round(G.w.v * 10) / 10).toFixed(1)} kg (${G.w.src.toLowerCase()}) for ${Math.round(G.h)} cm. Healthy weight for your height: ${Math.round(B.range[0])}–${Math.round(B.range[1])} kg.`]); } catch { /* the check never blocks the scan */ } }
-    if (g.waist && h) { const r = g.waist / h; out.push(['Waist to height', r.toFixed(2), r >= 0.6 ? ['bad', 'High'] : r >= 0.5 ? ['warn', 'Raised'] : ['good', 'Healthy range'], 'Keep your waist under half your height (NICE).']); }
-    if (g.waist && g.hip) { const r = g.waist / g.hip, cut = sex === 'F' ? 0.85 : 0.9; out.push(['Waist to hip', r.toFixed(2), r >= cut ? ['warn', 'Above the WHO cut-off'] : ['good', 'Below the WHO cut-off'], `WHO cut-off ${cut.toFixed(2)} for ${sex === 'F' ? 'female' : 'male'} physiology.`]); }
-    const lg = Math.log10, i = (x) => x / 2.54;
-    if (g.waist && g.neck && h && (sex === 'M' || g.hip) && g.waist > g.neck) { const v = sex === 'M' ? 86.01 * lg(i(g.waist - g.neck)) - 70.041 * lg(i(h)) + 36.76 : 163.205 * lg(i(g.waist + g.hip - g.neck)) - 97.684 * lg(i(h)) - 78.387; if (v > 3 && v < 60) out.push(['Body fat (US Navy)', `${f1(v)}%`, ['muted', 'Estimate'], 'From neck, waist' + (sex === 'F' ? ', hips' : '') + ' and height.']); }
-    if (g.waist && h) { const v = (sex === 'M' ? 64 : 76) - 20 * (h / g.waist); if (v > 3 && v < 60) out.push(['Body fat (RFM)', `${f1(v)}%`, ['muted', 'Estimate'], 'Relative fat mass, from waist and height.']); }
-    return out;
-  }
-  function shapeTab(s) {
-    const L = scans(s), cal = (s.bodyscan || {}).cal || {};
-    if (!L.length) return `<div class="grid g-2">${card('Start with a scan', '', `<p class="small">Your shape gives your digital twin its body: neck, chest, waist, hips, thighs, calves and upper arms, measured, instead of estimated from weight alone.</p>
-      <div class="row bs-starts"><button class="btn" data-act="bs-tab" data-t="photo">${icon('upload', 14)} Photo scan</button><button class="btn ghost" data-act="bs-tab" data-t="file">3D scan file</button><button class="btn ghost" data-act="bs-tab" data-t="tape">Tape measure</button></div>
-      <p class="fine">Two photos take about a minute; photos are never saved or sent anywhere.</p>`)}
-      ${card('What you get', '', `<ul class="bs-list"><li>Seven girths and your shoulder width</li><li>Waist-to-height and waist-to-hip ratios, with the NICE and WHO cut-offs</li><li>Your BMI, and two body-fat estimates (US Navy and RFM)</li><li>Left and right differences in arms, thighs and calves</li><li>Your digital twin, reshaped to you at every level</li></ul>`)}</div>`;
-    const cur = shapeFrom(L, cal), prev = L.length > 1 ? shapeFrom(L.slice(0, -1), cal) : null, R = ratios(s, cur);
-    const lrRows = cur.lr ? Object.entries(cur.lr).filter(([, v]) => v[0] && v[1]).map(([k, v]) => { const d = (Math.abs(v[0] - v[1]) / ((v[0] + v[1]) / 2)) * 100; return `<li><b>${NAME[k]}</b> left ${f1(v[0])} cm, right ${f1(v[1])} cm wide${d >= 6 ? ` · ${pill('warn', `${Math.round(d)}% apart`)}` : ''}</li>`; }) : [];
-    return `<div class="grid g-2-1">
-      ${card('Your measured shape', `${cur.parts > 1 ? 'Newest of each girth' : SRC[cur.src]} · ${esc(fmt(cur.d))}`, `<div class="bs-fig"><canvas class="bs-cv" data-bs-fig="cur" width="300" height="420" role="img" aria-label="Your measured shape in 3D, turning. Drag to turn it."></canvas>
-        <div>${girthTable(cur.g, prev && prev.g)}${cur.sh ? `<p class="small">Shoulder width ${f1(cur.sh)} cm.</p>` : ''}${cur.corrected ? '<p class="fine">Corrected with your tape check.</p>' : ''}${prev ? `<p class="fine">Change since ${esc(fmt(prev.d))}.</p>` : ''}</div></div>`)}
-      ${card('Your digital twin', '', `<p class="small">Your twin's body now takes its shape from this scan at every level: the seven girths${cur.sh ? ' and shoulder width' : ''}, with your height, weight and body fat. When you ask your twin a question, these measurements go with your other numbers.</p>
-        <a class="btn" href="#twin">${icon('twin', 14)} Open your digital twin</a><p class="fine">Scan again in about four weeks, in the same clothes and place, to see your shape change.</p>`)}
-    </div>
-    <div class="grid g-2">
-      ${card('What the numbers say', 'Estimates, not a diagnosis', `${R.length ? `<dl class="bs-kv">${R.map(([n, v, [t, l], note]) => `<div><dt>${n}</dt><dd class="num">${esc(v)}</dd><dd>${pill(t, l)}</dd><dd class="fine">${esc(note)}</dd></div>`).join('')}</dl>` : '<p class="small">Add a waist to see ratios.</p>'}${OS.views.bodycheck ? `<p class="bs-check"><a class="btn sm" href="#bodycheck">${icon('target', 14)} Your full body check</a> <span class="fine">BMI, body fat, lean mass and every other reading against published cut-offs</span></p>` : ''}`)}
-      ${card('Left and right', 'From the front photo', lrRows.length ? `<ul class="bs-list">${lrRows.join('')}</ul><p class="fine">Widths seen from the front. A difference of a few percent is normal, especially on your dominant side.</p>` : '<p class="small">A photo scan shows left and right separately.</p>')}
-    </div>
-    ${card('History', `${L.length} scan${L.length > 1 ? 's' : ''}`, `<div class="bs-scroll"><table class="cp-tbl bs-tbl"><thead><tr><th scope="col">Date</th><th scope="col">Source</th>${KEYS.map(([, n]) => `<th scope="col" class="num">${n}</th>`).join('')}<th scope="col"><span class="sr">Delete</span></th></tr></thead><tbody>
-      ${L.slice().reverse().map((x) => { const y = fixed(x, cal); return `<tr><td>${esc(fmt(x.d))}</td><td>${SRC[x.src]}</td>${KEYS.map(([k]) => `<td class="num">${f1(y.g[k])}</td>`).join('')}<td><button class="icon-btn" data-act="bs-del" data-id="${esc(x.id)}" aria-label="Delete the scan from ${esc(fmt(x.d))}">${icon('x', 14)}</button></td></tr>`; }).join('')}
-    </tbody></table></div>${Object.keys(cal).some((k) => NAME[k]) ? `<p class="fine">Photo scans are corrected by your tape check of ${esc(fmt(cal.from || ''))}: ${KEYS.filter(([k]) => cal[k]).map(([k, n]) => `${n.toLowerCase()} ×${cal[k].toFixed(2)}`).join(', ')}. <button class="linklike" data-act="bs-uncal">Remove the correction</button></p>` : ''}`)}`;
-  }
-  function slotTile(slot, label, how) {
-    const S = BS[slot];
-    return `<div class="bs-slot"><b>${label}</b><span class="fine">${how}</span>${S ? `<span class="small">${icon('check', 13)} ${esc(S.name || 'Photo added')}</span>` : ''}
-      <label class="field bs-file"><span>${S ? 'Choose another' : 'Choose a photo'}</span><input type="file" accept="image/*" data-change="bs-file" data-slot="${slot}"></label></div>`;
-  }
-  function editCard() {
-    if (!BS.res) return '';
-    const R = BS.res, cal = (OS.state.bodyscan || {}).cal || {}, fixedG = fixed({ src: 'photo', g: R.g }, cal).g, corr = KEYS.some(([k]) => R.g[k] != null && cal[k]);
-    return `${BS.warn && BS.warn.length ? `<div class="banner warn">${BS.warn.map((w) => `<p class="small">${esc(w)}</p>`).join('')}</div>` : ''}
-      <div class="grid g-2-1 bs-edit">
-        <section class="card"><div class="card-h"><h2>Check the edges</h2><span class="muted small">Drag any dot</span></div>
-          <div class="bs-pair"><figure><canvas class="bs-ed" data-bs-ed="front" role="img" aria-label="Front photo with the measured edges"></canvas><figcaption class="fine">Front: widths</figcaption></figure>
-          <figure><canvas class="bs-ed" data-bs-ed="side" role="img" aria-label="Side photo with the measured edges"></canvas><figcaption class="fine">Side: depths</figcaption></figure></div>
-          <p class="fine">Blue shows the outline Myo found. Each line should run from skin to skin across the body; move a dot if hair, loose clothing or an arm moved an edge.</p></section>
-        <section class="card"><div class="card-h"><h2>${BS.ex ? 'Example result' : 'Your girths'}</h2><span class="muted small">${BS.ex ? 'Myo’s model' : corr ? 'With your tape correction' : 'From the photos'}</span></div>
-          <div class="bs-live">${liveTable(fixedG)}</div>
-          ${BS.ex ? '<p class="fine">This is Myo’s neutral model, photographed and measured the same way. The right column is the model sliced in 3D. Most girths land within a few percent; the upper arm reads lowest, because a photo sees an arm only from the front. Examples aren’t saved.</p>'
-            : `<label class="nr-check"><input type="checkbox" data-change="bs-use" ${BS.use ? 'checked' : ''}> Use this waist across Myo (Longevity and Optimize)</label><div class="row"><button class="btn" data-act="bs-save-photo">${icon('check', 14)} Save scan</button><button class="btn ghost" data-act="bs-clear">Start again</button></div>`}
-        </section></div>`;
-  }
-  function liveTable(g) {
-    const R = BS.res; return `${girthTable(g, null, BS.truth ? { head: 'Model, sliced', vals: BS.truth.g } : {})}${R && R.sh ? `<p class="small">Shoulder width ${f1(R.sh)} cm.</p>` : ''}${R && R.odd && R.odd.length ? `<p class="small">${pill('warn', 'Check')} ${R.odd.map((k) => NAME[k].toLowerCase()).join(', ')} look${R.odd.length > 1 ? '' : 's'} out of range: move ${R.odd.length > 1 ? 'those edges' : 'that edge'}.</p>` : ''}`;
-  }
-  function photoTab(s) {
-    const C = BS.cam, h = BS.h || '';
-    return `<div class="grid g-2-1">
-      ${card('Photo scan', 'Front and side', `<form class="bs-h" data-submit="bs-h-go"><label class="field"><span>Your height (cm)</span><input type="number" min="100" max="230" step="0.5" value="${esc(h)}" data-change="bs-h" inputmode="decimal"></label></form>
-        <div class="bs-slots">${slotTile('front', '1 · Front', 'Face the camera, feet hip-width apart, arms out from your sides')}${slotTile('side', '2 · Side', 'Turn side-on, feet together, arms straight down')}</div>
-        <div class="row"><button class="btn" data-act="bs-measure" ${BS.front && BS.side && !BS.busy ? '' : 'disabled'}>${icon('target', 14)} Measure</button>
-          <button class="btn ghost" data-act="bs-cam">${C.on ? 'Close the camera' : 'Use the camera, with a timer'}</button><button class="linklike" data-act="bs-example">Try it on Myo’s model</button></div>
-        ${BS.busy ? `<p class="small" role="status">${esc(BS.busy)}</p>` : ''}${BS.err ? `<p class="small acct-err" role="alert">${esc(BS.err)}</p>` : ''}
-        <p class="fine">Photos stay in this browser tab: they are never saved or sent anywhere, and are gone when you close it.</p>`)}
-      ${card('For a good scan', '', `<ul class="bs-list"><li>Tight clothes or underwear; hair up, off your neck</li><li>A plain wall, good light, nothing else in the frame</li><li>Phone upright at waist height, 2 to 3 metres away, your whole body in view</li><li>Stand tall, breathe out gently, relax your belly</li><li>Same clothes, place and time of day each time, for fair comparisons</li></ul>`)}
-    </div>
-    ${C.on ? `<section class="card bs-camc"><div class="card-h"><h2>Camera</h2><span class="muted small">Prop your phone up and step back</span></div>
-      <div class="bs-camv"><video class="bs-video ${C.facing === 'user' ? 'mirror' : ''}" playsinline muted autoplay></video><span class="bs-count" aria-live="assertive" hidden></span></div>
-      <div class="row"><button class="btn" data-act="bs-shoot" data-slot="front">Front photo in 10 s</button><button class="btn" data-act="bs-shoot" data-slot="side">Side photo in 10 s</button><button class="btn ghost" data-act="bs-flip">Switch camera</button></div>
-      <p class="fine">Three beeps, then a long beep as the photo is taken.</p></section>` : ''}
-    ${editCard()}`;
-  }
-  function fileTab() {
-    const M = BS.mesh;
-    return `<div class="grid g-2-1">
-      ${card('Open a 3D scan', 'OBJ, PLY or STL', `<p class="small">Scan yourself with a 3D scanning app (phones with a depth sensor make the best scans) or a body scanner, export the scan, and open it here. Myo slices it at the same seven levels and measures around each slice, the way a tape would.</p>
-        <label class="field bs-file"><span>Choose a scan file</span><input type="file" accept=".obj,.ply,.stl" data-change="bs-mesh"></label>
-        <div class="row"><button class="linklike" data-act="bs-mesh-ex">Slice Myo’s model instead</button></div>
-        ${BS.busy && BS.tab === 'file' ? `<p class="small" role="status">${esc(BS.busy)}</p>` : ''}${BS.meshErr ? `<p class="small acct-err" role="alert">${esc(BS.meshErr)}</p>` : ''}
-        <p class="fine">The file is read in this browser and never uploaded or saved; only the measurements are kept.</p>`)}
-      ${card('For a good 3D scan', '', `<ul class="bs-list"><li>Stand with arms out from your sides and feet hip-width apart</li><li>Tight clothes, hair up</li><li>Scan all the way round, head to feet</li><li>Crop the floor if your app lets you; Myo also trims a flat floor</li><li>Export a mesh (with faces) if you can: it measures more exactly than a bare point cloud</li></ul>`)}
-    </div>
-    ${M ? `<div class="grid g-2-1">
-      ${card(M.ex ? 'Myo’s model, sliced' : 'Your scan', `${f1(M.h)} cm tall${M.unit ? `, in ${M.unit}` : ''}`, `<canvas class="bs-cv" data-bs-fig="mesh" width="300" height="420" role="img" aria-label="The scan's points with the measured slices, turning. Drag to turn it."></canvas>
-        ${M.fitted ? '<p class="small">Myo couldn’t tell the units, so the scan was scaled to your height.</p>' : ''}`)}
-      ${card('Measured girths', 'Around each slice', `${girthTable(M.g)}${M.sh ? `<p class="small">Shoulder width ${f1(M.sh)} cm.</p>` : ''}
-        ${M.warn.includes('chest-arms') ? '<p class="small">Your arms may be touching your chest in this scan; the chest may read high.</p>' : ''}${M.odd.length ? `<p class="small">${pill('warn', 'Check')} ${M.odd.map((k) => NAME[k].toLowerCase()).join(', ')} out of range.</p>` : ''}
-        ${M.ex ? '<p class="fine">An example: not saved.</p>' : `<label class="nr-check"><input type="checkbox" data-change="bs-use" ${BS.use ? 'checked' : ''}> Use this waist across Myo</label><div class="row"><button class="btn" data-act="bs-save-mesh">${icon('check', 14)} Save scan</button></div>`}`)}
-    </div>` : ''}`;
-  }
-  function tapeTab(s) {
-    const L = scans(s), last = L.length ? L[L.length - 1] : null, ph = [...L].reverse().find((x) => x.src === 'photo');
-    return `<div class="grid g-2-1">
-      ${card('Tape measure', 'In centimetres', `<form data-submit="bs-tape" class="form-grid">
-        <label class="field"><span>Date</span><input name="d" type="date" value="${dayKey()}"></label>
-        ${KEYS.map(([k, n]) => `<label class="field"><span>${n}</span><input name="${k}" type="number" min="10" max="200" step="0.1" inputmode="decimal" placeholder="${last && last.g[k] != null ? f1(last.g[k]) : ''}"></label>`).join('')}
-        <label class="nr-check bs-wide"><input type="checkbox" name="use" ${BS.use ? 'checked' : ''}> Use this waist across Myo</label>
-        <div class="form-end"><button class="btn sm">${icon('check', 14)} Save</button></div></form>
-        <p class="fine">Fill in what you have; waist is the one that matters most.${ph ? ` A tape check within a week of your photo scan of ${esc(fmt(ph.d))} also corrects your photo scans.` : ''}</p>`)}
-      ${card('Where to measure', '', `<ul class="bs-list"><li><b>Neck</b> just below the Adam’s apple, tape level</li><li><b>Chest</b> under the armpits, after breathing out</li><li><b>Waist</b> the narrowest point between ribs and hips (or at the navel), after breathing out</li><li><b>Hips</b> the widest point of the buttocks</li><li><b>Thigh</b> just below the buttock crease</li><li><b>Calf</b> the widest point</li><li><b>Upper arm</b> halfway between shoulder and elbow, relaxed</li></ul><p class="fine">Snug on the skin, not pressing in, and level all the way round.</p>`)}
-    </div>`;
-  }
-  const SOURCES = [
-    ['Smith B, McCarthy C, Dechenaud ME, Wong MC, Shepherd J, Heymsfield SB. Anthropometric evaluation of a 3D scanning mobile application. Obesity. 2022.', 'pm'],
-    ['Ng BK, Hinton BJ, Fan B, Kanaya AM, Shepherd JA. Clinical anthropometrics and body composition from 3D whole-body surface scans. Eur J Clin Nutr. 2016.', 'pm'],
-    ['Bazarevsky V, Grishchenko I, Raveendran K, et al. BlazePose: On-device real-time body pose tracking. 2020.', 'sc'],
-    ['Lugaresi C, Tang J, Nash H, et al. MediaPipe: A framework for building perception pipelines. 2019.', 'sc'],
-    ['Ashwell M, Gunn P, Gibson S. Waist-to-height ratio is a better screening tool than waist circumference and BMI for adult cardiometabolic risk factors: systematic review and meta-analysis. Obes Rev. 2012.', 'pm'],
-    ['National Institute for Health and Care Excellence. Obesity: identification, assessment and management (CG189), waist-to-height ratio update. 2022.', 'sc'],
-    ['World Health Organization. Waist circumference and waist-hip ratio: report of a WHO expert consultation. 2008.', 'sc'],
-    ['Woolcott OO, Bergman RN. Relative fat mass (RFM) as a new estimator of whole-body fat percentage. Sci Rep. 2018.', 'pm'],
-    ['Hodgdon JA, Beckett MB. Prediction of percent body fat for U.S. Navy men from body circumferences and height. 1984.', 'sc'],
-    ['Ramanujan S. Modular equations and approximations to π. Q J Math. 1914.', 'sc'],
-    ['Lohman TG, Roche AF, Martorell R. Anthropometric standardization reference manual. 1988.', 'sc']
-  ];
-  function how() {
-    const link = ([t, w]) => { const q = encodeURIComponent(t.replace(/^[^.]+\.\s*/, '').replace(/\.\s*[^.]*\d{4}\.$/, '')); return w === 'pm' ? `https://pubmed.ncbi.nlm.nih.gov/?term=${q}` : `https://scholar.google.com/scholar?q=${q}`; };
-    return `<div class="grid g-2">${card('How a photo becomes a girth', '', `<ul class="bs-how">
-      <li><b>Outline and body points.</b> MediaPipe Pose Landmarker, a model that runs in your browser, finds 33 points on your body and your outline in each photo.</li>
-      <li><b>Scale.</b> Your height, from the top of your head to your feet in the photo, turns pixels into centimetres. Each photo is scaled by itself.</li>
-      <li><b>Where.</b> The body points place each level: the narrowest point of the neck, under the arms for the chest, the narrowest point between ribs and hips for the waist, the widest point of the hips, the upper thigh, the widest point of the calf and halfway down the upper arm. The side photo is read at the same heights.</li>
-      <li><b>Girth.</b> A width from the front and a depth from the side make an ellipse; Ramanujan’s formula gives its circumference. Chest and hips are fuller than an ellipse, so those two are raised 3.5% (measured on Myo’s 3D model). The side photo can’t see an arm apart from the body, so the upper arm is taken as 1.2 times deeper than it is wide; it is the least certain girth.</li>
-      <li><b>3D scan files.</b> Myo slices the scan at the same levels and measures around the convex outline of each slice, the way a tape bridges hollows.</li>
-      <li><b>Your twin.</b> The digital twin reshapes its body band by band so its girths match yours, then moves from there with your plan.</li></ul>`)}
-      ${card('How accurate it is', '', `<ul class="bs-how">
-      <li><b>A few centimetres.</b> Real bodies aren’t ellipses, and hair, clothes, posture, breathing and the camera’s angle all move an edge. Expect photo girths to be within a few centimetres of a tape, not exact.</li>
-      <li><b>Trends beat single numbers.</b> Scans taken the same way are more consistent with each other than with a tape, so a change over weeks means more than one reading.</li>
-      <li><b>Depth scans do better.</b> In a study of a phone 3D scanning app, girths were nearly as repeatable as a tape and close to a 20-camera body scanner.</li>
-      <li><b>Correct it once.</b> A tape check within a week of a photo scan teaches Myo your personal offset, level by level.</li>
-      <li><b>Not a diagnosis.</b> Ratios and body-fat estimates are screening numbers. Body-fat formulas from girths can be several points off; a DEXA scan on Body composition is more accurate.</li>
-      <li><b>Private.</b> Photos and scan files are read in your browser and never saved or sent. Only the measurements are kept, with your other Myo data: in Download my data, removed by Delete my data.</li></ul>`)}</div>
-      ${card('Sources', '', `<ol class="bs-src">${SOURCES.map((x) => `<li><a href="${link(x)}" target="_blank" rel="noopener">${esc(x[0])}</a></li>`).join('')}</ol>`)}`;
-  }
-
-  OS.register('bodyscan', {
-    title: '3D body scan', icon: 'bodyscan',
-    render(s) {
-      if (!BS.tab) BS.tab = scans(s).length ? 'shape' : 'photo';
-      if (!BS.h) BS.h = (s.profile && +s.profile.heightCm) || '';
-      const body = { shape: shapeTab, photo: photoTab, file: fileTab, tape: tapeTab, how }[BS.tab](s);
-      return `${OS.ui.head('Your measured shape', '3D body scan', 'Measure your neck, chest, waist, hips, thighs, calves and arms from two photos or a 3D scan file, and give your digital twin your real shape. Photos never leave your device.')}
-        <div class="seg kt-tabs" role="group" aria-label="3D body scan">${TABS.map(([k, l]) => `<button class="${BS.tab === k ? 'on' : ''}" data-act="bs-tab" data-t="${k}" aria-pressed="${BS.tab === k}">${l}</button>`).join('')}</div>
-        ${body}`;
-    },
-    mount(root, s) {
-      let raf = 0, alive = true; const figs = [];
-      root.querySelectorAll('[data-bs-fig]').forEach((cv) => {
-        const which = cv.dataset.bsFig, cur = which === 'cur' ? latest(s) : null;
-        const F = which === 'mesh' && BS.mesh ? { H: BS.mesh.H, pts: BS.mesh.pts, scanRings: BS.mesh.rings } : cur ? (cur.src === 'mesh' && BS.mesh && BS.mesh.savedId === cur.id ? { H: BS.mesh.H, pts: BS.mesh.pts, scanRings: BS.mesh.rings } : shapeOf(cur)) : null;
-        if (!F) return; const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 300; cv.width = Math.round(w * dpr); cv.height = Math.round(w * 1.4 * dpr);
-        figs.push({ cv, F }); let dx = null;
-        cv.addEventListener('pointerdown', (e) => { dx = e.clientX; cv.setPointerCapture(e.pointerId); });
-        cv.addEventListener('pointermove', (e) => { if (dx == null) return; BS.yaw += (e.clientX - dx) * 0.012; dx = e.clientX; drawFig(cv, F, BS.yaw); });
-        cv.addEventListener('pointerup', () => { dx = null; }); cv.addEventListener('pointercancel', () => { dx = null; });
-        drawFig(cv, F, BS.yaw);
-      });
-      const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (figs.length && !calm) { const tick = () => { if (!alive) return; BS.yaw += 0.006; figs.forEach((f) => drawFig(f.cv, f.F, BS.yaw)); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); }
-      // the photo edges, draggable
-      root.querySelectorAll('[data-bs-ed]').forEach((cv) => {
-        const S = BS[cv.dataset.bsEd]; if (!S || !S.cv) return; cv.width = S.cv.width; cv.height = S.cv.height;
-        const draw = () => edDraw(cv, S); draw();
-        const pt = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height, cv.width / r.width]; };
-        cv.addEventListener('pointerdown', (e) => {
-          const [x, y, k] = pt(e); let best = null;
-          const reach = (e.pointerType === 'touch' ? 30 : 22) * k;   // a fingertip needs a bigger target than a mouse
-          (S.segs || []).forEach((sg) => ['t0', 't1'].forEach((end) => { const px = sg.c[0] + sg.d[0] * sg[end], py = sg.c[1] + sg.d[1] * sg[end], dd = Math.hypot(px - x, py - y); if (dd < reach && (!best || dd < best.dd)) best = { sg, end, dd }; }));
-          if (best) { best.off = best.sg[best.end] - ((x - best.sg.c[0]) * best.sg.d[0] + (y - best.sg.c[1]) * best.sg.d[1]); BS.drag = best; try { cv.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ } e.preventDefault(); }   // keep the grab offset: the edge moves with the finger, it does not jump to it
-        });
-        cv.addEventListener('pointermove', (e) => {
-          if (!BS.drag) return; const [x, y] = pt(e), sg = BS.drag.sg, t = (x - sg.c[0]) * sg.d[0] + (y - sg.c[1]) * sg.d[1] + (BS.drag.off || 0);
-          if (BS.drag.end === 't0') sg.t0 = Math.min(t, sg.t1 - 4); else sg.t1 = Math.max(t, sg.t0 + 4); sg.edited = true;
-          draw(); BS.res = compute(); const el = root.querySelector('.bs-live'); if (el && BS.res) el.innerHTML = liveTable(fixed({ src: 'photo', g: BS.res.g }, (OS.state.bodyscan || {}).cal).g);
-        });
-        const up = () => { BS.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-      });
-      const v = root.querySelector('.bs-video'); if (v && BS.cam.stream) { v.srcObject = BS.cam.stream; v.play().catch(() => { /* autoplay */ }); }
-      if (BS.cam.n) { const el = root.querySelector('.bs-count'); if (el) { el.hidden = false; el.textContent = String(BS.cam.n); } }
-      return () => { alive = false; cancelAnimationFrame(raf); if (location.hash !== '#bodyscan') stopCam(); };
-    }
-  });
-  function edDraw(cv, S) {
-    const x = cv.getContext('2d'), k = cv.width / (cv.clientWidth || cv.width);
-    x.drawImage(S.cv, 0, 0); if (S.tint) x.drawImage(S.tint, 0, 0);
-    (S.segs || []).forEach((sg) => {
-      const a = [sg.c[0] + sg.d[0] * sg.t0, sg.c[1] + sg.d[1] * sg.t0], b = [sg.c[0] + sg.d[0] * sg.t1, sg.c[1] + sg.d[1] * sg.t1];
-      x.strokeStyle = '#ffffff'; x.lineWidth = 4 * k; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
-      x.strokeStyle = sg.edited ? '#d95926' : '#1d5fb0'; x.lineWidth = 2 * k; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
-      [a, b].forEach((p) => { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(p[0], p[1], 7 * k, 0, Math.PI * 2); x.fill(); x.fillStyle = sg.edited ? '#d95926' : '#1d5fb0'; x.beginPath(); x.arc(p[0], p[1], 4.5 * k, 0, Math.PI * 2); x.fill(); });
-    });
-  }
-
-  /* ── actions ── */
-  OS.act('bs-tab', (el) => { BS.tab = el.dataset.t; BS.err = ''; if (BS.tab !== 'photo') stopCam(); OS.render(); window.scrollTo(0, 0); });
-  OS.change('bs-h', (el) => { BS.h = el.value; if (BS.front && BS.front.segs) { BS.res = compute(); } });
-  OS.act('bs-h-go', (f) => { const i = f.querySelector('input'); if (i) i.blur(); });   // Enter: keep the height, don't reload
-  OS.change('bs-use', (el) => { BS.use = !!el.checked; });
-  OS.change('bs-file', (el) => {
-    const f = el.files && el.files[0], slot = el.dataset.slot; if (!f) return;
-    if (!/^image\//.test(f.type)) { BS.err = 'That isn’t a photo.'; return OS.render(); }
-    const url = URL.createObjectURL(f), img = new Image();
-    img.onload = () => { setSlot(slot, toCanvas(img), f.name.slice(0, 60)); URL.revokeObjectURL(url); BS.err = ''; OS.render(); };
-    img.onerror = () => { URL.revokeObjectURL(url); BS.err = 'This photo couldn’t be opened. Try a JPEG or PNG.'; OS.render(); };
-    img.src = url;
-  });
-  OS.act('bs-measure', () => measure());
-  OS.act('bs-cam', () => { if (BS.cam.on) { stopCam(); OS.render(); } else startCam(); });
-  OS.act('bs-flip', () => { BS.cam.facing = BS.cam.facing === 'user' ? 'environment' : 'user'; startCam(); });
-  OS.act('bs-shoot', (el) => timed(el.dataset.slot));
-  OS.act('bs-clear', () => { BS.front = BS.side = BS.res = null; BS.ex = false; BS.truth = null; BS.warn = []; OS.render(); });
-  OS.act('bs-example', async () => {
-    BS.err = ''; BS.busy = 'Photographing Myo’s model…'; OS.render();
-    try { const E = await exampleShots(); setSlot('front', E.f, 'Myo’s model, front'); setSlot('side', E.s, 'Myo’s model, side'); BS.h = E.h; BS.ex = true; BS.truth = analyse(E.M.pos, E.h, E.M.index.array); await measure(); BS.ex = true; OS.render(); }
-    catch (e) { BS.busy = ''; BS.err = `The example couldn’t run (${(e && e.message) || 'unknown'}).`; OS.render(); }
-  });
-  OS.change('bs-mesh', async (el) => {
-    const f = el.files && el.files[0]; if (!f) return; BS.meshErr = ''; BS.mesh = null;
-    if (f.size > 300 * 1048576) { BS.meshErr = 'That file is over 300 MB. Export a lighter version (decimated) from your scanning app.'; return OS.render(); }
-    if (!/\.(obj|ply|stl)$/i.test(f.name)) { BS.meshErr = 'Choose an OBJ, PLY or STL file.'; return OS.render(); }
-    BS.busy = 'Reading the scan…'; OS.render(); await new Promise((r) => setTimeout(r, 30));
-    try {
-      const buf = await f.arrayBuffer(), R = /\.stl$/i.test(f.name) ? parseSTL(buf) : /\.ply$/i.test(f.name) ? parsePLY(buf) : parseOBJ(buf);
-      BS.busy = 'Slicing…'; OS.render(); await new Promise((r) => setTimeout(r, 30));
-      BS.mesh = { ...analyse(R.P, +BS.h || +(OS.state.profile && OS.state.profile.heightCm) || 0, R.T), ex: false };
-      if (!Object.keys(BS.mesh.g).length) { BS.meshErr = 'Myo couldn’t find a body to measure in this scan.'; BS.mesh = null; }
-    } catch (e) { BS.meshErr = (e && e.message) || 'This file couldn’t be read.'; }
-    BS.busy = ''; OS.render();
-  });
-  OS.act('bs-mesh-ex', async () => {
-    BS.meshErr = ''; BS.busy = 'Slicing Myo’s model…'; OS.render();
-    try { const M = await model(); BS.mesh = { ...analyse(M.pos, r1(M.H * 100), M.index.array), ex: true }; } catch (e) { BS.meshErr = `The example couldn’t run (${(e && e.message) || 'unknown'}).`; }
-    BS.busy = ''; OS.render();
-  });
-  const useWaist = (s, w) => { if (w && OS.longevity && OS.longevity.ensure) OS.longevity.ensure(s).waist = Math.round(w * 2) / 2; };
-  OS.act('bs-save-photo', () => {
-    const R = BS.res; if (!R || BS.ex) return; if (!Object.keys(R.g).length) { OS.toast('Nothing to save yet.'); return; }
-    const sc = { id: uid(), d: dayKey(), at: new Date().toISOString(), src: 'photo', h: r1(+BS.h), g: R.g, W: R.W, D: R.D, sh: R.sh, lr: R.lr, edited: [...(BS.front.segs || []), ...(BS.side.segs || [])].some((q) => q.edited) };
-    OS.update((s) => { const B = ensure(s); B.scans.push(sc); if (BS.use) useWaist(s, fixed(sc, B.cal).g.waist); }, { keepSample: true });
-    BS.front = BS.side = BS.res = null; BS.tab = 'shape'; OS.toast('Scan saved. Your twin now has your shape.'); OS.logEvent && OS.logEvent('note', '3D body scan', `Photo scan: waist ${f1(sc.g.waist)} cm`, { go: 'bodyscan' }); OS.render();
-  });
-  OS.act('bs-save-mesh', () => {
-    const M = BS.mesh; if (!M || M.ex) return; const id = uid();
-    OS.update((s) => { const B = ensure(s); B.scans.push({ id, d: dayKey(), at: new Date().toISOString(), src: 'mesh', h: M.h, g: M.g, W: M.W, D: M.D, sh: M.sh }); if (BS.use) useWaist(s, M.g.waist); }, { keepSample: true });
-    M.savedId = id; BS.tab = 'shape'; OS.toast('Scan saved. Your twin now has your shape.'); OS.render();
-  });
-  OS.act('bs-tape', (f) => {
-    const fd = new FormData(f), g = {}; KEYS.forEach(([k]) => { const v = parseFloat(fd.get(k)); if (Number.isFinite(v) && v >= 10 && v <= 200) g[k] = r1(v); });
-    if (!Object.keys(g).length) { OS.toast('Add at least one girth.'); return; }
-    const d = fd.get('d') || dayKey(); let note = '';
-    OS.update((s) => {
-      const B = ensure(s); B.scans.push({ id: uid(), d, at: new Date().toISOString(), src: 'tape', h: +(s.profile && s.profile.heightCm) || null, g });
-      const near = B.scans.filter((x) => x.src === 'photo' && Math.abs((new Date(`${x.d}T12:00:00`) - new Date(`${d}T12:00:00`)) / 864e5) <= 7).sort((a, b) => Math.abs(new Date(a.d) - new Date(d)) - Math.abs(new Date(b.d) - new Date(d)))[0];
-      if (near) { const cal = { from: d }; KEYS.forEach(([k]) => { if (g[k] && near.g[k]) cal[k] = Math.round(clamp(g[k] / near.g[k], 0.85, 1.15) * 1000) / 1000; }); if (Object.keys(cal).length > 1) { B.cal = cal; note = ' Your photo scans are now corrected by it.'; } }
-      if (fd.get('use')) useWaist(s, g.waist);
-    }, { keepSample: true });
-    BS.tab = 'shape'; OS.toast(`Tape measurements saved.${note}`); OS.render();
-  });
-  OS.act('bs-del', (el) => { OS.update((s) => { const B = ensure(s); B.scans = B.scans.filter((x) => x.id !== el.dataset.id); }, { keepSample: true }); OS.toast('Scan deleted.'); });
-  OS.act('bs-uncal', () => { OS.update((s) => { ensure(s).cal = {}; }, { keepSample: true }); OS.toast('Correction removed.'); });
-
-  OS.bodyscan = {
-    latest, analyse, parseOBJ, parsePLY, parseSTL, hull, perim, ell,
-    status(s) { const c = latest(s); return c ? [`${c.g.waist != null ? `Waist ${f1(c.g.waist)} cm · ` : ''}${SRC[c.src].toLowerCase()} ${fmt(c.d)}`, 'good'] : ['Measure your shape for your twin', 'muted']; },
-    calendar(s) { const c = latest(s); if (!c) return []; const due = dayKey(addDays(new Date(`${c.d}T12:00:00`), 28)), t = dayKey(); return [{ d: due < t ? t : due, title: due < t ? '3D body scan: time to measure again' : '3D body scan: measure again', cat: 'Body' }]; },
-    state: BS
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+/* Myo page scripts, bundle 4: 27 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"bodycheck.js"],[616,"neuromotor.js"],[1591,"symmetry.js"],[2177,"doctor.js"],[2622,"practice.js"],[3383,"beta.js"],[3539,"brainrec.js"],[4237,"moveanat.js"],[4714,"mindset.js"],[5058,"ephem.js"],[5182,"design.js"],[5376,"afterdeath.js"],[5526,"facility.js"],[6081,"education.js"],[6202,"governance.js"],[6284,"biomech.js"],[6426,"emotions.js"],[6542,"engine.js"],[7028,"gut.js"],[7280,"eatout.js"],[7414,"glp.js"],[7530,"wbscan.js"],[7728,"citations.js"],[7733,"watch.js"],[8151,"adopt.js"],[8464,"livescan.js"],[8867,"office.js"]];
 try {
 /* ═══ MYO — FULL BODY CHECK: your BMI and measured shape, read with every other input Myo has ═══
    Your check   · eight parts of physiological condition: body size and fat, muscle and strength, vital signs, heart and
@@ -8941,4 +8147,1429 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.9641762f4a.js.map
+try {
+/* ═══ MYO — FOR ORGANIZATIONS: where Myo can be adopted, the standards each market asks for, and the member's own health-record link ═══
+   Markets   · 11 markets (app stores, clinics, EHR app galleries, health plans, employers, gyms and coaches, teams, elder care,
+               research, device makers, labs and pharmacies): what Myo gives each one today (linked pages), the gate to get in,
+               status and the next step. Nothing is sold to organizations yet and no partnership is claimed.
+   Standards · readiness computed from this build: FHIR R4 in and out, SMART on FHIR, HL7 v2, the Ingest API, phone health,
+               and what isn't done yet (US Core validation, clinician launch, Bulk FHIR, CDS Hooks, BAA, security pack)
+   Connect   · SMART on FHIR standalone patient launch (public client, PKCE S256). The member signs in at the health system;
+               results come straight to this device; the access token lives in memory only and is dropped after reading;
+               names, addresses and identifiers (the Patient resource) are never requested. Works with the public SMART
+               test server today; each real health system needs Myo's client ID registered first.
+   Export    · the member's record as a FHIR R4 Bundle (labs and vitals with LOINC codes, conditions, medicines, allergies,
+               vaccines, procedures) with no name or identifiers, for any clinic or app that reads FHIR
+   Pilot     · what an organization gets in a pilot and how member data is handled */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey } = OS;
+  const KEY = 'myo-fhirlink', SS = 'myo-smart-pending';
+  const NATIVE = document.documentElement.dataset.shell === 'native';
+  const A = { tab: 'markets', server: 'test', base: '', client: '', busy: '', err: '', found: null, pick: {} };
+  const read = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode */ } };
+  const data = () => { const d = read(); d.links = Array.isArray(d.links) ? d.links.slice(-50) : []; return d; };
+  const rerender = () => { if (OS.current === 'adopt') OS.render(); };
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const rand = (n) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+  const host = (u) => { try { return new URL(u).host; } catch { return 'a health system'; } };
+
+  /* ── markets ── */
+  const ST = { live: ['good', 'Live'], pilot: ['good', 'Ready to pilot'], reg: ['warn', 'Needs registration'], design: ['muted', 'In design'] };
+  // [key, market, who adopts it, what Myo gives them today [[route, label]], the gate to get in, status, next step]
+  const MARKETS = [
+    ['stores', 'Public app stores', 'Anyone with a phone', [['today', 'Today'], ['beta', 'Beta program']], 'Apple and Google developer accounts, store review, privacy labels. The phone apps already build and pass checks.', 'reg', 'Open the two store accounts and submit the first build.'],
+    ['clinics', 'Physical therapy, sports medicine and longevity clinics', 'Clinic owners and clinicians', [['doctor', 'Doctor mode chart'], ['surgery', 'Procedure care'], ['cases', 'Case assessment'], ['record', 'Health record'], ['consult', 'Longevity consulting']], 'A decision on holding protected health information (a business associate agreement per clinic) and a clinical lead who signs off the safety rules.', 'pilot', 'One clinic or coach running a supervised pilot (launch plan m3b).'],
+    ['ehr', 'Hospital and EHR app galleries', 'Health systems on Epic, Oracle Health, athenahealth and others', [['adopt:connect', 'Health-record connect'], ['adopt:export', 'FHIR export']], 'Register Myo\'s app with each EHR vendor (free and self-service for Epic on FHIR). Epic\'s Connection Hub listing needs a live connection at one Epic customer first and costs $500 a year per product. Every health system runs its own security review.', 'reg', 'Register Myo on Epic on FHIR and with Oracle Health, then find a first health system.'],
+    ['plans', 'Health plans and insurers', 'Medicare Advantage, Medicaid and marketplace plans', [['cancer', 'Cancer screening plan'], ['scorecard', 'Biomarker scorecard'], ['adopt:connect', 'Health-record connect']], 'US rules require these plans to offer a FHIR Patient Access API that members can connect apps to. Each plan, and Medicare\'s Blue Button 2.0, registers apps first (sandbox, then a production review).', 'design', 'Register on the Blue Button 2.0 sandbox and test claims import.'],
+    ['employers', 'Employers and benefits platforms', 'HR and benefits teams', [['whole', 'Whole you'], ['mind', 'Mind'], ['secretary', 'Life manager']], 'Employers would only ever see group totals, never a person\'s data, and only for groups big enough that no one can be picked out. That reporting isn\'t built.', 'design', 'Design group-level reporting with a minimum group size.'],
+    ['gyms', 'Gyms, coaches and trainers', 'Facility owners, coaches and personal trainers', [['training', 'Training and form check'], ['exercises', 'Exercise directory'], ['logbook', 'Log book']], 'A facility licence (planned from May 2027) and staff accounts. A member\'s data stays theirs; a coach sees only what the member shares.', 'pilot', 'List target gyms and run the first facility pilots (launch plan g4, m7).'],
+    ['teams', 'Sports teams and performance programs', 'Strength coaches and sports scientists', [['neuromotor', 'Neuromotor lab'], ['symmetry', 'Symmetry lab'], ['bodycheck', 'Full body check']], 'Athlete consent for anything shared with staff, and a clear line between wellness numbers and medical decisions.', 'pilot', 'Offer a team pilot alongside the gym pilots.'],
+    ['elder', 'Elder care and home health', 'Families, home-care agencies and senior living', [['emergency', 'Emergency and SOS'], ['meds', 'Medicines'], ['bodycheck', 'Sit-to-stand and walk tests']], 'Caregiver sharing (in design). Myo doesn\'t detect falls and isn\'t a medical alert service.', 'design', 'Design caregiver sharing with the member\'s consent.'],
+    ['research', 'Research and clinical trials', 'Universities, hospitals and trial sponsors', [['watch', 'Trials feed'], ['profile', 'Data export'], ['bci', 'EEG files']], 'An ethics-approved study, consent for each study, and nothing shared by default. Myo shows trials but never enrolls anyone.', 'design', 'Write a study data-sharing consent and an export for researchers.'],
+    ['devices', 'Device and wearable makers', 'Makers of sensors, scales, cuffs and therapy devices', [['connect', 'Integrations and Ingest API'], ['wearables', 'Wearables']], 'API keys issued per maker for the Ingest API; standard Bluetooth health devices already connect without any deal.', 'pilot', 'Issue the first maker keys for the Ingest API.'],
+    ['labs', 'Labs and pharmacies', 'Lab networks and pharmacy chains', [['record', 'Lab import'], ['watch', 'Recall checks']], 'Result feeds need an agreement per lab. Today members import their own lab files (PDF, CSV, FHIR or HL7).', 'reg', 'Ask one lab network about a FHIR results feed.']
+  ];
+  const linkTo = ([r, l]) => { const [route, tab] = r.split(':'); return OS.views[route] ? `<button class="chip-btn" data-act="ad-go" data-r="${route}" data-t="${tab || ''}">${esc(l)}</button>` : ''; };
+  function marketsTab() {
+    const n = (k) => MARKETS.filter((m) => m[5] === k).length;
+    return `<section class="card"><div class="ad-tiles">${[['live', 'Live'], ['pilot', 'Ready to pilot'], ['reg', 'Need registration'], ['design', 'In design']].filter(([k]) => n(k)).map(([k, l]) => `<div class="ad-tile"><b>${n(k)}</b><span>${l}</span></div>`).join('')}</div>
+      <p class="small muted">Where Myo can be adopted beyond single members, what each market needs before it can buy, and where Myo stands. Nothing is sold to organizations yet and no partnership is claimed.</p></section>
+      <div class="ad-list">${MARKETS.map(([k, name, who, gives, gate, st, next]) => `<section class="card ad-mk" id="ad-${k}">
+        <div class="row ad-mk-top"><h3>${esc(name)}</h3>${pill(ST[st][0], ST[st][1])}</div>
+        <p class="small muted">${esc(who)}</p>
+        <p class="small"><b>Myo today:</b></p><div class="chips">${gives.map(linkTo).join('')}</div>
+        <p class="small"><b>To get in:</b> ${esc(gate)}</p>
+        <p class="small"><b>Next step:</b> ${esc(next)}</p></section>`).join('')}</div>`;
+  }
+
+  /* ── standards ── */
+  function standards() {
+    const has = (x) => !!x;
+    return [
+      ['FHIR R4 import (labs and vitals with LOINC codes)', has(OS.connect && OS.connect.parseInput) ? 'live' : 'design', 'Paste or upload a Bundle in Integrations, or connect a health record here.'],
+      ['FHIR R4 export of the member\'s record', 'live', 'Labs, vitals, conditions, medicines, allergies, vaccines and procedures, with no name or identifiers.'],
+      ['SMART on FHIR patient sign-in (standalone launch, PKCE)', 'live', 'Works with the public SMART test server. Each real health system needs Myo\'s client ID registered.'],
+      ['SMART on FHIR clinician launch (Myo opened inside the EHR)', 'design', 'Needed for EHR app galleries; follows the clinic pilots.'],
+      ['US Core profile validation', 'design', 'The export uses LOINC codes and US Core categories but hasn\'t been run through a validator yet.'],
+      ['HL7 v2 lab results (ORU)', has(OS.connect) ? 'live' : 'design', 'Imported in the Integrations console; patient-identifying segments are never read.'],
+      ['Myo Ingest API for device makers', has(OS.connect) ? 'live' : 'design', 'Documented endpoints, scopes and webhooks in Integrations.'],
+      ['Apple Health and Health Connect (read-only)', 'live', 'In the phone apps.'],
+      ['Bulk FHIR and backend services', 'design', 'For organization-wide data, only with consent; not built.'],
+      ['CDS Hooks (suggestions inside the EHR)', 'design', 'Not built; would need the clinical decision support assessment first (launch plan m7b).'],
+      ['Business associate agreement for clinics', 'reg', 'Decision pending (launch plan c5). Until then Myo doesn\'t hold clinic patient data.'],
+      ['Security questionnaire pack and audit', 'design', 'Not started; health systems and employers ask for it before buying.']
+    ];
+  }
+  function standardsTab() {
+    const L = standards(), live = L.filter((x) => x[1] === 'live').length;
+    return `<section class="card"><h3>Standards readiness</h3><p class="small muted">${live} of ${L.length} ready in this build. Each market above asks for some of these.</p>
+      <table class="ad-std"><thead><tr><th>Standard</th><th>Status</th><th>Notes</th></tr></thead><tbody>${L.map(([n, st, note]) => `<tr><td>${esc(n)}</td><td>${pill(ST[st][0], ST[st][1].replace('Ready to pilot', 'Ready'))}</td><td class="small">${esc(note)}</td></tr>`).join('')}</tbody></table></section>`;
+  }
+
+  /* ── SMART on FHIR: connect a health record ── */
+  const TEST_BASE = 'https://launch.smarthealthit.org/v/r4/sim/' + btoa(JSON.stringify({ e: '1', f: '1' })).replace(/=+$/, '') + '/fhir';
+  const SCOPE = 'launch/patient patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/AllergyIntolerance.read patient/Immunization.read patient/Procedure.read';
+  async function start(base, clientId) {
+    base = String(base || '').trim().replace(/\/+$/, '');
+    if (!/^https:\/\//.test(base)) throw new Error('The address must start with https://');
+    const r = await fetch(base + '/.well-known/smart-configuration', { headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error("That server doesn't offer SMART sign-in.");
+    const conf = await r.json();
+    if (!/^https:\/\//.test(conf.authorization_endpoint || '') || !/^https:\/\//.test(conf.token_endpoint || '')) throw new Error("That server doesn't offer SMART sign-in.");
+    if (Array.isArray(conf.code_challenge_methods_supported) && !conf.code_challenge_methods_supported.includes('S256')) throw new Error("That server doesn't support secure sign-in for apps like Myo (PKCE).");
+    const verifier = rand(48), state = rand(18), redirect = location.origin + location.pathname.replace(/\/$/, '/index.html'); // one exact address to register with each health system
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    sessionStorage.setItem(SS, JSON.stringify({ base, clientId, verifier, state, token: conf.token_endpoint, redirect, at: Date.now() }));
+    const q = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: redirect, scope: SCOPE, state, aud: base, code_challenge: challenge, code_challenge_method: 'S256' });
+    location.assign(conf.authorization_endpoint + '?' + q.toString());
+  }
+  const txt = (c) => (c && (c.text || ((c.coding || []).find((x) => x.display) || {}).display)) || '';
+  const day = (v) => String(v || '').slice(0, 10);
+  function mapRecord(res) {
+    const out = { conditions: [], meds: [], allergies: [], vaccines: [], procedures: [], skipped: 0 };
+    const bad = (s) => ['entered-in-error', 'not-done', 'cancelled', 'refuted'].includes(s);
+    (res.Condition || []).forEach((c) => {
+      const v = ((c.verificationStatus || {}).coding || [{}])[0].code, cs = ((c.clinicalStatus || {}).coding || [{}])[0].code, name = txt(c.code);
+      if (!name || bad(v)) return void out.skipped++;
+      out.conditions.push({ name, status: ['resolved', 'inactive', 'remission'].includes(cs) ? 'resolved' : 'active', since: +(c.onsetDateTime || '').slice(0, 4) || '' });
+    });
+    (res.MedicationRequest || []).forEach((m) => {
+      const name = txt(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || '';
+      if (!name || !['active', 'on-hold'].includes(m.status)) return void out.skipped++;
+      out.meds.push({ name, dose: ((m.dosageInstruction || [])[0] || {}).text || '', why: txt((m.reasonCode || [])[0]) });
+    });
+    (res.AllergyIntolerance || []).forEach((a) => {
+      const what = txt(a.code), vs = ((a.verificationStatus || {}).coding || [{}])[0].code;
+      if (!what || bad(vs)) return void out.skipped++;
+      out.allergies.push({ what, reaction: txt(((a.reaction || [])[0] || {}).manifestation && a.reaction[0].manifestation[0]) });
+    });
+    (res.Immunization || []).forEach((i) => { const what = txt(i.vaccineCode); if (!what || bad(i.status)) return void out.skipped++; out.vaccines.push({ what, d: day(i.occurrenceDateTime) }); });
+    (res.Procedure || []).forEach((p) => {
+      const what = txt(p.code); if (!what || bad(p.status)) return void out.skipped++;
+      out.procedures.push({ what, year: +(p.performedDateTime || (p.performedPeriod && p.performedPeriod.start) || '').slice(0, 4) || '' });
+    });
+    // the same item often appears many times (refills, repeat diagnoses): keep one of each
+    const uniq = (L, f) => { const seen = new Set(); return L.filter((x) => { const k = f(x).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); };
+    out.conditions = uniq(out.conditions, (x) => x.name); out.meds = uniq(out.meds, (x) => x.name); out.allergies = uniq(out.allergies, (x) => x.what);
+    out.vaccines = uniq(out.vaccines, (x) => x.what + x.d); out.procedures = uniq(out.procedures, (x) => x.what + x.year);
+    return out;
+  }
+  async function finish(st, code) {
+    A.busy = 'Signing in at ' + host(st.base); A.err = ''; rerender();
+    try {
+      const body = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: st.redirect, client_id: st.clientId, code_verifier: st.verifier });
+      const r = await fetch(st.token, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body });
+      let tk = await r.json().catch(() => ({}));
+      if (!r.ok || !tk.access_token) throw new Error(tk.error_description || tk.error || 'Sign-in failed');
+      const pid = tk.patient; if (!pid) throw new Error("The health system didn't say which record to read.");
+      const auth = 'Bearer ' + tk.access_token; tk = null;
+      const get = async (path) => {
+        let url = st.base + '/' + path, out = [], pages = 0;
+        while (url && pages < 5) {
+          const res = await fetch(url, { headers: { Authorization: auth, Accept: 'application/fhir+json' } });
+          if (!res.ok) { if ([401, 403, 404].includes(res.status)) break; throw new Error(`${path.split('?')[0]}: ${res.status}`); }
+          const b = await res.json(); (b.entry || []).forEach((e) => { if (e.resource && e.resource.resourceType !== 'OperationOutcome') out.push(e.resource); });
+          const nx = (b.link || []).find((l) => l.relation === 'next'); url = nx && /^https:\/\//.test(nx.url) ? nx.url : null; pages++;
+        }
+        return out;
+      };
+      const P = encodeURIComponent(pid), Q = [['Lab', `Observation?patient=${P}&category=laboratory&_count=100`], ['Vital', `Observation?patient=${P}&category=vital-signs&_count=100`], ['Condition', `Condition?patient=${P}&_count=100`], ['MedicationRequest', `MedicationRequest?patient=${P}&_count=100`], ['AllergyIntolerance', `AllergyIntolerance?patient=${P}&_count=100`], ['Immunization', `Immunization?patient=${P}&_count=100`], ['Procedure', `Procedure?patient=${P}&_count=100`]];
+      const res = {};
+      for (const [k, q] of Q) { A.busy = 'Reading ' + ({ Lab: 'lab results', Vital: 'vital signs', MedicationRequest: 'medicines', AllergyIntolerance: 'allergies', Immunization: 'vaccines' }[k] || k.toLowerCase() + 's'); rerender(); res[k] = await get(q).catch(() => []); }
+      // results: through the same LOINC mapping as the Integrations console; vital signs only from the last 30 days
+      const src = 'Health record · ' + host(st.base), cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+      const parse = (L) => (L.length ? OS.connect.parseInput(JSON.stringify({ resourceType: 'Bundle', entry: L.map((resource) => ({ resource })) }), 'json', src) : []);
+      const labs = parse(res.Lab).filter((it) => !it.err && it.marker), vitals = parse(res.Vital).filter((it) => !it.err && it.vital), oldV = vitals.filter((it) => (it.d || '') < cut).length;
+      A.found = { host: host(st.base), at: new Date().toISOString(), labs, vitals: vitals.filter((it) => (it.d || '') >= cut), labTotal: res.Lab.length, vitalTotal: res.Vital.length, oldV, ...mapRecord(res) };
+      A.pick = { labs: true, vitals: true, conditions: true, meds: true, allergies: true, vaccines: true, procedures: true };
+      A.busy = ''; A.tab = 'connect'; rerender();
+    } catch (e) { A.busy = ''; A.err = String(e.message || e); rerender(); }
+  }
+  // back from the health system's sign-in page: ?code=…&state=… (checked against what this tab started)
+  (function back() {
+    const p = new URLSearchParams(location.search); if (!p.has('state') || !(p.has('code') || p.has('error'))) return;
+    let st = null; try { st = JSON.parse(sessionStorage.getItem(SS) || 'null'); } catch { /* none */ }
+    history.replaceState(null, '', location.pathname + '#adopt'); A.tab = 'connect';
+    if (!st || st.state !== p.get('state') || Date.now() - st.at > 15 * 60e3) { A.err = "That sign-in didn't start in this tab, so Myo ignored it."; return; }
+    sessionStorage.removeItem(SS);
+    if (p.get('error')) { A.err = 'The health system said: ' + (p.get('error_description') || p.get('error')); return; }
+    setTimeout(() => finish(st, p.get('code')), 0);
+  })();
+  function importFound() {
+    const f = A.found; if (!f) return;
+    const pick = A.pick, items = [...(pick.labs ? f.labs : []), ...(pick.vitals ? f.vitals : [])].sort((a, b) => String(a.at || a.d || '').localeCompare(String(b.at || b.d || '')));
+    const touched = new Set(items.filter((it) => it.marker).map((it) => it.marker));
+    const n = items.length ? OS.connect.applyItems(items, 'Health record · ' + f.host) : 0;
+    let added = 0;
+    OS.update((s) => {
+      const h = OS.record.R(s).hist, has = (L, k, v) => L.some((x) => String(x[k] || '').toLowerCase() === String(v).toLowerCase());
+      const uid = () => 'fh' + Math.random().toString(36).slice(2, 9);
+      if (pick.conditions) f.conditions.forEach((c) => { if (!has(h.conditions, 'name', c.name)) { h.conditions.push({ id: uid(), ...c }); added++; } });
+      if (pick.meds) f.meds.forEach((m) => { if (!has(h.meds, 'name', m.name)) { h.meds.push({ id: uid(), ...m }); added++; } });
+      if (pick.allergies) f.allergies.forEach((a) => { if (!has(h.allergies, 'what', a.what)) { h.allergies.push({ id: uid(), ...a }); added++; } });
+      if (pick.vaccines) f.vaccines.forEach((v) => { if (!h.vaccines.some((x) => x.what === v.what && x.d === v.d)) { h.vaccines.push({ id: uid(), ...v }); added++; } });
+      if (pick.procedures) f.procedures.forEach((p) => { if (!h.procedures.some((x) => x.what === p.what && String(x.year) === String(p.year))) { h.procedures.push({ id: uid(), ...p }); added++; } });
+      // an older imported result never replaces a newer value already in the record
+      s.markers.forEach((m) => { if (touched.has(m.id) && m.history && m.history.length) m.value = m.history[m.history.length - 1][1]; });
+      if (OS.record.syncHistory) OS.record.syncHistory(s);
+    }, { keepSample: true, render: false });
+    const d = data(); d.links.push({ at: f.at, host: f.host, results: n, items: added }); write(d);
+    A.found = null; OS.toast(`Added ${n} results and ${added} record items`); OS.render();
+  }
+  function connectTab() {
+    const d = data(), f = A.found;
+    if (A.busy) return `<section class="card"><p>${esc(A.busy)}…</p><p class="small muted">Your health record is read straight into this device.</p></section>`;
+    if (f) {
+      const rows = [['labs', 'Lab results Myo tracks', f.labs.length, `${f.labTotal - f.labs.length} other lab results aren't tracked by Myo yet and were left out`], ['vitals', 'Vital signs from the last 30 days', f.vitals.length, [f.oldV ? `${f.oldV} older readings` : '', f.vitalTotal - f.vitals.length - f.oldV > 0 ? `${f.vitalTotal - f.vitals.length - f.oldV} that Myo doesn't track yet` : ''].filter(Boolean).join(' and ') + (f.vitalTotal > f.vitals.length ? ' were left out' : '')], ['conditions', 'Conditions', f.conditions.length, ''], ['meds', 'Current medicines', f.meds.length, 'Only active prescriptions'], ['allergies', 'Allergies', f.allergies.length, ''], ['vaccines', 'Vaccines', f.vaccines.length, ''], ['procedures', 'Surgery and procedures', f.procedures.length, '']];
+      return `<section class="card"><h3>Found in your record at ${esc(f.host)}</h3><p class="small muted">Nothing is added until you choose. Items already in your Health record are skipped.</p>
+        <ul class="ad-found">${rows.map(([k, l, n, note]) => `<li><label><input type="checkbox" data-change="ad-pick" data-k="${k}" ${A.pick[k] && n ? 'checked' : ''} ${n ? '' : 'disabled'}> <b>${n}</b> ${esc(l)}</label>${note ? `<span class="small muted"> · ${esc(note)}</span>` : ''}</li>`).join('')}</ul>
+        ${f.meds.length ? `<p class="small">Medicines: ${f.meds.slice(0, 6).map((m) => esc(m.name)).join(', ')}${f.meds.length > 6 ? '…' : ''}</p>` : ''}
+        <div class="row"><button class="btn primary" data-act="ad-import">${icon('check')} Add to my Health record</button><button class="btn ghost" data-act="ad-discard">Discard</button></div></section>`;
+    }
+    if (NATIVE) return `<section class="card"><h3>Connect a health record</h3><p class="small">In the phone app this isn't ready yet: the health system's sign-in page needs a way back into the app, which comes with the store release. For now, connect from Myo on the web; your results then come to that browser. The FHIR export works here.</p></section>`;
+    const test = A.server === 'test';
+    return `${A.err ? `<section class="card ad-err"><p>${esc(A.err)}</p></section>` : ''}
+      <section class="card"><h3>Connect a health record</h3>
+        <p class="small">Sign in at your health system and Myo reads your lab results, vital signs, conditions, medicines, allergies, vaccines and procedures straight into this device. It uses SMART on FHIR, the standard that patient apps use with hospital records.</p>
+        <div class="seg ad-srv" role="radiogroup" aria-label="Server"><button role="radio" aria-checked="${test}" data-act="ad-srv" data-v="test">Test server (made-up patients)</button><button role="radio" aria-checked="${!test}" data-act="ad-srv" data-v="own">My health system</button></div>
+        ${test ? `<p class="small muted">The public SMART test server holds made-up patients. You'll pick one on its page, then come back here. Use it to see how a connection works.</p>`
+        : `<form class="ad-own" data-submit="ad-own"><label class="field">Your health system's FHIR address<input name="base" type="url" placeholder="https://…/api/FHIR/R4" value="${esc(A.base)}" required></label>
+            <label class="field">Myo's client ID for that system<input name="client" type="text" value="${esc(A.client)}" required></label>
+            <p class="small muted">Myo isn't registered with health systems yet, so this needs a client ID from a clinic or health system piloting Myo. Your health system's app or patient portal help pages list its FHIR address.</p>
+            <button class="btn primary" type="submit">${icon('link')} Connect</button></form>`}
+        ${test ? `<button class="btn primary" data-act="ad-test">${icon('link')} Connect to the test server</button>` : ''}
+      </section>
+      <section class="card"><h3>What Myo asks for and keeps</h3><ul class="small">
+        <li>Read-only access to results, conditions, medicines, allergies, vaccines and procedures. Myo never asks for your name, address or ID numbers, and never writes to your health record.</li>
+        <li>The sign-in key lives only in this tab's memory and is thrown away once the reading is done. Nothing passes through Merakinetics.</li>
+        <li>You choose what to add. Results Myo doesn't track yet are left out.</li></ul>
+        ${d.links.length ? `<p class="small muted">Earlier connections: ${d.links.slice(-5).reverse().map((l) => `${esc(l.host)} on ${esc(day(l.at))} (${l.results} results, ${l.items} items)`).join('; ')}</p>` : ''}</section>`;
+  }
+
+  /* ── FHIR R4 export ── */
+  function exportBundle(s) {
+    const C = OS.connect || {}, LO = {}, VLO = {}, entries = [], ref = { reference: 'Patient/member' }, uuid = () => (crypto.randomUUID ? crypto.randomUUID() : rand(16));
+    Object.entries(C.LOINC || {}).forEach(([code, id]) => { if (!LO[id]) LO[id] = code; });
+    Object.entries(C.VITAL_LOINC || {}).forEach(([code, id]) => { if (!VLO[id]) VLO[id] = code; });
+    const cat = (c) => [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: c }] }];
+    const obs = (category, code, name, at, value, unit) => ({ resourceType: 'Observation', status: 'final', category: cat(category), code: { coding: code ? [{ system: 'http://loinc.org', code, display: name }] : [], text: name }, subject: ref, effectiveDateTime: at, valueQuantity: { value: Number(value), unit: unit || '' } });
+    entries.push({ resourceType: 'Patient', id: 'member', meta: { tag: [{ code: 'no-identifiers', display: 'Exported from Myo without name or identifiers' }] } });
+    (s.markers || []).forEach((m) => {
+      const H = (m.history || []).filter((x) => x && x[1] != null && Number.isFinite(Number(x[1])));
+      if (!H.length && m.value != null && Number.isFinite(Number(m.value)) && s.labsDate) H.push([s.labsDate, m.value]);
+      H.forEach(([d, v]) => entries.push(obs('laboratory', LO[m.id], m.name, d, v, m.unit)));
+    });
+    ((s.medtech || {}).readings || []).forEach((r) => { const V = (C.VITALS || {})[r.k]; if (VLO[r.k] && Number.isFinite(Number(r.v))) entries.push(obs(r.k === 'steps' ? 'activity' : 'vital-signs', VLO[r.k], V ? V[0] : r.k, r.at, r.v, r.u)); });
+    const h = OS.record && OS.record.R ? OS.record.R(s).hist : {};
+    (h.conditions || []).forEach((c) => entries.push({ resourceType: 'Condition', subject: ref, code: { text: c.name }, clinicalStatus: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-clinical', code: c.status === 'resolved' ? 'resolved' : 'active' }] }, ...(c.since ? { onsetDateTime: String(c.since) } : {}) }));
+    (h.meds || []).forEach((m) => entries.push({ resourceType: 'MedicationStatement', status: m.stopped ? 'stopped' : 'active', subject: ref, medicationCodeableConcept: { text: m.name }, ...(m.dose ? { dosage: [{ text: m.dose }] } : {}), ...(m.why ? { reasonCode: [{ text: m.why }] } : {}) }));
+    (h.allergies || []).forEach((a) => entries.push({ resourceType: 'AllergyIntolerance', patient: ref, code: { text: a.what }, ...(a.reaction ? { reaction: [{ manifestation: [{ text: a.reaction }] }] } : {}) }));
+    (h.vaccines || []).forEach((v) => entries.push({ resourceType: 'Immunization', status: 'completed', patient: ref, vaccineCode: { text: v.what }, occurrenceDateTime: v.d || dayKey() }));
+    (h.procedures || []).forEach((p) => entries.push({ resourceType: 'Procedure', status: 'completed', subject: ref, code: { text: p.what }, ...(p.year ? { performedDateTime: String(p.year) } : {}) }));
+    return { resourceType: 'Bundle', type: 'collection', timestamp: new Date().toISOString(), entry: entries.map((resource) => ({ fullUrl: 'urn:uuid:' + uuid(), resource })) };
+  }
+  function counts(b) { const c = {}; b.entry.forEach((e) => { const t = e.resource.resourceType; c[t] = (c[t] || 0) + 1; }); return c; }
+  async function downloadBundle() {
+    const json = JSON.stringify(exportBundle(OS.state), null, 1), name = `myo-health-record-${dayKey()}.fhir.json`, dl = OS.caps && OS.caps.downloads;
+    if (dl) { try { await dl.save({ filename: name, data: json }); OS.toast('Saved your FHIR file'); } catch { /* declined */ } return; }
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/fhir+json' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000); OS.toast('Downloaded your FHIR file');
+  }
+  function exportTab(s) {
+    const c = counts(exportBundle(s)), L = [['Observation', 'Lab results and vital signs'], ['Condition', 'Conditions'], ['MedicationStatement', 'Medicines'], ['AllergyIntolerance', 'Allergies'], ['Immunization', 'Vaccines'], ['Procedure', 'Procedures']];
+    return `<section class="card"><h3>Take your record anywhere</h3>
+      <p class="small">Download your Health record as a FHIR R4 file, the format clinics, hospitals and health apps use to exchange records. Lab results and vital signs carry LOINC codes where Myo knows them.</p>
+      <div class="ad-tiles">${L.map(([k, l]) => `<div class="ad-tile"><b>${c[k] || 0}</b><span>${l}</span></div>`).join('')}</div>
+      <p class="small muted">The file has no name, birth date, address or ID numbers. Mind data, genetic data and brain recordings are never included. Anyone you give the file to can read it, so share it only with people you trust.</p>
+      <button class="btn primary" data-act="ad-export">${icon('download')} Download FHIR file</button>
+      ${OS.views.doctor ? `<button class="btn ghost" data-act="ad-go" data-r="doctor" data-t="">Printable chart for a clinician</button>` : ''}</section>`;
+  }
+
+  /* ── pilot kit ── */
+  function pilotTab() {
+    return `<section class="card"><h3>What an organization gets in a pilot</h3><ul class="small">
+        <li>Myo for each member on the web and in the phone apps, with the start page and a first-week plan.</li>
+        <li>Staff accounts with roles, so a coach or clinician can work alongside members.</li>
+        <li>Beta missions, an in-app feedback form and a weekly review of what members report.</li>
+        <li>Standard data exchange: FHIR in and out, HL7 lab results, Bluetooth health devices and the Ingest API.</li></ul></section>
+      <section class="card"><h3>How member data is handled</h3><ul class="small">
+        <li>Each member owns their data. An organization sees only what a member chooses to share, such as a printed chart or a FHIR file.</li>
+        <li>Mind data, mental-health answers, genetic data and brain recordings stay on the member's device.</li>
+        <li>Member data is never sold. Myo gives wellness guidance and screening estimates, not diagnoses.</li>
+        <li>Clinic patient data isn't held until the business associate agreement decision is made.</li></ul></section>
+      <section class="card"><h3>What a pilot asks of the organization</h3><ul class="small">
+        <li>A named lead, 20 to 50 members and eight weeks.</li>
+        <li>Feedback every week through the in-app form.</li></ul>
+        <p class="small muted">Pricing for organizations isn't set yet. Facility and clinic licences are planned after the first pilots.</p>
+        <button class="btn primary" data-act="ad-pilot">${icon('send')} Ask about a pilot</button></section>`;
+  }
+  const PILOT_TXT = 'Pilot request for Myo\nOrganization:\nType (clinic, gym, team, employer, other):\nNamed lead and role:\nNumber of members:\nPreferred start:\nWhat you hope to learn:';
+  async function askPilot() {
+    const to = (window.MYO_CONFIG || {}).feedbackEmail;
+    if (to) { location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Myo pilot request')}&body=${encodeURIComponent(PILOT_TXT)}`; return; }
+    try { await navigator.clipboard.writeText(PILOT_TXT); OS.toast('Copied a pilot request to paste into an email to Merakinetics'); } catch { OS.toast("Couldn't copy. Contact Merakinetics through the website."); }
+  }
+
+  /* ── page ── */
+  OS.register('adopt', {
+    title: 'Myo for organizations', icon: 'work',
+    render(s) {
+      const TABS = [['markets', 'Markets'], ['standards', 'Standards'], ['connect', 'Connect a record'], ['export', 'Export'], ['pilot', 'Pilot kit']];
+      const body = { markets: marketsTab, standards: standardsTab, connect: connectTab, export: exportTab, pilot: pilotTab }[A.tab](s);
+      return `${OS.ui.head('Where Myo fits', 'Myo for organizations', 'The markets that can adopt Myo, the health-data standards each one asks for, and the tools that let a member bring their record in and take it anywhere.')}
+        <div class="ad"><div class="seg kt-tabs" role="tablist" aria-label="Myo for organizations">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${A.tab === k}" data-act="ad-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
+    }
+  });
+  OS.act('ad-tab', (el) => { A.tab = ['markets', 'standards', 'connect', 'export', 'pilot'].includes(el.dataset.t) ? el.dataset.t : 'markets'; OS.render(); });
+  OS.act('ad-go', (el) => { const r = el.dataset.r; if (r === 'adopt') { A.tab = el.dataset.t || 'markets'; OS.render(); } else if (OS.views[r]) OS.go(r); });
+  OS.act('ad-srv', (el) => { A.server = el.dataset.v === 'own' ? 'own' : 'test'; A.err = ''; OS.render(); });
+  OS.act('ad-test', async () => { try { A.err = ''; await start(TEST_BASE, 'myo-test'); } catch (e) { A.err = String(e.message || e); OS.render(); } });
+  OS.act('ad-own', async (form) => { A.base = form.base.value.trim(); A.client = form.client.value.trim(); try { A.err = ''; await start(A.base, A.client); } catch (e) { A.err = String(e.message || e); OS.render(); } });
+  OS.change('ad-pick', (el) => { A.pick[el.dataset.k] = el.checked; });
+  OS.act('ad-import', importFound);
+  OS.act('ad-discard', () => { A.found = null; OS.render(); });
+  OS.act('ad-export', downloadBundle);
+  OS.act('ad-pilot', askPilot);
+
+  OS.adopt = {
+    KEY, SCOPE, read, data, MARKETS, standards, exportBundle, mapRecord, start, finish, state: A,
+    summary() { const d = data(), last = d.links[d.links.length - 1]; return { recordConnections: d.links.length, lastConnected: last ? day(last.at) : null, marketsReadyToPilot: MARKETS.filter((m) => m[5] === 'pilot').length }; }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — LIVE BODY SCAN: every input this device has, read live and mapped onto the body's systems ═══
+   Inputs    · detected when the page opens: camera, microphone, motion sensors, Bluetooth, touch screen and the
+               member's own record (labs, vitals, wearables). Each input lights up the readings it can make.
+   Scan      · a guided scan of about eight minutes, one station at a time, all computed on the device:
+               Face (camera): heart rate from the colour changes the pulse makes in facial skin (POS method,
+                 Wang et al. 2017, via OS.face) and breathing rate from the slow rise and fall of the same signal
+               Stand still (motion sensors): body sway        Hand out (motion sensors): hand steadiness and tremor rhythm
+               Taps and reaction (touch): tapping speed and reaction time
+               Voice (microphone): how long a steady "ahh" lasts (maximum phonation time) and how steady it is
+               Devices (Bluetooth): blood pressure, oxygen, weight, temperature, heart rate and HRV from standard
+                 health devices (the GATT parsers in OS.connect)
+               Skin (camera): photos of skin spots by body region with an ABCDE self-check, kept to compare over time
+   Systems   · a live panel of eight body systems fills in as readings arrive: what was measured now, what comes
+               from the record, and what only a clinic can check (ECG rhythm, spirometry, blood tests, skin exam)
+   Limits    · no phone can read every function of the body. Camera and motion readings are wellness estimates,
+               not diagnoses; Myo never judges a skin spot. Video and audio are processed in memory and never stored
+               or sent; skin photos stay on this device (IndexedDB); a scan's numbers are saved only when the member
+               chooses. Demo mode runs the same pipeline on a synthetic signal and is never saved. */
+(function () {
+  'use strict';
+  const { esc, icon, pill, clamp, dayKey } = OS;
+  const r1 = (x) => Math.round(x * 10) / 10, mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
+  const now = () => performance.now() / 1000;
+
+  /* ── stations and readings ── */
+  // [id, name, input, seconds (0 = untimed), what it reads, how to do it]
+  const STEPS = [
+    ['face', 'Face', 'camera', 45, 'Heart rate and breathing rate', 'Sit still in even light, fit your face inside the oval and breathe normally.'],
+    ['still', 'Stand still', 'motion', 30, 'Balance (body sway)', 'Stand with your feet together, holding the phone flat against your chest with both hands, eyes open.'],
+    ['tremor', 'Hand out', 'motion', 15, 'Hand steadiness', 'Sit down and hold the phone in one hand with your arm straight out in front of you.'],
+    ['taps', 'Taps and reaction', 'touch', 0, 'Tapping speed and reaction time', 'Tap the two circles in turn as fast as you can for 10 seconds, then tap when the light turns green, five times.'],
+    ['voice', 'Voice', 'mic', 0, 'Breath support and voice steadiness', 'Take a deep breath, then say "ahh" at a comfortable loudness for as long as you can.'],
+    ['devices', 'Devices', 'bluetooth', 0, 'Blood pressure, oxygen, weight, temperature, HRV', 'Connect any standard Bluetooth health device you have. Skip if you have none.'],
+    ['skin', 'Skin', 'camera', 0, 'Skin spots to track over time', 'Photograph a mole or spot with the back camera and answer five questions about it. Skip if you like.']
+  ];
+  // key: [name, unit, decimals]
+  const R = { hr: ['Heart rate', 'bpm', 0], br: ['Breathing rate', '/min', 0], hrv: ['HRV (RMSSD)', 'ms', 0], sys: ['Blood pressure (top)', 'mmHg', 0], dia: ['Blood pressure (bottom)', 'mmHg', 0], spo2: ['Blood oxygen', '%', 0], temp: ['Temperature', '°C', 1], weight: ['Weight', 'kg', 1], sway: ['Body sway', 'cm/s²', 0], tremor: ['Hand tremor', 'mg', 0], tremorHz: ['Tremor rhythm', 'Hz', 1], taps: ['Finger taps in 10 s', 'taps', 0], rt: ['Reaction time', 'ms', 0], mpt: ['Steady "ahh"', 's', 1], voicecv: ['Voice steadiness (variation)', '%', 0] };
+  // published adult resting ranges; readings without solid norms are compared with the member's own earlier scans
+  function band(k, v) {
+    if (v == null || !Number.isFinite(v)) return null;
+    const B = { hr: [[50, 100], [40, 120]], br: [[12, 20], [10, 24]], spo2: [[95, 101], [92, 101]], sys: [[90, 120], [85, 140]], dia: [[60, 80], [55, 90]], temp: [[36.1, 37.3], [35.5, 38]], mpt: [[15, 99], [10, 99]] }[k];
+    if (!B) return null;
+    return v >= B[0][0] && v < B[0][1] ? 'good' : v >= B[1][0] && v < B[1][1] ? 'warn' : 'bad';
+  }
+  const REF = { hr: 'Resting adults usually 60–100 bpm; fit people can be lower.', br: '12–20 breaths a minute at rest.', spo2: '95% or more at sea level.', sys: 'Under 120/80 mmHg is the healthy range (ACC/AHA 2017).', dia: 'Under 80 mmHg.', temp: '36.1–37.2 °C.', mpt: 'Adults usually hold a steady "ahh" 15–25 seconds; under 10 seconds is short.', hrv: 'Compared with your own earlier readings.', sway: 'Lower is steadier; compared with your own earlier scans.', tremor: 'Everyone has a small, fast tremor; compared with your own earlier scans.', taps: 'Compared with your own earlier scans.', rt: 'Includes this screen\'s delay; compare with your own earlier scans.' };
+  // [id, name, readings, what only a clinic can check, a Myo page for more]
+  const SYSTEMS = [
+    ['heart', 'Heart and circulation', ['hr', 'hrv', 'sys', 'dia', 'spo2'], 'Heart rhythm (ECG) and heart imaging need a clinic.', 'heart'],
+    ['breath', 'Breathing', ['br', 'mpt', 'spo2'], 'Lung function (spirometry) needs a clinic.', 'lungs'],
+    ['nerves', 'Brain and nerves', ['rt', 'taps', 'tremor', 'sway'], 'A neurological exam needs a clinician.', 'neuromotor'],
+    ['muscle', 'Muscles and balance', ['sway', 'taps'], 'Strength tests are in Full body check.', 'bodycheck'],
+    ['skin', 'Skin', ['spots'], 'A full skin check needs a dermatologist.', 'looks'],
+    ['blood', 'Blood and metabolism', ['labs'], 'Needs a blood test.', 'record'],
+    ['comp', 'Body composition', ['weight'], 'Body fat and muscle need a scale with body composition or a DEXA scan.', 'bodycomp'],
+    ['temp', 'Temperature', ['temp'], '', null]
+  ];
+  const SRC = { camera: 'Camera', motion: 'Motion sensors', touch: 'Touch', mic: 'Microphone', bluetooth: 'Bluetooth', record: 'Your record', demo: 'Demo' };
+
+  /* ── state ── */
+  const LS = { tab: 'scan', step: 0, run: null, t0: 0, demo: false, got: {}, inputs: null, msg: '', spots: null, region: 'back', devBusy: '', saved: false };
+  const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.setAttribute('playsinline', ''); video.setAttribute('aria-hidden', 'true');
+  video.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; // kept in the page so browsers keep decoding frames; drawn onto the stage canvas
+  const work = document.createElement('canvas'); work.width = 160; work.height = 120; const wg = work.getContext('2d', { willReadFrequently: true });
+  let camStream = null, micStream = null, audio = null, demoTimer = null, rafId = 0, paintTimer = 0, motionOn = false, bleDevs = [];
+  const F = { t: [], rgb: [], g: [], pos: [], lastCalc: 0, lastT: -1 }, M = { a: [] }, V = { rms: [], floor: null }, T = { taps: 0, last: '', t0: 0, rts: [], rtState: '', rtAt: 0 };
+  const put = (k, v, src) => { if (v == null || !Number.isFinite(v)) return; LS.got[k] = { v: R[k] ? +v.toFixed(R[k][2]) : v, src: LS.demo ? 'demo' : src, at: Date.now() }; };
+
+  /* ── inputs ── */
+  async function detect() {
+    const I = { camera: 'no', mic: 'no', motion: 'no', bluetooth: 'no', touch: 'no', record: 'no' };
+    try { const ds = await navigator.mediaDevices.enumerateDevices(); if (ds.some((d) => d.kind === 'videoinput')) I.camera = 'yes'; if (ds.some((d) => d.kind === 'audioinput')) I.mic = 'yes'; } catch { /* none */ }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { I.camera = 'no'; I.mic = 'no'; }
+    if (typeof DeviceMotionEvent !== 'undefined') I.motion = (typeof DeviceMotionEvent.requestPermission === 'function' || matchMedia('(pointer: coarse)').matches) ? 'yes' : 'maybe';
+    if (navigator.bluetooth && navigator.bluetooth.requestDevice) I.bluetooth = 'yes';
+    if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) I.touch = 'yes'; else I.touch = 'mouse';
+    const s = OS.state; if ((s.markers || []).some((m) => m.value != null) || (s.vitals && (s.vitals.rhr || s.vitals.bp))) I.record = 'yes';
+    LS.inputs = I; if (OS.current === 'livescan' && !LS.run) OS.render();
+  }
+  function inputsStrip() {
+    const I = LS.inputs || {}, L = [['camera', 'Camera'], ['mic', 'Microphone'], ['motion', 'Motion sensors'], ['bluetooth', 'Bluetooth'], ['touch', 'Touch'], ['record', 'Your record']];
+    const lab = (k, v) => v === 'yes' ? pill('good', 'Found') : v === 'mouse' ? pill('muted', 'Mouse') : v === 'maybe' ? pill('muted', 'Needs a phone') : v ? pill('muted', 'Not here') : pill('muted', 'Checking');
+    return `<div class="lsc-inputs">${L.map(([k, n]) => `<div class="lsc-in"><span>${n}</span>${lab(k, I[k])}</div>`).join('')}</div>`;
+  }
+
+  /* ── camera ── */
+  async function openCam(facing) {
+    stopCam();
+    if (LS.demo) { camStream = demoStream(); } else camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    if (!video.isConnected) document.body.appendChild(video);
+    video.srcObject = camStream; await video.play().catch(() => {});
+  }
+  function stopCam() { if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; video.srcObject = null; if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
+  // demo: a synthetic face whose skin colour carries a 66 bpm pulse and 14 breaths a minute, run through the real pipeline
+  function demoStream() {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'), t0 = now();
+    demoTimer = setInterval(() => {
+      const t = now() - t0, p = Math.sin(2 * Math.PI * 1.1 * t) + 0.3 * Math.sin(4 * Math.PI * 1.1 * t + 0.7), b = Math.sin(2 * Math.PI * (14 / 60) * t), n = () => (Math.random() - 0.5) * 2;
+      g.fillStyle = '#20262e'; g.fillRect(0, 0, 320, 240);
+      g.fillStyle = `rgb(${Math.round(196 + 1.4 * p + 3 * b + n())},${Math.round(150 + 2.2 * p + 3 * b + n())},${Math.round(128 + 0.6 * p + 3 * b + n())})`;
+      g.beginPath(); g.ellipse(160, 115, 62, 86, 0, 0, Math.PI * 2); g.fill();
+    }, 1000 / 30);
+    return c.captureStream(30);
+  }
+  const OV = { cx: 0.5, cy: 0.48, rx: 0.2, ry: 0.36 };
+  const ROIS = [[-0.35, -0.62, 0.7, 0.2], [-0.6, 0.0, 0.35, 0.25], [0.25, 0.0, 0.35, 0.25]]; // forehead, cheeks: [dx, dy, w, h] in oval radii
+  function faceFrame() {
+    if (!video.videoWidth) return;
+    const ct = video.currentTime; if (ct === F.lastT) return; F.lastT = ct;
+    wg.drawImage(video, 0, 0, 160, 120);
+    let r = 0, g = 0, b = 0, n = 0;
+    ROIS.forEach(([dx, dy, w, h]) => { const x = (OV.cx + dx * OV.rx) * 160, y = (OV.cy + dy * OV.ry) * 120, d = wg.getImageData(x | 0, y | 0, Math.max(1, (w * OV.rx * 160) | 0), Math.max(1, (h * OV.ry * 120) | 0)).data; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } });
+    if (!n) return; const t = now() - LS.t0, c = [r / n, g / n, b / n];
+    F.t.push(t); F.rgb.push(c); F.g.push([t, c[1]]);
+    while (F.t.length && F.t[0] < t - 30) { F.t.shift(); F.rgb.shift(); } while (F.g.length && F.g[0][0] < t - 40) F.g.shift();
+    if (t - F.lastCalc > 1 && t - F.t[0] > 8 && OS.face) {
+      F.lastCalc = t; const i0 = F.t.findIndex((x) => x >= t - 15), u = OS.face.resample(F.t.slice(i0), F.rgb.slice(i0), 30);
+      if (u.length > 150) { const H = OS.face.pos(u, 30), p = OS.face.pulseRate(H, 30); F.pos = Array.from(H.slice(-240)); F.q = p.q; if (p.q >= 0.3) put('hr', p.bpm, 'camera'); }
+      if (OS.stream && t > 20) { const brt = OS.stream.period(F.g, t, 20, 8, 2.4, 10); if (brt && brt.conf > 0.35) put('br', 60 / brt.sec, 'camera'); }
+    }
+  }
+
+  /* ── motion sensors ── */
+  function onMotion(e) {
+    const a = e.acceleration && e.acceleration.x != null ? e.acceleration : e.accelerationIncludingGravity; if (!a || a.x == null) return;
+    M.a.push([now() - LS.t0, a.x, a.y, a.z]); if (M.a.length > 6000) M.a.shift();
+  }
+  async function startMotion() {
+    if (LS.demo) { const t0 = now(), tremor = LS.run === 'tremor'; demoTimer = setInterval(() => { const t = now() - t0, n = () => (Math.random() - 0.5); M.a.push([now() - LS.t0, 0.15 * Math.sin(2 * Math.PI * 0.4 * t) + 0.05 * n() + (tremor ? 0.06 * Math.sin(2 * Math.PI * 8.5 * t) : 0), 0.1 * Math.sin(2 * Math.PI * 0.3 * t) + 0.05 * n(), 0.04 * n()]); }, 20); return true; }
+    if (typeof DeviceMotionEvent === 'undefined') return false;
+    if (typeof DeviceMotionEvent.requestPermission === 'function') { try { if ((await DeviceMotionEvent.requestPermission()) !== 'granted') return false; } catch { return false; } }
+    if (!motionOn) { window.addEventListener('devicemotion', onMotion); motionOn = true; } return true;
+  }
+  function stopMotion() { if (motionOn) { window.removeEventListener('devicemotion', onMotion); motionOn = false; } if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
+  function hp(sig, t, win) { return sig.map((v, i) => { let s = 0, n = 0; for (let j = i; j >= 0 && t[i] - t[j] <= win; j--) { s += sig[j]; n++; } return v - s / n; }); }
+  function finishMotion(kind) {
+    const A = M.a.filter((x) => x[0] > 2); if (A.length < 100) { LS.msg = 'No motion readings arrived. This station needs a phone with motion sensors.'; return; }
+    const t = A.map((x) => x[0]), ax = [1, 2, 3].map((k) => A.map((x) => x[k]));
+    if (kind === 'still') { const h = ax.map((s) => hp(s, t, 1)), mag = h[0].map((_, i) => Math.hypot(h[0][i], h[1][i], h[2][i])); put('sway', Math.sqrt(mean(mag.map((x) => x * x))) * 100, 'motion'); }
+    else {
+      const h = ax.map((s) => hp(s, t, 0.25)), mag = h[0].map((_, i) => Math.hypot(h[0][i], h[1][i], h[2][i])); put('tremor', Math.sqrt(mean(mag.map((x) => x * x))) / 0.00981, 'motion');
+      const dom = h.map((s) => sd(s)).indexOf(Math.max(...h.map((s) => sd(s)))), arr = t.map((x, i) => [x, h[dom][i]]);
+      const p = OS.stream ? OS.stream.period(arr, t[t.length - 1], Math.min(10, t[t.length - 1] - t[0] - 1), 60, 1 / 13, 1 / 3) : null; if (p && p.conf > 0.3) put('tremorHz', 1 / p.sec, 'motion');
+    }
+  }
+
+  /* ── microphone ── */
+  async function startMic() {
+    V.rms = []; V.floor = null;
+    if (LS.demo) { const t0 = now(); demoTimer = setInterval(() => { const t = now() - t0, on = t > 1.5 && t < 18.5; V.rms.push([t, on ? 0.12 + 0.012 * Math.sin(t * 9) + 0.004 * Math.random() : 0.004 + 0.002 * Math.random()]); if (t > 20) stopStep(true); }, 50); return true; }
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(micStream), an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an);
+    const buf = new Float32Array(an.fftSize), t0 = now();
+    audio = { ctx, timer: setInterval(() => { an.getFloatTimeDomainData(buf); let q = 0; for (let i = 0; i < buf.length; i++) q += buf[i] * buf[i]; V.rms.push([now() - t0, Math.sqrt(q / buf.length)]); if (now() - t0 > 45) stopStep(true); }, 50) };
+    return true;
+  }
+  function stopMic() { if (audio) { clearInterval(audio.timer); audio.ctx.close().catch(() => {}); audio = null; } if (micStream) micStream.getTracks().forEach((t) => t.stop()); micStream = null; if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
+  function finishVoice() {
+    const X = V.rms; if (X.length < 30) return;
+    const floor = mean(X.filter((x) => x[0] < 1).map((x) => x[1])) || 0.003, thr = Math.max(floor * 4, 0.01);
+    let best = [0, 0, 0], st = null, lastOn = null;
+    X.forEach(([t, v], i) => { if (v > thr) { if (st == null) st = i; lastOn = i; } else if (st != null && t - X[lastOn][0] > 0.15) { const d = X[lastOn][0] - X[st][0]; if (d > best[0]) best = [d, st, lastOn]; st = null; } });
+    if (st != null) { const d = X[lastOn][0] - X[st][0]; if (d > best[0]) best = [d, st, lastOn]; }
+    if (best[0] < 1) { LS.msg = 'Myo didn\'t hear a steady "ahh". Try again a little louder, or somewhere quieter.'; return; }
+    put('mpt', best[0], 'mic'); const run = X.slice(best[1], best[2] + 1).map((x) => x[1]); put('voicecv', (sd(run) / (mean(run) || 1)) * 100, 'mic');
+  }
+
+  /* ── taps and reaction ── */
+  function tap(side) {
+    if (T.rtState) return reactTap();
+    if (!T.t0) { T.t0 = now(); T.taps = 0; setTimeout(() => { if (LS.run !== 'taps') return; put('taps', T.taps, 'touch'); T.t0 = 0; T.rtState = 'wait'; T.rts = []; armReact(); paint(); }, 10000); }
+    if (side !== T.last) { T.taps++; T.last = side; } paint();
+  }
+  function armReact() { T.rtState = 'wait'; const d = 1500 + Math.random() * 2500; T.rtTimer = setTimeout(() => { T.rtState = 'go'; T.rtAt = performance.now(); paint(); if (LS.demo) setTimeout(reactTap, 260 + Math.random() * 60); }, d); }
+  function reactTap() {
+    if (T.rtState === 'wait') { clearTimeout(T.rtTimer); LS.msg = 'Too early: wait for green.'; armReact(); paint(); return; }
+    if (T.rtState !== 'go') return;
+    T.rts.push(performance.now() - T.rtAt); LS.msg = '';
+    if (T.rts.length >= 5) { const s = T.rts.slice().sort((a, b) => a - b); put('rt', s[2], 'touch'); T.rtState = ''; stopStep(true); return; }
+    armReact(); paint();
+  }
+
+  /* ── Bluetooth devices ── */
+  const DEV = { hr: ['Heart-rate strap', 'heart_rate', 'heart_rate_measurement'], bp: ['Blood-pressure cuff', 'blood_pressure', 'blood_pressure_measurement'], plx: ['Pulse oximeter', 0x1822, 0x2a5f], scale: ['Scale', 'weight_scale', 'weight_measurement'], temp: ['Thermometer', 'health_thermometer', 'temperature_measurement'] };
+  const RR = [];
+  function onValue(k, dv) {
+    const C = OS.connect;
+    if (k === 'hr') { const x = C.parseHR(dv); put('hr', x.hr, 'bluetooth'); RR.push(...x.rr); if (RR.length > 30) put('hrv', C.rmssd(RR.slice(-120)), 'bluetooth'); }
+    if (k === 'bp') { const x = C.parseBP(dv); put('sys', x.sys, 'bluetooth'); put('dia', x.dia, 'bluetooth'); if (x.pulse) put('hr', x.pulse, 'bluetooth'); }
+    if (k === 'plx') { const x = C.parsePLX(dv); put('spo2', x.spo2, 'bluetooth'); if (x.pulse) put('hr', x.pulse, 'bluetooth'); }
+    if (k === 'scale') { const x = C.parseWeight(dv); put('weight', x.kg, 'bluetooth'); }
+    if (k === 'temp') { const x = C.parseTemp(dv); put('temp', x.c, 'bluetooth'); }
+    paint();
+  }
+  async function connectDev(k) {
+    const [name, svc, chr] = DEV[k]; LS.devBusy = name; paint();
+    try {
+      if (LS.demo) { const fake = { hr: () => { put('hr', 64, 'bluetooth'); put('hrv', 48, 'bluetooth'); }, bp: () => { put('sys', 118, 'bluetooth'); put('dia', 76, 'bluetooth'); }, plx: () => put('spo2', 98, 'bluetooth'), scale: () => put('weight', 72.4, 'bluetooth'), temp: () => put('temp', 36.7, 'bluetooth') }; fake[k](); }
+      else {
+        const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }] }), gatt = await dev.gatt.connect(), s = await gatt.getPrimaryService(svc);
+        let c; try { c = await s.getCharacteristic(chr); } catch { if (k === 'plx') c = await s.getCharacteristic(0x2a5e); else throw new Error('That device doesn\'t send this reading.'); }
+        c.addEventListener('characteristicvaluechanged', (e) => onValue(k, e.target.value)); await c.startNotifications(); bleDevs.push(dev);
+        LS.msg = `${name} connected. Take a reading on the device.`;
+      }
+    } catch (e) { if (!/cancel/i.test(String(e && e.message))) LS.msg = `Couldn't connect: ${String((e && e.message) || e)}`; }
+    LS.devBusy = ''; paint();
+  }
+  function dropDevs() { bleDevs.forEach((d) => { try { d.gatt.disconnect(); } catch { /* gone */ } }); bleDevs = []; }
+
+  /* ── skin spots (photos stay on this device) ── */
+  const REGIONS = [['face', 'Face and scalp'], ['neck', 'Neck'], ['chest', 'Chest and belly'], ['back', 'Back'], ['arms', 'Arms and hands'], ['legs', 'Legs and feet']];
+  const ABCDE = [['a', 'One half looks different from the other'], ['b', 'The edge is ragged or blurred'], ['c', 'It has more than one colour'], ['d', 'It is wider than 6 mm (a pencil eraser)'], ['e', 'It has changed in size, shape, colour, or itches or bleeds']];
+  function db() { return new Promise((res, rej) => { let r; try { r = indexedDB.open('myo-skin', 1); } catch (e) { return rej(e); } r.onupgradeneeded = () => r.result.createObjectStore('spots', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  async function spots() { try { const d = await db(); return await new Promise((res) => { const q = d.transaction('spots').objectStore('spots').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); } catch { return []; } }
+  async function saveSpot(rec) { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('spots', 'readwrite'); tx.objectStore('spots').put(rec); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+  async function delSpot(id) { const d = await db(); await new Promise((res) => { const tx = d.transaction('spots', 'readwrite'); tx.objectStore('spots').delete(id); tx.oncomplete = res; tx.onerror = res; }); }
+  async function refreshSpots() { LS.spots = await spots(); if (OS.current === 'livescan' && !LS.run) OS.render(); else paint(); }
+
+  /* ── running a station ── */
+  async function startStep() {
+    const [id, , input, secs] = STEPS[LS.step]; LS.msg = ''; LS.saved = false;
+    try {
+      if (input === 'camera' && id === 'face') { F.t = []; F.rgb = []; F.g = []; F.pos = []; F.lastCalc = 0; F.q = 0; await openCam('user'); }
+      if (id === 'skin') await openCam('environment');
+      if (input === 'motion') { M.a = []; if (!(await startMotion())) { LS.msg = 'Motion sensors aren\'t available here. Open Myo on a phone for this station, or skip it.'; OS.render(); return; } }
+      if (input === 'mic') await startMic();
+      if (id === 'taps') { T.t0 = 0; T.taps = 0; T.last = ''; T.rtState = ''; T.rts = []; if (LS.demo) { put('taps', 61, 'touch'); T.rtState = 'wait'; armReact(); } }
+    } catch (e) { LS.msg = /denied|NotAllowed/i.test(String(e && (e.name + e.message))) ? 'Myo needs permission for this input. Allow it in your browser, or skip this station.' : `This input didn't start: ${String((e && e.message) || e)}`; stopAll(); OS.render(); return; }
+    LS.run = id; LS.t0 = now(); OS.render();
+    if (secs) LS.timer = setTimeout(() => stopStep(true), secs * 1000);
+  }
+  function stopStep(done) {
+    const id = LS.run; if (!id) return; clearTimeout(LS.timer);
+    if (id === 'still' || id === 'tremor') { stopMotion(); if (done) finishMotion(id); }
+    if (id === 'voice') { stopMic(); finishVoice(); }
+    if (id === 'face' || id === 'skin') stopCam();
+    if (id === 'taps') { clearTimeout(T.rtTimer); T.rtState = ''; }
+    LS.run = null; if (done && LS.step < STEPS.length - 1 && id !== 'skin' && id !== 'devices') LS.step++;
+    if (OS.current === 'livescan') OS.render();
+  }
+  function stopAll() { clearTimeout(LS.timer); stopCam(); stopMotion(); stopMic(); clearTimeout(T.rtTimer); LS.run = null; }
+  window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== 'livescan') { stopAll(); dropDevs(); cancelAnimationFrame(rafId); clearInterval(paintTimer); } });
+
+  /* ── safety: one plain note on every scan, never triggered by a value (launch plan item r0c) ── */
+
+  /* ── values for the systems panel: this scan first, then the record ── */
+  function valueOf(s, k) {
+    if (LS.got[k]) return { ...LS.got[k], now: true };
+    const v = s.vitals || {}, bp = v.bp || {};
+    const rec = { hr: v.rhr, hrv: v.hrv, sys: bp.sys, dia: bp.dia, weight: s.profile && !s.profile.unset ? s.profile.weightKg : null }[k];
+    if (rec != null) return { v: rec, src: 'record' };
+    const last = (s.livescan && s.livescan.scans || []).slice(-1)[0]; if (last && last.r[k]) return { v: last.r[k].v, src: 'record', d: last.d };
+    return null;
+  }
+  function labsLine(s) { const L = (s.markers || []).filter((m) => m.value != null && Number.isFinite(+m.value)); if (!L.length) return null; const out = L.filter((m) => m.normal && ((m.normal[0] != null && m.value < m.normal[0]) || (m.normal[1] != null && m.value > m.normal[1]))).length; return { n: L.length, out, date: s.labsDate }; }
+  function systemsPanel(s) {
+    return `<div class="lsc-sys">${SYSTEMS.map(([id, name, keys, clinic, page]) => {
+      const rows = keys.map((k) => {
+        if (k === 'labs') { const L = labsLine(s); return L ? `<li><span>Blood results on file</span><b>${L.n - L.out} of ${L.n} in range</b><i class="lsc-dot ${L.out ? 'warn' : 'good'}"></i><em>${SRC.record}</em></li>` : `<li class="muted"><span>Blood results</span><b>None yet</b><i class="lsc-dot"></i><em>Needs a test</em></li>`; }
+        if (k === 'spots') { const n = LS.spots ? LS.spots.length : 0, ch = LS.spots ? LS.spots.filter((x) => x.abcde && x.abcde.e).length : 0; return `<li class="${n ? '' : 'muted'}"><span>Skin spots tracked</span><b>${n}</b><i class="lsc-dot ${ch ? 'warn' : n ? 'good' : ''}"></i><em>${ch ? `${ch} changed` : SRC.camera}</em></li>`; }
+        const x = valueOf(s, k), st = x ? band(k, +x.v) : null;
+        return `<li class="${x ? '' : 'muted'}"><span>${esc(R[k][0])}</span><b>${x ? `${esc(String(x.v))} ${esc(R[k][1])}` : '—'}</b><i class="lsc-dot ${st || ''}"></i><em>${x ? esc(x.now ? SRC[x.src] + ' · now' : SRC.record) : 'Not measured'}</em></li>`;
+      });
+      const have = keys.filter((k) => k === 'labs' ? labsLine(s) : k === 'spots' ? LS.spots && LS.spots.length : valueOf(s, k)).length;
+      return `<section class="lsc-sys-c"><div class="row lsc-sys-h"><h4>${esc(name)}</h4><span class="small muted">${have} of ${keys.length}</span></div><ul>${rows.join('')}</ul>${clinic ? `<p class="small muted">${esc(clinic)}${page && OS.views[page] ? ` <a href="#${page}">More</a>` : ''}</p>` : ''}</section>`;
+    }).join('')}</div>`;
+  }
+
+  /* ── live painting (the page isn't re-rendered while a station runs) ── */
+  function paint() {
+    const root = document.getElementById('lsc-live'); if (!root) return;
+    const id = LS.run, el = (q) => root.querySelector(q), t = id ? now() - LS.t0 : 0, secs = id ? STEPS.find((x) => x[0] === id)[3] : 0;
+    const hud = el('#lsc-hud'); if (hud) {
+      const g = (k) => LS.got[k] ? `${LS.got[k].v}` : '—';
+      hud.innerHTML = id === 'face' ? `<div><b>${g('hr')}</b><span>bpm</span></div><div><b>${g('br')}</b><span>breaths/min</span></div><div><b>${F.q ? Math.round(clamp(F.q / 0.6, 0, 1) * 100) : 0}%</b><span>signal</span></div>`
+        : id === 'taps' ? (T.rtState ? `<div><b>${T.rts.length}/5</b><span>reactions</span></div>` : `<div><b>${T.taps}</b><span>taps</span></div><div><b>${T.t0 ? Math.max(0, 10 - (now() - T.t0)).toFixed(0) : 10}</b><span>seconds</span></div>`)
+        : id === 'voice' ? `<div><b>${V.rms.length ? (V.rms[V.rms.length - 1][1] * 100).toFixed(0) : 0}</b><span>loudness</span></div><div><b>${t.toFixed(0)}</b><span>seconds</span></div>`
+        : (id === 'still' || id === 'tremor') ? `<div><b>${M.a.length}</b><span>readings</span></div><div><b>${Math.max(0, secs - t).toFixed(0)}</b><span>seconds left</span></div>` : '';
+    }
+    const bar = el('#lsc-bar'); if (bar) bar.style.width = secs ? `${clamp((t / secs) * 100, 0, 100)}%` : '0%';
+    const sys = document.getElementById('lsc-systems'); if (sys) sys.innerHTML = systemsPanel(OS.state);
+    const m = el('#lsc-msg'); if (m) m.textContent = LS.msg || LS.devBusy;
+    const tp = root.querySelector('.lsc-react'); if (tp) { tp.className = `lsc-react ${T.rtState || 'idle'}`; tp.textContent = T.rtState === 'go' ? 'Tap now' : T.rtState === 'wait' ? 'Wait for green…' : 'Reaction test starts after the taps'; }
+  }
+  function draw() {
+    const cv = document.getElementById('lsc-stage'), wv = document.getElementById('lsc-wave'); if (!cv) return;
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, id = LS.run;
+    if (id === 'face') faceFrame();
+    g.fillStyle = '#0d1117'; g.fillRect(0, 0, W, H);
+    if ((id === 'face' || id === 'skin') && video.videoWidth) { g.save(); if (id === 'face') { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(video, 0, 0, W, H); g.restore(); }
+    if (id === 'face') {
+      g.strokeStyle = F.q >= 0.3 ? 'rgba(52,211,153,.95)' : 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.beginPath(); g.ellipse(OV.cx * W, OV.cy * H, OV.rx * W, OV.ry * H, 0, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(96,165,250,.8)'; g.lineWidth = 1.5; ROIS.forEach(([dx, dy, w, h]) => g.strokeRect((OV.cx + dx * OV.rx) * W, (OV.cy + dy * OV.ry) * H, w * OV.rx * W, h * OV.ry * H));
+    } else if (id === 'skin') { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.beginPath(); g.arc(W / 2, H / 2, Math.min(W, H) * 0.18, 0, Math.PI * 2); g.stroke(); }
+    else if (!id) { g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '15px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(LS.step < STEPS.length ? `Next: ${STEPS[LS.step][1]}` : 'Scan complete', W / 2, H / 2); }
+    else { g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '15px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(STEPS.find((x) => x[0] === id)[1], W / 2, 28); }
+    if (wv) {
+      const w = wv.getContext('2d'), WW = wv.width, HH = wv.height; w.clearRect(0, 0, WW, HH); w.strokeStyle = getComputedStyle(wv).color || '#3b82f6'; w.lineWidth = 2; w.beginPath();
+      let ys = id === 'face' ? F.pos : (id === 'still' || id === 'tremor') ? M.a.slice(-300).map((x) => Math.hypot(x[1], x[2], x[3])) : id === 'voice' ? V.rms.slice(-160).map((x) => x[1]) : [];
+      if (ys.length > 2) { const lo = Math.min(...ys), hi = Math.max(...ys), sp = hi - lo || 1; ys.forEach((y, i) => { const X = (i / (ys.length - 1)) * WW, Y = HH - 4 - ((y - lo) / sp) * (HH - 8); if (i) w.lineTo(X, Y); else w.moveTo(X, Y); }); w.stroke(); }
+    }
+    rafId = requestAnimationFrame(draw);
+  }
+
+  /* ── save ── */
+  function saveScan() {
+    if (LS.demo) { OS.toast('Demo readings are never saved'); return; }
+    const r = {}; Object.entries(LS.got).forEach(([k, x]) => { if (x.src !== 'demo') r[k] = { v: x.v, src: x.src }; });
+    if (!Object.keys(r).length) { OS.toast('Nothing measured yet'); return; }
+    OS.update((s) => { s.livescan = s.livescan || { scans: [] }; s.livescan.scans = (s.livescan.scans || []).concat([{ d: dayKey(), at: new Date().toISOString(), r }]).slice(-100); }, { keepSample: true, render: false });
+    // readings from real health devices also go into vitals, like any Bluetooth reading
+    const VMAP = { sys: ['sys', 'mmHg'], dia: ['dia', 'mmHg'], spo2: ['spo2', '%'], weight: ['weight', 'kg'], temp: ['temp', '°C'] }, at = new Date().toISOString();
+    const items = Object.entries(r).filter(([k, x]) => VMAP[k] && x.src === 'bluetooth').map(([k, x]) => ({ kind: 'observation', vital: VMAP[k][0], value: x.v, unit: VMAP[k][1], at, d: dayKey(), src: 'Live body scan' }));
+    if (items.length && OS.connect) OS.connect.applyItems(items, 'Live body scan');
+    LS.saved = true; OS.toast('Saved this scan\'s numbers'); OS.render();
+  }
+
+  /* ── page ── */
+  const alertsHtml = () => OS.safetyNote('lsc-safety');
+  function stationBody() {
+    const [id, name, input, secs, reads, how] = STEPS[LS.step] || [], run = LS.run;
+    if (!id) return '';
+    const need = { camera: 'camera', motion: 'motion', touch: 'touch', mic: 'mic', bluetooth: 'bluetooth' }[input], has = LS.demo || !LS.inputs || LS.inputs[need] === 'yes' || (need === 'touch' && LS.inputs.touch === 'mouse') || (need === 'motion' && LS.inputs.motion === 'maybe');
+    let extra = '';
+    if (id === 'taps' && run) extra = `<div class="lsc-taps"><button class="lsc-tap" data-act="lsc-tap" data-s="l">Left</button><button class="lsc-tap" data-act="lsc-tap" data-s="r">Right</button></div><button class="lsc-react idle" data-act="lsc-react">Reaction test starts after the taps</button>`;
+    if (id === 'devices') extra = `<div class="lsc-devs">${Object.entries(DEV).map(([k, [n]]) => `<button class="btn ghost" data-act="lsc-dev" data-k="${k}" ${!LS.demo && !(LS.inputs && LS.inputs.bluetooth === 'yes') ? 'disabled' : ''}>${icon('link')} ${esc(n)}</button>`).join('')}</div>${!LS.demo && !(LS.inputs && LS.inputs.bluetooth === 'yes') ? '<p class="small muted">This browser has no Bluetooth. Chrome on Android, Windows or Mac supports it.</p>' : ''}`;
+    if (id === 'skin' && run) extra = `<form class="lsc-skin" data-submit="lsc-shot"><label class="field">Where on your body<select name="region">${REGIONS.map(([k, l]) => `<option value="${k}" ${LS.region === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Label (optional)<input name="label" maxlength="40" placeholder="e.g. left shoulder blade"></label><label class="field">Width in mm (optional)<input name="mm" type="number" min="0" max="100" step="0.5"></label><fieldset class="lsc-abcde"><legend class="small">Tick what's true (Myo doesn't judge the photo):</legend>${ABCDE.map(([k, l]) => `<label><input type="checkbox" name="${k}"> ${esc(l)}</label>`).join('')}</fieldset><button class="btn primary" type="submit">${icon('check')} Take photo and save</button></form>`;
+    const btns = run ? `<button class="btn" data-act="lsc-stop">${id === 'skin' ? 'Close camera' : id === 'voice' ? 'Stop' : 'Stop'}</button>`
+      : `${id === 'devices' ? '' : `<button class="btn primary" data-act="lsc-start" ${has ? '' : 'disabled'}>${icon('play')} ${id === 'skin' ? 'Open camera' : 'Start'}</button>`}<button class="btn ghost" data-act="lsc-skip">${LS.step >= STEPS.length - 1 ? 'Finish' : id === 'devices' ? 'Next' : 'Skip'}</button>`;
+    return `<div class="lsc-step"><div class="row lsc-step-h"><b>${LS.step + 1}. ${esc(name)}</b><span class="small muted">${esc(SRC[input])}${secs ? ` · ${secs} s` : ''}</span></div>
+      <p class="small"><b>Reads:</b> ${esc(reads)}</p><p class="small">${esc(how)}</p>${has ? '' : `<p class="small muted">${esc(SRC[input])} isn't available on this device. Skip this station, or open Myo on a phone.</p>`}
+      ${extra}<div class="lsc-prog"><div id="lsc-bar"></div></div><div class="row">${btns}</div><p class="small lsc-msg" id="lsc-msg">${esc(LS.msg)}</p></div>`;
+  }
+  function scanTab(s) {
+    const done = Object.keys(LS.got).length;
+    return `${inputsStrip()}<div id="lsc-alerts">${alertsHtml()}</div>
+      <div class="lsc-grid" id="lsc-live">
+        <section class="card lsc-main"><div class="lsc-stagewrap"><canvas id="lsc-stage" width="480" height="360" aria-label="Live camera and signal view"></canvas><div class="lsc-hud" id="lsc-hud"></div></div>
+          <canvas id="lsc-wave" class="lsc-wave" width="480" height="70" aria-label="Live signal trace"></canvas>
+          <ol class="lsc-steps">${STEPS.map(([id, n], i) => `<li class="${i === LS.step ? 'on' : ''}"><button data-act="lsc-goto" data-i="${i}" ${LS.run ? 'disabled' : ''}>${esc(n)}</button></li>`).join('')}</ol>
+          ${stationBody()}
+          <div class="row lsc-foot"><label class="small"><input type="checkbox" data-change="lsc-demo" ${LS.demo ? 'checked' : ''} ${LS.run ? 'disabled' : ''}> Demo signal (never saved)</label>
+            <button class="btn primary" data-act="lsc-save" ${done && !LS.run && !LS.demo ? '' : 'disabled'}>${icon('check')} Save this scan</button>${LS.saved ? pill('good', 'Saved') : ''}</div></section>
+        <section class="card lsc-side"><h3>Body systems</h3><p class="small muted">Fills in live. Green, amber and red compare with published adult ranges; other readings are compared with your earlier scans.</p><div id="lsc-systems">${systemsPanel(s)}</div></section>
+      </div>
+      <section class="card"><h3>What this scan can't do</h3><ul class="small"><li>No phone can read every function of the body. The panel shows what this device can read, what comes from your record, and what only a clinic can check.</li><li>Camera and motion readings are wellness estimates, not diagnoses. Myo doesn't detect heart rhythm problems and never judges a skin spot: see a doctor about anything new or changing.</li><li>Video and sound are processed in memory and never stored or sent. Skin photos stay on this device. Numbers are saved only when you press Save.</li></ul></section>`;
+  }
+  function historyTab(s) {
+    const S = (s.livescan && s.livescan.scans) || [];
+    if (!S.length) return `<section class="card"><p>No saved scans yet. Run a scan and press Save to start your history.</p></section>`;
+    const keys = Object.keys(R).filter((k) => S.some((x) => x.r[k]));
+    const spark = (k) => { const pts = S.filter((x) => x.r[k]).map((x) => +x.r[k].v); if (pts.length < 2) return ''; const lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1; return `<svg class="lsc-spark" viewBox="0 0 100 24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="${pts.map((v, i) => `${(i / (pts.length - 1)) * 100},${22 - ((v - lo) / sp) * 20}`).join(' ')}"/></svg>`; };
+    return `<section class="card"><h3>Your scans</h3><p class="small muted">${S.length} saved, last on ${esc(S[S.length - 1].d)}. Change over time says more than any single reading.</p>
+      <table class="lsc-hist"><thead><tr><th>Reading</th><th>Last</th><th>Before</th><th>Trend</th><th>Reference</th></tr></thead><tbody>${keys.map((k) => { const L = S.filter((x) => x.r[k]), a = L[L.length - 1], b = L[L.length - 2]; return `<tr><td>${esc(R[k][0])}</td><td>${esc(String(a.r[k].v))} ${esc(R[k][1])}</td><td>${b ? `${esc(String(b.r[k].v))}` : '—'}</td><td>${spark(k)}</td><td class="small">${esc(REF[k] || '')}</td></tr>`; }).join('')}</tbody></table></section>`;
+  }
+  function skinTab() {
+    const L = LS.spots; if (L == null) { refreshSpots(); return '<section class="card"><p>Loading your skin spots…</p></section>'; }
+    const byKey = {}; L.forEach((x) => { const k = x.region + '|' + (x.label || ''); (byKey[k] = byKey[k] || []).push(x); });
+    const groups = Object.values(byKey).map((g) => g.sort((a, b) => a.at - b.at));
+    return `<section class="card"><h3>Skin spots</h3><p class="small">Photos are kept only on this device so you can compare the same spot over time. Myo doesn't assess them. See a dermatologist about any spot that is new after 30, changing, bleeding, itchy, or different from your other moles.</p>
+      ${groups.length ? `<div class="lsc-spots">${groups.map((g) => { const a = g[g.length - 1], b = g.length > 1 ? g[g.length - 2] : null, reg = (REGIONS.find((r) => r[0] === a.region) || [0, a.region])[1], yes = ABCDE.filter(([k]) => a.abcde && a.abcde[k]).map(([k]) => k.toUpperCase()); return `<div class="lsc-spot"><div class="lsc-pair">${b ? `<figure><img src="${esc(b.img)}" alt="Earlier photo"><figcaption>${esc(b.d)}</figcaption></figure>` : ''}<figure><img src="${esc(a.img)}" alt="Latest photo"><figcaption>${esc(a.d)}</figcaption></figure></div><p class="small"><b>${esc(reg)}${a.label ? ` · ${esc(a.label)}` : ''}</b>${a.mm ? ` · ${esc(String(a.mm))} mm` : ''} · ${g.length} photo${g.length > 1 ? 's' : ''}</p>${yes.length ? `<p class="small">${pill(a.abcde.e ? 'warn' : 'muted', 'You ticked ' + yes.join(', '))}${a.abcde.e ? ' A changing spot is worth showing a dermatologist soon.' : ''}</p>` : ''}<button class="btn ghost small" data-act="lsc-del" data-id="${esc(a.id)}">Delete latest photo</button></div>`; }).join('')}</div>` : '<p class="small muted">No spots yet. Use the Skin station on the Scan tab.</p>'}</section>`;
+  }
+  OS.register('livescan', {
+    title: 'Live body scan', icon: 'bodyscan',
+    render(s) {
+      if (!LS.inputs) setTimeout(detect, 0);
+      if (LS.spots == null) setTimeout(refreshSpots, 0);
+      const TABS = [['scan', 'Scan'], ['history', 'History'], ['skin', 'Skin spots']];
+      const body = { scan: scanTab, history: historyTab, skin: skinTab }[LS.tab](s);
+      return `${OS.ui.head('Every input, read live', 'Live body scan', 'Myo opens every input this device has (camera, microphone, motion sensors, Bluetooth health devices, touch and your record) and reads your body\'s systems live, one station at a time.')}
+        <div class="lsc"><div class="seg kt-tabs" role="tablist" aria-label="Live body scan">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${LS.tab === k}" data-act="lsc-tab" data-t="${k}" ${LS.run ? 'disabled' : ''}>${l}</button>`).join('')}</div>${body}</div>`;
+    },
+    mount() { cancelAnimationFrame(rafId); clearInterval(paintTimer); if (LS.tab === 'scan') { rafId = requestAnimationFrame(draw); paintTimer = setInterval(paint, 250); paint(); } }
+  });
+  OS.act('lsc-tab', (el) => { if (LS.run) return; LS.tab = ['scan', 'history', 'skin'].includes(el.dataset.t) ? el.dataset.t : 'scan'; OS.render(); });
+  OS.act('lsc-start', () => startStep());
+  OS.act('lsc-stop', () => stopStep(LS.run === 'voice' || LS.run === 'taps'));
+  OS.act('lsc-skip', () => { if (LS.run) return; if (LS.step < STEPS.length - 1) LS.step++; else LS.step = STEPS.length - 1; LS.msg = ''; OS.render(); });
+  OS.act('lsc-goto', (el) => { if (LS.run) return; LS.step = clamp(+el.dataset.i || 0, 0, STEPS.length - 1); LS.msg = ''; OS.render(); });
+  OS.act('lsc-tap', (el) => tap(el.dataset.s));
+  OS.act('lsc-react', () => reactTap());
+  OS.act('lsc-dev', (el) => connectDev(el.dataset.k));
+  OS.change('lsc-demo', (el) => { LS.demo = el.checked; LS.got = {}; LS.saved = false; OS.render(); });
+  OS.act('lsc-save', saveScan);
+  OS.act('lsc-del', async (el) => { await delSpot(el.dataset.id); refreshSpots(); });
+  OS.act('lsc-shot', async (form) => {
+    if (!video.videoWidth) { LS.msg = 'The camera isn\'t ready yet.'; paint(); return; }
+    const c = document.createElement('canvas'), k = Math.min(1, 640 / video.videoWidth); c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k); c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+    const abcde = Object.fromEntries(ABCDE.map(([q]) => [q, !!(form[q] && form[q].checked)])), mm = parseFloat(form.mm.value);
+    LS.region = form.region.value;
+    try { await saveSpot({ id: 'sp' + Date.now().toString(36), at: Date.now(), d: dayKey(), region: form.region.value, label: form.label.value.trim().slice(0, 40), mm: Number.isFinite(mm) ? mm : null, abcde, img: c.toDataURL('image/jpeg', 0.85), demo: LS.demo }); LS.msg = abcde.e ? 'Saved. A changing spot is worth showing a dermatologist soon.' : 'Saved on this device.'; await refreshSpots(); }
+    catch (e) { LS.msg = 'Couldn\'t save the photo on this device.'; paint(); }
+  });
+
+  OS.livescan = {
+    STEPS, R, SYSTEMS, band, valueOf, put, state: LS, finishVoice, finishMotion, V, M, F, T,
+    // numbers only, for Myo AI and the engines: the last saved scan and how many skin spots are tracked (never photos)
+    summary(s) { const S = (s.livescan && s.livescan.scans) || [], L = S[S.length - 1]; return L ? { lastScan: L.d, scans: S.length, readings: Object.fromEntries(Object.entries(L.r).map(([k, x]) => [k, x.v])), skinSpotsTracked: LS.spots ? LS.spots.filter((x) => !x.demo).length : null } : null; },
+    status(s) { const S = (s.livescan && s.livescan.scans) || [], L = S[S.length - 1]; return L ? [`Last scan ${L.d}`, 'good'] : ['Camera, sensors and devices, live', 'muted']; }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — MICROSOFT 365 FILES: your data out to Excel, Word, PowerPoint and Outlook, and results, appointments and contacts back in ═══
+   Export · Excel workbook (.xlsx): lab results with every date, vitals, training, sleep, meals, health history, appointments, care team
+          · Word document (.docx): an editable health summary to take to a clinician
+          · PowerPoint (.pptx): the same summary as six slides
+          · Outlook: what's coming up as a calendar file (.ics); the care team as contacts (.vcf, plus Outlook's own .csv)
+   Import · Excel (.xlsx) or CSV: lab results and vital signs, one row per result (date, test, value, unit) or one column per measure
+          · Word (.docx): results typed or pasted into a document or its tables
+          · Outlook calendar (.ics) → appointments in Care; contacts (.vcf or Outlook .csv) → the care team
+   Every file is built and read on this device; nothing is uploaded. Office files are zip archives of XML: Myo writes them itself
+   (stored entries, no outside library) and reads them with the browser's DecompressionStream. Results go through the same
+   matching, unit and plausibility checks as the Health record import. Mind data, genetic data and brain recordings are never
+   exported. Direct OneDrive and Outlook sync (Microsoft Graph) needs Myo registered in Microsoft Entra first and isn't built. */
+(function () {
+  'use strict';
+  const { esc, icon, dayKey } = OS;
+  const KEY = 'myo-office';
+  const O = { tab: 'export', imp: null, busy: '' };
+  const read = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } };
+  const log = (k, n) => { const d = read(); d.log = (Array.isArray(d.log) ? d.log : []).concat([{ at: new Date().toISOString(), k, n }]).slice(-60); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode */ } };
+  const rerender = () => { if (OS.current === 'office') OS.render(); };
+  const dash = (x) => (x == null || x === '' ? '—' : String(x));
+
+  /* ── zip: write (stored) and read (stored or deflated) ── */
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    const now = new Date(), tm = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xffff, dt = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xffff;
+    files.forEach(([name, data]) => {
+      const nb = enc.encode(name), db = typeof data === 'string' ? enc.encode(data) : data, c = crc32(db);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true);
+      h.setUint32(14, c, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, db);
+      const e = new DataView(new ArrayBuffer(46));
+      e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true); e.setUint16(12, tm, true); e.setUint16(14, dt, true);
+      e.setUint32(16, c, true); e.setUint32(20, db.length, true); e.setUint32(24, db.length, true); e.setUint16(28, nb.length, true); e.setUint32(42, off, true);
+      cen.push(new Uint8Array(e.buffer), nb);
+      off += 30 + nb.length + db.length;
+    });
+    const cl = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cl, true); end.setUint32(16, off, true);
+    const all = [...parts, ...cen, new Uint8Array(end.buffer)], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+    let p = 0; all.forEach((b) => { out.set(b, p); p += b.length; });
+    return out;
+  }
+  function unzip(b) {
+    if (b[0] === 0xd0 && b[1] === 0xcf) throw new Error('That file is password-protected or in the old Office format (.xls or .doc). Save it as .xlsx or .docx without a password, then try again.');
+    if (b[0] !== 0x50 || b[1] !== 0x4b) throw new Error('That isn’t an Office file Myo can read.');
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength); let e = -1;
+    for (let i = b.length - 22; i >= Math.max(0, b.length - 65558); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('That file looks damaged.');
+    const n = dv.getUint16(e + 10, true), ent = {}; let p = dv.getUint32(e + 16, true);
+    for (let k = 0; k < n && p + 46 <= b.length && dv.getUint32(p, true) === 0x02014b50; k++) {
+      const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+      ent[new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl))] = { flag: dv.getUint16(p + 8, true), method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), at: dv.getUint32(p + 42, true) };
+      p += 46 + nl + xl + cl;
+    }
+    async function text(name) {
+      const f = ent[name]; if (!f) return null;
+      if (f.flag & 1) throw new Error('That file is password-protected. Save a copy without a password, then try again.');
+      if (dv.getUint32(f.at, true) !== 0x04034b50) throw new Error('That file looks damaged.');
+      const s0 = f.at + 30 + dv.getUint16(f.at + 26, true) + dv.getUint16(f.at + 28, true), data = b.subarray(s0, s0 + f.size);
+      if (f.method === 0) return new TextDecoder().decode(data);
+      if (f.method !== 8) throw new Error('That file uses a compression Myo can’t read.');
+      if (typeof DecompressionStream === 'undefined') throw new Error('This browser can’t open Office files. Save the file as CSV, or update the browser.');
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+    return { names: Object.keys(ent), text };
+  }
+
+  /* ── Office Open XML: shared parts ── */
+  const X = (v) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n';
+  const NR = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const NA = 'http://schemas.openxmlformats.org/drawingml/2006/main', NP = 'http://schemas.openxmlformats.org/presentationml/2006/main';
+  const CTP = 'application/vnd.openxmlformats-officedocument.';
+  const rels = (L) => `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${L.map(([id, t, target]) => `<Relationship Id="${id}" Type="${t.includes('/') ? t : `${NR}/${t}`}" Target="${target}"/>`).join('')}</Relationships>`;
+  const CORE_REL = 'http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties';
+  const types = (over) => `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${over.map(([p, t]) => `<Override PartName="${p}" ContentType="${CTP}${t}"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+  function core(title) {
+    const t = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    return `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X(title)}</dc:title><dc:creator>Myo</dc:creator><cp:lastModifiedBy>Myo</cp:lastModifiedBy><dcterms:created xsi:type="dcterms:W3CDTF">${t}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${t}</dcterms:modified></cp:coreProperties>`;
+  }
+
+  /* ── Excel ── sheets: [{ name, cols: [{ h, w, t: 's'|'n'|'d'|'dt'|'w' }], rows: [[…]] }] */
+  const colName = (i) => { let s = ''; i += 1; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const serial = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(iso || '')); return m ? (Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) - Date.UTC(1899, 11, 30)) / 864e5 : null; };
+  function xlsx(sheets, title) {
+    const used = new Set();
+    const S = sheets.map((sh) => { const b = String(sh.name).replace(/[[\]:*?/\\]/g, ' ').slice(0, 31).trim() || 'Sheet'; let nm = b, i = 2; while (used.has(nm.toLowerCase())) nm = `${b.slice(0, 27)} ${i++}`; used.add(nm.toLowerCase()); return { ...sh, name: nm }; });
+    const str = (ref, v, s) => `<c r="${ref}" t="inlineStr"${s ? ` s="${s}"` : ''}><is><t xml:space="preserve">${X(v)}</t></is></c>`;
+    const cell = (ref, v, t) => {
+      if (v == null || v === '') return '';
+      if (t === 'n') { const n = Number(v); return Number.isFinite(n) && v !== true && v !== false ? `<c r="${ref}"><v>${n}</v></c>` : str(ref, v); }
+      if (t === 'd' || t === 'dt') { const n = serial(v); return n == null ? str(ref, v) : `<c r="${ref}" s="${t === 'd' || !/[T ]\d{2}:\d{2}/.test(String(v)) ? 2 : 3}"><v>${n}</v></c>`; }
+      return str(ref, v, t === 'w' ? 4 : 0);
+    };
+    const sheetXml = (sh, k) => {
+      const last = colName(sh.cols.length - 1), n = sh.rows.length + 1;
+      const head = `<row r="1">${sh.cols.map((c, i) => str(`${colName(i)}1`, c.h, 1)).join('')}</row>`;
+      const body = sh.rows.map((r, j) => `<row r="${j + 2}">${sh.cols.map((c, i) => cell(colName(i) + (j + 2), r[i], c.t)).join('')}</row>`).join('');
+      return `${HEAD}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NR}"><dimension ref="A1:${last}${n}"/><sheetViews><sheetView workbookViewId="0"${k === 0 ? ' tabSelected="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${sh.cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.w || 14}" customWidth="1"/>`).join('')}</cols><sheetData>${head}${body}</sheetData>${sh.rows.length ? `<autoFilter ref="A1:${last}${n}"/>` : ''}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+    };
+    const names = S.map((sh, i) => (sh.rows.length ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${X(sh.name.replace(/'/g, "''"))}'!$A$1:$${colName(sh.cols.length - 1)}$${sh.rows.length + 1}</definedName>` : '')).join('');
+    const styles = `${HEAD}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd hh:mm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF04102E"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    return zip([
+      ['[Content_Types].xml', types([['/xl/workbook.xml', 'spreadsheetml.sheet.main+xml'], ['/xl/styles.xml', 'spreadsheetml.styles+xml'], ...S.map((_, i) => [`/xl/worksheets/sheet${i + 1}.xml`, 'spreadsheetml.worksheet+xml'])])],
+      ['_rels/.rels', rels([['rId1', 'officeDocument', 'xl/workbook.xml'], ['rId2', CORE_REL, 'docProps/core.xml']])],
+      ['docProps/core.xml', core(title)],
+      ['xl/workbook.xml', `${HEAD}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NR}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${S.map((sh, i) => `<sheet name="${X(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${names ? `<definedNames>${names}</definedNames>` : ''}</workbook>`],
+      ['xl/_rels/workbook.xml.rels', rels([...S.map((_, i) => [`rId${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`]), [`rId${S.length + 1}`, 'styles', 'styles.xml']])],
+      ['xl/styles.xml', styles],
+      ...S.map((sh, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sh, i)])
+    ]);
+  }
+
+  /* ── Word ── blocks: { title } { h1 } { h2 } { p } { small } { bullet, bold } { table: { cols: [{ h, w }], rows } } { line } */
+  function docx(blocks, title) {
+    const run = (t, o = {}) => `<w:r>${o.b || o.c || o.sz ? `<w:rPr>${o.b ? '<w:b/>' : ''}${o.c ? `<w:color w:val="${o.c}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}</w:rPr>` : ''}<w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+    const para = (t, style, o, ppr = '') => `<w:p>${style || ppr ? `<w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${ppr}</w:pPr>` : ''}${t === '' ? '' : run(t, o)}</w:p>`;
+    const W = 9360;
+    const table = ({ cols, rows }) => {
+      const tot = cols.reduce((a, c) => a + (c.w || 1), 0), ws = cols.map((c) => Math.round((W * (c.w || 1)) / tot));
+      const tc = (v, w, head) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="04102E"/>' : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>${run(v == null || v === '' ? '—' : v, head ? { b: 1, c: 'FFFFFF' } : {})}</w:p></w:tc>`;
+      return `<w:tbl><w:tblPr><w:tblStyle w:val="MyoTable"/><w:tblW w:w="${W}" w:type="dxa"/></w:tblPr><w:tblGrid>${ws.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr>${cols.map((c, i) => tc(c.h, ws[i], true)).join('')}</w:tr>${rows.map((r) => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cols.map((_, i) => tc(r[i], ws[i])).join('')}</w:tr>`).join('')}</w:tbl><w:p/>`;
+    };
+    const body = blocks.map((b) => (b.title != null ? para(b.title, 'Title') : b.h1 != null ? para(b.h1, 'Heading1') : b.h2 != null ? para(b.h2, 'Heading2') : b.small != null ? para(b.small, 'Small')
+      : b.bullet != null ? para(`•  ${b.bullet}`, null, b.bold ? { b: 1 } : {}, '<w:ind w:left="360" w:hanging="240"/><w:spacing w:after="60"/>') : b.table ? table(b.table) : b.line ? para('______________________________________________________________________', null, { c: 'A6B5D9' }) : para(b.p == null ? '' : b.p))).join('');
+    const bd = (n) => `<w:${n} w:val="single" w:sz="4" w:space="0" w:color="C9D3E3"/>`;
+    const styles = `${HEAD}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
+      + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
+      + '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/><w:color w:val="04102E"/><w:sz w:val="48"/><w:szCs w:val="48"/></w:rPr></w:style>'
+      + '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="04102E"/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style>'
+      + '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="203366"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>'
+      + '<w:style w:type="paragraph" w:customStyle="1" w:styleId="Small"><w:name w:val="Small"/><w:basedOn w:val="Normal"/><w:qFormat/><w:rPr><w:color w:val="555F73"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style>'
+      + '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>'
+      + `<w:style w:type="table" w:customStyle="1" w:styleId="MyoTable"><w:name w:val="Myo Table"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(bd).join('')}</w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
+    const doc = `${HEAD}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${NR}"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    return zip([
+      ['[Content_Types].xml', types([['/word/document.xml', 'wordprocessingml.document.main+xml'], ['/word/styles.xml', 'wordprocessingml.styles+xml']])],
+      ['_rels/.rels', rels([['rId1', 'officeDocument', 'word/document.xml'], ['rId2', CORE_REL, 'docProps/core.xml']])],
+      ['docProps/core.xml', core(title)],
+      ['word/document.xml', doc],
+      ['word/_rels/document.xml.rels', rels([['rId1', 'styles', 'styles.xml']])],
+      ['word/styles.xml', styles]
+    ]);
+  }
+
+  /* ── PowerPoint ── slides: [{ dark, title, sub, bullets, table: { cols, rows }, bars: [[label, 0-100]], tiles: [[label, value]], foot }] */
+  const EMU = 914400, SW = 12192000, SH = 6858000;
+  function pptx(slides, title) {
+    const NS = `xmlns:a="${NA}" xmlns:r="${NR}" xmlns:p="${NP}"`;
+    const grp = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+    const xf = (x, y, w, h) => `<a:xfrm><a:off x="${Math.round(x)}" y="${Math.round(y)}"/><a:ext cx="${Math.round(w)}" cy="${Math.round(h)}"/></a:xfrm>`;
+    const rp = (o) => `<a:rPr lang="en-US" sz="${o.sz || 1800}"${o.b ? ' b="1"' : ''} dirty="0"><a:solidFill><a:srgbClr val="${o.c || '04102E'}"/></a:solidFill><a:latin typeface="Segoe UI"/></a:rPr>`;
+    const pr = (t, o = {}) => `<a:p><a:pPr${o.bullet ? ' marL="285750" indent="-285750"' : ''}${o.algn ? ` algn="${o.algn}"` : ''}><a:spcAft><a:spcPts val="${o.after == null ? 600 : o.after}"/></a:spcAft>${o.bullet ? `<a:buClr><a:srgbClr val="2F6FEB"/></a:buClr><a:buFont typeface="Arial"/><a:buChar char="•"/>` : '<a:buNone/>'}</a:pPr><a:r>${rp(o)}<a:t>${X(t)}</a:t></a:r></a:p>`;
+    function slideXml(sl) {
+      let id = 1; const sp = [];
+      const text = (x, y, w, h, paras, anchor = 't') => sp.push(`<p:sp><p:nvSpPr><p:cNvPr id="${++id}" name="Text ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xf(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${anchor}"/><a:lstStyle/>${paras.join('')}</p:txBody></p:sp>`);
+      const box = (x, y, w, h, fill, round) => sp.push(`<p:sp><p:nvSpPr><p:cNvPr id="${++id}" name="Shape ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xf(x, y, w, h)}<a:prstGeom prst="${round ? 'roundRect' : 'rect'}"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="${fill}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`);
+      const M = 0.6 * EMU, fg = sl.dark ? 'FFFFFF' : '04102E', soft = sl.dark ? 'A6B5D9' : '555F73';
+      if (!sl.dark) box(0, 0, SW, 0.12 * EMU, '2F6FEB');
+      if (sl.dark) {
+        text(M, 2.1 * EMU, SW - 2 * M, 1.2 * EMU, [pr(sl.title, { sz: 4400, b: 1, c: fg, after: 0 })], 'b');
+        if (sl.sub) text(M, 3.45 * EMU, SW - 2 * M, 1.4 * EMU, sl.sub.map((t, i) => pr(t, { sz: i ? 1600 : 2000, c: i ? soft : '8FC3FF' })));
+      } else text(M, 0.45 * EMU, SW - 2 * M, 0.8 * EMU, [pr(sl.title, { sz: 3000, b: 1, c: fg, after: 0 })], 'b');
+      const top = 1.55 * EMU, W = SW - 2 * M;
+      if (sl.bullets) text(M, top, W, 4.6 * EMU, sl.bullets.length ? sl.bullets.map((t) => pr(t, { bullet: 1, sz: 2000 })) : [pr('Nothing here yet.', { sz: 2000, c: soft })]);
+      if (sl.bars) sl.bars.forEach(([l, v], i) => {
+        const y = top + i * 0.66 * EMU, lw = 2.6 * EMU, bw = W - lw - 1.1 * EMU, n = v == null ? null : Math.max(0, Math.min(100, Math.round(v)));
+        text(M, y, lw - 0.15 * EMU, 0.5 * EMU, [pr(l, { sz: 1800, c: fg, algn: 'r', after: 0 })], 'ctr');
+        box(M + lw, y + 0.1 * EMU, bw, 0.3 * EMU, 'E8EEFF', 1);
+        if (n) box(M + lw, y + 0.1 * EMU, Math.max(0.12 * EMU, (bw * n) / 100), 0.3 * EMU, i ? '2F6FEB' : '04102E', 1);
+        text(M + lw + bw + 0.15 * EMU, y, 0.95 * EMU, 0.5 * EMU, [pr(n == null ? '—' : String(n), { sz: 1800, b: 1, c: fg, after: 0 })], 'ctr');
+      });
+      if (sl.tiles) sl.tiles.forEach(([l, v], i) => {
+        const cols = 3, tw = (W - 0.3 * EMU * (cols - 1)) / cols, th = 1.9 * EMU, x = M + (i % cols) * (tw + 0.3 * EMU), y = top + Math.floor(i / cols) * (th + 0.3 * EMU);
+        box(x, y, tw, th, 'EEF2F8', 1);
+        text(x + 0.25 * EMU, y + 0.25 * EMU, tw - 0.5 * EMU, th - 0.5 * EMU, [pr(l, { sz: 1400, c: '555F73', after: 300 }), pr(v, { sz: 3200, b: 1, c: '04102E', after: 0 })]);
+      });
+      if (sl.table) {
+        const { cols, rows } = sl.table, tot = cols.reduce((a, c) => a + (c.w || 1), 0), ws = cols.map((c) => Math.round((W * (c.w || 1)) / tot)), rh = 0.42 * EMU;
+        const ln = '<a:lnB w="6350"><a:solidFill><a:srgbClr val="C9D3E3"/></a:solidFill></a:lnB>';
+        const tc = (v, head) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r>${rp({ sz: 1400, b: head, c: head ? 'FFFFFF' : '04102E' })}<a:t>${X(v == null || v === '' ? '—' : v)}</a:t></a:r></a:p></a:txBody><a:tcPr marL="91440" marR="91440" marT="45720" marB="45720" anchor="ctr">${ln}${head ? '<a:solidFill><a:srgbClr val="04102E"/></a:solidFill>' : '<a:noFill/>'}</a:tcPr></a:tc>`;
+        sp.push(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${++id}" name="Table ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${Math.round(M)}" y="${Math.round(top)}"/><a:ext cx="${ws.reduce((a, b) => a + b, 0)}" cy="${Math.round(rh * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${ws.map((w) => `<a:gridCol w="${w}"/>`).join('')}</a:tblGrid><a:tr h="${Math.round(rh)}">${cols.map((c) => tc(c.h, 1)).join('')}</a:tr>${rows.map((r) => `<a:tr h="${Math.round(rh)}">${cols.map((_, i) => tc(r[i], 0)).join('')}</a:tr>`).join('')}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`);
+      }
+      if (sl.note) text(M, SH - 1.15 * EMU, W, 0.45 * EMU, [pr(sl.note, { sz: 1400, c: soft, after: 0 })], 'b');
+      text(M, SH - 0.55 * EMU, W, 0.3 * EMU, [pr(sl.foot || 'Myo · Your own data · Not a diagnosis', { sz: 1000, c: soft, after: 0 })], 'ctr');
+      return `${HEAD}<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${sl.dark ? '04102E' : 'FFFFFF'}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${grp}${sp.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+    }
+    const clr = (n, v) => `<a:${n}><a:srgbClr val="${v}"/></a:${n}>`;
+    const three = (x) => x + x + x;
+    const theme = `${HEAD}<a:theme xmlns:a="${NA}" name="Myo"><a:themeElements><a:clrScheme name="Myo">${clr('dk1', '04102E')}${clr('lt1', 'FFFFFF')}${clr('dk2', '203366')}${clr('lt2', 'EEF2F8')}${clr('accent1', '2F6FEB')}${clr('accent2', '8FC3FF')}${clr('accent3', '1E9E6A')}${clr('accent4', 'C77700')}${clr('accent5', '7A5AF8')}${clr('accent6', 'C0392B')}${clr('hlink', '2F6FEB')}${clr('folHlink', '7A5AF8')}</a:clrScheme><a:fontScheme name="Myo"><a:majorFont><a:latin typeface="Segoe UI Semibold"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Segoe UI"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Myo"><a:fillStyleLst>${three('<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>')}</a:fillStyleLst><a:lnStyleLst>${[6350, 12700, 19050].map((w) => `<a:ln w="${w}"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>`).join('')}</a:lnStyleLst><a:effectStyleLst>${three('<a:effectStyle><a:effectLst/></a:effectStyle>')}</a:effectStyleLst><a:bgFillStyleLst>${three('<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>')}</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>`;
+    const lvl = (sz) => `<a:lvl1pPr><a:defRPr sz="${sz}"/></a:lvl1pPr>`;
+    const master = `${HEAD}<p:sldMaster ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${grp}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle>${lvl(3200)}</p:titleStyle><p:bodyStyle>${lvl(1800)}</p:bodyStyle><p:otherStyle>${lvl(1800)}</p:otherStyle></p:txStyles></p:sldMaster>`;
+    const layout = `${HEAD}<p:sldLayout ${NS} type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${grp}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`;
+    const n = slides.length;
+    const pres = `${HEAD}<p:presentation ${NS} saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`).join('')}</p:sldIdLst><p:sldSz cx="${SW}" cy="${SH}"/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle><a:defPPr><a:defRPr lang="en-US"/></a:defPPr></p:defaultTextStyle></p:presentation>`;
+    return zip([
+      ['[Content_Types].xml', types([['/ppt/presentation.xml', 'presentationml.presentation.main+xml'], ['/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster+xml'], ['/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout+xml'], ['/ppt/theme/theme1.xml', 'theme+xml'], ['/ppt/presProps.xml', 'presentationml.presProps+xml'], ['/ppt/viewProps.xml', 'presentationml.viewProps+xml'], ['/ppt/tableStyles.xml', 'presentationml.tableStyles+xml'], ...slides.map((_, i) => [`/ppt/slides/slide${i + 1}.xml`, 'presentationml.slide+xml'])])],
+      ['_rels/.rels', rels([['rId1', 'officeDocument', 'ppt/presentation.xml'], ['rId2', CORE_REL, 'docProps/core.xml']])],
+      ['docProps/core.xml', core(title)],
+      ['ppt/presentation.xml', pres],
+      ['ppt/_rels/presentation.xml.rels', rels([['rId1', 'slideMaster', 'slideMasters/slideMaster1.xml'], ...slides.map((_, i) => [`rId${i + 2}`, 'slide', `slides/slide${i + 1}.xml`]), [`rId${n + 2}`, 'presProps', 'presProps.xml'], [`rId${n + 3}`, 'viewProps', 'viewProps.xml'], [`rId${n + 4}`, 'theme', 'theme/theme1.xml'], [`rId${n + 5}`, 'tableStyles', 'tableStyles.xml']])],
+      ['ppt/presProps.xml', `${HEAD}<p:presentationPr ${NS}/>`],
+      ['ppt/viewProps.xml', `${HEAD}<p:viewPr ${NS}><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="94660"/></p:normalViewPr><p:gridSpacing cx="76200" cy="76200"/></p:viewPr>`],
+      ['ppt/tableStyles.xml', `${HEAD}<a:tblStyleLst xmlns:a="${NA}" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>`],
+      ['ppt/theme/theme1.xml', theme],
+      ['ppt/slideMasters/slideMaster1.xml', master],
+      ['ppt/slideMasters/_rels/slideMaster1.xml.rels', rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'theme', '../theme/theme1.xml']])],
+      ['ppt/slideLayouts/slideLayout1.xml', layout],
+      ['ppt/slideLayouts/_rels/slideLayout1.xml.rels', rels([['rId1', 'slideMaster', '../slideMasters/slideMaster1.xml']])],
+      ...slides.flatMap((sl, i) => [[`ppt/slides/slide${i + 1}.xml`, slideXml(sl)], [`ppt/slides/_rels/slide${i + 1}.xml.rels`, rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml']])]])
+    ]);
+  }
+
+  /* ── what's in the member's record (never Mind, genetic data or brain recordings) ── */
+  const inR = (v, r) => !!r && (r[0] == null || v >= r[0]) && (r[1] == null || v <= r[1]);
+  const status = (v, normal, optimal) => (optimal && inR(v, optimal) ? 'Optimal' : normal ? (inR(v, normal) ? 'Normal' : 'Out of range') : optimal ? 'Outside optimal' : '');
+  const fr = (r) => (r && OS.ui && OS.ui.fmtR ? OS.ui.fmtR(r) : '');
+  const local = (at) => { const s = String(at || ''); if (s.length <= 10) return s; const d = new Date(s); return Number.isNaN(+d) ? s.slice(0, 16) : `${dayKey(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const HIST = [['meds', 'Medicine', (x) => x.name, (x) => [x.dose, x.why && `for ${x.why}`, x.stopped && `stopped ${x.stopped}`].filter(Boolean).join(' · ')],
+    ['conditions', 'Condition', (x) => x.name, (x) => [x.since && `since ${x.since}`, x.status].filter(Boolean).join(' · ')],
+    ['allergies', 'Allergy', (x) => x.what, (x) => x.reaction || ''], ['procedures', 'Surgery or procedure', (x) => x.what, (x) => x.year || ''],
+    ['vaccines', 'Vaccine', (x) => x.what, (x) => x.d || ''], ['family', 'Family history', (x) => `${x.rel || ''}: ${x.cond || ''}`, (x) => (x.age ? `found at ${x.age}` : '')]];
+  function collect(s) {
+    const rec = s.record || {}, H = rec.hist || {}, XX = (OS.record && OS.record.X) || {}, VN = (OS.connect && OS.connect.VITALS) || {};
+    const labs = [];
+    (s.markers || []).forEach((m) => { const h = m.history && m.history.length ? m.history : m.value != null && m.value !== '' ? [[s.labsDate || dayKey(), m.value]] : []; h.forEach(([d, v]) => labs.push({ d, name: m.name, v, u: m.unit, range: fr(m.normal), opt: fr(m.optimal), st: status(+v, m.normal, m.optimal) })); });
+    Object.entries(rec.labs || {}).forEach(([id, L]) => { const x = XX[id]; if (x && Array.isArray(L)) L.forEach(([d, v]) => labs.push({ d, name: x[0], v, u: x[1], range: fr(x[2]), opt: '', st: status(+v, x[2]) })); });
+    labs.sort((a, b) => String(b.d).localeCompare(String(a.d)) || a.name.localeCompare(b.name));
+    const seen = new Set(), latest = labs.filter((l) => (seen.has(l.name) ? false : seen.add(l.name)));
+    const vit = [];
+    (rec.vitals || []).forEach((v) => [['sbp', 'Systolic pressure', 'mmHg'], ['dbp', 'Diastolic pressure', 'mmHg'], ['hr', 'Pulse', 'bpm'], ['spo2', 'Oxygen saturation', '%'], ['temp', 'Temperature', '°C'], ['rr', 'Breathing rate', '/min'], ['waist', 'Waist', 'cm'], ['w', 'Weight', 'kg']]
+      .forEach(([k, n, u]) => { if (v && v[k] != null) vit.push({ at: v.d, name: n, v: v[k], u, src: 'Health record' }); }));
+    ((s.medtech && s.medtech.readings) || []).forEach((r) => vit.push({ at: local(r.at), name: (VN[r.k] || [r.k])[0], v: r.v, u: r.u || (VN[r.k] || [])[1] || '', src: r.src || 'Integrations' }));
+    vit.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const meals = [];
+    Object.entries((s.nutrition && s.nutrition.meals) || {}).forEach(([d, L]) => (Array.isArray(L) ? L : []).forEach((m) => meals.push([d, m.name, m.kcal, m.p, m.c, m.f])));
+    meals.sort((a, b) => b[0].localeCompare(a[0]));
+    const hist = []; HIST.forEach(([k, t, name, det]) => (H[k] || []).forEach((x) => hist.push([t, name(x) || '', det(x) || ''])));
+    const C = s.care || {};
+    return {
+      labs, latest, vit,
+      training: ((s.training && s.training.log) || []).map((l) => [l.date, l.name, l.sets, l.volume]).sort((a, b) => String(b[0]).localeCompare(String(a[0]))),
+      sleep: ((s.sleep && s.sleep.diary) || []).map((n) => [n.d, n.bed, n.wake, n.tst != null ? Math.round((n.tst / 60) * 10) / 10 : null, n.q]).sort((a, b) => String(b[0]).localeCompare(String(a[0]))),
+      meals, hist,
+      appts: (C.appts || []).map((a) => [a.d, a.time, a.why, a.who, a.where, a.after]).sort((a, b) => String(b[0]).localeCompare(String(a[0]))),
+      team: (C.team || []).map((t) => [t.name, t.role, t.org, t.phone, t.email, t.url]),
+      questions: (C.questions || []).slice(0, 12)
+    };
+  }
+
+  function workbook(s) {
+    const C = collect(s), v = OS.VERSION || '';
+    const about = [['Made by', `Myo ${v}`], ['Created', new Date().toLocaleString()], ['Data', s.sample ? 'Sample data, not yours' : 'Your data from this device'],
+      ['Lab results', C.labs.length], ['Vital-sign readings', C.vit.length], ['Training sessions', C.training.length], ['Sleep nights', C.sleep.length], ['Meals', C.meals.length], ['Health history items', C.hist.length], ['Appointments', C.appts.length], ['Care team', C.team.length],
+      ['Not included', 'Mind and mental-health entries, genetic data and brain recordings stay on this device.'],
+      ['Import back', 'Myo can read the Lab results and Vitals sheets back in from Microsoft 365 files.'],
+      ['Note', 'This file lists your own data. It is not a diagnosis.']];
+    const sheets = [
+      { name: 'About', cols: [{ h: 'Field', w: 24 }, { h: 'Value', w: 80, t: 'w' }], rows: about },
+      { name: 'Lab results', cols: [{ h: 'Date', w: 12, t: 'd' }, { h: 'Test', w: 30 }, { h: 'Result', w: 10, t: 'n' }, { h: 'Unit', w: 12 }, { h: 'Normal range', w: 15 }, { h: 'Optimal range', w: 15 }, { h: 'Status', w: 14 }], rows: C.labs.map((l) => [l.d, l.name, l.v, l.u, l.range, l.opt, l.st]) },
+      { name: 'Vitals', cols: [{ h: 'Date and time', w: 17, t: 'dt' }, { h: 'Measure', w: 22 }, { h: 'Value', w: 10, t: 'n' }, { h: 'Unit', w: 10 }, { h: 'Source', w: 20 }], rows: C.vit.map((x) => [x.at, x.name, x.v, x.u, x.src]) },
+      { name: 'Training', cols: [{ h: 'Date', w: 12, t: 'd' }, { h: 'Session', w: 30 }, { h: 'Sets', w: 8, t: 'n' }, { h: 'Volume (kg)', w: 12, t: 'n' }], rows: C.training },
+      { name: 'Sleep', cols: [{ h: 'Date', w: 12, t: 'd' }, { h: 'Bedtime', w: 10 }, { h: 'Wake', w: 10 }, { h: 'Sleep (hours)', w: 13, t: 'n' }, { h: 'Quality (1-5)', w: 13, t: 'n' }], rows: C.sleep },
+      { name: 'Meals', cols: [{ h: 'Date', w: 12, t: 'd' }, { h: 'Meal', w: 32 }, { h: 'Calories', w: 10, t: 'n' }, { h: 'Protein (g)', w: 11, t: 'n' }, { h: 'Carbs (g)', w: 10, t: 'n' }, { h: 'Fat (g)', w: 9, t: 'n' }], rows: C.meals },
+      { name: 'Health history', cols: [{ h: 'Type', w: 22 }, { h: 'Item', w: 32 }, { h: 'Details', w: 40, t: 'w' }], rows: C.hist },
+      { name: 'Appointments', cols: [{ h: 'Date', w: 12, t: 'd' }, { h: 'Time', w: 8 }, { h: 'Reason', w: 28 }, { h: 'With', w: 20 }, { h: 'Where', w: 22 }, { h: 'Notes', w: 40, t: 'w' }], rows: C.appts },
+      { name: 'Care team', cols: [{ h: 'Name', w: 24 }, { h: 'Role', w: 18 }, { h: 'Practice', w: 24 }, { h: 'Phone', w: 16 }, { h: 'Email', w: 26 }, { h: 'Patient portal', w: 28 }], rows: C.team }
+    ].filter((sh, i) => i < 2 || sh.rows.length);
+    return { bytes: xlsx(sheets, 'Myo health data'), n: C.labs.length + C.vit.length + C.training.length + C.sleep.length + C.meals.length + C.hist.length + C.appts.length + C.team.length };
+  }
+
+  const PARTS = [['biology', 'Biology'], ['recovery', 'Recovery'], ['training', 'Training'], ['nutrition', 'Fuel'], ['life', 'Life']];
+  function facts(s) {
+    let sc = null; try { sc = OS.scores(s); } catch { /* scores never block a file */ }
+    let plan = []; try { plan = OS.protocol ? OS.protocol(s, sc).map((i) => i.title) : []; } catch { /* same */ }
+    const vt = s.vitals || {}, C = collect(s), up = OS.care && OS.care.nextAppts ? OS.care.nextAppts(s, 5) : [];
+    const lastV = (n) => C.vit.find((x) => x.name === n);
+    const bp = lastV('Systolic pressure'), bd = lastV('Diastolic pressure'), wt = lastV('Weight');
+    const vitals = [['Resting heart rate', vt.rhr != null ? `${vt.rhr} bpm` : ''], ['HRV', vt.hrv != null ? `${vt.hrv} ms` : ''], ['Sleep last night', vt.sleepH != null ? `${vt.sleepH} h` : ''], ['Steps today', vt.steps != null ? Number(vt.steps).toLocaleString() : ''],
+      ['Blood pressure', bp ? `${bp.v}/${bd ? bd.v : '–'} mmHg` : ''], ['Weight', wt ? `${wt.v} kg` : s.profile && s.profile.weightKg ? `${s.profile.weightKg} kg` : '']];
+    return { sc, plan, C, up, vitals, day: new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }), flags: (sc && sc.redFlags) || [] };
+  }
+  function summaryBlocks(s) {
+    const F = facts(s), { C, sc } = F, B = [{ title: 'Health summary' }, { small: `Made with Myo ${OS.VERSION || ''} on ${F.day}. ${s.sample ? 'This file shows sample data, not yours. ' : ''}It lists your own data and Myo’s plan. It is not a diagnosis.` }];
+    if (F.flags.length) { B.push({ h1: 'Plans paused for these results' }, { small: 'Outside the range Myo plans around. A healthcare professional can help you understand them. In an emergency, call 911 or your local emergency number.' }); F.flags.forEach((f) => B.push({ bullet: `${f.name} ${f.value} ${f.unit}: ${f.why}.`, bold: true })); }
+    if (sc) B.push({ h1: 'Scores' }, { table: { cols: [{ h: 'Score', w: 3 }, { h: 'Out of 100', w: 1 }], rows: [['Myo Score', dash(sc.mk)], ['Readiness', dash(sc.readiness)], ...PARTS.map(([k, l]) => [l, sc.parts && sc.parts[k] != null ? Math.round(sc.parts[k]) : '—'])] } });
+    B.push({ h1: 'Lab results' }, C.latest.length ? { table: { cols: [{ h: 'Test', w: 3 }, { h: 'Result', w: 1.2 }, { h: 'Unit', w: 1.2 }, { h: 'Normal range', w: 1.6 }, { h: 'Date', w: 1.4 }, { h: 'Status', w: 1.6 }], rows: C.latest.map((l) => [l.name, l.v, l.u, l.range, l.d, l.st]) } } : { p: 'No lab results yet.' });
+    B.push({ h1: 'Vital signs' }, { table: { cols: [{ h: 'Measure', w: 2 }, { h: 'Latest', w: 2 }], rows: F.vitals.map(([l, v]) => [l, v || '—']) } });
+    B.push({ h1: 'Health history' });
+    HIST.forEach(([k, t, name, det]) => { const L = ((s.record && s.record.hist && s.record.hist[k]) || []); if (!L.length) return; B.push({ h2: { meds: 'Medicines', conditions: 'Conditions', allergies: 'Allergies', procedures: 'Surgery and procedures', vaccines: 'Vaccines', family: 'Family history' }[k] }); L.forEach((x) => B.push({ bullet: [name(x), det(x)].filter(Boolean).join(' · ') })); });
+    if (!C.hist.length) B.push({ p: 'No medicines, conditions or allergies recorded in Myo.' });
+    if (F.plan.length) { B.push({ h1: 'Today’s plan' }); F.plan.slice(0, 10).forEach((t) => B.push({ bullet: t })); }
+    if (F.up.length) B.push({ h1: 'Coming up' }, { table: { cols: [{ h: 'Date', w: 1.3 }, { h: 'Time', w: 1 }, { h: 'What', w: 4 }], rows: F.up.map((a) => [a.d, a.time || '', a.title || a.why || 'Appointment']) } });
+    B.push({ h1: 'Questions for my clinician' });
+    (C.questions.length ? C.questions : []).forEach((q, i) => B.push({ p: `${i + 1}. ${q}` }));
+    B.push({ line: 1 }, { line: 1 }, { line: 1 });
+    B.push({ h1: 'Notes from the visit' }, { line: 1 }, { line: 1 }, { line: 1 }, { line: 1 });
+    B.push({ small: OS.TERMS || '' });
+    return B;
+  }
+  function deckSlides(s) {
+    const F = facts(s), { C, sc } = F, foot = `Myo · ${F.day} · ${s.sample ? 'Sample data · ' : ''}Not a diagnosis`;
+    const watch = C.latest.filter((l) => l.st === 'Out of range' || l.st === 'Outside optimal').slice(0, 8);
+    const asks = [...F.flags.map((f) => `${f.name} ${f.value} ${f.unit}: plans paused, ask about it`), ...C.questions, ...F.up.map((a) => `${a.d}${a.time ? ` ${a.time}` : ''}: ${a.title || 'Appointment'}`)].slice(0, 7);
+    return [
+      { dark: 1, title: 'Health summary', sub: [F.day, `Made with Myo ${OS.VERSION || ''}${s.sample ? ' · sample data' : ''}`], foot },
+      { title: 'Scores', bars: sc ? [['Myo Score', sc.mk], ...PARTS.map(([k, l]) => [l, sc.parts && sc.parts[k]])] : [], note: 'Scores run from 0 to 100 and come from your own labs, wearables and logs.', foot },
+      { title: watch.length ? 'Results to talk about' : 'Lab results', table: watch.length ? { cols: [{ h: 'Test', w: 3 }, { h: 'Result', w: 1.2 }, { h: 'Unit', w: 1.2 }, { h: 'Normal range', w: 1.8 }, { h: 'Date', w: 1.5 }], rows: watch.map((l) => [l.name, l.v, l.u, l.range, l.d]) } : null, bullets: watch.length ? null : [C.latest.length ? `All ${C.latest.length} recorded results are in their normal range.` : 'No lab results yet.'], foot },
+      { title: 'Vital signs', tiles: F.vitals.map(([l, v]) => [l, v || '—']), foot },
+      { title: 'Today’s plan', bullets: F.plan.slice(0, 6), foot },
+      { title: 'Questions and next steps', bullets: asks.length ? asks : ['Add your questions in Care › Visit prep, then export again.'], foot }
+    ];
+  }
+
+  /* ── Outlook: calendar and contacts ── */
+  function calendar(s) {
+    const L = OS.care && OS.care.upcoming ? OS.care.upcoming(s, 365) : [];
+    const ev = L.map((e) => ({ d: e.d, time: e.time || '', dur: 30, title: e.title, where: e.where || '', desc: `${e.cat || 'Myo'} · from Myo`, uid: `${e.cat || 'x'}-${e.id || e.d}-${String(e.title).replace(/[^a-z0-9]/gi, '').slice(0, 20)}` }));
+    return { text: OS.care && OS.care.ics ? OS.care.ics(ev) : '', n: ev.length };
+  }
+  const vEsc = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  function vcards(s) {
+    const T = (s.care && s.care.team) || [];
+    return { n: T.length, text: T.map((t) => { const parts = String(t.name || '').trim().split(/\s+/), last = parts.length > 1 ? parts.pop() : '', first = parts.join(' ');
+      return ['BEGIN:VCARD', 'VERSION:3.0', `N:${vEsc(last)};${vEsc(first)};;;`, `FN:${vEsc(t.name)}`, t.org && `ORG:${vEsc(t.org)}`, t.role && `TITLE:${vEsc(t.role)}`, t.phone && `TEL;TYPE=WORK,VOICE:${vEsc(t.phone)}`, t.email && `EMAIL;TYPE=INTERNET:${vEsc(t.email)}`, t.url && `URL:${vEsc(/^https?:/i.test(t.url) ? t.url : `https://${t.url}`)}`, 'NOTE:Care team (from Myo)', 'END:VCARD'].filter(Boolean).join('\r\n'); }).join('\r\n') + (T.length ? '\r\n' : '') };
+  }
+  const csvCell = (v) => { const t = String(v == null ? '' : v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  function outlookCsv(s) {
+    const T = (s.care && s.care.team) || [], H = ['First Name', 'Last Name', 'Company', 'Job Title', 'Business Phone', 'E-mail Address', 'Web Page', 'Notes'];
+    const rows = T.map((t) => { const p = String(t.name || '').trim().split(/\s+/), last = p.length > 1 ? p.pop() : ''; return [p.join(' '), last, t.org, t.role, t.phone, t.email, t.url, 'Care team (from Myo)']; });
+    return { n: T.length, text: `\ufeff${[H, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n` };
+  }
+
+  /* ── reading files ── */
+  function csvRows(text) {
+    const t = String(text || '').replace(/^\ufeff/, ''), first = t.split(/\r?\n/, 1)[0] || '';
+    const sep = first.includes('\t') && !first.includes(',') ? '\t' : (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+      if (ch === '"') q = true; else if (ch === sep) { row.push(cell); cell = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += ch;
+      if (rows.length > 20000) break;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.map((r) => r.map((c) => c.trim())).filter((r) => r.some((c) => c !== ''));
+  }
+  const parseXml = (t) => { const d = new DOMParser().parseFromString(t, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('Part of that file isn’t valid XML.'); return d; };
+  const DATE_FMT = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57]);
+  const fromSerial = (n) => { const ms = Math.round((n - 25569) * 864e5), d = new Date(ms), iso = d.toISOString(); return n % 1 ? `${iso.slice(0, 10)}T${iso.slice(11, 16)}` : iso.slice(0, 10); };
+  async function readXlsx(Z) {
+    const wbT = await Z.text('xl/workbook.xml'); if (!wbT) throw new Error('No workbook was found inside that file.');
+    const wb = parseXml(wbT), relT = await Z.text('xl/_rels/workbook.xml.rels'), tgt = {};
+    if (relT) [...parseXml(relT).getElementsByTagName('Relationship')].forEach((r) => { tgt[r.getAttribute('Id')] = r.getAttribute('Target'); });
+    const ssT = await Z.text('xl/sharedStrings.xml'), shared = ssT ? [...parseXml(ssT).getElementsByTagName('si')].map((si) => [...si.getElementsByTagName('t')].filter((t) => !t.parentNode || t.parentNode.nodeName !== 'rPh').map((t) => t.textContent).join('')) : [];
+    const stT = await Z.text('xl/styles.xml'), isDate = [];
+    if (stT) {
+      const st = parseXml(stT), custom = {};
+      [...st.getElementsByTagName('numFmt')].forEach((f) => { custom[f.getAttribute('numFmtId')] = f.getAttribute('formatCode') || ''; });
+      const xfs = st.getElementsByTagName('cellXfs')[0];
+      if (xfs) [...xfs.getElementsByTagName('xf')].forEach((x, i) => { const id = +x.getAttribute('numFmtId'), code = (custom[id] || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''); isDate[i] = DATE_FMT.has(id) || (id >= 164 && /[dy]/i.test(code)) || (id >= 164 && /m/i.test(code) && /[dhs]/i.test(code)); });
+    }
+    const out = [];
+    for (const sh of [...wb.getElementsByTagName('sheet')]) {
+      const rid = sh.getAttribute('r:id') || sh.getAttributeNS(NR, 'id'), t = tgt[rid]; if (!t) continue;
+      const path = t.startsWith('/') ? t.slice(1) : `xl/${t.replace(/^\.\//, '')}`, x = await Z.text(path); if (!x) continue;
+      const rows = [];
+      [...parseXml(x).getElementsByTagName('row')].slice(0, 5000).forEach((r) => {
+        const row = [];
+        [...r.getElementsByTagName('c')].forEach((c, k) => {
+          const ref = c.getAttribute('r') || '', m = /^([A-Z]+)/.exec(ref); let col = k;
+          if (m) { col = 0; for (const ch of m[1]) col = col * 26 + (ch.charCodeAt(0) - 64); col -= 1; }
+          const typ = c.getAttribute('t'), vEl = c.getElementsByTagName('v')[0], raw = vEl ? vEl.textContent : '';
+          let v = '';
+          if (typ === 's') v = shared[+raw] || ''; else if (typ === 'inlineStr') v = [...c.getElementsByTagName('t')].map((n) => n.textContent).join(''); else if (typ === 'b') v = raw === '1' ? 'TRUE' : 'FALSE'; else if (typ === 'str' || typ === 'e') v = raw;
+          else if (raw !== '') { const n = Number(raw); v = Number.isFinite(n) && isDate[+(c.getAttribute('s') || 0)] && n > 0 && n < 2958466 ? fromSerial(n) : Number.isFinite(n) ? n : raw; }
+          row[col] = v;
+        });
+        if (row.some((v) => v !== '' && v != null)) rows.push(Array.from(row, (v) => (v == null ? '' : v)));
+      });
+      out.push({ name: sh.getAttribute('name') || `Sheet ${out.length + 1}`, rows });
+    }
+    return out;
+  }
+  async function readDocx(Z) {
+    const t = await Z.text('word/document.xml'); if (!t) throw new Error('No document was found inside that file.');
+    const body = parseXml(t).getElementsByTagName('w:body')[0], lines = [];
+    const txt = (el) => { let s = ''; const walk = (n) => { n.childNodes.forEach((c) => { if (c.nodeName === 'w:t') s += c.textContent; else if (c.nodeName === 'w:tab') s += '\t'; else if (c.nodeName === 'w:br') s += ' '; else if (c.childNodes && c.childNodes.length) walk(c); }); }; walk(el); return s; };
+    const each = (el) => el.childNodes.forEach((n) => {
+      if (n.nodeName === 'w:p') lines.push(txt(n));
+      else if (n.nodeName === 'w:tbl') [...n.getElementsByTagName('w:tr')].forEach((tr) => lines.push([...tr.childNodes].filter((c) => c.nodeName === 'w:tc').map((tc) => txt(tc).trim()).join('\t')));
+      else if (n.nodeName === 'w:sdt' || n.nodeName === 'w:sdtContent') each(n);
+    });
+    if (body) each(body);
+    return lines.map((l) => l.replace(/\u00a0/g, ' ').trim()).filter(Boolean).slice(0, 4000);
+  }
+  function unfold(text) { return String(text || '').replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/); }
+  const icsUn = (v) => String(v || '').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  function parseIcs(text) {
+    const out = []; let ev = null, depth = 0;
+    unfold(text).forEach((l) => {
+      if (/^BEGIN:VEVENT/i.test(l)) { ev = {}; depth = 0; return; }
+      if (/^END:VEVENT/i.test(l)) { if (ev) out.push(ev); ev = null; return; }
+      if (!ev) return;
+      if (/^BEGIN:/i.test(l)) { depth++; return; } if (/^END:/i.test(l)) { depth = Math.max(0, depth - 1); return; }
+      if (depth) return;   // alarms inside the event
+      const i = l.indexOf(':'); if (i < 0) return; const key = l.slice(0, i), name = key.split(';')[0].toUpperCase(); if (!(name in ev)) ev[name] = { key, val: l.slice(i + 1) };
+    });
+    return out.map((e) => {
+      const st = e.DTSTART; if (!st) return null;
+      const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(st.val.trim()); if (!m) return null;
+      let d = `${m[1]}-${m[2]}-${m[3]}`, time = '';
+      if (m[4] && !/VALUE=DATE(?!-)/i.test(st.key)) {
+        if (m[7]) { const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])); d = dayKey(dt); time = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`; } else time = `${m[4]}:${m[5]}`;
+      }
+      return { d, time, why: icsUn(e.SUMMARY && e.SUMMARY.val).slice(0, 80) || 'Appointment', where: icsUn(e.LOCATION && e.LOCATION.val).slice(0, 80), rec: !!e.RRULE, cancelled: /CANCELLED/i.test((e.STATUS && e.STATUS.val) || '') };
+    }).filter((e) => e && !e.cancelled).sort((a, b) => (a.d + a.time).localeCompare(b.d + b.time));
+  }
+  function parseVcf(text) {
+    const out = []; let c = null;
+    unfold(text).forEach((l) => {
+      if (/^BEGIN:VCARD/i.test(l)) { c = {}; return; }
+      if (/^END:VCARD/i.test(l)) { if (c) out.push(c); c = null; return; }
+      if (!c) return; const i = l.indexOf(':'); if (i < 0) return;
+      const name = l.slice(0, i).split(';')[0].replace(/^item\d+\./i, '').toUpperCase(), val = l.slice(i + 1);
+      if (!(name in c)) c[name] = val;
+    });
+    return out.map((x) => { const n = (x.N || '').split(';'), fn = icsUn(x.FN) || icsUn([n[1], n[0]].filter(Boolean).join(' '));
+      return { name: fn.slice(0, 60), role: icsUn(x.TITLE || x.ROLE).slice(0, 40), org: icsUn((x.ORG || '').split(';')[0]).slice(0, 60), phone: icsUn(x.TEL).slice(0, 24), email: icsUn(x.EMAIL).slice(0, 80), url: icsUn(x.URL).slice(0, 120) }; }).filter((x) => x.name);
+  }
+  function peopleFromCsv(rows) {
+    const h = rows[0].map((x) => x.toLowerCase()), col = (re) => h.findIndex((x) => re.test(x)), g = (r, i) => (i >= 0 ? r[i] || '' : '');
+    const F = col(/^first name$/), L = col(/^last name$/), N = col(/^(name|display name|full name)$/), O = col(/^company$/), T = col(/^job title$/), P = [col(/^business phone$/), col(/^mobile phone$/), col(/^primary phone$/), col(/^home phone$/)], E = col(/^e-?mail( address)?$/), W = col(/^web ?page$/);
+    return rows.slice(1).map((r) => ({ name: (g(r, N) || [g(r, F), g(r, L)].filter(Boolean).join(' ')).slice(0, 60), role: g(r, T).slice(0, 40), org: g(r, O).slice(0, 60), phone: (P.map((i) => g(r, i)).find(Boolean) || '').slice(0, 24), email: g(r, E).slice(0, 80), url: g(r, W).slice(0, 120) })).filter((x) => x.name);
+  }
+
+  /* ── turning rows into results ── */
+  const nk = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const num = (x) => {
+    if (typeof x === 'number') return x;
+    let t = String(x || '').trim().replace(/^[<>≤≥]=?\s*/, '').replace(/\s*[HLhl*!]+$/, '').trim();
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, ''); else if (/^\d+,\d{1,2}$/.test(t)) t = t.replace(',', '.');
+    const m = /^-?\d+(\.\d+)?/.exec(t); return m ? parseFloat(m[0]) : NaN;
+  };
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+  const pad = (n) => String(n).padStart(2, '0');
+  function parseDate(x) {
+    if (typeof x === 'number') return x > 20000 && x < 80000 ? fromSerial(x) : null;
+    const t = String(x || '').trim(); let m;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/.exec(t))) return `${m[1]}-${pad(m[2])}-${pad(m[3])}${m[4] ? `T${pad(m[4])}:${m[5]}` : ''}`;
+    if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})(?:,?\s+(\d{1,2}):(\d{2})\s*([ap]m)?)?/i.exec(t))) {
+      let a = +m[1], b = +m[2], y = +m[3]; if (y < 100) y += 2000; let mo = a, dd = b; if (a > 12) { mo = b; dd = a; }
+      let h = m[4] != null ? +m[4] : null; if (h != null && m[6]) h = (h % 12) + (/p/i.test(m[6]) ? 12 : 0);
+      return mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31 ? `${y}-${pad(mo)}-${pad(dd)}${h != null ? `T${pad(h)}:${m[5]}` : ''}` : null;
+    }
+    if ((m = /^(\d{1,2})\s+([a-z]{3,9})\.?,?\s+(\d{4})/i.exec(t)) && MON[m[2].slice(0, 3).toLowerCase()]) return `${m[3]}-${pad(MON[m[2].slice(0, 3).toLowerCase()])}-${pad(m[1])}`;
+    if ((m = /^([a-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/i.exec(t)) && MON[m[1].slice(0, 3).toLowerCase()]) return `${m[3]}-${pad(MON[m[1].slice(0, 3).toLowerCase()])}-${pad(m[2])}`;
+    return null;
+  }
+  const VMAP = [[/^(body)?weight|^bodymass$|^mass$/, 'weight'], [/resting(heartrate|hr|pulse)|^rhr$/, 'rhr'], [/heartratevariability|^hrv|rmssd/, 'hrv'], [/^(heartrate|pulse|hr|pulserate)$/, 'hr'], [/systolic|^sbp$|^sys$/, 'sys'], [/diastolic|^dbp$|^dia$/, 'dia'], [/bodyfat|fatpercent/, 'bodyfat'], [/^spo2?$|sp02|oxygensat|o2sat|bloodoxygen/, 'spo2'], [/^(body)?temp(erature)?$/, 'temp'], [/respiratory|breathingrate|^resp(rate)?$/, 'resp'], [/^steps?$|stepcount|^dailysteps$/, 'steps'], [/^sleep(minutes|min)?$/, 'sleep_min']];
+  const clean = (n) => String(n || '').replace(/\s+\(([^)]*)\)\s*$/, '').trim();
+  const unitIn = (n) => { const m = /\s\(([^)]{1,14})\)\s*$/.exec(String(n || '')); return m ? m[1] : ''; };
+  function resolve(s, c) {
+    const r = { ...c };
+    if (!Number.isFinite(r.v)) return { ...r, ok: false, to: 'Not a number' };
+    if (r.d && r.d.slice(0, 10) > dayKey(OS.addDays ? OS.addDays(new Date(), 1) : new Date())) return { ...r, ok: false, to: 'Date is in the future' };
+    const key = nk(clean(r.name)); if (!key) return { ...r, ok: false, to: 'No name' };
+    const unitOk = (m) => !r.unit || nk(r.unit) === nk(m.unit) || nk(r.unit).replace('u', 'µ') === nk(m.unit);
+    const coreHit = (m) => {
+      if (!unitOk(m)) return { ...r, ok: false, to: `${m.name}: unit ${r.unit} differs from Myo’s ${m.unit}` };
+      if (OS.plausible && !OS.plausible(m.id, r.v)) return { ...r, ok: false, to: `${m.name} ${r.v} isn’t possible` };
+      return { ...r, ok: true, via: 'core', id: m.id, to: `Labs › ${m.name}` };
+    };
+    const viaVital = (vk) => { const it = OS.connect.parseInput(JSON.stringify({ type: 'observation', code: { code: vk, display: r.name }, value: r.v, unit: r.unit || '', at: r.d || dayKey() }), 'json', 'Microsoft 365 file')[0]; if (!it || it.err) return null; const t = OS.connect.target(it, s); return t.ok ? { ...r, ok: true, via: 'connect', it, to: t.to } : { ...r, ok: false, to: t.to }; };
+    if (r.vital && OS.connect && OS.connect.VITALS) { const vk = Object.keys(OS.connect.VITALS).find((k) => nk(OS.connect.VITALS[k][0]) === key) || (VMAP.find(([re]) => re.test(key)) || [])[1]; const hit = vk && viaVital(vk); if (hit) return hit; }
+    const exact = (s.markers || []).find((m) => nk(m.name) === key || nk(m.id) === key || (m.aliases || []).some((a) => nk(a) === key));
+    if (exact) return coreHit(exact);
+    const alts = new Set([nk(clean(r.name).replace(/\b(high[- ]?sensitivity|highly sensitive|hs|serum|plasma|blood|total|level)\b/gi, ' '))]); const sw = /^([^,]+),\s*([^,]+)$/.exec(clean(r.name)); if (sw) alts.add(nk(`${sw[2]} ${sw[1]}`)); alts.delete(key); alts.delete('');
+    for (const k2 of alts) { const m2 = (s.markers || []).find((m) => nk(m.name) === k2 || nk(m.id) === k2 || (m.aliases || []).some((a) => nk(a) === k2)); if (m2) return coreHit(m2); }
+    const recId = OS.record && OS.record.match(clean(r.name), true);
+    const recHit = (id) => { const x = OS.record.X[id], p = x[4]; if (r.unit && nk(r.unit) !== nk(x[1])) return { ...r, ok: false, to: `${x[0]}: unit ${r.unit} differs from Myo’s ${x[1]}` }; return p && (r.v < p[0] || r.v > p[1]) ? { ...r, ok: false, to: `${x[0]} ${r.v} isn’t possible` } : { ...r, ok: true, via: 'record', to: `Health record › ${x[0]}` }; };
+    if (recId) return recHit(recId);
+    const vk = (VMAP.find(([re]) => re.test(key)) || [])[1];
+    if (vk && OS.connect && OS.connect.parseInput) { const hit = viaVital(vk); if (hit) return hit; }
+    if (key.length > 3) {
+      let best = null, len = 0;
+      (s.markers || []).forEach((m) => [m.name, ...(m.aliases || [])].forEach((a) => { const n = nk(a); if (n.length > 3 && key.includes(n) && n.length > len) { best = m; len = n.length; } }));
+      if (best) return coreHit(best);
+    }
+    const loose = OS.record && OS.record.match(clean(r.name));
+    if (loose) return recHit(loose);
+    return { ...r, ok: false, to: 'Not matched' };
+  }
+  const HDR = { name: /^(test|tests|marker|analyte|component|measure|measurement|metric|name|item|parameter|lab|result name|test name)$/, val: /^(value|result|results|reading|amount|level|your result|result value)$/, unit: /^(unit|units|uom)$/, date: /^(date|date and time|datetime|time|timestamp|collected|collection date|drawn|day|when|measured|date measured|specimen date)$/ };
+  function cand(out, d, name, raw, unit, o = {}) {
+    const nm = String(name || '').trim(); if (!nm) return;
+    const bp = /(\d{2,3})\s*\/\s*(\d{2,3})/.exec(String(raw));
+    if (bp && /bloodpressure|^bp$/.test(nk(clean(nm)))) { out.push({ d, name: 'Systolic pressure', v: +bp[1], unit: 'mmHg' }, { d, name: 'Diastolic pressure', v: +bp[2], unit: 'mmHg' }); return; }
+    const v = num(raw); if (o.skipText && !Number.isFinite(v)) return;
+    out.push({ d, name: nm, v, unit: String(unit || unitIn(nm) || '').trim(), vital: !!o.vital });
+  }
+  function rowsToCands(rows, def) {
+    if (!rows.length) return [];
+    const hi = rows.slice(0, 10).findIndex((r) => r.filter((c) => typeof c === 'string' && c && !Number.isFinite(num(c))).length >= 2);
+    const out = [], push = (d, name, raw, unit, o) => cand(out, d, name, raw, unit, o);
+    if (hi >= 0) {
+      const h = rows[hi].map((x) => String(x || '').trim().toLowerCase()), f = (re) => h.findIndex((x) => re.test(x.replace(/\s*\(.*\)$/, '')));
+      const cN = f(HDR.name), cV = f(HDR.val), cU = f(HDR.unit), cD = f(HDR.date);
+      if (cN >= 0 && cV >= 0) { const vital = /^(measure|measurement|metric)$/.test(h[cN]); rows.slice(hi + 1).forEach((r) => push(cD >= 0 ? parseDate(r[cD]) || def : def, r[cN], r[cV], cU >= 0 ? r[cU] : '', { vital })); return out; }
+      if (cD >= 0) {
+        const measures = rows[hi].map((x, i) => [i, String(x || '').trim()]).filter(([i, x]) => i !== cD && x);
+        rows.slice(hi + 1).forEach((r) => { const d = parseDate(r[cD]); if (!d) return; measures.forEach(([i, x]) => { if (r[i] !== '' && r[i] != null) push(d, x, r[i], '', { skipText: 1 }); }); });
+        return out;
+      }
+    }
+    rows.forEach((r) => { const cells = r.filter((c) => c !== '' && c != null); if (cells.length >= 2 && typeof cells[0] === 'string' && Number.isFinite(num(cells[1]))) push(def, cells[0], cells[1], typeof cells[2] === 'string' && cells[2].length <= 12 && !Number.isFinite(num(cells[2])) ? cells[2] : ''); });
+    return out;
+  }
+  function linesToCands(lines, def) {
+    const out = [];
+    lines.forEach((l) => {
+      const cells = l.split('\t').map((x) => x.trim()).filter(Boolean);
+      if (cells.length >= 2) { const vi = cells.findIndex((x, i) => i > 0 && /^[<>≤≥]?\s*\d/.test(x) && Number.isFinite(num(x))); if (vi > 0) { const u = cells[vi + 1]; cand(out, def, cells[0], cells[vi], u && u.length <= 12 && !/^[<>≤≥]?\s*\d/.test(u) ? u : ''); return; } }
+      const m = l.match(/^([A-Za-z][A-Za-z0-9 ()\-/,.%+]*?[A-Za-z)])\s*[:,]?\s+([<>]?\s*\d{1,6}(?:[.,]\d+)?(?:\s*\/\s*\d{2,3})?)(?:\s*([A-Za-zµμ%/][^\s]{0,11}))?/);
+      if (!m || /^(page|phone|fax|tel|dob|date|age|id|mrn|account|order|zip|suite|room|patient|name|collected|drawn|reported|received|specimen|printed|ordered|born|visit|time)\b/i.test(m[1])) return;
+      if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(l.slice(m.index + m[0].indexOf(m[2])).replace(/\s+/g, ''))) return;
+      cand(out, def, m[1].replace(/,\s*$/, ''), m[2], m[3] || '');
+    });
+    return out;
+  }
+  const docDate = (lines) => { for (const l of lines.slice(0, 80)) { const m = /(collected|drawn|specimen|reported|date)[^0-9a-z]{0,6}[: ]*([0-9]{4}-[0-9]{1,2}-[0-9]{1,2}|[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{2,4}|[A-Z][a-z]{2,8}\.? [0-9]{1,2},? [0-9]{4}|[0-9]{1,2} [A-Z][a-z]{2,8} [0-9]{4})/i.exec(l); if (m) { const d = parseDate(m[2]); if (d) return d.slice(0, 10); } } return null; };
+
+  /* ── apply ── */
+  function applyResults(list) {
+    const core = list.filter((r) => r.ok && r.via === 'core'), rec = list.filter((r) => r.ok && r.via === 'record'), con = list.filter((r) => r.ok && r.via === 'connect');
+    let n = 0;
+    if (core.length || rec.length) OS.update((s) => {
+      core.forEach((r) => { const m = s.markers.find((x) => x.id === r.id), d = (r.d || dayKey()).slice(0, 10); if (!m) return; m.history = (m.history || []).filter((h) => h[0] !== d); m.history.push([d, r.v]); m.history.sort((a, b) => a[0].localeCompare(b[0])); m.value = m.history[m.history.length - 1][1]; if (!s.labsDate || d > s.labsDate) s.labsDate = d; n++; });
+      rec.forEach((r) => { const x = OS.record.importRow(s, clean(r.name), r.v, (r.d || dayKey()).slice(0, 10)); if (x && x.hit) n++; });
+      s.fresh = false; s.sample = false;
+    });
+    if (con.length) { OS.connect.applyItems(con.map((r) => ({ ...r.it, d: (r.d || dayKey()).slice(0, 10), at: r.d && r.d.length > 10 ? new Date(r.d).toISOString() : r.it.at })), 'Microsoft 365 file'); n += con.length; }
+    return n;
+  }
+  const HEALTH_RE = /\b(dr|doctor|clinic|dent|dental|dentist|physio|physical therapy|therap|appointment|appt|lab|labs|blood|scan|mri|ct|x-?ray|ultrasound|check-?up|physical|vaccin|shot|pharmacy|hospital|surgery|cardio|derm|eye|optom|ophthal|gp|nurse|health|medical|coach|trainer|massage|chiro|counsel|psych|ob|gyn|pediatric|follow-?up|screening|colonoscopy|mammogram|biopsy|infusion)\b/i;
+
+  /* ── file intake ── */
+  async function intake(file) {
+    const name = file.name || 'file', ext = (/\.([a-z0-9]+)$/i.exec(name) || [])[1] || '', lower = ext.toLowerCase();
+    if (file.size > 25 * 1024 * 1024) throw new Error('That file is larger than 25 MB. Export a smaller range and try again.');
+    const today = dayKey();
+    if (['xlsx', 'xlsm', 'docx', 'pptx'].includes(lower)) {
+      const Z = unzip(new Uint8Array(await file.arrayBuffer()));
+      if (lower === 'pptx') throw new Error('PowerPoint files hold slides, not data. Export from Excel or Word instead, or use Myo’s own PowerPoint export.');
+      if (lower === 'docx') { const lines = await readDocx(Z), d = docDate(lines) || today; return { kind: 'results', file: name, src: 'Word', date: d, dateFound: d !== today, cands: (def) => linesToCands(lines, def) }; }
+      const sheets = (await readXlsx(Z)).filter((sh) => sh.rows.length);
+      if (!sheets.length) throw new Error('That workbook has no data in it.');
+      const pick = Math.max(0, sheets.findIndex((sh) => /lab|result|vital|blood|health|weight|pressure/i.test(sh.name)));
+      return { kind: 'results', file: name, src: 'Excel', date: today, sheets: sheets.map((sh) => ({ name: sh.name, n: sh.rows.length })), sheet: pick, rowsOf: (i) => sheets[i].rows, cands(def) { return rowsToCands(this.rowsOf(this.sheet), def); } };
+    }
+    const text = (await file.text()).slice(0, 8 * 1024 * 1024);
+    if (lower === 'ics' || /BEGIN:VCALENDAR/i.test(text.slice(0, 2000))) { const ev = parseIcs(text); return { kind: 'events', file: name, list: ev, pick: new Set(ev.map((e, i) => (HEALTH_RE.test(`${e.why} ${e.where}`) && e.d >= dayKey(OS.addDays ? OS.addDays(new Date(), -30) : new Date()) ? i : -1)).filter((i) => i >= 0)) }; }
+    if (lower === 'vcf' || /BEGIN:VCARD/i.test(text.slice(0, 2000))) { const pp = parseVcf(text); return { kind: 'people', file: name, list: pp, pick: new Set(pp.map((p, i) => (HEALTH_RE.test(`${p.role} ${p.org} ${p.name}`) ? i : -1)).filter((i) => i >= 0)) }; }
+    const rows = csvRows(text);
+    if (rows.length && rows[0].some((h) => /^first name$/i.test(h)) && rows[0].some((h) => /^(last name|e-?mail address)$/i.test(h))) { const pp = peopleFromCsv(rows); return { kind: 'people', file: name, list: pp, pick: new Set(pp.map((p, i) => (HEALTH_RE.test(`${p.role} ${p.org} ${p.name}`) ? i : -1)).filter((i) => i >= 0)) }; }
+    return { kind: 'results', file: name, src: 'CSV', date: today, cands: (def) => rowsToCands(rows, def) };
+  }
+
+  /* ── saving files ── */
+  const MIME = { xlsx: `${CTP}spreadsheetml.sheet`, docx: `${CTP}wordprocessingml.document`, pptx: `${CTP}presentationml.presentation`, ics: 'text/calendar', vcf: 'text/vcard', csv: 'text/csv' };
+  async function save(name, data) {
+    const ext = name.split('.').pop(), blob = data instanceof Blob ? data : new Blob([data], { type: MIME[ext] || 'application/octet-stream' }), dl = OS.caps && OS.caps.downloads;
+    if (dl) { try { await dl.save({ filename: name, data: blob }); OS.toast(`Saved ${name}`); return true; } catch (e) { if (/declin|cancel|denied|abort/i.test(String((e && (e.code || e.message)) || e))) return false; } }
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    OS.toast(`Downloaded ${name}`); return true;
+  }
+  const stamp = () => dayKey();
+  const EXPORTS = {
+    xlsx: (s) => { const w = workbook(s); return [`myo-health-data-${stamp()}.xlsx`, w.bytes, w.n]; },
+    docx: (s) => [`myo-health-summary-${stamp()}.docx`, docx(summaryBlocks(s), 'Myo health summary'), 1],
+    pptx: (s) => [`myo-health-summary-${stamp()}.pptx`, pptx(deckSlides(s), 'Myo health summary'), 6],
+    ics: (s) => { const c = calendar(s); return c.n ? [`myo-calendar-${stamp()}.ics`, c.text, c.n] : null; },
+    vcf: (s) => { const c = vcards(s); return c.n ? [`myo-care-team-${stamp()}.vcf`, c.text, c.n] : null; },
+    csv: (s) => { const c = outlookCsv(s); return c.n ? [`myo-care-team-outlook-${stamp()}.csv`, c.text, c.n] : null; }
+  };
+
+  /* ── page ── */
+  function counts(s) {
+    const C = collect(s), cal = OS.care && OS.care.upcoming ? OS.care.upcoming(s, 365).length : 0;
+    return { labs: C.labs.length, vit: C.vit.length, other: C.training.length + C.sleep.length + C.meals.length + C.hist.length, appts: C.appts.length, team: C.team.length, cal, latest: C.latest.length };
+  }
+  function exportTab(s) {
+    const n = counts(s), card = (k, ic, title, what, btns) => `<section class="card of-card"><div class="of-badge of-${k}" aria-hidden="true">${ic}</div><div><h3>${title}</h3><p class="small">${what}</p><div class="row">${btns}</div></div></section>`;
+    const btn = (k, label, off) => `<button class="btn sm${off ? ' ghost' : ''}" data-act="of-export" data-k="${k}"${off ? ' disabled' : ''}>${icon('download', 14)} ${label}</button>`;
+    return `${s.sample ? '<div class="banner">You’re looking at sample data, so these files will hold sample data. Add your own labs and logs first.</div>' : ''}
+      <div class="grid g-2 of-grid">
+        ${card('x', 'XLSX', 'Excel workbook', `Every lab result with its date, normal and optimal range (${n.labs}), vital signs (${n.vit}), training, sleep, meals and health history (${n.other} rows), appointments (${n.appts}) and your care team (${n.team}), one sheet each, with filters on.`, btn('xlsx', 'Download .xlsx'))}
+        ${card('w', 'DOCX', 'Word health summary', `An editable summary for a clinician: scores, your latest ${n.latest} results with normal ranges, vital signs, medicines and history, today’s plan, what’s coming up, your questions, and space for notes.`, btn('docx', 'Download .docx'))}
+        ${card('p', 'PPTX', 'PowerPoint deck', 'Six slides: title, scores, results to talk about, vital signs, today’s plan, and questions and next steps. Good for a coach, a care team meeting or a family talk.', btn('pptx', 'Download .pptx'))}
+        ${card('o', 'ICS', 'Outlook calendar and contacts', `${n.cal} things coming up in the next year (appointments, screenings, follow-ups) as a calendar file, and your ${n.team} care-team contacts for Outlook, phones and other apps.`, `${btn('ics', 'Calendar .ics', !n.cal)}${btn('vcf', 'Contacts .vcf', !n.team)}${btn('csv', 'Outlook .csv', !n.team)}`)}
+      </div>
+      <p class="fine">Files are made on this device and go wherever you save them, such as OneDrive, Teams or email. Mind entries, genetic data and brain recordings are never included. Anyone you give a file to can read it.</p>`;
+  }
+  function importTab(s) {
+    const I = O.imp;
+    const pickCard = `<section class="card"><div class="card-h"><h2>Bring a file into Myo</h2></div>
+        <ul class="nr-list small">
+          <li><b>Excel (.xlsx) or CSV</b>: lab results and vital signs. One row per result (date, test, value, unit), or one column per measure such as Date, Weight (kg), Resting HR. Sheets Myo exported read straight back in.</li>
+          <li><b>Word (.docx)</b>: results typed or pasted into a document or a table, such as a letter from your clinic.</li>
+          <li><b>Outlook calendar (.ics)</b>: health appointments into Care. Myo ticks the ones that look medical; you choose.</li>
+          <li><b>Contacts (.vcf, or Outlook’s .csv export)</b>: doctors and coaches into your care team.</li></ul>
+        <label class="btn of-file">${icon('upload', 14)} Choose a file<input type="file" class="sr" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.docx,.ics,.vcf" data-change="of-file"></label>
+        ${O.busy ? `<p class="small muted" role="status">${esc(O.busy)}</p>` : ''}
+        <p class="fine">The file is read on this device and isn’t kept. Results pass the same name, unit and plausibility checks as the Health record import, and nothing is saved until you press Import.</p></section>`;
+    if (!I) return pickCard;
+    if (I.kind === 'results') {
+      const list = I.cands(I.date).slice(0, 3000).map((c) => resolve(s, c)), ok = list.filter((r) => r.ok), miss = list.length - ok.length;
+      const noDate = list.some((r) => !r.d || r.d === I.date);
+      return `<section class="card" aria-label="Import preview"><div class="card-h"><h2>${esc(I.file)}</h2><button class="btn ghost sm" data-act="of-cancel">Cancel</button></div>
+        ${I.sheets && I.sheets.length > 1 ? `<label class="small">Sheet <select data-change="of-sheet">${I.sheets.map((sh, i) => `<option value="${i}"${i === I.sheet ? ' selected' : ''}>${esc(sh.name)} (${sh.n} rows)</option>`).join('')}</select></label>` : ''}
+        ${noDate ? `<label class="small of-date">Date for rows without one <input type="date" value="${esc(I.date)}" max="${dayKey()}" data-change="of-date"></label>${I.dateFound ? ' <span class="pill pill-muted">Found in the document</span>' : ''}` : ''}
+        <p class="small"><b>${ok.length}</b> of ${list.length} rows can be imported${miss ? `; ${miss} can’t (the reason is in the last column)` : ''}.</p>
+        ${list.length ? `<div class="tbl-wrap"><table class="tbl of-tbl"><thead><tr><th scope="col">Date</th><th scope="col">Name in file</th><th scope="col">Value</th><th scope="col">Goes to</th></tr></thead><tbody>
+          ${list.slice(0, 80).map((r) => `<tr class="${r.ok ? '' : 'of-no'}"><td>${esc((r.d || '').replace('T', ' '))}</td><td>${esc(r.name)}</td><td class="num">${Number.isFinite(r.v) ? esc(r.v) : '—'} ${esc(r.unit || '')}</td><td>${r.ok ? `${icon('check', 12)} ${esc(r.to)}` : esc(r.to)}</td></tr>`).join('')}
+        </tbody></table></div>${list.length > 80 ? `<p class="fine">Showing the first 80 of ${list.length} rows.</p>` : ''}` : '<p class="small muted">No results were found. Myo looks for a test or measure name with a number next to it.</p>'}
+        <div class="row"><button class="btn" data-act="of-import"${ok.length ? '' : ' disabled'}>Import ${ok.length} result${ok.length === 1 ? '' : 's'}</button></div></section>`;
+    }
+    const isEv = I.kind === 'events', L = I.list;
+    return `<section class="card" aria-label="Import preview"><div class="card-h"><h2>${esc(I.file)}</h2><button class="btn ghost sm" data-act="of-cancel">Cancel</button></div>
+      <p class="small">${L.length} ${isEv ? 'events' : 'contacts'} found. ${isEv ? 'Myo ticked the ones from the last 30 days onward that look like health appointments.' : 'Myo ticked the ones that look like health or fitness contacts.'} Change the ticks, then import.</p>
+      <div class="row"><button class="chip-btn" data-act="of-all" data-v="1">Tick all</button><button class="chip-btn" data-act="of-all" data-v="0">Clear</button></div>
+      <ul class="of-pick">${L.slice(0, 300).map((x, i) => `<li><label><input type="checkbox" data-change="of-tick" data-i="${i}"${I.pick.has(i) ? ' checked' : ''}> ${isEv ? `<b>${esc(x.d)}${x.time ? ` ${esc(x.time)}` : ''}</b> ${esc(x.why)}${x.where ? ` <span class="muted small">· ${esc(x.where)}</span>` : ''}${x.rec ? ' <span class="pill pill-muted">repeats: first date only</span>' : ''}` : `<b>${esc(x.name)}</b> <span class="muted small">${esc([x.role, x.org].filter(Boolean).join(' · '))}</span>`}</label></li>`).join('')}</ul>
+      ${L.length > 300 ? `<p class="fine">Showing the first 300 of ${L.length}.</p>` : ''}
+      <div class="row"><button class="btn" data-act="of-import"${I.pick.size ? '' : ' disabled'}>Import ${I.pick.size} ${isEv ? 'appointment' : 'contact'}${I.pick.size === 1 ? '' : 's'}</button></div></section>`;
+  }
+  function howTab() {
+    const L = read().log || [], ex = L.filter((x) => /^export/.test(x.k)).length, im = L.filter((x) => /^import/.test(x.k)).length;
+    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>How it works</h2></div>
+        <ul class="nr-list small"><li>Myo writes Excel, Word and PowerPoint files itself, in the open Office format (Office Open XML) that Microsoft 365, the Office apps, Google Docs, LibreOffice and Apple’s apps all open.</li>
+          <li>Files are made and read on this device. Nothing is uploaded, and an imported file isn’t kept after you leave this page.</li>
+          <li>Calendar files use the iCalendar standard and contacts use vCard, which Outlook, Google and Apple read.</li>
+          <li>Mind entries, genetic data and brain recordings are never put in a file.</li></ul>
+        <p class="small muted">On this device: ${ex} export${ex === 1 ? '' : 's'} and ${im} import${im === 1 ? '' : 's'} (counts only).</p></section>
+      <section class="card"><div class="card-h"><h2>Not built yet</h2></div>
+        <ul class="nr-list small"><li><b>OneDrive and Outlook sync.</b> Saving straight to OneDrive or reading your Outlook calendar needs Myo registered as an app in Microsoft Entra, then your sign-in with Microsoft. Until then, save files to OneDrive yourself.</li>
+          <li><b>Teams and SharePoint.</b> Workplace sharing would follow the organizations pilot.</li>
+          <li><b>Old Office formats.</b> .xls and .doc files need saving as .xlsx or .docx first.</li></ul>
+        <div class="row"><a class="btn ghost sm" href="#report">Report page</a>${OS.views.adopt ? '<a class="btn ghost sm" href="#adopt">FHIR export</a>' : ''}</div></section></div>`;
+  }
+
+  OS.register('office', {
+    title: 'Microsoft 365 files', icon: 'office',
+    render(s) {
+      const TABS = [['export', 'Export'], ['import', 'Import'], ['how', 'How it works']];
+      const body = { export: exportTab, import: importTab, how: howTab }[O.tab](s);
+      return `${OS.ui.head('Excel · Word · PowerPoint · Outlook', 'Microsoft 365 files', 'Take your data out as Excel, Word, PowerPoint and Outlook files, and bring results, appointments and contacts in from them. Everything happens on this device.')}
+        <div class="seg kt-tabs" role="tablist" aria-label="Microsoft 365 files">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${O.tab === k}" data-act="of-tab" data-t="${k}">${l}</button>`).join('')}</div>
+        ${body}`;
+    }
+  });
+  OS.act('of-tab', (el) => { O.tab = el.dataset.t; OS.render(); });
+  OS.act('of-export', async (el) => {
+    const k = el.dataset.k; let out = null;
+    try { out = EXPORTS[k] && EXPORTS[k](OS.state); } catch (e) { if (OS.logError) OS.logError('error', String((e && e.message) || e), 'office export'); OS.toast('Couldn’t make that file. Please try again.'); return; }
+    if (!out) { OS.toast('Nothing to put in that file yet'); return; }
+    if (await save(out[0], out[1])) log(`export-${k}`, out[2]);
+  });
+  OS.change('of-file', async (el) => {
+    const f = el.files && el.files[0]; if (!f) return;
+    O.busy = `Reading ${f.name}…`; O.imp = null; rerender();
+    try { O.imp = await intake(f); O.busy = ''; } catch (e) { O.busy = ''; O.imp = null; OS.toast(e.message || 'Couldn’t read that file.'); }
+    rerender();
+  });
+  OS.change('of-sheet', (el) => { if (O.imp) { O.imp.sheet = +el.value; OS.render(); } });
+  OS.change('of-date', (el) => { if (O.imp && /^\d{4}-\d{2}-\d{2}$/.test(el.value)) { O.imp.date = el.value; OS.render(); } });
+  OS.change('of-tick', (el) => { if (!O.imp || !O.imp.pick) return; const i = +el.dataset.i; if (el.checked) O.imp.pick.add(i); else O.imp.pick.delete(i); OS.render(); });
+  OS.act('of-all', (el) => { if (!O.imp || !O.imp.pick) return; O.imp.pick = el.dataset.v === '1' ? new Set(O.imp.list.slice(0, 300).map((_, i) => i)) : new Set(); OS.render(); });
+  OS.act('of-cancel', () => { O.imp = null; OS.render(); });
+  OS.act('of-import', () => {
+    const I = O.imp; if (!I) return; let n = 0;
+    if (I.kind === 'results') {
+      n = applyResults(I.cands(I.date).slice(0, 3000).map((c) => resolve(OS.state, c)));
+      if (n && OS.logEvent) OS.logEvent('labs', `${n} result${n === 1 ? '' : 's'} imported`, `From ${I.src}: ${I.file}`.slice(0, 200), { route: 'record' });
+    } else {
+      const picked = [...I.pick].map((i) => I.list[i]).filter(Boolean);
+      OS.update((s) => {
+        s.care = s.care || {}; ['appts', 'team', 'routines', 'questions'].forEach((k) => { s.care[k] = s.care[k] || []; });
+        if (I.kind === 'events') picked.forEach((e) => { if (s.care.appts.some((a) => a.d === e.d && (a.time || '') === (e.time || '') && (a.why || '') === e.why)) return; s.care.appts.push({ id: OS.uid(), d: e.d, time: e.time || '', who: '', where: e.where || '', why: e.why }); n++; });
+        else picked.forEach((p) => { if (s.care.team.some((t) => nk(t.name) === nk(p.name))) return; s.care.team.push({ id: OS.uid(), name: p.name, role: p.role, org: p.org, phone: p.phone, email: p.email, url: p.url }); n++; });
+      }, { keepSample: true });
+    }
+    log(`import-${I.kind}`, n);
+    O.imp = null; OS.render();
+    OS.toast(n ? `Imported ${n} ${I.kind === 'results' ? 'result' : I.kind === 'events' ? 'appointment' : 'contact'}${n === 1 ? '' : 's'}` : 'Nothing new to import: everything was already in Myo');
+  });
+
+  OS.office = {
+    KEY, read, zip, unzip, xlsx, docx, pptx, save, collect, workbook, summaryBlocks, deckSlides, calendar, vcards, outlookCsv,
+    csvRows, readXlsx, readDocx, parseIcs, parseVcf, parseDate, rowsToCands, linesToCands, resolve, applyResults, intake, state: O,
+    summary() { const L = read().log || []; const last = L.filter((x) => /^export/.test(x.k)).slice(-1)[0]; return { filesExported: L.filter((x) => /^export/.test(x.k)).length, filesImported: L.filter((x) => /^import/.test(x.k)).length, lastExport: last ? dayKey(new Date(last.at)) : null }; },
+    status() { const n = (read().log || []).length; return n ? [`${n} file${n === 1 ? '' : 's'} in or out`, 'good'] : ['Excel, Word, PowerPoint, Outlook', 'muted']; }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+//# sourceMappingURL=myo-4.bdacbe68dc.js.map

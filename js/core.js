@@ -94,6 +94,7 @@
     shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
     kitchen: '<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h20M9 4c0 1.5 1 1.5 1 3M13 4c0 1.5 1 1.5 1 3"/>',
     motion: '<circle cx="13" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M11 15l1-5 4 2 3-1M12 10l-4 1-2 3"/><path d="M3 8h3M2 12h3"/>',
+    cns: '<path d="M12 3c-3 0-4.500 1.800-4.500 4S9 10.500 12 10.500 16.500 9.200 16.500 7 15 3 12 3z"/><path d="M12 10.500V21M12 13.500l-5 2.500M12 13.500l5 2.500M12 17l-3.500 3M12 17l3.500 3"/>',
     cells: '<circle cx="9" cy="9.500" r="6"/><circle cx="9" cy="9.500" r="2"/><circle cx="17.500" cy="17" r="3.500"/><path d="M17.500 17h.01M18.500 5.500h.01"/>',
     pathway: '<circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.2 6h9.6M6.2 8l4.6 8M17.8 8l-4.6 8"/>',
     evidence: '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4"/><circle cx="11" cy="13" r="3"/><path d="M13.2 15.2 16 18"/>',
@@ -523,7 +524,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.12.1', BUILD: 111, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.13.0', BUILD: 112, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

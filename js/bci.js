@@ -584,7 +584,7 @@ await OS.neural.stop();`;
     },
     mount() {
       if (NS.run) { if (!NS.run.raf) NS.run.raf = requestAnimationFrame(loop); readouts(NS.run); }
-      return () => { if (NS.run && location.hash.slice(1) !== 'bci') stop(false); };
+      return () => { if (NS.run && location.hash.slice(1) !== 'bci' && !(OS.cns && OS.cns.holds())) stop(false); };
     }
   });
 
