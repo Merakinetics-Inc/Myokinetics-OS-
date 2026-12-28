@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 3: 28 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[3] = [[4,"insights.js"],[198,"proof.js"],[490,"cycle.js"],[632,"env.js"],[775,"care.js"],[987,"cases.js"],[1250,"academy.js"],[1402,"face.js"],[1707,"cancer.js"],[1960,"learn.js"],[2348,"explorer.js"],[2542,"lifedash.js"],[2749,"aibio.js"],[2965,"record.js"],[3434,"scorecard.js"],[3657,"meds.js"],[3817,"journal.js"],[4029,"graph.js"],[4310,"optimize.js"],[4641,"learning.js"],[4846,"areas.js"],[5536,"whole.js"],[5684,"neuro.js"],[6085,"market.js"],[6281,"compass.js"],[6962,"secretary.js"],[7722,"bodyscan.js"],[8516,"bodycheck.js"]];
+(self.__myoParts = self.__myoParts || {})[3] = [[4,"insights.js"],[198,"proof.js"],[490,"cycle.js"],[632,"env.js"],[775,"care.js"],[987,"cases.js"],[1250,"academy.js"],[1402,"face.js"],[1707,"cancer.js"],[1960,"learn.js"],[2348,"explorer.js"],[2542,"lifedash.js"],[2749,"aibio.js"],[2968,"record.js"],[3437,"scorecard.js"],[3660,"meds.js"],[3820,"journal.js"],[4032,"graph.js"],[4313,"optimize.js"],[4644,"learning.js"],[4849,"areas.js"],[5539,"whole.js"],[5687,"neuro.js"],[6088,"market.js"],[6284,"compass.js"],[6965,"secretary.js"],[7725,"bodyscan.js"],[8519,"bodycheck.js"]];
 try {
 /* ═══ MYO — INSIGHTS: one daily table from every Myo log, what moves with what, and experiments on yourself ═══
    Week        · this week against last week for every tracked measure, with 4-week sparklines
@@ -2777,11 +2777,13 @@ try {
     pre: ['CellGemma preprint: "Predicting Transcriptional Responses to Diverse Perturbations with CellGemma"', 'https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf', 'PDF'],
     card: ['CellGemma model card and benchmarks', 'https://gemma.ai/models/cellgemma/model-card/', ''],
     eg: ['Google, “Introducing EmbeddingGemma for Biomedicine” (P. Palleti and S. Zhang, Google DeepMind)', 'https://blog.google/innovation-and-ai/technology/health/embeddinggemma-biomed/', 'Published 17 December 2026'],
+    bp: ['BiomedParse, Microsoft (code, terms and links)', 'https://github.com/microsoft/BiomedParse', 'Read 28 December 2026'],
+    bpn: ['A foundation model for joint segmentation, detection and recognition of biomedical objects across nine modalities. Nature Methods', 'https://doi.org/10.1038/s41592-024-02499-w', 'Published 18 November 2024'],
     egc: ['EmbeddingGemma for Biomedicine model card', 'https://developers.google.com/health-ai-developer-foundations/embeddinggemma-biomed/model-card', 'Read 26 December 2026'],
     hf: ['CellGemma weights on Hugging Face (google/cellgemma-e4b)', 'https://huggingface.co/google/cellgemma-e4b', 'Apache 2.0']
   };
   const ext = (k, label, cls = 'btn ghost sm') => `<a class="${cls}" href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(label)} <span aria-hidden="true">↗</span><span class="sr"> (opens a new tab)</span></a>`;
-  const cite = (k) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${['iso', 'msd', 'vbi'].includes(k) ? 'Isomorphic Labs' : 'Google'}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
+  const cite = (k) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${['iso', 'msd', 'vbi'].includes(k) ? 'Isomorphic Labs' : ['bp', 'bpn'].includes(k) ? 'Microsoft' : 'Google'}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
 
   const SECTIONS = [['why', 'Why AI for biology'], ['proteins', 'Proteins and their shapes'], ['design', 'Designing a medicine'], ['cells', 'Cells as sentences'], ['lab', 'From prediction to the lab'], ['you', 'What it means for you'], ['myo', 'In Myo, sources and a check']];
 
@@ -2917,11 +2919,12 @@ try {
       <ul class="cs-list">
         <li><b>Isomorphic Labs</b><span class="small">Its drug design engine is used inside the company. There is no public tool to connect, and Myo does not claim any link to it. Myo never sells medicines, from this company or any other.</span></li>
         <li><b>CellGemma</b> ${pill('muted', 'Open model, Apache 2.0')}<span class="small">The weights are free to download, and Google offers demos on Hugging Face, Google Colab and Google AI Studio.${cite('cg')} Wiring it into Myo would need three things Myo does not have today: gene-activity data from single cells (Myo stores blood test results, which are not cell sentences), a GPU server to run it (it cannot run in a phone or browser tab), and a research setting with ethics approval, because predicting treatment responses for a real person would be a medical claim. For now Myo explains it and links to it; nothing is sent to any model.</span></li>
-        <li><b>EmbeddingGemma for Biomedicine</b> ${pill('muted', 'Open model, Google health AI terms')}<span class="small">A search model, not one that answers questions. It turns medical images, clinical text and single-cell data into lists of numbers, so similar things can be found together.${cite('eg')} It is small enough to run on a phone or a hospital computer, so records need not leave the building. It is made for developers and must be tested before any real use.${cite('egc')} Myo doesn’t use it.</span></li></ul>
-      <div class="st-go">${ext('hf', 'CellGemma on Hugging Face')}${ext('card', 'Model card')}${ext('eg', 'About EmbeddingGemma for Biomedicine')}</div>
+        <li><b>EmbeddingGemma for Biomedicine</b> ${pill('muted', 'Open model, Google health AI terms')}<span class="small">A search model, not one that answers questions. It turns medical images, clinical text and single-cell data into lists of numbers, so similar things can be found together.${cite('eg')} It is small enough to run on a phone or a hospital computer, so records need not leave the building. It is made for developers and must be tested before any real use.${cite('egc')} Myo doesn’t use it.</span></li>
+        <li><b>BiomedParse</b> ${pill('muted', 'Open code, research only')}<span class="small">From Microsoft Research and partners. Describe what to look for in plain words and it outlines it on a medical image. The published version covers nine kinds of image, including CT, MRI, X-ray and ultrasound.${cite('bpn')} It is for research only. Microsoft says it isn’t for clinical decisions, and how well it works in care hasn’t been established.${cite('bp')} Myo doesn’t use it.</span></li></ul>
+      <div class="st-go">${ext('hf', 'CellGemma on Hugging Face')}${ext('card', 'Model card')}${ext('eg', 'About EmbeddingGemma for Biomedicine')}${ext('bp', 'BiomedParse on GitHub')}</div>
       <h3>Sources</h3>
       <ol class="ai-src">${['iso', 'msd', 'vbi', 'cg', 'pre', 'eg', 'egc'].map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol>
-      <p class="fine">Myo is not affiliated with, endorsed by or partnered with Isomorphic Labs, Google or Google DeepMind. Their names are used only to describe their published research.</p>
+      <p class="fine">Myo is not affiliated with, endorsed by or partnered with Isomorphic Labs, Google, Google DeepMind or Microsoft. Their names are used only to describe their published research.</p>
       <h3>Check yourself</h3>
       <form data-submit="ai-quiz">${QUIZ.map(([qq, opts, a], i) => `<fieldset class="ac-q"><legend>${i + 1}. ${esc(qq)}</legend>${opts.map((o, j) => `<label class="${q ? (j === a ? 'ac-right' : q.picks[i] === j ? 'ac-wrong' : '') : ''}"><input type="radio" name="q${i}" value="${j}" ${q && q.picks[i] === j ? 'checked' : ''}> ${esc(o)}</label>`).join('')}${q ? `<p class="small">${esc(QUIZ[i][3])}</p>` : ''}</fieldset>`).join('')}
         <div class="st-go"><button class="btn sm">Check answers</button>${q ? pill(q.right === QUIZ.length ? 'good' : 'warn', `${q.right} of ${QUIZ.length} right`) : best != null ? pill('muted', `Best so far: ${best} of ${QUIZ.length}`) : ''}</div></form>`;
@@ -9124,4 +9127,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-3.7894391000.js.map
+//# sourceMappingURL=myo-3.62c59d989e.js.map

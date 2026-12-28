@@ -20,6 +20,7 @@
   // [name, address, what it is, who it suits, free?, the Myo page it goes with]
   const LIBRARY = [
     ['Body and anatomy', [
+      ['Learn Your Biology', 'https://learnyourbiology.com/', 'Travel from the whole body down to organs, cells, DNA and atoms in 3D. Guided tours are read aloud, with plain words, a focus mode and adjustable speed for different ways of learning. By John Hockinson.', 'Anyone, students', 'Free, no sign-up', 'learn'],
       ['VisualizeBiology', 'https://visualizebiology.com/', 'Biology simulators and 3D models: cells, DNA, the heart, eye, kidney and every body system, a virtual microscope and virtual dissections.', 'Anyone, students', 'Free, no sign-up', 'learn'],
       ['OpenStax Anatomy & Physiology', 'https://openstax.org/details/books/anatomy-and-physiology-2e', 'A full peer-reviewed anatomy and physiology textbook, free to read online or download.', 'Students', 'Free', 'atlas'],
       ['Histology Guide', 'https://histologyguide.com/', 'A virtual microscope with more than 300 scanned tissue slides in 21 chapters, from the University of Minnesota.', 'Students, clinicians', 'Free, no sign-up', 'doctor'],
@@ -34,11 +35,13 @@
       ['Art Emotions Map', 'https://artsexperiments.withgoogle.com/art-emotions-map/', 'Google Arts & Culture and UC Berkeley: 25 feelings that about 1,300 people reported from roughly 1,500 artworks, mapped.', 'Anyone', 'Free', 'emotions']]],
     ['Cells, molecules and medicines', [
       ['Zell-Atlas', 'https://med.nexframe.de/apps/zelle', 'A human cell in 3D that zooms from the whole cell down to single proteins, with more than 100 parts to turn one by one and a real cell seen by electron microscope. By med.nexframe (Viktor Bossert).', 'Anyone, students', 'Free · in German', 'pathways'],
-      ['SciSim', 'https://scisim.org/', '360 interactive 3D simulations across biology, chemistry, physics and neuroscience, with quizzes and worksheets.', 'Anyone, students, teachers', 'Free', 'learn'],
+      ['SciSim', 'https://scisim.org/', 'Nearly 400 interactive 3D simulations across biology, chemistry, physics and neuroscience, with quizzes and worksheets.', 'Anyone, students, teachers', 'Free', 'learn'],
       ['BioMed Explorer', 'https://biomedexplorer.org/', 'Follow 30 medicines through the body in 3D: how each is absorbed, carried, broken down and cleared.', 'Students', 'Free', 'meds'],
       ['AlphaFold Protein Structure Database', 'https://alphafold.ebi.ac.uk/', 'AI-predicted 3D structures for more than 200 million proteins, from Google DeepMind and EMBL-EBI.', 'Students, researchers', 'Free', 'aibio'],
       ['The Human Protein Atlas', 'https://www.proteinatlas.org/', 'Where each protein is made and found, organ by organ and inside the cell.', 'Students, researchers', 'Free', 'aibio'],
-      ['Cellucid', 'https://www.cellucid.com/', 'A browser viewer for single-cell datasets of up to 100 million cells; files stay on your computer.', 'Researchers', 'Free, open source', 'aibio']]],
+      ['Cellucid', 'https://www.cellucid.com/', 'A browser viewer for single-cell datasets of up to 100 million cells; files stay on your computer.', 'Researchers', 'Free, open source', 'aibio'],
+      ['CZ CELLxGENE Discover', 'https://cellxgene.cziscience.com/', 'Single-cell data from human and animal tissues: look up a cell type, or see which genes a cell uses, in your browser. From the Chan Zuckerberg Initiative.', 'Students, researchers', 'Free', 'cells'],
+      ['RCSB Protein Data Bank', 'https://www.rcsb.org/', '3D structures of proteins, DNA and RNA worked out by experiment, to turn and zoom in your browser. Its Molecule of the Month explains one at a time.', 'Students, researchers', 'Free, no sign-up', 'aibio']]],
     ['Chemistry, machines and making', [
       ['NOBOOK Chemistry', 'https://chemistry-en.nobook.com/console/templates/resource', 'A virtual chemistry lab with 138 school experiments you can run on screen, from preparing oxygen to electrolysis, with no real chemicals or flames.', 'Students, teachers', 'Some free, some paid', 'pathways'],
       ['Animagraffs', 'https://www.youtube.com/animagraffs', 'Jake O’Neal’s detailed 3D animations of how machines work, such as car engines, jet airliners and nuclear power stations.', 'Anyone', 'Free videos on YouTube', 'machines'],
@@ -54,8 +57,16 @@
       ['CardioRender', 'https://cardiorender.com/', '21 heart simulators for ECGs, heart rhythms, heart ultrasound and pacemakers: block an artery and watch the heart and its ECG change together. By cardiologist Dr Dinesh Raja Palanisamy.', 'Clinicians, students', 'Free', 'heart'],
       ['Medara', 'https://medaralearning.com/', 'Practise listening to the heart and lungs, of people and dogs: place a stethoscope on a 3D chest, hear teaching sounds and take quizzes. The sounds are computer-made, not patient recordings.', 'Clinicians, students, vets', 'Some free, most paid', 'heart'],
       ['Open Sim Lab', 'https://opensimlab.com/', '256 clinical simulation scenarios across 16 specialties, from emergency medicine to oncology. No account; works offline.', 'Clinicians, students', 'Free', 'cases'],
-      ['OcuLearning', 'https://www.oculearning.com/', 'A virtual eye exam, the visual pathways shown with what the patient sees, and more than 130 eye-condition guides.', 'Clinicians, students', 'Free', 'senses'],
-      ['WebPath', 'https://webpath.med.utah.edu/', 'Pathology images and tutorials from the University of Utah.', 'Students, clinicians', 'Free', 'doctor']]]
+      ['OcuLearning', 'https://www.oculearning.com/', 'A virtual eye exam, the visual pathways shown with what the patient sees, and guides to more than 200 eye conditions.', 'Clinicians, students', 'Free', 'senses'],
+      ['WebPath', 'https://webpath.med.utah.edu/', 'Pathology images and tutorials from the University of Utah.', 'Students, clinicians', 'Free', 'doctor']]],
+    ['Research data and models', [
+      ['Frontiers', 'https://www.frontiersin.org/', 'Open-access research journals in health, neuroscience, sport and more, free to read. Quality varies from paper to paper, so judge each one on its own.', 'Students, clinicians, researchers', 'Free to read', 'evidence'],
+      ['OpenNeuro', 'https://openneuro.org/', 'Brain recordings shared by research teams, including MRI, EEG and MEG, to download and study.', 'Researchers', 'Free', 'brainrec'],
+      ['MedSeg', 'https://www.medseg.ai/', 'Outline organs and other structures on CT and MRI scans in your browser, by hand or with AI models. Practise on its public cases rather than uploading your own scans. Not a medical device.', 'Researchers, students', 'Free for research, some parts need sign-in', 'aibio'],
+      ['Google Dataset Search', 'https://datasetsearch.research.google.com/', 'A search engine for datasets published anywhere on the web. Each one has its own terms.', 'Researchers, students', 'Free to search', 'evidence'],
+      ['UCI Machine Learning Repository', 'https://archive.ics.uci.edu/', 'Hundreds of datasets for learning and testing machine learning, including well-known heart disease data. From the University of California, Irvine.', 'Students, researchers', 'Free', 'aibio'],
+      ['Kaggle', 'https://www.kaggle.com/', 'Public datasets, short courses and machine-learning competitions. Anyone can upload, so check where the data came from and its licence.', 'Students, researchers', 'Free, sign-in to download', 'aibio'],
+      ['Hugging Face', 'https://huggingface.co/', 'A library of AI models and datasets, many for biology and medicine. Anyone can upload, and each has its own licence. A model there isn’t checked for medical use.', 'Developers, researchers', 'Mostly free', 'aibio']]]
   ];
   /* outside tools Myo points to from its own pages (not only the Library): name, links and a line on why it helps there.
      Run by others under their own terms: Myo links to them, credits them and sends them nothing. NeuroUnknown's terms

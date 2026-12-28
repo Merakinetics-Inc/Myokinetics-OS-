@@ -528,7 +528,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.17.0', BUILD: 116, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.17.1', BUILD: 117, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -10434,4 +10434,4 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
   OS.coachLocal = offlineAnswer;   // the built-in coach, for the tests (tools/test.mjs)
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.7fe46da70e.js.map
+//# sourceMappingURL=myo-1.e30956b7e3.js.map
