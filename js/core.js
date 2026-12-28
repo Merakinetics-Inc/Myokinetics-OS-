@@ -81,6 +81,7 @@
     stack: '<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M7 7l7 7"/>',
     body: '<circle cx="12" cy="4.2" r="2.1"/><path d="M12 6.6v7.2M7.5 9.2c1.6.8 3 1.2 4.5 1.2s2.9-.4 4.5-1.2M9.6 21l2.4-7.2 2.4 7.2"/>',
     home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5M10 20v-5h4v5"/>',
+    pemf: '<path d="M5 20V11a7 7 0 0 1 14 0v9h-4v-9a3 3 0 0 0-6 0v9z"/><path d="M5 16h4M15 16h4"/>',
     recovery: '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
     looks: '<path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/><path d="M19 3v4M17 5h4"/>',
     alert: '<path d="M12 4L2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
@@ -525,7 +526,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.17.1', BUILD: 117, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.18.0', BUILD: 118, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

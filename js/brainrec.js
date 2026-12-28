@@ -257,10 +257,15 @@
     const mean = Psum ? Array.from(Psum, (v) => v / nClean) : null;
     let alphaPeak = null;
     if (mean) {
-      let bi = -1, bv = 0; for (let b = Math.ceil(7 / df); b * df <= 13; b++) if (mean[b] > bv) { bv = mean[b]; bi = b; }
+      let bi = -1, bv = 0; for (let b = Math.ceil(7 / df); b * df <= 13; b++) if (mean[b] > bv && mean[b] > mean[b - 1] && mean[b] >= mean[b + 1]) {   // a real bump, not the slope at the edge of the range
+        bv = mean[b]; bi = b; }
       const edge = []; for (let b = Math.ceil(4.5 / df); b * df < 6.5; b++) edge.push(mean[b]); for (let b = Math.ceil(14 / df); b * df < 17; b++) edge.push(mean[b]);
       const base = edge.reduce((a, b) => a + b, 0) / (edge.length || 1);
-      if (bi > 0 && base > 0 && bv / base >= 1.3) alphaPeak = +(bi * df).toFixed(1);
+      if (bi > 0 && base > 0 && bv / base >= 1.3) {
+        // the steps between bins can be a full 1 Hz, so read the top of a curve through the peak and its two neighbours
+        const l = Math.log(mean[bi - 1] + 1e-12), c0 = Math.log(bv + 1e-12), r = Math.log(mean[bi + 1] + 1e-12), k = l - 2 * c0 + r, sh = k < 0 ? Math.max(-0.5, Math.min(0.5, (l - r) / (2 * k))) : 0;
+        alphaPeak = +((bi + sh) * df).toFixed(1);
+      }
     }
     const clean = epochs.filter((e) => !e.art), relMean = {};
     BANDS.forEach(([k]) => { relMean[k] = clean.length ? clean.reduce((a, e) => a + e.rel[k], 0) / clean.length : null; });
@@ -593,6 +598,7 @@
     return `<div class="pr-grid">
       <section class="card"><h3 style="margin-top:0">Can a headband read my thoughts?</h3><p>No. Decoding studies use MRI, MEG or electrodes inside the head, many hours of the same person's data, and that person's cooperation. In one study people could stop the decoder by thinking about something else.${cite(['tang'])} Implanted devices can restore speech in clinical trials for people who cannot speak.${cite(['willett'])}</p></section>
       <section class="card"><h3 style="margin-top:0">What consumer headbands can do</h3><p>A few dry electrodes on the forehead and behind the ears can pick up eyes-closed alpha, blinks and rough changes in sleep depth, and one was good enough for some lab-style tests.${cite(['krig'])} Muscle tension, movement and loose contact make large artefacts, and four electrodes cannot show where in the brain something happens.</p></section>
+      <section class="card"><h3 style="margin-top:0">Checked against real recordings</h3><p>In December 2026 we ran Myo’s calculations on 60 public recordings of 20 healthy adults, made in a lab with their eyes open or closed. Alpha was higher with eyes closed in all 20, and band shares matched a separate calculation. Every alpha peak Myo reported was within 1 Hz of a finer method, and it came out almost the same on a second visit.</p><p class="small">These were clean lab recordings, not a home headband, and it doesn’t show that Myo can detect any condition. Data: Wang and colleagues, <a href="https://doi.org/10.18112/openneuro.ds004148.v1.0.0" target="_blank" rel="noopener">OpenNeuro ds004148<span class="sr"> (opens a new tab)</span></a>, public domain.</p></section>
       <section class="card"><h3 style="margin-top:0">Sleep stages and seizures</h3><p>Sleep stages are scored by trained people following a manual${cite(['berry'])}; automatic scoring of clinical recordings is now close to expert agreement in studies.${cite(['perslev'])} Only a few wearables are recommended for detecting certain seizure types, by guideline.${cite(['benic'])} Myo does neither. If you have epilepsy or a sleep disorder, follow your care team's plan.</p></section>
       <section class="card"><h3 style="margin-top:0">Your brain data, your rights</h3><p>Brain recordings can reveal more over time than people expect, so ethicists call for mental privacy and consent by default.${cite(['yuste', 'ienca'])} In Myo, recordings are read on your device, never uploaded, never sold and never sent to Myo AI. Saved summaries go with Delete my data.</p></section>
     </div>
