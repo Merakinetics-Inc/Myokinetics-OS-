@@ -17,7 +17,7 @@
   const { read, edit, card, btn, fld, sel, who, fd, cash, clock, mins, byId, today, plus, gap, clean, text, dt, val, copy, give, U } = T;
   const PUBLIC = 'https://merakinetics-inc.github.io/Myokinetics-OS-/checkin.html';
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const AUTO = { remind: true, remindH: 24, checkin: true, nudge: true, missed: true, best: true, update: true, pack: true, owe: false, idle: true, notify: false, weight: false };
+  const AUTO = { remind: true, remindH: 24, checkin: true, nudge: true, missed: true, best: true, update: true, pack: true, owe: false, idle: true, season: true, notify: false, weight: false };
   const TPL = {
     remind: 'Hi {first}, a reminder of your training session {when}{place}.{policy}',
     checkin: 'Hi {first}, it’s check-in time. It takes about a minute: {link}',
@@ -27,9 +27,10 @@
     update: 'Hi {first}, your last four weeks: {done}{lifts}. {next}',
     pack: 'Hi {first}, you have {left} left on your package. Would you like to renew and keep your times?',
     owe: 'Hi {first}, a quick note that {owed} is still open on your account. Thank you!',
-    idle: 'Hi {first}, it’s been a while since we trained. Would you like to book a session this week?'
+    idle: 'Hi {first}, it’s been a while since we trained. Would you like to book a session this week?',
+    season: 'Hi {first}, season {n} of your year is nearly done. Let’s repeat your tests and look back together. When suits you?'
   };
-  const KIND = { remind: ['Session reminder', 'Before each booked session'], checkin: ['Weekly check-in', 'On each client’s check-in day'], nudge: ['Check-in nudge', 'Two days later, if there’s no reply'], missed: ['Missed session', 'After a no-show'], best: ['New best', 'After a lift beats all their earlier ones'], update: ['Progress update', 'Every four weeks'], pack: ['Package running low', 'At two sessions left or fewer'], owe: ['Money owed', 'Once a month while they owe'], idle: ['Gone quiet', 'Ten days with nothing booked'] };
+  const KIND = { remind: ['Session reminder', 'Before each booked session'], checkin: ['Weekly check-in', 'On each client’s check-in day'], nudge: ['Check-in nudge', 'Two days later, if there’s no reply'], missed: ['Missed session', 'After a no-show'], best: ['New best', 'After a lift beats all their earlier ones'], update: ['Progress update', 'Every four weeks'], pack: ['Package running low', 'At two sessions left or fewer'], owe: ['Money owed', 'Once a month while they owe'], idle: ['Gone quiet', 'Ten days with nothing booked'], season: ['Season review', 'A week before each season of a coaching year ends'] };
   const auto = (d) => ({ ...AUTO, ...(d.auto || {}) }), tpl = (d, k) => (d.tpl && d.tpl[k]) || TPL[k];
   const first = (c) => c.name.split(' ')[0], n1 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
@@ -102,6 +103,7 @@
         const l = done[done.length - 1]; if (!up && ago(l.d) >= 10 && ago(l.d) <= 60) add('idle', l.id, {}, `Last trained ${fd(l.d)}`);
       }
       const packs = d.sales.filter((q) => q.c === c.id && q.n > 1).sort((p, q) => q.d.localeCompare(p.d)), left = B.credits(d, c.id, on); if (packs.length && left <= 2 && ago(packs[0].d) <= 200) add('pack', `${packs[0].id}|${left}`, { left: n1(left, 'session') }, `${n1(left, 'session')} left`);
+      if (OS.ptyear && c.year && !OS.ptyear.hold(c)) { const w = OS.ptyear.due(c.year, on); if (w && on <= plus(c.year.start, w * 91 + 14)) add('season', `${c.year.start}|${w}`, { n: w }, `Season ${w} review`); }
       const b = B.balance(d, c.id); if (b > 0) add('owe', on.slice(0, 7), { owed: cash(b, d) }, `Owes ${cash(b, d)}`);
     });
     const rank = Object.keys(KIND); return out.sort((p, q) => rank.indexOf(p.k) - rank.indexOf(q.k));
