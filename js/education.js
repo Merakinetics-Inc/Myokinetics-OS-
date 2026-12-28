@@ -14,7 +14,7 @@
   const PATHS = [
     ['anyone', 'For anyone', 'Start with how the body works, then see it in 3D, understand your emotions and read your own results.', ['learn', 'cells', 'pathways', 'atlas', 'body', 'explorer', 'emotions', 'doctor', 'aibio', 'record']],
     ['move', 'Training and movement', 'How muscles, joints and the nervous system work, how to measure movement, and how to train well.', ['moveanat', 'exercises', 'ar', 'biomech', 'neuromotor', 'symmetry', 'techlab']],
-    ['staff', 'Clinicians, coaches and staff', 'The clinical view of each system, the case-assessment process and running a facility safely.', ['doctor', 'academy', 'cases', 'facility', 'evidence']],
+    ['staff', 'Clinicians, coaches and staff', 'The clinical view of each system, the case-assessment process and running a facility safely.', ['doctor', 'academy', 'cases', 'ptbiz', 'facility', 'evidence']],
     ['org', 'Organizations', 'What adopting Myo takes, the standards it uses, and how programs check their own claims.', ['adopt', 'consult', 'facility', 'governance']]
   ];
   // [name, address, what it is, who it suits, free?, the Myo page it goes with]

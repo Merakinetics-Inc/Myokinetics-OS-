@@ -1,4 +1,4 @@
-# Myo 2.13.0 (build 112) — release notes · Beta 1 · Nervous system overlay
+# Myo 2.14.0 (build 113) — release notes · Beta 1 · Trainer business
 
 Released 27 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-127 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+128 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -17,7 +17,7 @@ optimisation for that marker, in neutral words.
 | Body | Living cells (blood, heart, muscle, nerve and immune cells at work, drawn from your pulse and blood count, and real blood flow through a USB microscope), metabolic test (VO₂max, thresholds, zones and fuel from a breath test), Doctor mode (every body system in clinical depth, cell to after death, and your chart), lungs and breathing, immunity and illness, gut and digestion, kidneys and hydration, teeth and mouth, eyes, ears and senses, sexual and reproductive health, Health record (all panels and inputs), DNA plan (your raw DNA file checked against your blood tests), biomarker scorecard, 3D body and life dashboard, body atlas (embryo to end of life), Human body explorer, Learn biology, Metabolic pathways (89 step-by-step lessons across people, plants and microbes), AI in biology, heart, blood flow and Doppler monitor, body composition, 3D body scan (your measured shape, for your digital twin), full body check (BMI, body fat and every reading against published cut-offs), biology (labs), biochemistry, sleep, looks, recovery, wave therapy, rehab, surgery companion and OR board, imaging, whole-body scans (decide, compare scans and providers, follow up), live ultrasound, function, longevity, wearables |
 | Training | workout logger, Lift coach (your phone counts reps aloud, watches speed, times rest and sets the next weight; brings in sets from other lifting wearables), exercise directory (71 exercises with recommendations), form check (camera technique feedback for 46 of them), Movement anatomy (the levers inside five lifts), Motion Lab, Neuromotor lab (nervous system readiness, rep capture, skill learning, EMG and force), Symmetry lab (left-right imbalances, dominant and non-dominant sides, retraining the weaker side), athlete builder, machines, gym designer, Performance tech (which training, recovery and brain technologies are worth your time and money, graded by evidence and checked against your own data) |
 | Life | breath lab (paced breathing, your own pace, a routine for big moments), mind-body practice (meditation, yoga, breath, sound and consciousness), mindset training (beliefs, habits and real steps), connection and meaning, alcohol, nicotine and other substances, work and money, family and caregiving, Fuel, Kitchen, food system, Digestion lab (breath, food and symptoms, then bringing foods back), Eating out (good orders in 16 cuisines and a menu checker), life and habits, mind, brain chemistry (urge forecasts and habit change), cycle health, pregnancy, environment, journal, log book, stack |
-| Marketplace | tests, supplements, devices and people, matched to your data and graded by evidence; partners and marketplaces (where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan); longevity consulting (a consulting tool for longevity clinics and programs: program audit, member journey, outcomes, claims check and economics) |
+| Marketplace | Trainer business (clients, bookings, session log, packages and money for personal trainers), tests, supplements, devices and people, matched to your data and graded by evidence; partners and marketplaces (where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan); longevity consulting (a consulting tool for longevity clinics and programs: program audit, member journey, outcomes, claims check and economics) |
 | Sensors and devices | nervous system overlay (follows you through any activity, with adaptation over time and self-experiments), live sensors, face and voice, brain recordings (EEG, MEG, fMRI and fNIRS, and your own EEG file), BCI lab, Myo chip (concept), Reach the body (every route into the body and what Myo reads through it), biocomputing (simulated organoid and Biocompute API), brain-inspired AI (live spiking brain and Brain API), integrations |
 | Care and safety | emergency (SOS, first aid, CPR coach, seizure timer, medical ID), medicines, weight-loss medicine support (for a GLP-1 medicine a clinician prescribed; web only), care and calendar, cancer screening, report |
 | Providers (staff only) | case assessment (with Myo AI drafting inside fixed limits, PubMed and openFDA evidence), Myo Academy (training and certificate) |
@@ -33,6 +33,22 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.14.0 (build 113): Trainer business
+
+- **For personal trainers with their own clients** (More menu, web only): clients and their readiness to train, one-off,
+  weekly and small-group bookings with clash warnings, and a session log typed the way trainers write it, such as
+  "Back squat 3x8 135 lb @7".
+- **Packages and money.** A finished session uses one from the client's package, or adds the usual price to what they
+  owe. Payments, refunds and expenses are recorded, invoices print or save as PDF, and spreadsheet files are ready for an
+  accountant. Myo never takes payments and gives no tax or legal advice.
+- **Business numbers:** money in and out, show rate, clients who stayed, sessions sold but not yet trained, and a price
+  calculator.
+- **Client privacy.** Records stay on the trainer's device, are never sent to Myo AI and are left out of Download my data.
+  Backups are locked with a passphrase, which can't be recovered. Delete my data warns first. The privacy policy has a
+  new section for people whose trainer uses Myo.
+- An example business with made-up clients shows how it works and saves nothing.
+- Not yet used by a working trainer.
 
 ## New in 2.13.0 (build 112): Nervous system overlay
 

@@ -18,11 +18,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WdlbY9zq3MNssYCq+yUfoJcYFNJoV9eV9l6xnEU6+Fg=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://storage.googleapis.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" href="js/myo-1.99b74521af.js" as="script">
-<link rel="preload" href="js/myo-2.6b7d8944b1.js" as="script">
-<link rel="preload" href="js/myo-3.57d8f8e2cd.js" as="script">
-<link rel="preload" href="js/myo-4.bdacbe68dc.js" as="script">
-<link rel="preload" href="js/myo-5.ddca8de714.js" as="script">
+<link rel="preload" href="js/myo-1.e02b5682f7.js" as="script">
+<link rel="preload" href="js/myo-2.550e284b65.js" as="script">
+<link rel="preload" href="js/myo-3.01bd1a14de.js" as="script">
+<link rel="preload" href="js/myo-4.1a5985f7fd.js" as="script">
+<link rel="preload" href="js/myo-5.acb5ad2fca.js" as="script">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2467,6 +2467,20 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in s
 .pw-states article { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .pw-states h3 { margin: 0; font-size: 15px; } .pw-states p { margin: 6px 0 4px; }
 .pw .chip-btn { white-space: normal; text-align: left; }
 .pw-maps { list-style: none; margin: 0; padding: 0; } .pw-maps li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); } .pw-maps li:first-child { border-top: 0; } .pw-maps.one li { grid-template-columns: minmax(0, 1fr); } .pw-maps p { margin: 2px 0 0; }
+/* ── Trainer business (js/ptbiz.js) ── */
+.ptb-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px 26px; margin-bottom: 4px; } .ptb-tiles span { display: block; font-size: 13px; color: var(--muted); } .ptb-tiles b { display: block; font: 600 27px/1.25 var(--f-display); } .ptb-tiles small { font-size: 12.5px; color: var(--muted); }
+.ptb-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
+.ptb-list, .ptb-todo, .ptb-hist { list-style: none; margin: 0; padding: 0; } .ptb-list > li, .ptb-todo > li, .ptb-hist > li { padding: 11px 0; border-top: 1px solid var(--line); } .ptb-list > li:first-child, .ptb-todo > li:first-child, .ptb-hist > li:first-child { border-top: 0; }
+.ptb-s { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; } .ptb-when { flex: 0 0 78px; } .ptb-when small, .ptb-who small, .ptb-todo small { display: block; font-size: 12.5px; color: var(--muted); } .ptb-who { flex: 1 1 170px; min-width: 0; } .ptb-who .link { font-size: 15px; } .ptb-s[data-st="done"] .ptb-when, .ptb-s[data-st="noshow"] .ptb-when, .ptb-s[data-st="late"] .ptb-when { opacity: .65; } .ptb-who .ptb-flag { color: var(--fg); font-weight: 600; }
+.ptb-do { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; } .ptb-more summary { list-style: none; cursor: pointer; } .ptb-more summary::-webkit-details-marker { display: none; } .ptb-more > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .ptb-nums { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13.5px; color: var(--muted); } .ptb-nums b { color: var(--fg); }
+.ptb-todo > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ptb-todo > li > span { min-width: 0; } .ptb-todo .btn { flex: none; } .ptb-hist .row { align-items: center; } .ptb-hist p { margin: 4px 0 0; } .ptb-sp { flex: 1; }
+.ptb-form { display: grid; gap: 14px; margin: 10px 0 6px; } .ptb-form.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; } .ptb-form.row .field { flex: 1 1 130px; } .ptb-form > .btn { justify-self: start; } .ptb-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; } .ptb-two.four { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); } .ptb .field input, .ptb .field select, .ptb .field textarea { width: 100%; min-width: 0; box-sizing: border-box; color: var(--fg); font-size: 14.5px; }
+.ptb-set { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 12px; min-width: 0; } .ptb-set legend { padding: 0 6px; font-weight: 600; font-size: 14px; } .ptb-set p { margin: 0; } .ptb-ck { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; min-height: 26px; cursor: pointer; } .ptb-ck input { margin-top: 3px; accent-color: var(--accent); } .ptb-pick { display: flex; flex-wrap: wrap; gap: 6px 20px; max-height: 170px; overflow-y: auto; } .ptb-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 8px 20px; }
+.ptb-day { margin: 16px 0 2px; font-size: 15px; } .ptb-day:first-of-type { margin-top: 0; } .ptb-day.now { color: var(--accent); } .ptb-last { padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; } .ptb-last p { margin: 4px 0 8px; } #ptb-w { font: 15px/1.6 var(--f-body); } #ptb-read { min-height: 20px; margin: -6px 0 0; }
+.ptb-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; text-align: center; } .ptb-bars span { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 130px; border-bottom: 1px solid var(--line-2); } .ptb-bars i { width: min(24px, 40%); min-height: 1px; border-radius: 5px 5px 0 0; background: var(--accent); } .ptb-bars i.o, .ptb-key i.o { background: var(--dim); } .ptb-bars b { display: block; margin-top: 6px; font-size: 13.5px; } .ptb-bars small { color: var(--muted); } .ptb-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--accent); margin-left: 4px; } .ptb-big { font-size: 24px; }
+.ptb-ih { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; } .ptb-ih h2 { margin: 0; } .ptb-inv .tbl td.num, .ptb-inv .tbl th:last-child { text-align: right; }
+@media print { body.ptb-print .hdr, body.ptb-print .tabbar, body.ptb-print #topnav, body.ptb-print .vhead, body.ptb-print .ptb-np, body.ptb-print #toast, body.ptb-print .tlv-dock { display: none !important; } body.ptb-print .ptb-inv { border: 0; box-shadow: none; background: #fff; color: #000; } }
+
 /* ── Nervous system overlay (js/cnslab.js) ── */
 .cns { --cn: #3ee8dc; background: #050f1b; color: #eafcff; border: 1px solid rgba(62, 232, 220, .35); border-radius: 18px; padding: 12px 14px; font-size: 13px; }
 #cns-ov { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 44; width: 372px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 110px); overflow-y: auto; box-shadow: 0 18px 44px -14px rgba(0, 0, 0, .7); } #cns-ov.small { width: auto; }
@@ -4987,8 +5001,8 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" role="status" hidden></div>
 
-<script src="js/myo-1.99b74521af.js"></script>
-<script src="js/myo-2.6b7d8944b1.js"></script>
-<script src="js/myo-3.57d8f8e2cd.js"></script>
-<script src="js/myo-4.bdacbe68dc.js"></script>
-<script src="js/myo-5.ddca8de714.js"></script>
+<script src="js/myo-1.e02b5682f7.js"></script>
+<script src="js/myo-2.550e284b65.js"></script>
+<script src="js/myo-3.01bd1a14de.js"></script>
+<script src="js/myo-4.1a5985f7fd.js"></script>
+<script src="js/myo-5.acb5ad2fca.js"></script>
