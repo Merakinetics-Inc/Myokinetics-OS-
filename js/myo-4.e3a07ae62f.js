@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 4: 28 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"neuromotor.js"],[979,"symmetry.js"],[1565,"doctor.js"],[2010,"practice.js"],[2771,"beta.js"],[2927,"brainrec.js"],[3625,"moveanat.js"],[4102,"mindset.js"],[4446,"ephem.js"],[4570,"design.js"],[4764,"afterdeath.js"],[4914,"facility.js"],[5469,"ptbiz.js"],[5780,"ptcoach.js"],[5953,"education.js"],[6074,"governance.js"],[6156,"biomech.js"],[6298,"emotions.js"],[6414,"engine.js"],[6900,"gut.js"],[7152,"eatout.js"],[7286,"glp.js"],[7402,"wbscan.js"],[7600,"citations.js"],[7605,"watch.js"],[8023,"adopt.js"],[8336,"livescan.js"],[8739,"office.js"]];
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"neuromotor.js"],[979,"symmetry.js"],[1567,"doctor.js"],[2012,"practice.js"],[2773,"beta.js"],[2929,"brainrec.js"],[3627,"moveanat.js"],[4104,"mindset.js"],[4448,"ephem.js"],[4572,"design.js"],[4766,"afterdeath.js"],[4916,"facility.js"],[5471,"ptbiz.js"],[5782,"ptcoach.js"],[5955,"education.js"],[6076,"governance.js"],[6158,"biomech.js"],[6300,"emotions.js"],[6416,"engine.js"],[6902,"gut.js"],[7154,"eatout.js"],[7288,"glp.js"],[7404,"wbscan.js"],[7602,"citations.js"],[7607,"watch.js"],[8025,"adopt.js"],[8338,"livescan.js"],[8741,"office.js"]];
 try {
 /* ═══ MYO — NEUROMOTOR LAB: how the nervous system learns, controls and adapts movement, measured and modelled ═══
    Your nervous system · today's state of the nervous system for learning, speed and heavy work, from finger tapping,
@@ -1544,6 +1544,8 @@ try {
 
   /* ── read-only views for the engines (Insights, Myo AI) ── */
   OS.symmetry = {
+    // the four-week retest, for the calendar in Care (none while recovering from surgery)
+    calendar(s) { const r = plan(s).items.find((i) => i.id === 'retest'), on = dayKey(); return r && r.due ? [{ d: r.due < on ? on : r.due, title: 'Repeat your symmetry tests', cat: 'Training' }] : []; },
     TESTS, SRC, ensure, handedness, gapOf, measures, score, history, plan, tapStats, swayStats,
     // for Myo AI: dominance, the score and the largest gaps
     summary(s) {
@@ -9444,4 +9446,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.4885af13f7.js.map
+//# sourceMappingURL=myo-4.e3a07ae62f.js.map

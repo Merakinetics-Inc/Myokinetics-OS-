@@ -566,6 +566,8 @@
 
   /* ── read-only views for the engines (Insights, Myo AI) ── */
   OS.symmetry = {
+    // the four-week retest, for the calendar in Care (none while recovering from surgery)
+    calendar(s) { const r = plan(s).items.find((i) => i.id === 'retest'), on = dayKey(); return r && r.due ? [{ d: r.due < on ? on : r.due, title: 'Repeat your symmetry tests', cat: 'Training' }] : []; },
     TESTS, SRC, ensure, handedness, gapOf, measures, score, history, plan, tapStats, swayStats,
     // for Myo AI: dominance, the score and the largest gaps
     summary(s) {

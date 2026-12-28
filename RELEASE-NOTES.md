@@ -1,4 +1,4 @@
-# Myo 2.15.0 (build 114) — release notes · Beta 1 · Trainer check-ins
+# Myo 2.16.0 (build 115) — release notes · Beta 1 · Automatic backup
 
 Released 27 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,19 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.16.0 (build 115): Automatic backup, a restore fix and more calendar dates
+
+- **Fixed: restoring from a file left some data behind.** Emotions, Design chart, Biomechanics trials and the After death
+  plan were in the file but didn't come back. They do now, from files already downloaded too. The end-of-life plan and
+  some learning progress weren't in the file at all: download a new copy to include them.
+- **Automatic backup** (Profile › Your data rights). On a computer with Chrome or Edge, choose a folder once and Myo saves
+  a copy there each day your data changes, while Myo is open. It keeps the last seven and touches no other files.
+- **A reminder on Today** everywhere else: after three days with no copy, then once a month.
+- **Myo asks your browser to keep its data** when space runs low.
+- Copies aren't locked, and leave out photos, scans, Trainer business and Facility records.
+- **Care calendar:** blood tests to repeat, medicine refills and symmetry retests now appear. A downloaded calendar leaves
+  medicine names out.
 
 ## New in 2.15.0 (build 114): Trainer check-ins
 

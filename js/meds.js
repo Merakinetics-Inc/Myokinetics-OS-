@@ -147,7 +147,9 @@
     try { await navigator.clipboard.writeText(text); OS.toast('Copied. Paste it into a message or your visit notes.'); } catch { OS.toast('Couldn’t copy here. The list is on the page.'); }
   });
 
-  OS.meds = { adherence, refillOf, status(s) {
+  // refill dates for the calendar in Care. A downloaded calendar file gets the plain wording, without the medicine's name
+  const calendar = (s) => active(s).filter((m) => m.refill).map((m) => ({ d: m.refill < dayKey() ? dayKey() : m.refill, title: `Refill: ${m.name}`, pub: 'Medicine refill', cat: 'Medicines' }));
+  OS.meds = { adherence, refillOf, calendar, status(s) {
     const A = active(s); if (!A.length) return null;
     const today = dayKey(), left = A.filter((m) => schedOf(m) && schedOf(m)[2]).reduce((a, m) => a + Math.max(0, schedOf(m)[2] - takenOn(m, today)), 0);
     const due = A.map(refillOf).filter((r) => r && r.days <= 7).length;

@@ -1,6 +1,6 @@
 /* ═══ MYO — CARE AND CALENDAR: your care team, appointments, visit prep, routines, and everything coming up in Myo ═══
    Upcoming  · one calendar of dated items from across Myo (appointments, surgery, pregnancy milestones, period
-               predictions, harvests, pantry use-by, experiments, sleep study) plus screenings due for your age, with
+               predictions, harvests, pantry use-by, experiments, sleep study, blood tests to repeat, medicine refills) plus screenings due for your age, with
                a single .ics export for any phone or computer calendar
    Check-ups · dental, eye and hearing exams: last done, next due (from the body areas, on this device), booked or not,
                with Book it and Had it today; due and overdue exams also appear in the calendar
@@ -38,6 +38,7 @@
     if (OS.dna) { try { OS.dna.calendar(s).forEach((x) => add(x.d, x.title, x.cat, 'dna')); } catch { /* the DNA plan never blocks the calendar */ } }
     if (OS.secretary) { try { OS.secretary.calendar().forEach((x) => add(x.d, x.title, x.cat, 'secretary', x.time ? { time: x.time } : {})); } catch { /* tasks never block the calendar */ } }
     if (OS.areas && OS.areas.calendar) { try { OS.areas.calendar(s).forEach((x) => add(x.d, x.title, x.cat, x.area)); } catch { /* check-ups never block the calendar */ } }
+    [['scorecard', OS.scorecard], ['meds', OS.meds], ['symmetry', OS.symmetry]].forEach(([go, M]) => { if (M && M.calendar) { try { M.calendar(s).forEach((x) => add(x.d, x.title, x.cat, go, x.pub ? { pub: x.pub } : {})); } catch { /* these never block the calendar */ } } });
     (K(s).routines || []).forEach((r) => { for (let i = 0; i < 7; i++) { const d = addDays(new Date(), i), code = DOW[(d.getDay() + 6) % 7][0]; if (!r.days || !r.days.length || r.days.includes(code)) { add(dayKey(d), r.title, 'Routine', 'care', { time: r.time, routine: true }); } } });
     return out.sort((a, b) => (a.d + (a.time || '99')).localeCompare(b.d + (b.time || '99')));
   }
@@ -101,7 +102,7 @@
     const days = Object.keys(byDay).sort();
     return `<section class="card"><div class="card-h"><h2>Next 4 months</h2><button class="btn ghost sm" data-act="ca-ics-all" ${U.length ? '' : 'disabled'}>${icon('download', 14)} Add all to my calendar</button></div>
         ${days.length ? `<ol class="ca-days">${days.map((d) => `<li><h3>${esc(new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</h3><ul>${byDay[d].map((e) => `<li><span class="ca-cat">${esc(e.cat)}</span> ${e.time ? `<b class="num">${esc(e.time)}</b> ` : ''}<a href="#${e.go}">${esc(e.title)}</a></li>`).join('')}</ul></li>`).join('')}</ol>`
-        : '<p class="small muted">Nothing dated yet. Appointments, surgery, pregnancy, cycle, dental, eye and hearing check-ups, garden, pantry and experiments all appear here as you use them.</p>'}
+        : '<p class="small muted">Nothing dated yet. Appointments, surgery, pregnancy, cycle, dental, eye and hearing check-ups, blood tests to repeat, medicine refills, garden, pantry and experiments all appear here as you use them.</p>'}
         <p class="fine">The calendar file works with Apple, Google and Outlook calendars. It includes routines as repeating events.</p></section>
       ${checkupsCard(s)}
       ${scr.length ? `<section class="card"><div class="card-h"><h2>Screenings for your age</h2><a class="btn ghost sm" href="#longevity">Longevity</a></div><ul class="fd-pan">${scr.map((x) => `<li><b>${esc(x.t)}</b> <span class="muted small">${esc(x.how)}</span> <button class="link small" data-act="ca-book" data-t="${esc(x.t)}">Plan it</button></li>`).join('')}</ul>
@@ -193,7 +194,7 @@
   OS.act('ca-perm', async () => { try { await Notification.requestPermission(); } catch { /* */ } if (Notification.permission === 'granted') put((X) => { X.notify = true; }); else OS.render(); });
   OS.act('ca-ics', (el) => { const a = (K(OS.state).appts || []).find((x) => x.id === el.dataset.id); if (a) save(`myo-appointment-${a.d}.ics`, ics([{ d: a.d, time: a.time, dur: 30, title: a.why || 'Appointment', where: a.where, desc: a.who ? `With ${a.who}` : '', alarm: a.time ? 60 : 0, uid: a.id }])); });
   OS.act('ca-ics-routines', () => save('myo-routines.ics', ics((K(OS.state).routines || []).map(routineEvent))));
-  OS.act('ca-ics-all', () => { const s = OS.state, U = upcoming(s).filter((e) => !e.routine); save('myo-calendar.ics', ics([...U.map((e) => ({ d: e.d, time: e.time, title: `${e.title}`, where: e.where, desc: `From Myo · ${e.cat}`, alarm: e.cat === 'Appointment' && e.time ? 60 : 0, uid: e.id || `${e.d}-${e.cat}-${e.title}`.replace(/[^\w-]/g, '').slice(0, 60) })), ...(K(s).routines || []).map(routineEvent)])); });
+  OS.act('ca-ics-all', () => { const s = OS.state, U = upcoming(s).filter((e) => !e.routine); save('myo-calendar.ics', ics([...U.map((e) => ({ d: e.d, time: e.time, title: e.pub || `${e.title}`, where: e.where, desc: `From Myo · ${e.cat}`, alarm: e.cat === 'Appointment' && e.time ? 60 : 0, uid: e.id || `${e.d}-${e.cat}-${e.pub || e.title}`.replace(/[^\w-]/g, '').slice(0, 60) })), ...(K(s).routines || []).map(routineEvent)])); });
   OS.act('ca-print', () => {
     const s = OS.state, P = prepItems(s), Q = K(s).questions || [], w = window.open('', '_blank', 'width=700,height=800'); if (!w) { OS.toast('Allow pop-ups to print'); return; }
     w.document.write(`<!doctype html><meta charset="utf-8"><title>Visit sheet</title><style>body{font:13px/1.45 system-ui,sans-serif;margin:24px;max-width:680px}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}li{margin:3px 0}.c{color:#555;font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-right:6px}</style>

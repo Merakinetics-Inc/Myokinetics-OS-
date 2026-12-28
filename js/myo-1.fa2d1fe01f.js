@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 1: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[612,"native.js"],[713,"anatomy.js"],[808,"health.js"],[1413,"sections.js"],[1423,"modmenu.js"],[1489,"coremenu.js"],[1660,"train.js"],[2194,"videos.js"],[2318,"formrules.js"],[3078,"exlib.js"],[3331,"ar.js"],[3726,"scan.js"],[4188,"athlete.js"],[4509,"enhance.js"],[4679,"longevity.js"],[4981,"wearables.js"],[5481,"imaging.js"],[6153,"function.js"],[6333,"augment.js"],[6533,"anatomy3d.js"],[7143,"onboard.js"],[7336,"welcome.js"],[7477,"setup.js"],[7810,"recovery.js"],[8088,"pt.js"],[8225,"sleep.js"],[8558,"looks.js"],[9000,"connect.js"],[9572,"avatar.js"],[9745,"voice.js"],[9903,"gym.js"],[10100,"coach.js"]];
+(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[612,"native.js"],[713,"anatomy.js"],[808,"health.js"],[1414,"sections.js"],[1424,"modmenu.js"],[1490,"coremenu.js"],[1661,"train.js"],[2195,"videos.js"],[2319,"formrules.js"],[3079,"exlib.js"],[3332,"ar.js"],[3727,"scan.js"],[4189,"athlete.js"],[4510,"enhance.js"],[4680,"longevity.js"],[4982,"wearables.js"],[5482,"imaging.js"],[6154,"function.js"],[6334,"augment.js"],[6534,"anatomy3d.js"],[7144,"onboard.js"],[7337,"welcome.js"],[7478,"setup.js"],[7811,"recovery.js"],[8089,"pt.js"],[8226,"sleep.js"],[8559,"looks.js"],[9001,"connect.js"],[9573,"avatar.js"],[9746,"voice.js"],[9904,"gym.js"],[10101,"coach.js"]];
 try {
 /* ═══════════════════════════════════════════════════════════════════
    MYOKINETICS OS v4 — CORE
@@ -528,7 +528,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.15.0', BUILD: 114, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.16.0', BUILD: 115, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -894,6 +894,7 @@ try {
       return `${redFlagBanner(sc)}${OS.watch ? OS.watch.banner(s, 'today') : ''}${termsCard(s)}${sampleBanner(s)}
       ${head(now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }), 'Command center', `${doneN} of ${items.length} protocol actions done · ${sc.readiness == null ? 'connect a ring or strap for readiness' : 'readiness ' + sc.readiness}`)}
       ${!sc.redFlags.length && OS.onboard ? OS.onboard.todayCard(s) : ''}
+      ${OS.backup ? OS.backup.todayCard(s) : ''}
       ${!sc.redFlags.length && OS.learning && OS.learning.nextCard ? OS.learning.nextCard(s) : ''}
       ${commandStage(s, sc, items, done, setsDone)}
       ${OS.Scan ? OS.Scan.insight(s, sc, systemsOf(s, sc)) : ''}
@@ -10433,4 +10434,4 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
   OS.coachLocal = offlineAnswer;   // the built-in coach, for the tests (tools/test.mjs)
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.cd8cbad71a.js.map
+//# sourceMappingURL=myo-1.fa2d1fe01f.js.map

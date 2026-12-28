@@ -87,6 +87,7 @@
       return `${redFlagBanner(sc)}${OS.watch ? OS.watch.banner(s, 'today') : ''}${termsCard(s)}${sampleBanner(s)}
       ${head(now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }), 'Command center', `${doneN} of ${items.length} protocol actions done · ${sc.readiness == null ? 'connect a ring or strap for readiness' : 'readiness ' + sc.readiness}`)}
       ${!sc.redFlags.length && OS.onboard ? OS.onboard.todayCard(s) : ''}
+      ${OS.backup ? OS.backup.todayCard(s) : ''}
       ${!sc.redFlags.length && OS.learning && OS.learning.nextCard ? OS.learning.nextCard(s) : ''}
       ${commandStage(s, sc, items, done, setsDone)}
       ${OS.Scan ? OS.Scan.insight(s, sc, systemsOf(s, sc)) : ''}

@@ -211,5 +211,11 @@
     catch { OS.toast('Couldn’t copy here. Select the list on the page instead.'); }
   });
 
-  OS.scorecard = { rows, summary, due, status(s) { if (!OS.record) return null; const S = summary(s); return [`${S.tested} of ${S.total} markers${S.due ? ` · ${S.due} due` : ''}`, S.due ? 'warn' : S.tested ? 'good' : 'muted']; } };
+  // blood tests that have come round, for the calendar in Care: dates within two weeks of each other become one visit
+  function calendar(s) {
+    if (!OS.record) return []; const on = dayKey(), L = rows(s).filter((r) => r.kind === 'lab' && r.v != null && r.due && r.due.at).map((r) => ({ at: r.due.at < on ? on : r.due.at })).sort((a, b) => a.at.localeCompare(b.at)), out = [];
+    L.forEach((r) => { const g = out[out.length - 1]; if (g && r.at <= plus(g.d, 14)) g.n++; else out.push({ d: r.at, n: 1 }); });
+    return out.map((g) => ({ d: g.d, title: `Blood test: ${g.n} marker${g.n === 1 ? '' : 's'} to repeat`, cat: 'Labs' }));
+  }
+  OS.scorecard = { rows, summary, due, calendar, status(s) { if (!OS.record) return null; const S = summary(s); return [`${S.tested} of ${S.total} markers${S.due ? ` · ${S.due} due` : ''}`, S.due ? 'warn' : S.tested ? 'good' : 'muted']; } };
 })();

@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 3: 28 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[3] = [[4,"insights.js"],[198,"proof.js"],[490,"cycle.js"],[632,"env.js"],[775,"care.js"],[986,"cases.js"],[1249,"academy.js"],[1401,"face.js"],[1706,"cancer.js"],[1959,"learn.js"],[2347,"explorer.js"],[2541,"lifedash.js"],[2748,"aibio.js"],[2964,"record.js"],[3433,"scorecard.js"],[3650,"meds.js"],[3808,"journal.js"],[4020,"graph.js"],[4301,"optimize.js"],[4632,"learning.js"],[4837,"areas.js"],[5527,"whole.js"],[5675,"neuro.js"],[6076,"market.js"],[6272,"compass.js"],[6953,"secretary.js"],[7713,"bodyscan.js"],[8507,"bodycheck.js"]];
+(self.__myoParts = self.__myoParts || {})[3] = [[4,"insights.js"],[198,"proof.js"],[490,"cycle.js"],[632,"env.js"],[775,"care.js"],[987,"cases.js"],[1250,"academy.js"],[1402,"face.js"],[1707,"cancer.js"],[1960,"learn.js"],[2348,"explorer.js"],[2542,"lifedash.js"],[2749,"aibio.js"],[2965,"record.js"],[3434,"scorecard.js"],[3657,"meds.js"],[3817,"journal.js"],[4029,"graph.js"],[4310,"optimize.js"],[4641,"learning.js"],[4846,"areas.js"],[5536,"whole.js"],[5684,"neuro.js"],[6085,"market.js"],[6281,"compass.js"],[6962,"secretary.js"],[7722,"bodyscan.js"],[8516,"bodycheck.js"]];
 try {
 /* ═══ MYO — INSIGHTS: one daily table from every Myo log, what moves with what, and experiments on yourself ═══
    Week        · this week against last week for every tracked measure, with 4-week sparklines
@@ -774,7 +774,7 @@ try {
 try {
 /* ═══ MYO — CARE AND CALENDAR: your care team, appointments, visit prep, routines, and everything coming up in Myo ═══
    Upcoming  · one calendar of dated items from across Myo (appointments, surgery, pregnancy milestones, period
-               predictions, harvests, pantry use-by, experiments, sleep study) plus screenings due for your age, with
+               predictions, harvests, pantry use-by, experiments, sleep study, blood tests to repeat, medicine refills) plus screenings due for your age, with
                a single .ics export for any phone or computer calendar
    Check-ups · dental, eye and hearing exams: last done, next due (from the body areas, on this device), booked or not,
                with Book it and Had it today; due and overdue exams also appear in the calendar
@@ -812,6 +812,7 @@ try {
     if (OS.dna) { try { OS.dna.calendar(s).forEach((x) => add(x.d, x.title, x.cat, 'dna')); } catch { /* the DNA plan never blocks the calendar */ } }
     if (OS.secretary) { try { OS.secretary.calendar().forEach((x) => add(x.d, x.title, x.cat, 'secretary', x.time ? { time: x.time } : {})); } catch { /* tasks never block the calendar */ } }
     if (OS.areas && OS.areas.calendar) { try { OS.areas.calendar(s).forEach((x) => add(x.d, x.title, x.cat, x.area)); } catch { /* check-ups never block the calendar */ } }
+    [['scorecard', OS.scorecard], ['meds', OS.meds], ['symmetry', OS.symmetry]].forEach(([go, M]) => { if (M && M.calendar) { try { M.calendar(s).forEach((x) => add(x.d, x.title, x.cat, go, x.pub ? { pub: x.pub } : {})); } catch { /* these never block the calendar */ } } });
     (K(s).routines || []).forEach((r) => { for (let i = 0; i < 7; i++) { const d = addDays(new Date(), i), code = DOW[(d.getDay() + 6) % 7][0]; if (!r.days || !r.days.length || r.days.includes(code)) { add(dayKey(d), r.title, 'Routine', 'care', { time: r.time, routine: true }); } } });
     return out.sort((a, b) => (a.d + (a.time || '99')).localeCompare(b.d + (b.time || '99')));
   }
@@ -875,7 +876,7 @@ try {
     const days = Object.keys(byDay).sort();
     return `<section class="card"><div class="card-h"><h2>Next 4 months</h2><button class="btn ghost sm" data-act="ca-ics-all" ${U.length ? '' : 'disabled'}>${icon('download', 14)} Add all to my calendar</button></div>
         ${days.length ? `<ol class="ca-days">${days.map((d) => `<li><h3>${esc(new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</h3><ul>${byDay[d].map((e) => `<li><span class="ca-cat">${esc(e.cat)}</span> ${e.time ? `<b class="num">${esc(e.time)}</b> ` : ''}<a href="#${e.go}">${esc(e.title)}</a></li>`).join('')}</ul></li>`).join('')}</ol>`
-        : '<p class="small muted">Nothing dated yet. Appointments, surgery, pregnancy, cycle, dental, eye and hearing check-ups, garden, pantry and experiments all appear here as you use them.</p>'}
+        : '<p class="small muted">Nothing dated yet. Appointments, surgery, pregnancy, cycle, dental, eye and hearing check-ups, blood tests to repeat, medicine refills, garden, pantry and experiments all appear here as you use them.</p>'}
         <p class="fine">The calendar file works with Apple, Google and Outlook calendars. It includes routines as repeating events.</p></section>
       ${checkupsCard(s)}
       ${scr.length ? `<section class="card"><div class="card-h"><h2>Screenings for your age</h2><a class="btn ghost sm" href="#longevity">Longevity</a></div><ul class="fd-pan">${scr.map((x) => `<li><b>${esc(x.t)}</b> <span class="muted small">${esc(x.how)}</span> <button class="link small" data-act="ca-book" data-t="${esc(x.t)}">Plan it</button></li>`).join('')}</ul>
@@ -967,7 +968,7 @@ try {
   OS.act('ca-perm', async () => { try { await Notification.requestPermission(); } catch { /* */ } if (Notification.permission === 'granted') put((X) => { X.notify = true; }); else OS.render(); });
   OS.act('ca-ics', (el) => { const a = (K(OS.state).appts || []).find((x) => x.id === el.dataset.id); if (a) save(`myo-appointment-${a.d}.ics`, ics([{ d: a.d, time: a.time, dur: 30, title: a.why || 'Appointment', where: a.where, desc: a.who ? `With ${a.who}` : '', alarm: a.time ? 60 : 0, uid: a.id }])); });
   OS.act('ca-ics-routines', () => save('myo-routines.ics', ics((K(OS.state).routines || []).map(routineEvent))));
-  OS.act('ca-ics-all', () => { const s = OS.state, U = upcoming(s).filter((e) => !e.routine); save('myo-calendar.ics', ics([...U.map((e) => ({ d: e.d, time: e.time, title: `${e.title}`, where: e.where, desc: `From Myo · ${e.cat}`, alarm: e.cat === 'Appointment' && e.time ? 60 : 0, uid: e.id || `${e.d}-${e.cat}-${e.title}`.replace(/[^\w-]/g, '').slice(0, 60) })), ...(K(s).routines || []).map(routineEvent)])); });
+  OS.act('ca-ics-all', () => { const s = OS.state, U = upcoming(s).filter((e) => !e.routine); save('myo-calendar.ics', ics([...U.map((e) => ({ d: e.d, time: e.time, title: e.pub || `${e.title}`, where: e.where, desc: `From Myo · ${e.cat}`, alarm: e.cat === 'Appointment' && e.time ? 60 : 0, uid: e.id || `${e.d}-${e.cat}-${e.pub || e.title}`.replace(/[^\w-]/g, '').slice(0, 60) })), ...(K(s).routines || []).map(routineEvent)])); });
   OS.act('ca-print', () => {
     const s = OS.state, P = prepItems(s), Q = K(s).questions || [], w = window.open('', '_blank', 'width=700,height=800'); if (!w) { OS.toast('Allow pop-ups to print'); return; }
     w.document.write(`<!doctype html><meta charset="utf-8"><title>Visit sheet</title><style>body{font:13px/1.45 system-ui,sans-serif;margin:24px;max-width:680px}h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 6px}li{margin:3px 0}.c{color:#555;font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-right:6px}</style>
@@ -3643,7 +3644,13 @@ try {
     catch { OS.toast('Couldn’t copy here. Select the list on the page instead.'); }
   });
 
-  OS.scorecard = { rows, summary, due, status(s) { if (!OS.record) return null; const S = summary(s); return [`${S.tested} of ${S.total} markers${S.due ? ` · ${S.due} due` : ''}`, S.due ? 'warn' : S.tested ? 'good' : 'muted']; } };
+  // blood tests that have come round, for the calendar in Care: dates within two weeks of each other become one visit
+  function calendar(s) {
+    if (!OS.record) return []; const on = dayKey(), L = rows(s).filter((r) => r.kind === 'lab' && r.v != null && r.due && r.due.at).map((r) => ({ at: r.due.at < on ? on : r.due.at })).sort((a, b) => a.at.localeCompare(b.at)), out = [];
+    L.forEach((r) => { const g = out[out.length - 1]; if (g && r.at <= plus(g.d, 14)) g.n++; else out.push({ d: r.at, n: 1 }); });
+    return out.map((g) => ({ d: g.d, title: `Blood test: ${g.n} marker${g.n === 1 ? '' : 's'} to repeat`, cat: 'Labs' }));
+  }
+  OS.scorecard = { rows, summary, due, calendar, status(s) { if (!OS.record) return null; const S = summary(s); return [`${S.tested} of ${S.total} markers${S.due ? ` · ${S.due} due` : ''}`, S.due ? 'warn' : S.tested ? 'good' : 'muted']; } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
@@ -3796,7 +3803,9 @@ try {
     try { await navigator.clipboard.writeText(text); OS.toast('Copied. Paste it into a message or your visit notes.'); } catch { OS.toast('Couldn’t copy here. The list is on the page.'); }
   });
 
-  OS.meds = { adherence, refillOf, status(s) {
+  // refill dates for the calendar in Care. A downloaded calendar file gets the plain wording, without the medicine's name
+  const calendar = (s) => active(s).filter((m) => m.refill).map((m) => ({ d: m.refill < dayKey() ? dayKey() : m.refill, title: `Refill: ${m.name}`, pub: 'Medicine refill', cat: 'Medicines' }));
+  OS.meds = { adherence, refillOf, calendar, status(s) {
     const A = active(s); if (!A.length) return null;
     const today = dayKey(), left = A.filter((m) => schedOf(m) && schedOf(m)[2]).reduce((a, m) => a + Math.max(0, schedOf(m)[2] - takenOn(m, today)), 0);
     const due = A.map(refillOf).filter((r) => r && r.days <= 7).length;
@@ -9115,4 +9124,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-3.01bd1a14de.js.map
+//# sourceMappingURL=myo-3.7894391000.js.map

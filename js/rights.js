@@ -8,7 +8,10 @@
   const { esc, icon } = OS;
   let step = null, pending = null, msg = '', busy = false;
   const LS_PREFIX = /^(myo|myokinetics)/, KEEP = new Set(['myo-look']);
-  const IDB = ['mk-imaging', 'mk-scan', 'myo-skin'];
+  const IDB = ['mk-imaging', 'mk-scan', 'myo-skin', 'myo-backup'];
+  // smaller stores with no reader of their own, copied as they are: the end-of-life plan, learning progress and page notes
+  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent'];
+  const rawStore = (k) => { try { return JSON.parse(localStorage.getItem(`myo-${k}`)); } catch { return null; } };
 
   function exportJSON() {
     const u = OS.auth && OS.auth.user;
@@ -50,16 +53,17 @@
       breathlab: OS.breathlab ? OS.breathlab.read() : null,
       twinlive: OS.twinlive ? OS.twinlive.read() : null,
       liftcoach: OS.liftcoach ? OS.liftcoach.read() : null,
-      cnslab: OS.cns ? OS.cns.read() : null
+      cnslab: OS.cns ? OS.cns.read() : null,
+      more: Object.fromEntries(MORE.map((k) => [k, rawStore(k)]).filter(([, v]) => v != null))
     }, null, 2);
   }
   async function download() {
     const json = exportJSON(), name = `myo-data-${OS.dayKey()}.json`, dl = OS.caps && OS.caps.downloads;
-    if (dl) { try { await dl.save({ filename: name, data: json }); OS.toast('Saved your data file'); } catch { /* declined */ } return; }
+    if (dl) { try { await dl.save({ filename: name, data: json }); if (OS.backup) OS.backup.note(); OS.toast('Saved your data file'); } catch { /* declined */ } return; }
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    OS.toast('Downloaded your data file');
+    if (OS.backup) OS.backup.note(); OS.toast('Downloaded your data file');
   }
   // a file is accepted only if it looks like Myo state
   function parse(text) {
@@ -67,7 +71,8 @@
     const st = j && j.format === 'myo-export' ? j.state : j;
     const ok = st && st.v === 4 && Array.isArray(st.markers) && st.profile && st.training && st.nutrition && st.life;
     if (!ok) throw new Error("That file isn't a Myo data file.");
-    return { state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null, practice: j && j.format === 'myo-export' && j.practice && typeof j.practice === 'object' && Array.isArray(j.practice.log) ? j.practice : null, beta: j && j.format === 'myo-export' && j.beta && typeof j.beta === 'object' ? j.beta : null, brainrec: j && j.format === 'myo-export' && j.brainrec && typeof j.brainrec === 'object' ? j.brainrec : null, moveanat: j && j.format === 'myo-export' && j.moveanat && typeof j.moveanat === 'object' ? j.moveanat : null, mindset: j && j.format === 'myo-export' && j.mindset && typeof j.mindset === 'object' ? j.mindset : null, engine: j && j.format === 'myo-export' && j.engine && typeof j.engine === 'object' ? j.engine : null, gut: j && j.format === 'myo-export' && j.gut && typeof j.gut === 'object' ? j.gut : null, eatout: j && j.format === 'myo-export' && j.eatout && typeof j.eatout === 'object' ? j.eatout : null, glp: j && j.format === 'myo-export' && j.glp && typeof j.glp === 'object' ? j.glp : null, wbscan: j && j.format === 'myo-export' && j.wbscan && typeof j.wbscan === 'object' ? j.wbscan : null, watch: j && j.format === 'myo-export' && j.watch && typeof j.watch === 'object' ? j.watch : null, fhirlink: j && j.format === 'myo-export' && j.fhirlink && typeof j.fhirlink === 'object' ? j.fhirlink : null, office: j && j.format === 'myo-export' && j.office && typeof j.office === 'object' ? j.office : null, partners: j && j.format === 'myo-export' && j.partners && typeof j.partners === 'object' ? j.partners : null, consult: j && j.format === 'myo-export' && j.consult && typeof j.consult === 'object' ? j.consult : null, techlab: j && j.format === 'myo-export' && j.techlab && typeof j.techlab === 'object' ? j.techlab : null, twinsec: j && j.format === 'myo-export' && j.twinsec && typeof j.twinsec === 'object' ? j.twinsec : null, metab: j && j.format === 'myo-export' && j.metab && typeof j.metab === 'object' ? j.metab : null, breathlab: j && j.format === 'myo-export' && j.breathlab && typeof j.breathlab === 'object' ? j.breathlab : null, twinlive: j && j.format === 'myo-export' && j.twinlive && typeof j.twinlive === 'object' ? j.twinlive : null, liftcoach: j && j.format === 'myo-export' && j.liftcoach && typeof j.liftcoach === 'object' ? j.liftcoach : null, cnslab: j && j.format === 'myo-export' && j.cnslab && typeof j.cnslab === 'object' ? j.cnslab : null, dna: j && j.format === 'myo-export' && j.dna && typeof j.dna === 'object' && j.dna.g ? j.dna : null };
+    const part = (k) => (j && j.format === 'myo-export' && j[k] && typeof j[k] === 'object' ? j[k] : null);
+    return { design: part('design'), afterdeath: part('afterdeath'), biomech: part('biomech'), emotions: part('emotions'), more: part('more'), state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null, practice: j && j.format === 'myo-export' && j.practice && typeof j.practice === 'object' ? j.practice : null, beta: j && j.format === 'myo-export' && j.beta && typeof j.beta === 'object' ? j.beta : null, brainrec: j && j.format === 'myo-export' && j.brainrec && typeof j.brainrec === 'object' ? j.brainrec : null, moveanat: j && j.format === 'myo-export' && j.moveanat && typeof j.moveanat === 'object' ? j.moveanat : null, mindset: j && j.format === 'myo-export' && j.mindset && typeof j.mindset === 'object' ? j.mindset : null, engine: j && j.format === 'myo-export' && j.engine && typeof j.engine === 'object' ? j.engine : null, gut: j && j.format === 'myo-export' && j.gut && typeof j.gut === 'object' ? j.gut : null, eatout: j && j.format === 'myo-export' && j.eatout && typeof j.eatout === 'object' ? j.eatout : null, glp: j && j.format === 'myo-export' && j.glp && typeof j.glp === 'object' ? j.glp : null, wbscan: j && j.format === 'myo-export' && j.wbscan && typeof j.wbscan === 'object' ? j.wbscan : null, watch: j && j.format === 'myo-export' && j.watch && typeof j.watch === 'object' ? j.watch : null, fhirlink: j && j.format === 'myo-export' && j.fhirlink && typeof j.fhirlink === 'object' ? j.fhirlink : null, office: j && j.format === 'myo-export' && j.office && typeof j.office === 'object' ? j.office : null, partners: j && j.format === 'myo-export' && j.partners && typeof j.partners === 'object' ? j.partners : null, consult: j && j.format === 'myo-export' && j.consult && typeof j.consult === 'object' ? j.consult : null, techlab: j && j.format === 'myo-export' && j.techlab && typeof j.techlab === 'object' ? j.techlab : null, twinsec: j && j.format === 'myo-export' && j.twinsec && typeof j.twinsec === 'object' ? j.twinsec : null, metab: j && j.format === 'myo-export' && j.metab && typeof j.metab === 'object' ? j.metab : null, breathlab: j && j.format === 'myo-export' && j.breathlab && typeof j.breathlab === 'object' ? j.breathlab : null, twinlive: j && j.format === 'myo-export' && j.twinlive && typeof j.twinlive === 'object' ? j.twinlive : null, liftcoach: j && j.format === 'myo-export' && j.liftcoach && typeof j.liftcoach === 'object' ? j.liftcoach : null, cnslab: j && j.format === 'myo-export' && j.cnslab && typeof j.cnslab === 'object' ? j.cnslab : null, dna: j && j.format === 'myo-export' && j.dna && typeof j.dna === 'object' && j.dna.g ? j.dna : null };
   }
 
   function card(s) {
@@ -78,7 +83,7 @@
       confirm = `<div class="confirm" role="group" aria-label="Restore from file"><p><b>Replace your data with this file?</b> It holds ${n} lab result${n === 1 ? '' : 's'}${pending.at ? `, saved ${esc(new Date(pending.at).toLocaleDateString())}` : ''}. Everything Myo stores now is replaced${signed ? ', here and in your Myo account' : ''}.</p>
         <div class="row"><button class="btn" data-act="rights-restore-go">Replace with the file</button><button class="btn ghost" data-act="rights-cancel">Cancel</button></div></div>`;
     } else if (step === 'delete') {
-      confirm = `<div class="confirm danger-zone" role="group" aria-label="Delete everything"><p><b>Delete everything?</b> This removes your data, settings, progress photos and scans from this browser${signed ? ', and deletes your Myo account with its cloud copy, wearable connections and Ingest API keys' : ''}. You can't undo it. Download a copy first if you might want it.</p>${OS.ptbiz && OS.ptbiz.has() ? '<p><b>This also deletes your Trainer business records.</b> They aren\'t in your data download. <a href="#ptbiz">Make a trainer backup first</a>, on its Setup tab.</p>' : ''}
+      confirm = `<div class="confirm danger-zone" role="group" aria-label="Delete everything"><p><b>Delete everything?</b> This removes your data, settings, progress photos and scans from this browser${signed ? ', and deletes your Myo account with its cloud copy, wearable connections and Ingest API keys' : ''}. You can't undo it. Download a copy first if you might want it.</p>${OS.backup && OS.backup.read().folder ? '<p>Copies already saved in your backup folder stay there. Delete them yourself if you don\'t want them.</p>' : ''}${OS.ptbiz && OS.ptbiz.has() ? '<p><b>This also deletes your Trainer business records.</b> They aren\'t in your data download. <a href="#ptbiz">Make a trainer backup first</a>, on its Setup tab.</p>' : ''}
         <div class="row"><button class="btn danger" data-act="rights-delete-go" ${busy ? 'disabled' : ''}>${busy ? 'Deleting…' : signed ? 'Delete my account and data' : 'Delete my data'}</button><button class="btn ghost" data-act="rights-cancel">Keep everything</button></div></div>`;
     }
     return `<section class="card rights" id="rights">
@@ -89,6 +94,7 @@
         <label class="btn ghost rights-file">${icon('upload', 16)} Restore from a file<input type="file" accept="application/json,.json" data-change="rights-file" class="sr"></label>
         <button class="btn ghost danger-t" data-act="rights-delete">${signed ? 'Delete my account' : 'Delete my data'}</button>
       </div>
+      ${OS.backup ? OS.backup.section(s) : ''}
       ${OS.analytics ? OS.analytics.row() : ''}
       ${confirm}
       ${msg ? `<p class="acct-err" role="alert">${esc(msg)}</p>` : ''}
@@ -123,7 +129,8 @@
     if (pending.secretary) { try { localStorage.setItem('myo-secretary', JSON.stringify(pending.secretary)); } catch { /* private mode */ } }
     if (pending.practice) { try { localStorage.setItem('myo-practice', JSON.stringify(pending.practice)); } catch { /* private mode */ } }
     if (pending.beta) { try { localStorage.setItem('myo-beta', JSON.stringify(pending.beta)); } catch { /* private mode */ } }
-    ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive', 'liftcoach', 'cnslab'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
+    ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive', 'liftcoach', 'cnslab', 'design', 'afterdeath', 'biomech', 'emotions'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
+    if (pending.more) MORE.forEach((k) => { if (pending.more[k] != null) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending.more[k])); } catch { /* private mode */ } } });
     if (pending.start && window.MyoOnboard) { const c = window.MyoOnboard.clean(pending.start); if (c.goals.length) window.MyoOnboard.write(Object.assign({}, pending.start, c)); }
     OS.state = st; step = null; pending = null;
     OS.Persist.save(OS.state); OS.go('today'); OS.toast('Restored your data from the file');

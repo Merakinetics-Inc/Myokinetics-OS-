@@ -1,5 +1,5 @@
-/* Myo page scripts, bundle 2: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"system.js"],[201,"hub.js"],[471,"report.js"],[512,"rights.js"],[659,"palette.js"],[849,"myoai.js"],[949,"kitchen.js"],[1216,"motion.js"],[1502,"biochem.js"],[1605,"research.js"],[1709,"score.js"],[1839,"mind.js"],[1991,"mode.js"],[2140,"lifespan.js"],[2338,"pace.js"],[2536,"heart.js"],[3056,"stream.js"],[3415,"logbook.js"],[3544,"bodycomp.js"],[4439,"bci.js"],[5067,"twin.js"],[5570,"surgery.js"],[5835,"atlas.js"],[6106,"flow.js"],[6390,"pregnancy.js"],[6626,"wave.js"],[6734,"food.js"],[7104,"emergency.js"],[7566,"chip.js"],[7891,"organoid.js"],[8299,"biocompute.js"],[8688,"spikebrain.js"],[9153,"brainai.js"]];
+/* Myo page scripts, bundle 2: 34 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"system.js"],[202,"hub.js"],[472,"report.js"],[513,"rights.js"],[667,"backup.js"],[747,"palette.js"],[937,"myoai.js"],[1037,"kitchen.js"],[1304,"motion.js"],[1590,"biochem.js"],[1693,"research.js"],[1797,"score.js"],[1927,"mind.js"],[2079,"mode.js"],[2228,"lifespan.js"],[2426,"pace.js"],[2624,"heart.js"],[3144,"stream.js"],[3503,"logbook.js"],[3632,"bodycomp.js"],[4527,"bci.js"],[5155,"twin.js"],[5658,"surgery.js"],[5923,"atlas.js"],[6194,"flow.js"],[6478,"pregnancy.js"],[6714,"wave.js"],[6822,"food.js"],[7192,"emergency.js"],[7654,"chip.js"],[7979,"organoid.js"],[8387,"biocompute.js"],[8776,"spikebrain.js"],[9241,"brainai.js"]];
 try {
 /* ═══ MYOKINETICS OS v4 — SYSTEM: architecture map of the whole ecosystem ═══ */
 (function () {
@@ -57,6 +57,7 @@ try {
     ['Staff roles and access control', 'live', 'Member, coach, clinician and admin roles from public.staff_roles (admins grant by email, every change recorded); provider pages hidden and locked by role; in Claude the owner is admin; server functions check the role themselves', 'profile'],
     ['Cancer screening', 'live', 'Screening plan from age, organs and risk (USPSTF 2018 to 2024; ACS for higher risk); 14 warning signs and 3 emergency signs; patterns in your data with sources; results log with due dates on the Care calendar; no detection or diagnosis', 'cancer'],
     ['Learn biology', 'live', 'Twelve units: eleven with 34 quiz questions, plus one written from your own labs with its own questions; missed questions come back after 1, 3, 7 and 21 days', 'learn'],
+    ['Backup', 'live', 'Daily copies to a folder the member picks (Chrome or Edge on a computer, while Myo is open, last seven kept), a reminder on Today elsewhere, and a request to the browser to keep Myo’s storage. The file is the member’s own data download', 'profile'],
     ['Trainer business', 'live', 'For personal trainers: clients with readiness checks, one-off and weekly bookings with clash warnings, sessions logged in plain text, packages used up session by session, payments and refunds recorded (never taken), expenses, invoices, CSV files, monthly numbers and a price calculator. Weekly client check-ins by private link, coaching messages written on schedule for the trainer to send, and next steps from plain rules. On the device only, with passphrase-locked backups', 'ptbiz'],
     ['Nervous system overlay', 'live', 'A panel on every page while a session runs: pulse, RMSSD (60 s) and DFA alpha 1 (120 s) from a chest strap, movement and rhythm from the phone, EEG band shares when still, reaction checks, effort and marks over baseline, activity and recovery. Sessions with CSV and JSON export, change against typical error, shuffled rank correlation with other systems, and sealed self-experiments with an exact paired test. Not tested against laboratory equipment', 'cnslab'],
     ['Living cells', 'live', 'Five animated cell scenes: blood, heart muscle, working muscle, nerve and immune cells. Pulse (live with a strap) and blood counts drive them; red cells made each second from red cell count, blood volume (Nadler 1962) and a 120-day lifespan; a USB microscope view of real capillary flow with blood contrast and movement, processed on the device. States what is measured, worked out and only drawn', 'cells'],
@@ -519,7 +520,10 @@ try {
   const { esc, icon } = OS;
   let step = null, pending = null, msg = '', busy = false;
   const LS_PREFIX = /^(myo|myokinetics)/, KEEP = new Set(['myo-look']);
-  const IDB = ['mk-imaging', 'mk-scan', 'myo-skin'];
+  const IDB = ['mk-imaging', 'mk-scan', 'myo-skin', 'myo-backup'];
+  // smaller stores with no reader of their own, copied as they are: the end-of-life plan, learning progress and page notes
+  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent'];
+  const rawStore = (k) => { try { return JSON.parse(localStorage.getItem(`myo-${k}`)); } catch { return null; } };
 
   function exportJSON() {
     const u = OS.auth && OS.auth.user;
@@ -561,16 +565,17 @@ try {
       breathlab: OS.breathlab ? OS.breathlab.read() : null,
       twinlive: OS.twinlive ? OS.twinlive.read() : null,
       liftcoach: OS.liftcoach ? OS.liftcoach.read() : null,
-      cnslab: OS.cns ? OS.cns.read() : null
+      cnslab: OS.cns ? OS.cns.read() : null,
+      more: Object.fromEntries(MORE.map((k) => [k, rawStore(k)]).filter(([, v]) => v != null))
     }, null, 2);
   }
   async function download() {
     const json = exportJSON(), name = `myo-data-${OS.dayKey()}.json`, dl = OS.caps && OS.caps.downloads;
-    if (dl) { try { await dl.save({ filename: name, data: json }); OS.toast('Saved your data file'); } catch { /* declined */ } return; }
+    if (dl) { try { await dl.save({ filename: name, data: json }); if (OS.backup) OS.backup.note(); OS.toast('Saved your data file'); } catch { /* declined */ } return; }
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    OS.toast('Downloaded your data file');
+    if (OS.backup) OS.backup.note(); OS.toast('Downloaded your data file');
   }
   // a file is accepted only if it looks like Myo state
   function parse(text) {
@@ -578,7 +583,8 @@ try {
     const st = j && j.format === 'myo-export' ? j.state : j;
     const ok = st && st.v === 4 && Array.isArray(st.markers) && st.profile && st.training && st.nutrition && st.life;
     if (!ok) throw new Error("That file isn't a Myo data file.");
-    return { state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null, practice: j && j.format === 'myo-export' && j.practice && typeof j.practice === 'object' && Array.isArray(j.practice.log) ? j.practice : null, beta: j && j.format === 'myo-export' && j.beta && typeof j.beta === 'object' ? j.beta : null, brainrec: j && j.format === 'myo-export' && j.brainrec && typeof j.brainrec === 'object' ? j.brainrec : null, moveanat: j && j.format === 'myo-export' && j.moveanat && typeof j.moveanat === 'object' ? j.moveanat : null, mindset: j && j.format === 'myo-export' && j.mindset && typeof j.mindset === 'object' ? j.mindset : null, engine: j && j.format === 'myo-export' && j.engine && typeof j.engine === 'object' ? j.engine : null, gut: j && j.format === 'myo-export' && j.gut && typeof j.gut === 'object' ? j.gut : null, eatout: j && j.format === 'myo-export' && j.eatout && typeof j.eatout === 'object' ? j.eatout : null, glp: j && j.format === 'myo-export' && j.glp && typeof j.glp === 'object' ? j.glp : null, wbscan: j && j.format === 'myo-export' && j.wbscan && typeof j.wbscan === 'object' ? j.wbscan : null, watch: j && j.format === 'myo-export' && j.watch && typeof j.watch === 'object' ? j.watch : null, fhirlink: j && j.format === 'myo-export' && j.fhirlink && typeof j.fhirlink === 'object' ? j.fhirlink : null, office: j && j.format === 'myo-export' && j.office && typeof j.office === 'object' ? j.office : null, partners: j && j.format === 'myo-export' && j.partners && typeof j.partners === 'object' ? j.partners : null, consult: j && j.format === 'myo-export' && j.consult && typeof j.consult === 'object' ? j.consult : null, techlab: j && j.format === 'myo-export' && j.techlab && typeof j.techlab === 'object' ? j.techlab : null, twinsec: j && j.format === 'myo-export' && j.twinsec && typeof j.twinsec === 'object' ? j.twinsec : null, metab: j && j.format === 'myo-export' && j.metab && typeof j.metab === 'object' ? j.metab : null, breathlab: j && j.format === 'myo-export' && j.breathlab && typeof j.breathlab === 'object' ? j.breathlab : null, twinlive: j && j.format === 'myo-export' && j.twinlive && typeof j.twinlive === 'object' ? j.twinlive : null, liftcoach: j && j.format === 'myo-export' && j.liftcoach && typeof j.liftcoach === 'object' ? j.liftcoach : null, cnslab: j && j.format === 'myo-export' && j.cnslab && typeof j.cnslab === 'object' ? j.cnslab : null, dna: j && j.format === 'myo-export' && j.dna && typeof j.dna === 'object' && j.dna.g ? j.dna : null };
+    const part = (k) => (j && j.format === 'myo-export' && j[k] && typeof j[k] === 'object' ? j[k] : null);
+    return { design: part('design'), afterdeath: part('afterdeath'), biomech: part('biomech'), emotions: part('emotions'), more: part('more'), state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null, practice: j && j.format === 'myo-export' && j.practice && typeof j.practice === 'object' ? j.practice : null, beta: j && j.format === 'myo-export' && j.beta && typeof j.beta === 'object' ? j.beta : null, brainrec: j && j.format === 'myo-export' && j.brainrec && typeof j.brainrec === 'object' ? j.brainrec : null, moveanat: j && j.format === 'myo-export' && j.moveanat && typeof j.moveanat === 'object' ? j.moveanat : null, mindset: j && j.format === 'myo-export' && j.mindset && typeof j.mindset === 'object' ? j.mindset : null, engine: j && j.format === 'myo-export' && j.engine && typeof j.engine === 'object' ? j.engine : null, gut: j && j.format === 'myo-export' && j.gut && typeof j.gut === 'object' ? j.gut : null, eatout: j && j.format === 'myo-export' && j.eatout && typeof j.eatout === 'object' ? j.eatout : null, glp: j && j.format === 'myo-export' && j.glp && typeof j.glp === 'object' ? j.glp : null, wbscan: j && j.format === 'myo-export' && j.wbscan && typeof j.wbscan === 'object' ? j.wbscan : null, watch: j && j.format === 'myo-export' && j.watch && typeof j.watch === 'object' ? j.watch : null, fhirlink: j && j.format === 'myo-export' && j.fhirlink && typeof j.fhirlink === 'object' ? j.fhirlink : null, office: j && j.format === 'myo-export' && j.office && typeof j.office === 'object' ? j.office : null, partners: j && j.format === 'myo-export' && j.partners && typeof j.partners === 'object' ? j.partners : null, consult: j && j.format === 'myo-export' && j.consult && typeof j.consult === 'object' ? j.consult : null, techlab: j && j.format === 'myo-export' && j.techlab && typeof j.techlab === 'object' ? j.techlab : null, twinsec: j && j.format === 'myo-export' && j.twinsec && typeof j.twinsec === 'object' ? j.twinsec : null, metab: j && j.format === 'myo-export' && j.metab && typeof j.metab === 'object' ? j.metab : null, breathlab: j && j.format === 'myo-export' && j.breathlab && typeof j.breathlab === 'object' ? j.breathlab : null, twinlive: j && j.format === 'myo-export' && j.twinlive && typeof j.twinlive === 'object' ? j.twinlive : null, liftcoach: j && j.format === 'myo-export' && j.liftcoach && typeof j.liftcoach === 'object' ? j.liftcoach : null, cnslab: j && j.format === 'myo-export' && j.cnslab && typeof j.cnslab === 'object' ? j.cnslab : null, dna: j && j.format === 'myo-export' && j.dna && typeof j.dna === 'object' && j.dna.g ? j.dna : null };
   }
 
   function card(s) {
@@ -589,7 +595,7 @@ try {
       confirm = `<div class="confirm" role="group" aria-label="Restore from file"><p><b>Replace your data with this file?</b> It holds ${n} lab result${n === 1 ? '' : 's'}${pending.at ? `, saved ${esc(new Date(pending.at).toLocaleDateString())}` : ''}. Everything Myo stores now is replaced${signed ? ', here and in your Myo account' : ''}.</p>
         <div class="row"><button class="btn" data-act="rights-restore-go">Replace with the file</button><button class="btn ghost" data-act="rights-cancel">Cancel</button></div></div>`;
     } else if (step === 'delete') {
-      confirm = `<div class="confirm danger-zone" role="group" aria-label="Delete everything"><p><b>Delete everything?</b> This removes your data, settings, progress photos and scans from this browser${signed ? ', and deletes your Myo account with its cloud copy, wearable connections and Ingest API keys' : ''}. You can't undo it. Download a copy first if you might want it.</p>${OS.ptbiz && OS.ptbiz.has() ? '<p><b>This also deletes your Trainer business records.</b> They aren\'t in your data download. <a href="#ptbiz">Make a trainer backup first</a>, on its Setup tab.</p>' : ''}
+      confirm = `<div class="confirm danger-zone" role="group" aria-label="Delete everything"><p><b>Delete everything?</b> This removes your data, settings, progress photos and scans from this browser${signed ? ', and deletes your Myo account with its cloud copy, wearable connections and Ingest API keys' : ''}. You can't undo it. Download a copy first if you might want it.</p>${OS.backup && OS.backup.read().folder ? '<p>Copies already saved in your backup folder stay there. Delete them yourself if you don\'t want them.</p>' : ''}${OS.ptbiz && OS.ptbiz.has() ? '<p><b>This also deletes your Trainer business records.</b> They aren\'t in your data download. <a href="#ptbiz">Make a trainer backup first</a>, on its Setup tab.</p>' : ''}
         <div class="row"><button class="btn danger" data-act="rights-delete-go" ${busy ? 'disabled' : ''}>${busy ? 'Deleting…' : signed ? 'Delete my account and data' : 'Delete my data'}</button><button class="btn ghost" data-act="rights-cancel">Keep everything</button></div></div>`;
     }
     return `<section class="card rights" id="rights">
@@ -600,6 +606,7 @@ try {
         <label class="btn ghost rights-file">${icon('upload', 16)} Restore from a file<input type="file" accept="application/json,.json" data-change="rights-file" class="sr"></label>
         <button class="btn ghost danger-t" data-act="rights-delete">${signed ? 'Delete my account' : 'Delete my data'}</button>
       </div>
+      ${OS.backup ? OS.backup.section(s) : ''}
       ${OS.analytics ? OS.analytics.row() : ''}
       ${confirm}
       ${msg ? `<p class="acct-err" role="alert">${esc(msg)}</p>` : ''}
@@ -634,7 +641,8 @@ try {
     if (pending.secretary) { try { localStorage.setItem('myo-secretary', JSON.stringify(pending.secretary)); } catch { /* private mode */ } }
     if (pending.practice) { try { localStorage.setItem('myo-practice', JSON.stringify(pending.practice)); } catch { /* private mode */ } }
     if (pending.beta) { try { localStorage.setItem('myo-beta', JSON.stringify(pending.beta)); } catch { /* private mode */ } }
-    ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive', 'liftcoach', 'cnslab'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
+    ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive', 'liftcoach', 'cnslab', 'design', 'afterdeath', 'biomech', 'emotions'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
+    if (pending.more) MORE.forEach((k) => { if (pending.more[k] != null) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending.more[k])); } catch { /* private mode */ } } });
     if (pending.start && window.MyoOnboard) { const c = window.MyoOnboard.clean(pending.start); if (c.goals.length) window.MyoOnboard.write(Object.assign({}, pending.start, c)); }
     OS.state = st; step = null; pending = null;
     OS.Persist.save(OS.state); OS.go('today'); OS.toast('Restored your data from the file');
@@ -653,6 +661,86 @@ try {
 
   OS.on('route', (n) => { if (n !== 'profile' && !busy) { step = null; pending = null; msg = ''; } });
   OS.rights = { card, exportJSON, parse };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — BACKUP: a copy of the member's data that looks after itself ═══
+   Protect    · asks the browser to keep Myo's storage when space runs low (navigator.storage.persist)
+   Automatic  · on a computer with Chrome or Edge, the member picks a folder once. Myo then writes their data file there
+                each day something changed, while Myo is open, and keeps the last seven. It removes only files it wrote
+   Reminder   · everywhere else, a card on Today when the last copy is over 30 days old, or there has never been one
+   The file is the one "Download my data" makes (js/rights.js): it isn't locked, photos and scans aren't in it, and neither
+   are other people's records (Trainer business, Facility OS). Nothing is sent anywhere. What is kept about backups is in
+   localStorage "myo-backup" and the folder permission in IndexedDB "myo-backup"; "Delete my data" removes both, and the
+   copies already in the folder stay until the member deletes them. */
+(function () {
+  'use strict';
+  const { esc, icon, dayKey } = OS;
+  const KEY = 'myo-backup', KEEP = 7, EVERY = 30, WAIT = 3;
+  const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
+  const write = (o) => { const d = { ...read(), ...o }; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode */ } return d; };
+  const gap = (a, b = dayKey()) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 864e5);
+  const canFolder = () => typeof window.showDirectoryPicker === 'function';
+  const own = (s) => !!(s && !s.sample && !(s.profile && s.profile.unset && !(s.markers || []).some(OS.hasValue)));   // the member's own data, not the example
+  const B = { dir: null, need: false, busy: false, err: '', safe: null, sig: '' };
+
+  /* ── the folder permission lives in IndexedDB: a folder can't be kept as text ── */
+  const db = () => new Promise((ok, no) => { const q = indexedDB.open('myo-backup', 1); q.onupgradeneeded = () => q.result.createObjectStore('h'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  async function store(mode, fn) { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction('h', mode), r = fn(t.objectStore('h')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); } finally { d.close(); } }
+
+  // changes when the data does, not when the clock does
+  function sign(json) { const t = json.replace(/"(exportedAt|_savedAt)":\s*("[^"]*"|\d+),?/g, ''); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return `${t.length}.${h}`; }
+  async function save(force) {
+    if (!B.dir || B.busy || !own(OS.state)) return false; B.busy = true;
+    try {
+      if ((await B.dir.queryPermission({ mode: 'readwrite' })) !== 'granted') { B.need = true; return false; }
+      B.need = false; const json = OS.rights.exportJSON(), sig = sign(json), m = read(); if (!force && sig === (B.sig || m.sig)) { B.sig = sig; return false; }
+      const name = `myo-backup-${dayKey()}.json`, f = await B.dir.getFileHandle(name, { create: true }), w = await f.createWritable(); await w.write(json); await w.close();
+      const files = [...new Set((m.files || []).concat(name))].sort(), old = files.slice(0, -KEEP); for (const n of old) { try { await B.dir.removeEntry(n); } catch { /* already gone */ } }
+      B.sig = sig; B.err = ''; write({ last: dayKey(), how: 'folder', files: files.slice(-KEEP), sig, snooze: null }); return true;
+    } catch (e) { B.err = e && e.name === 'NotFoundError' ? 'The backup folder has moved or been deleted. Choose it again.' : 'Myo couldn’t write to the backup folder. Choose it again.'; return false; } finally { B.busy = false; }
+  }
+  const show = () => { if (OS.current === 'profile' || OS.current === 'today') OS.render(); };
+  async function choose() {
+    let dir; try { dir = await window.showDirectoryPicker({ id: 'myo-backup', mode: 'readwrite' }); } catch { return; }   // closed without choosing
+    B.dir = dir; B.err = ''; write({ files: [], folder: String(dir.name || 'your folder').slice(0, 80) }); try { await store('readwrite', (o) => o.put(dir, 'dir')); } catch { /* works until Myo closes */ }
+    const ok = await save(true); OS.toast(ok ? 'Saved. Myo keeps this folder up to date from now on' : B.err || 'Couldn’t save there'); show();
+  }
+  async function resume() { if (!B.dir) return; try { if ((await B.dir.requestPermission({ mode: 'readwrite' })) === 'granted') { const ok = await save(true); OS.toast(ok ? 'Automatic backup is on again' : B.err || 'Couldn’t save there'); } } catch { B.err = 'Choose the backup folder again.'; } show(); }
+  async function stop() { B.dir = null; B.need = false; B.err = ''; write({ folder: null, files: [], sig: null }); try { await store('readwrite', (o) => o.delete('dir')); } catch { /* none */ } OS.toast('Automatic backup is off. The copies already saved are still in the folder'); show(); }
+
+  /* ── keep the browser from clearing it ── */
+  const canPersist = () => !!(navigator.storage && navigator.storage.persist && navigator.storage.persisted);
+  async function protect(ask) {
+    if (!canPersist()) return; try { B.safe = await navigator.storage.persisted(); if (!B.safe && own(OS.state) && (ask || navigator.userAgentData)) B.safe = await navigator.storage.persist(); } catch { /* not offered */ }   // Chrome and Edge decide without asking; other browsers may ask, so only on a tap
+    if (ask) { OS.toast(B.safe ? 'Your browser will keep Myo’s data' : 'Your browser said no for now. Keep a copy instead'); show(); }
+  }
+
+  /* ── when to remind ── */
+  function due(s, m = read()) { if (!own(s) || B.dir && !B.need && !B.err) return false; if (m.snooze && gap(m.snooze) < 0) return false; if (B.need || B.err) return true; return m.last ? gap(m.last) >= EVERY : !!m.first && gap(m.first) >= WAIT; }
+  const note = () => { write({ last: dayKey(), how: 'file', snooze: null }); show(); };
+  const btn = (act, l, cls = 'btn sm') => `<button type="button" class="${cls}" data-act="${act}">${l}</button>`;
+  function todayCard(s) {
+    const m = read(); if (!due(s, m)) return ''; const signed = !!(OS.auth && OS.auth.user);
+    const t = B.err ? [B.err, 'bk2-choose', 'Choose the folder'] : B.need ? ['Automatic backup is paused until you say yes again.', 'bk2-resume', 'Carry on'] : [m.last ? `Your last copy is ${gap(m.last)} days old.` : signed ? 'Some of your data is only on this device, and you have no copy of it.' : 'Your data is only in this browser, and you have no copy of it.', 'data-export', 'Save a copy'];
+    return `<section class="card bk2" aria-label="Backup"><div><b>Keep a copy of your data</b><p class="small">${esc(t[0])}</p></div><div class="row">${btn(t[1], t[2])}${!B.dir && canFolder() ? btn('bk2-choose', 'Do it automatically', 'btn ghost sm') : ''}${btn('bk2-later', 'Later', 'btn ghost sm')}</div></section>`;
+  }
+  // inside "Your data rights" on Profile
+  function section(s) {
+    const m = read(); return `<div class="bk2-set"><h3>Backup</h3><p class="small">${m.last ? `Last copy: ${esc(OS.fmtDate(m.last))}${m.how === 'folder' ? `, saved to ${esc(m.folder || 'your folder')}` : ''}.` : 'No copy yet.'} ${B.safe ? 'Your browser has agreed to keep Myo’s data when space runs low.' : ''}</p>
+      ${B.err ? `<p class="small" role="alert"><b>${esc(B.err)}</b></p>` : ''}<div class="row">${B.dir ? `${B.need ? btn('bk2-resume', 'Carry on with automatic backup') : ''}${btn('bk2-choose', 'Change folder', 'btn ghost sm')}${btn('bk2-stop', 'Turn off automatic backup', 'btn ghost sm')}` : canFolder() ? btn('bk2-choose', 'Back up automatically') : ''}${B.safe === false && own(s) ? btn('bk2-protect', 'Ask my browser to protect it', 'btn ghost sm') : ''}</div>
+      <p class="fine">${canFolder() ? 'Choose a folder once, and Myo saves a copy there each day your data changes while Myo is open, keeping the last seven.' : 'Myo reminds you on Today once a month. Automatic copies need Chrome or Edge on a computer.'} Copies aren’t locked, so don’t use a folder other people can open. Photos and scans aren’t in them${OS.ptbiz || OS.facility ? ', and neither are Trainer business or Facility records' : ''}.</p></div>`;
+  }
+
+  OS.act('bk2-choose', () => choose()); OS.act('bk2-resume', () => resume()); OS.act('bk2-stop', () => stop()); OS.act('bk2-protect', () => protect(true));
+  OS.act('bk2-later', () => { write({ snooze: dayKey(OS.addDays(new Date(), 7)) }); OS.render(); });
+  async function begin() {
+    if (own(OS.state) && !read().first) write({ first: dayKey() }); await protect(false);
+    if (canFolder() && read().folder) { try { B.dir = (await store('readonly', (o) => o.get('dir'))) || null; } catch { B.dir = null; } if (B.dir) await save(false); else B.err = 'Choose the backup folder again.'; if (B.need || B.err) show(); }
+  }
+  setTimeout(begin, 15000); setInterval(() => { if (own(OS.state) && !read().first) write({ first: dayKey() }); if (B.dir) save(false); }, 10 * 60e3);
+
+  OS.backup = { read, due, own, note, todayCard, section, save, sign, state: B };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
@@ -695,7 +783,7 @@ try {
     { t: 'Log a meal', d: 'Protein, calories and water on Fuel', ic: 'fuel', go: 'fuel', kw: 'food protein calories eat water nutrition' },
     { t: 'Start a sleep study', d: '14 nights with a diary', ic: 'sleep', go: 'sleep', kw: 'sleep study diary insomnia' },
     { t: 'Sign in or sync', d: 'Your Myo account', ic: 'user', go: 'profile', kw: 'account login sign in sync email' },
-    { t: 'Download my data', d: 'A JSON copy of everything Myo stores for you', ic: 'download', act: 'data-export', kw: 'export backup json data rights gdpr ccpa' },
+    { t: 'Download my data', d: 'A JSON copy of everything Myo stores for you', ic: 'download', act: 'data-export', kw: 'export backup back up copy save automatic json data rights gdpr ccpa' },
     { t: 'Print my report', d: 'A one-page summary for you or your clinician', ic: 'report', go: 'report', kw: 'pdf print share clinician doctor summary' },
     { t: 'Privacy policy', d: 'How Myo handles your data', ic: 'shield', href: 'privacy.html', kw: 'privacy data policy hipaa' },
     { t: 'Terms of use', d: 'The rules for using Myo', ic: 'shield', href: 'terms.html', kw: 'terms legal conditions' }
@@ -9754,4 +9842,4 @@ s.close();`;
   OS.brainaiPage = { status() { const R = load(); let n = 0; ['rules', 'forgetting'].forEach((p) => Object.values(R[p] || {}).forEach((a) => { n += a.length; })); n += Object.keys(R.development || {}).length; return n ? [`${n} simulated experiment${n > 1 ? 's' : ''} run`, 'good'] : null; } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.f5fef6f4a4.js.map
+//# sourceMappingURL=myo-2.3af956be4f.js.map

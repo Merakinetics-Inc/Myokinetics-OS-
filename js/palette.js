@@ -37,7 +37,7 @@
     { t: 'Log a meal', d: 'Protein, calories and water on Fuel', ic: 'fuel', go: 'fuel', kw: 'food protein calories eat water nutrition' },
     { t: 'Start a sleep study', d: '14 nights with a diary', ic: 'sleep', go: 'sleep', kw: 'sleep study diary insomnia' },
     { t: 'Sign in or sync', d: 'Your Myo account', ic: 'user', go: 'profile', kw: 'account login sign in sync email' },
-    { t: 'Download my data', d: 'A JSON copy of everything Myo stores for you', ic: 'download', act: 'data-export', kw: 'export backup json data rights gdpr ccpa' },
+    { t: 'Download my data', d: 'A JSON copy of everything Myo stores for you', ic: 'download', act: 'data-export', kw: 'export backup back up copy save automatic json data rights gdpr ccpa' },
     { t: 'Print my report', d: 'A one-page summary for you or your clinician', ic: 'report', go: 'report', kw: 'pdf print share clinician doctor summary' },
     { t: 'Privacy policy', d: 'How Myo handles your data', ic: 'shield', href: 'privacy.html', kw: 'privacy data policy hipaa' },
     { t: 'Terms of use', d: 'The rules for using Myo', ic: 'shield', href: 'terms.html', kw: 'terms legal conditions' }
