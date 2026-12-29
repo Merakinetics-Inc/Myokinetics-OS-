@@ -8041,7 +8041,7 @@ window.MYO_CONFIG = window.MYO_CONFIG || {
   posthogKey: 'phc_sJofVGHhqWgySh2qVESzbsaQdkWFed4WgoZAMV3xVkjP',  // PostHog project token: public by design, write-only (js/analytics.js, opt-in)
   posthogHost: 'https://us.i.posthog.com',                       // PostHog US cloud ingestion
   analyticsHost: 'merakinetics-inc.github.io',                   // analytics run only on this host, never inside Claude or locally
-  feedbackEmail: '',   // where beta feedback goes (js/beta.js): a support or beta inbox. Empty = the form copies the report instead of opening email
+  feedbackEmail: 'hahmed035@gmail.com',   // where beta feedback goes (js/beta.js): the business contact the start page already shows, until there is a company inbox. Empty = the form copies the report instead of opening email
   oauthProviders: []                                                              // add 'google' and/or 'apple' once they are enabled in Supabase Auth
 };
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
@@ -8898,4 +8898,4 @@ try {
   offline();
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-5.d6edbedec5.js.map
+//# sourceMappingURL=myo-5.821f43caf3.js.map

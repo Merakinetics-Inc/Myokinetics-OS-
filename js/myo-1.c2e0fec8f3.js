@@ -533,7 +533,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.21.1', BUILD: 122, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.21.2', BUILD: 123, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -10643,4 +10643,4 @@ try {
   });
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.40ba50b595.js.map
+//# sourceMappingURL=myo-1.c2e0fec8f3.js.map
