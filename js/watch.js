@@ -75,7 +75,7 @@
   /* ── sources ── */
   async function runResearch(s, d, put) {
     const E = OS.engine; if (!E || !E.epmc) throw new Error('The engine isn\'t in this build');
-    if (E.state.busy) return { skip: true };
+    if (E.state.busy || (OS.control && !OS.control.on('library'))) return { skip: true };
     const T = E.topics(s, E.data()), a = d.cur.research || back(7), b = dayKey(), items = [], seen = new Set();
     let n = 0, next = 0;
     // three topics at a time, like the engine's full read: gentle on Europe PMC, about a third of the time
@@ -245,7 +245,7 @@
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     const c = typeof navigator !== 'undefined' && navigator.connection;
     if (!force && ((c && c.saveData) || document.visibilityState === 'hidden')) return;
-    const ids = force && force !== true ? [force] : SOURCES.map((x) => x[0]).filter((id) => (force ? isOn(d, id) : isDue(d, id)));
+    const ids = (force && force !== true ? [force] : SOURCES.map((x) => x[0]).filter((id) => (force ? isOn(d, id) : isDue(d, id)))).filter((id) => !OS.control || OS.control.reads(id));   // the Control room can stop reading
     if (!ids.length) return;
     W.ticking = true; W.lastTick = Date.now();
     try { for (const id of force ? ids : ids.slice(0, 2)) await runOne(id); } finally { W.ticking = false; W.busy = ''; }
@@ -364,7 +364,7 @@
       const d = data(), TABS = [['feed', 'What\'s new'], ['sources', 'Sources'], ['changes', 'What changed']];
       const body = { feed: feedTab, sources: sourcesTab, changes: changesTab }[W.tab](s, d);
       const state = !d.prefs.on ? pill('muted', 'Off') : W.busy ? pill('warn', `Reading: ${esc(W.busy)}`) : pill('good', `On · last check ${esc(when(lastAny(d)))}`);
-      return `${OS.ui.head('Self-learning engine · live', 'Live learning', 'Myo keeps reading the world for you: new research, retractions, new trials, recalls and device clearances, checked every day while Myo is open and matched to you on this device.')}
+      return `${OS.ui.head('Self-learning engine · live', 'Live learning', 'Myo keeps reading the world for you: new research, retractions, new trials, recalls and device clearances, checked every day while Myo is open and matched to you on this device.')}${OS.control ? OS.control.note('live') : ''}
         <div class="wt"><div class="row en-top"><div class="seg kt-tabs" role="tablist" aria-label="Live learning">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${W.tab === k}" data-act="wt-tab" data-t="${k}">${l}</button>`).join('')}</div>
           <span class="wt-state">${state}</span></div>${body}</div>`;
     },

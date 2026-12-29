@@ -53,7 +53,7 @@
     return (res.uids || []).map((id) => { const x = res[id] || {}; return { id, title: String(x.title || '').replace(/<[^>]+>/g, ''), journal: x.fulljournalname || x.source || '', date: x.pubdate || '', types: x.pubtype || [] }; });
   }
   async function refresh(s) {
-    if (E.busy) return; E.busy = true; E.err = ''; OS.render();
+    if (E.busy) return; if (OS.control && !OS.control.on('live')) { OS.toast('Reading new studies is stopped in the Control room.'); return; } E.busy = true; E.err = ''; OS.render();
     const list = topics(s);
     try {
       for (const [k, , term] of list) { E.feed[k] = await fetchTopic(term); await sleep(350); }

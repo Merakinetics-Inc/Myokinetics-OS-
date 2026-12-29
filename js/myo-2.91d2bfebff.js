@@ -1,5 +1,1076 @@
-/* Myo page scripts, bundle 2: 34 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"hub.js"],[274,"report.js"],[315,"rights.js"],[473,"backup.js"],[553,"palette.js"],[749,"myoai.js"],[849,"kitchen.js"],[1116,"motion.js"],[1402,"biochem.js"],[1505,"research.js"],[1609,"score.js"],[1739,"mind.js"],[1891,"mode.js"],[2040,"lifespan.js"],[2238,"pace.js"],[2436,"heart.js"],[2956,"stream.js"],[3315,"logbook.js"],[3444,"bodycomp.js"],[4339,"bci.js"],[4967,"twin.js"],[5470,"surgery.js"],[5735,"atlas.js"],[6006,"flow.js"],[6290,"pregnancy.js"],[6526,"wave.js"],[6634,"food.js"],[7004,"emergency.js"],[7466,"chip.js"],[7791,"organoid.js"],[8199,"biocompute.js"],[8588,"spikebrain.js"],[9053,"brainai.js"],[9658,"insights.js"]];
+/* Myo page scripts, bundle 2: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[870,"system.js"],[1075,"hub.js"],[1345,"report.js"],[1386,"rights.js"],[1544,"backup.js"],[1624,"palette.js"],[1821,"myoai.js"],[1921,"kitchen.js"],[2188,"motion.js"],[2474,"biochem.js"],[2577,"research.js"],[2681,"score.js"],[2811,"mind.js"],[2963,"mode.js"],[3112,"lifespan.js"],[3310,"pace.js"],[3508,"heart.js"],[4028,"stream.js"],[4387,"logbook.js"],[4516,"bodycomp.js"],[5411,"bci.js"],[6039,"twin.js"],[6542,"surgery.js"],[6807,"atlas.js"],[7078,"flow.js"],[7362,"pregnancy.js"],[7598,"wave.js"],[7706,"food.js"],[8076,"emergency.js"]];
+try {
+/* ═══ MYO — AVATAR: Myo, the app's AI brain, drawn as a living cell ═══
+   A procedural cell on canvas (original art): membrane bilayer with surface proteins, mitochondria, vesicles,
+   endoplasmic reticulum, and a nucleus whose neural network and glowing nucleolus are Myo's mind.
+   States: idle · listening (dictation) · thinking (waiting on the model) · speaking (streaming or TTS).
+   Voice: dictation (speak to Myo) and tts (Myo speaks) light up when the viewer grants them. */
+(function () {
+  'use strict';
+  const A = OS.Avatar = { state: 'idle', subs: new Set(), voice: false };
+  try { A.voice = localStorage.getItem('myo-voice') === '1'; } catch {}
+  A.set = (st) => { if (A.state === st) return; A.state = st; A.subs.forEach((f) => { try { f(st); } catch {} }); };
+  A.on = (f) => { A.subs.add(f); return () => A.subs.delete(f); };
+  const LABEL = { idle: 'Online', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking' };
+  A.label = (st) => LABEL[st || A.state];
+  // a burst of neural pulses in every mounted cell (the hub fires one when a connection lights up)
+  A.bursts = 0;
+  A.burst = () => { A.bursts++; A.subs.forEach((f) => { try { f(A.state); } catch {} }); };
+
+  /* ── cell geometry (unit radius, seeded so it never changes between frames) ── */
+  function cellGeo(small) {
+    let seed = small ? 7 : 19; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const mito = Array.from({ length: small ? 3 : 7 }, () => ({ a: r() * 6.283, d: 0.6 + r() * 0.17, len: 0.15 + r() * 0.08, rot: r() * 6.283, sp: (r() - 0.5) * 0.12 }));
+    const ves = Array.from({ length: small ? 0 : 16 }, () => ({ a: r() * 6.283, d: 0.5 + r() * 0.36, s: 0.018 + r() * 0.03, sp: (r() - 0.5) * 0.2 }));
+    const nodes = []; while (nodes.length < (small ? 6 : 26)) { const x = r() * 2 - 1, y = r() * 2 - 1; if (x * x + y * y < 0.78) nodes.push([x * 0.3, y * 0.3]); }
+    const edges = []; nodes.forEach((a, i) => nodes.map((b, j) => [j, (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2]).filter(([j]) => j !== i).sort((p, q) => p[1] - q[1]).slice(0, 2).forEach(([j]) => { if (!edges.some(([p, q]) => p === j && q === i)) edges.push([i, j]); }));
+    return { mito, ves, nodes, edges, pores: small ? 8 : 22 };
+  }
+  const GEO = { lg: cellGeo(false), sm: cellGeo(true) };
+  const COL = { idle: [86, 196, 255], listening: [64, 236, 200], thinking: [168, 132, 255], speaking: [120, 214, 255] };
+
+  /* ── renderer: a living cell whose nucleus holds Myo's neural network ── */
+  A.mount = function (cv, opts = {}) {
+    if (!cv) return () => {};
+    const small = !!opts.small, G = small ? GEO.sm : GEO.lg;
+    const ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0, alive = true, last = 0, level = 0, col = COL[A.state].slice(), seen = A.bursts;
+    const pulses = [];
+    const size = () => { const w = cv.clientWidth || (small ? 34 : 280), h = cv.clientHeight || w; if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } return [w, h]; };
+    function frame(now) {
+      if (!alive) return;
+      raf = requestAnimationFrame(frame);
+      if (now - last < (small ? 66 : 30)) return;
+      const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now;
+      const [W, H] = size(), t = reduce ? 2 : now / 1000, st = A.state, tc = COL[st];
+      for (let i = 0; i < 3; i++) col[i] += (tc[i] - col[i]) * 0.08;
+      const target = st === 'speaking' ? 0.45 + 0.55 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3 + 1)) : 0;
+      level += (target - level) * 0.35;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      const cx = W / 2, cy = H * (small ? 0.5 : 0.47), R = Math.min(W, H) * (small ? 0.4 : 0.32);
+      const rgb = (a) => `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${a})`;
+      const memR = (th) => 1 + 0.035 * Math.sin(3 * th + t * 0.9) + 0.022 * Math.sin(5 * th - t * 1.3 + 1) + level * 0.05 * Math.sin(9 * th + t * 14) + (st === 'listening' ? 0.02 * Math.sin(6 * th - t * 5) : 0);
+      const memb = (rr) => { ctx.beginPath(); const N = small ? 40 : 96; for (let i = 0; i <= N; i++) { const th = (i / N) * Math.PI * 2, m = memR(th); const x = cx + Math.cos(th) * rr * m, y = cy + Math.sin(th) * rr * m; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.closePath(); };
+      // halo and listening ripples
+      const hg = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.75); hg.addColorStop(0, rgb(st === 'thinking' ? 0.26 : 0.16)); hg.addColorStop(1, rgb(0)); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H);
+      if (st === 'listening' && !reduce) for (let i = 0; i < 3; i++) { const ph = (t * 0.8 + i / 3) % 1; ctx.strokeStyle = rgb(0.45 * (1 - ph)); ctx.lineWidth = small ? 1 : 1.6; ctx.beginPath(); ctx.arc(cx, cy, R * (1.05 + ph * 0.6), 0, Math.PI * 2); ctx.stroke(); }
+      // cytoplasm: glassy sphere lit from the upper left
+      memb(R);
+      const fg = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R * 1.05);
+      fg.addColorStop(0, 'rgba(255,255,255,.26)'); fg.addColorStop(0.35, rgb(0.13)); fg.addColorStop(0.85, rgb(0.24)); fg.addColorStop(1, rgb(0.42));
+      ctx.fillStyle = fg; ctx.fill();
+      ctx.save(); memb(R * 0.985); ctx.clip();
+      // endoplasmic reticulum: folded ribbons around the nucleus
+      if (!small) { ctx.lineWidth = 1; for (let k = 0; k < 3; k++) { ctx.strokeStyle = rgb(0.2 - k * 0.04); ctx.beginPath(); for (let i = 0; i <= 70; i++) { const th = -0.6 + k * 0.5 + (i / 70) * 3.6, rr = R * (0.47 + k * 0.06 + 0.02 * Math.sin(th * 9 + t * 0.6 + k)); const x = cx + Math.cos(th) * rr, y = cy + Math.sin(th) * rr; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); } }
+      // vesicles
+      G.ves.forEach((v) => { const a = v.a + t * v.sp, x = cx + Math.cos(a) * v.d * R, y = cy + Math.sin(a) * v.d * R; ctx.beginPath(); ctx.arc(x, y, v.s * R, 0, Math.PI * 2); ctx.fillStyle = rgb(0.22); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 0.7; ctx.stroke(); });
+      // mitochondria: the cell's power plants, with folded cristae
+      G.mito.forEach((m) => {
+        const a = m.a + t * m.sp, x = cx + Math.cos(a) * m.d * R, y = cy + Math.sin(a) * m.d * R, L = m.len * R, Wd = R * (small ? 0.12 : 0.075);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(m.rot + t * m.sp * 2);
+        ctx.beginPath(); ctx.moveTo(-L / 2 + Wd / 2, -Wd / 2); ctx.lineTo(L / 2 - Wd / 2, -Wd / 2); ctx.arc(L / 2 - Wd / 2, 0, Wd / 2, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-L / 2 + Wd / 2, Wd / 2); ctx.arc(-L / 2 + Wd / 2, 0, Wd / 2, Math.PI / 2, -Math.PI / 2); ctx.closePath();
+        ctx.fillStyle = 'rgba(255,128,160,.38)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,190,210,.75)'; ctx.lineWidth = small ? 0.6 : 1; ctx.stroke();
+        if (!small) { ctx.beginPath(); for (let i = 0; i <= 8; i++) { const xx = -L / 2 + Wd / 2 + (i / 8) * (L - Wd); ctx.lineTo(xx, (i % 2 ? 1 : -1) * Wd * 0.3); } ctx.strokeStyle = 'rgba(255,210,225,.6)'; ctx.lineWidth = 0.7; ctx.stroke(); }
+        ctx.restore();
+      });
+      // nucleus: double membrane with pores, holding the neural network (Myo's mind)
+      const nx = cx + R * 0.03, ny = cy - R * 0.02, NR = R * 0.37;
+      const ng = ctx.createRadialGradient(nx - NR * 0.3, ny - NR * 0.3, NR * 0.1, nx, ny, NR); ng.addColorStop(0, rgb(0.34)); ng.addColorStop(1, rgb(0.18));
+      ctx.beginPath(); ctx.arc(nx, ny, NR, 0, Math.PI * 2); ctx.fillStyle = ng; ctx.fill();
+      ctx.lineWidth = small ? 0.8 : 1.3; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(nx, ny, NR * 0.93, 0, Math.PI * 2); ctx.strokeStyle = rgb(0.55); ctx.lineWidth = 0.7; ctx.stroke();
+      for (let i = 0; i < G.pores; i++) { const a = (i / G.pores) * Math.PI * 2 + t * 0.05; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(nx + Math.cos(a) * NR * 0.965, ny + Math.sin(a) * NR * 0.965, small ? 0.6 : 1.2, 0, Math.PI * 2); ctx.fill(); }
+      const rot = t * (st === 'thinking' ? 0.5 : 0.12), cr = Math.cos(rot), sr = Math.sin(rot);
+      const pts = G.nodes.map(([x, y]) => [nx + (x * cr - y * sr) * R * 1.05, ny + (x * sr + y * cr) * R * 1.05]);
+      if (!small) { ctx.lineWidth = 0.8; G.edges.forEach(([i, j]) => { ctx.strokeStyle = rgb(0.4); ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); }); }
+      const rate = { idle: 2, listening: 6, thinking: 30, speaking: 12 }[st] * (small ? 0.4 : 1);
+      if (!reduce && G.edges.length) { let n = rate * dt; while (n > 0) { if (Math.random() < n) pulses.push({ e: (Math.random() * G.edges.length) | 0, u: 0, v: 0.8 + Math.random() * 1.6 }); n -= 1; } }
+      if (!reduce && seen !== A.bursts && G.edges.length) { seen = A.bursts; for (let i = 0; i < (small ? 3 : 9); i++) pulses.push({ e: (Math.random() * G.edges.length) | 0, u: Math.random() * 0.3, v: 1.4 + Math.random() * 1.4 }); }
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i]; p.u += p.v * dt * (st === 'thinking' ? 1.8 : 1); if (p.u >= 1) { pulses.splice(i, 1); continue; }
+        const [a, b] = G.edges[p.e], x = pts[a][0] + (pts[b][0] - pts[a][0]) * p.u, y = pts[a][1] + (pts[b][1] - pts[a][1]) * p.u, r = small ? 1.4 : 3;
+        const gg = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4); gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(0.4, rgb(0.6)); gg.addColorStop(1, rgb(0)); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+      pts.forEach(([x, y]) => { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x, y, small ? 0.7 : 1.5, 0, Math.PI * 2); ctx.fill(); });
+      // nucleolus: the glowing core that pulses with thought and speech
+      const pulse = 1 + (st === 'thinking' ? 0.18 * Math.sin(t * 7) : 0.06 * Math.sin(t * 2)) + level * 0.25, cR = NR * 0.3 * pulse;
+      const cg = ctx.createRadialGradient(nx, ny, 0, nx, ny, cR * 1.8); cg.addColorStop(0, 'rgba(255,255,255,.95)'); cg.addColorStop(0.35, rgb(0.8)); cg.addColorStop(1, rgb(0));
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(nx, ny, cR * 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // membrane: lipid bilayer and surface proteins
+      memb(R); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = small ? 1 : 1.6; ctx.stroke();
+      memb(R * 0.955); ctx.strokeStyle = rgb(0.6); ctx.lineWidth = small ? 0.6 : 0.9; ctx.stroke();
+      if (!small) for (let i = 0; i < 36; i++) { const th = (i / 36) * Math.PI * 2 + t * 0.03, m = memR(th); ctx.fillStyle = i % 3 ? rgb(0.8) : 'rgba(255,170,200,.85)'; ctx.beginPath(); ctx.arc(cx + Math.cos(th) * R * m, cy + Math.sin(th) * R * m, i % 3 ? 1.6 : 2.4, 0, Math.PI * 2); ctx.fill(); }
+      // specular highlight
+      ctx.beginPath(); ctx.ellipse(cx - R * 0.42, cy - R * 0.5, R * 0.22, R * 0.1, -0.6, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
+      if (!small && st === 'speaking') { ctx.beginPath(); for (let i = 0; i <= 64; i++) { const u = i / 64, x = cx - R + u * 2 * R, y = cy + R * 1.32 + Math.sin(u * 22 + t * 18) * level * R * 0.1 * Math.sin(u * Math.PI); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      if (reduce) { cancelAnimationFrame(raf); raf = 0; }
+    }
+    raf = requestAnimationFrame(frame);
+    const unsub = A.on(() => { if (!raf && alive) raf = requestAnimationFrame(frame); });
+    return () => { alive = false; cancelAnimationFrame(raf); unsub(); };
+  };
+
+  /* ── voice: tts (Myo speaks) and dictation (speak to Myo) ────────── */
+  const plain = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/^\s*[-•]\s+/gm, '').replace(/✓/g, '').replace(/\n{2,}/g, '\n').trim();
+  A.speak = async (text) => {
+    const tts = OS.caps && OS.caps.tts; if (!tts || !A.voice) return;
+    let s = plain(text); if (s.length > 1900) { const cut = s.lastIndexOf('.', 1900); s = s.slice(0, cut > 400 ? cut + 1 : 1900); }
+    try { A.set('speaking'); await tts.speak(s); }
+    catch (e) { if (e && e.code === 'not_granted') { OS.caps.tts = null; A.voice = false; OS.toast('Voice is off for this page.'); } }
+    finally { if (A.state === 'speaking') A.set('idle'); }
+  };
+  A.stopSpeaking = () => { const tts = OS.caps && OS.caps.tts; if (tts) try { tts.stop(); } catch {} };
+  A.toggleVoice = () => { A.voice = !A.voice; try { localStorage.setItem('myo-voice', A.voice ? '1' : '0'); } catch {} if (!A.voice) A.stopSpeaking(); };
+
+  // hands-free: Myo sends when you pause, answers (aloud if Voice is on), then listens again
+  try { A.handsFree = localStorage.getItem('myo-handsfree') === '1'; } catch { A.handsFree = false; }
+  let dict = null, dBase = '', listening = false, pauseT = 0, sending = false;
+  const PAUSE_MS = 1800;
+  const bump = () => { clearTimeout(pauseT); if (A.handsFree && listening) pauseT = setTimeout(() => { if (listening && dBase.trim()) stopAndSend(); }, PAUSE_MS); };
+  A.wireDictation = (d) => {
+    dict = d;
+    d.onPartial(({ text }) => { const ta = document.getElementById('chat-in'); if (ta) ta.value = (dBase + ' ' + text).trim(); bump(); });
+    d.onFinal(({ text }) => {
+      if (OS.sos && OS.sos.heard(text, 'coach')) return;   // a call for help opens Voice SOS instead
+      dBase = (dBase + ' ' + text).trim(); const ta = document.getElementById('chat-in'); if (ta) ta.value = dBase; bump();
+    });
+    d.onState(({ state }) => {
+      listening = state === 'listening';
+      if (!listening) clearTimeout(pauseT);
+      if (listening) A.set('listening'); else if (A.state === 'listening') A.set('idle');
+      document.querySelectorAll('[data-act="myo-mic"]').forEach((b) => { b.classList.toggle('on', listening); b.setAttribute('aria-pressed', listening); b.lastChild.textContent = listening ? ' Stop and send' : ' Talk to Myo'; });
+    });
+  };
+  function startListen() {
+    if (!dict || listening) return;
+    A.stopSpeaking(); const ta = document.getElementById('chat-in'); dBase = ta ? ta.value.trim() : '';
+    dict.start().catch((e) => {
+      if (e && e.code === 'not_granted') { OS.caps.dictation = null; A.handsFree = false; if (OS.voice) OS.voice.micDenied = true; OS.toast('Microphone access was declined. You can still type.'); OS.render(); }
+    });
+  }
+  function stopAndSend() {
+    if (!dict || sending) return; sending = true; clearTimeout(pauseT);
+    dict.stop().then(() => { const ta = document.getElementById('chat-in'); const v = ta ? ta.value.trim() : dBase; if (ta) ta.value = ''; dBase = ''; if (v && OS.coachSend) OS.coachSend(v); }).catch(() => {}).then(() => { sending = false; });
+  }
+  // after an answer: listen again, if hands-free is on and you're still on Coach (browser voice can restart on its own;
+  // Claude's dictation needs a click, so there it waits for the button)
+  A.resumeHandsFree = () => {
+    if (!A.handsFree || !dict || listening || document.hidden || OS.current !== 'coach') return;
+    if (!dict.browser) return;
+    setTimeout(() => { if (A.handsFree && !listening && OS.current === 'coach') startListen(); }, 1300);
+  };
+  // must start straight from the click: nothing awaited before d.start()
+  OS.act('myo-mic', () => { if (!dict) return; if (!listening) startListen(); else stopAndSend(); });
+  OS.act('myo-hands', (el) => {
+    A.handsFree = !A.handsFree; try { localStorage.setItem('myo-handsfree', A.handsFree ? '1' : '0'); } catch { /* */ }
+    el.setAttribute('aria-pressed', A.handsFree); el.classList.toggle('on', A.handsFree);
+    OS.toast(A.handsFree ? 'Hands-free on: talk, pause, and Myo answers.' : 'Hands-free off');
+    if (A.handsFree && !listening) startListen();
+  });
+  OS.act('myo-voice', (el) => { A.toggleVoice(); el.setAttribute('aria-pressed', A.voice); el.classList.toggle('on', A.voice); el.lastChild.textContent = A.voice ? ' Voice on' : ' Voice off'; });
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — VOICE: speech in and out in any browser ═══
+   Inside Claude, Coach uses the viewer's dictation and tts. On the public site and the installed app, the
+   browser's own speech recognition (Chrome, Edge, Safari) and speech synthesis stand in, with the same small
+   interface, so Coach and the avatar don't need to know which one they have:
+     dictation · start() stop() onPartial(fn) onFinal(fn) onState(fn)
+     tts       · speak(text) stop() onState(fn)
+   Browser speech recognition is done by the browser maker's speech service (Google in Chrome, Microsoft in
+   Edge, Apple in Safari). Myo keeps only the words it is given, never a recording.
+   One microphone at a time: whoever starts listening announces it with OS.emit('mic', owner), and null when
+   done, so Voice SOS can step aside while you talk to Myo and come back afterwards.
+   Also here: the call-for-help phrase matcher that Voice SOS and Coach dictation share. */
+(function () {
+  'use strict';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SS = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+  const lang = () => navigator.language || 'en-US';
+  const hub = () => { const s = new Set(); return { add: (f) => { s.add(f); return () => s.delete(f); }, fire: (x) => s.forEach((f) => { try { f(x); } catch { /* a listener failed */ } }) }; };
+  const denied = (e) => e === 'not-allowed' || e === 'service-not-allowed';
+
+  const V = OS.voice = { canListen: !!SR, canSpeak: !!SS, speaking: false, quietUntil: 0, mic: null, tts: null };
+  V.claimMic = (owner) => { V.mic = owner; OS.emit('mic', owner); };
+  V.releaseMic = (owner) => { if (V.mic === owner) { V.mic = null; OS.emit('mic', null); } };
+  // true while Myo itself is talking, and for a moment after, so it never answers its own voice
+  V.quiet = () => V.speaking || Date.now() < V.quietUntil;
+
+  /* ── listening: the browser's speech recognition ── */
+  V.browserDictation = () => {
+    if (!SR) return null;
+    const P = hub(), F = hub(), S = hub(), waiters = [];
+    let r = null, lastErr = '';
+    const settle = () => waiters.splice(0).forEach((w) => w());
+    return {
+      browser: true, onPartial: P.add, onFinal: F.add, onState: S.add,
+      start() {
+        return new Promise((resolve, reject) => {
+          if (r) { resolve(); return; }
+          let began = false; lastErr = '';
+          const rec = r = new SR(); rec.lang = lang(); rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+          rec.onstart = () => { began = true; S.fire({ state: 'listening' }); resolve(); };
+          rec.onresult = (e) => {
+            let part = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) { const t = (e.results[i][0].transcript || '').trim(); if (!t) continue; if (e.results[i].isFinal) F.fire({ text: t }); else part += ' ' + t; }
+            P.fire({ text: part.trim() });
+          };
+          rec.onerror = (e) => { lastErr = e.error || 'error'; if (!began) reject({ code: denied(lastErr) ? 'not_granted' : lastErr, message: e.message || lastErr }); };
+          rec.onend = () => { if (r === rec) r = null; V.releaseMic('dictation'); if (began) S.fire({ state: 'idle', reason: lastErr || 'stopped' }); else reject({ code: lastErr || 'failed' }); settle(); };
+          // take the microphone first, so Voice SOS lets go of it, then start a moment later
+          const busy = !!(OS.sos && OS.sos.listener && OS.sos.listener.rec) || !!(V.mic && V.mic !== 'dictation'); V.claimMic('dictation');
+          const go = () => { try { rec.start(); } catch (e) { if (r === rec) r = null; V.releaseMic('dictation'); reject({ code: 'failed', message: e && e.message }); } };
+          if (busy) setTimeout(go, 150); else go();
+        });
+      },
+      stop() { return new Promise((resolve) => { if (!r) { resolve(); return; } waiters.push(resolve); try { r.stop(); } catch { settle(); } setTimeout(settle, 2000); }); }
+    };
+  };
+
+  /* ── speaking: the browser's speech synthesis, in short pieces (long ones stall in some browsers) ── */
+  const pieces = (t) => {
+    const out = [];
+    (String(t || '').replace(/\s+/g, ' ').trim().match(/[^.!?;:]+[.!?;:]*\s*/g) || []).forEach((p) => {
+      p = p.trim();
+      while (p.length > 220) { let cut = p.lastIndexOf(',', 220); if (cut < 80) cut = p.lastIndexOf(' ', 220); if (cut < 40) cut = 220; out.push(p.slice(0, cut + 1).trim()); p = p.slice(cut + 1).trim(); }
+      if (!p) return;
+      const last = out.length ? out[out.length - 1] : '';
+      if (last && last.length + p.length < 200) out[out.length - 1] = last + ' ' + p; else out.push(p);
+    });
+    return out;
+  };
+  let voice = null;
+  const pick = () => {
+    if (!SS) return null;
+    const vs = SS.getVoices() || [], L = lang().toLowerCase(), base = L.split('-')[0], is = (v, x) => v.lang && v.lang.toLowerCase().replace('_', '-') === x;
+    return vs.find((v) => is(v, L) && /natural|neural|enhanced|premium|google/i.test(v.name)) || vs.find((v) => is(v, L)) || vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(base)) || null;
+  };
+  if (SS) { try { SS.addEventListener('voiceschanged', () => { voice = pick(); }); } catch { /* older browsers: picked on first use */ } }
+
+  V.browserTts = () => {
+    if (!SS) return null;
+    const S = hub(); let gen = 0;
+    const done = (reason) => { V.speaking = false; V.quietUntil = Date.now() + 1200; S.fire({ state: 'idle', reason }); };
+    return {
+      browser: true, onState: S.add,
+      speak(text, opts = {}) {
+        const my = ++gen, parts = pieces(text);
+        try { SS.cancel(); if (SS.paused) SS.resume(); } catch { /* */ }
+        if (!parts.length) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          let i = 0;
+          const next = () => {
+            if (my !== gen) { resolve(); return; }
+            if (i >= parts.length) { done('completed'); resolve(); return; }
+            const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = lang(); const v = voice || (voice = pick()); if (v) u.voice = v; u.rate = opts.rate || 1;
+            u.onend = next;
+            u.onerror = (e) => {
+              if (my !== gen) { resolve(); return; }
+              done(e.error || 'failed');
+              if (e.error === 'interrupted' || e.error === 'canceled') resolve(); else reject({ code: e.error === 'not-allowed' ? 'needs_tap' : e.error || 'failed' });
+            };
+            SS.speak(u);
+          };
+          V.speaking = true; S.fire({ state: 'speaking' }); next();
+        });
+      },
+      stop() { gen++; try { SS.cancel(); } catch { /* */ } if (V.speaking) done('viewer_stopped'); }
+    };
+  };
+
+  // fill in whatever Claude didn't provide (boot calls this when a capability resolves empty, or outside Claude)
+  V.install = (kind) => {
+    const caps = OS.caps || (OS.caps = {});
+    if (kind === 'tts' && !caps.tts) {
+      const t = V.tts || (V.tts = V.browserTts()); if (!t) return;
+      caps.tts = t;
+      if (OS.Avatar) t.onState(({ state }) => { if (state === 'speaking') OS.Avatar.set('speaking'); else if (OS.Avatar.state === 'speaking') OS.Avatar.set('idle'); });
+    }
+    if (kind === 'dictation' && !caps.dictation) {
+      const d = V.browserDictation(); if (!d) return;
+      caps.dictation = d; if (OS.Avatar) OS.Avatar.wireDictation(d);
+    }
+    if (OS.current === 'coach') OS.render();
+  };
+
+  // say something out loud (Voice SOS): the browser voice first, since it needs no sign-in or consent prompt
+  V.say = (text) => {
+    const t = V.tts || (V.tts = V.browserTts()) || (OS.caps && OS.caps.tts); if (!t) return Promise.resolve();
+    V.speaking = true;
+    return Promise.resolve().then(() => t.speak(text)).catch(() => {}).then(() => { V.speaking = false; V.quietUntil = Date.now() + 1200; });
+  };
+  V.hush = () => { const t = V.tts || (OS.caps && OS.caps.tts); if (t) try { t.stop(); } catch { /* */ } };
+
+  /* ── calls for help: anchored phrases, so "can you help me plan my week" never counts ── */
+  const norm = (t) => String(t || '').toLowerCase().replace(/[’'`]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const FILL = /\b(please|someone|somebody|anyone|anybody|now|quick|quickly|oh|hey|god|no|um|uh|ah|right|just)\b/g;
+  const WAKE = /^(?:myo|mio|mayo|meo|maio|myoh|my o|mi o|me o)(?: s)? ?(?:help|emergency|sos|s o s)(?: me)?$/;
+  const STRONG = [
+    /^i need (?:help|an ambulance|a doctor|a paramedic)$/,
+    /^(?:call|get) (?:for )?help$/,
+    /^(?:call|get) (?:me )?(?:an |the )?ambulance$/,
+    /^call (?:911|999|112|000|111|119|nine one one|emergency|emergency services|the emergency number)$/,
+    /^(?:i ?ve|i have|i) (?:fallen|fell)(?: down| over)?(?: and i cant get up)?$/,
+    /^i cant breathe$/
+  ];
+  const WEAK = /^help(?: me| us| help| help help)?$/;
+  V.norm = norm;
+  V.matchHelp = (text, opts = {}) => {
+    const f = norm(text).replace(FILL, ' ').replace(/\s+/g, ' ').trim(); if (!f) return null;
+    const local = opts.num && /^\d{2,4}$/.test(String(opts.num)) ? new RegExp(`^call ${opts.num}$`) : null;
+    const tests = opts.strict ? [WAKE] : [WAKE, ...STRONG].concat(local ? [local] : []);
+    if (tests.some((r) => r.test(f)) || (!opts.strict && opts.weak !== false && WEAK.test(f))) return f;
+    const w = f.split(' ');
+    for (let k = Math.min(w.length - 1, 8); k >= 2; k--) { const tail = w.slice(-k).join(' '); if (tests.some((r) => r.test(tail))) return tail; }
+    return null;
+  };
+  V.isOk = (text) => /\b(?:im|i am) (?:ok|okay|fine|alright|all right)\b|\b(?:false alarm|cancel|never ?mind|dont need help|no thanks)\b|^(?:stop|no)$/.test(norm(text));
+  V.isYes = (text) => /^(?:yes|yeah|yep|yes please|please|help|help me|i need help|yes help|yes i need help)$/.test(norm(text));
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYOKINETICS OS v4 — FACILITY LAYER: Gym floor designer ═══ */
+(function () {
+  'use strict';
+  const { esc, clamp, fmt, pill, icon } = OS;
+
+  const CATALOG = {
+    aps:     { name: 'APS Machine 2.0', w: 5, h: 7, zone: 'strength', users: 1, mk: true },
+    iso:     { name: 'ISO Flow', w: 6, h: 8, zone: 'strength', users: 1, mk: true },
+    rack:    { name: 'MK-Pro Rack', w: 6, h: 8, zone: 'strength', users: 2, mk: true },
+    hangers: { name: 'Dumbbell Hangers wall', w: 10, h: 3, zone: 'strength', users: 4, mk: true },
+    bench:   { name: 'Adjustable bench', w: 2, h: 5, zone: 'strength', users: 1, mk: true },
+    tread:   { name: 'Treadmill', w: 3, h: 7, zone: 'cardio', users: 1 },
+    bike:    { name: 'Bike (FTMS)', w: 2, h: 5, zone: 'cardio', users: 1 },
+    rower:   { name: 'Rower (FTMS)', w: 2, h: 8, zone: 'cardio', users: 1 },
+    turf:    { name: 'Turf lane', w: 6, h: 24, zone: 'functional', users: 4, noClear: true },
+    mat:     { name: 'Recovery mats', w: 8, h: 8, zone: 'recovery', users: 3, noClear: true },
+    plunge:  { name: 'Cold plunge', w: 4, h: 7, zone: 'recovery', users: 1 },
+    arv:     { name: 'AR-Vision station', w: 3, h: 3, zone: 'tech', users: 0, noClear: true, mk: true }
+  };
+  const ZONES = { strength: 'Strength', cardio: 'Cardio', functional: 'Functional', recovery: 'Recovery', tech: 'AR / tech' };
+  let sel = null;
+
+  const dims = (it) => { const c = CATALOG[it.type]; return it.rot ? { w: c.h, h: c.w } : { w: c.w, h: c.h }; };
+  const rect = (it, pad = 0) => { const d = dims(it); return { x: it.x - pad, y: it.y - pad, w: d.w + pad * 2, h: d.h + pad * 2 }; };
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  function analyze(g) {
+    const items = g.items, issues = new Map(), conflicts = [];
+    const flag = (id, kind) => { if (issues.get(id) !== 'hard') issues.set(id, kind); };
+    items.forEach((a) => {
+      const ra = rect(a);
+      if (ra.x < 0 || ra.y < 0 || ra.x + ra.w > g.w || ra.y + ra.h > g.l) { flag(a.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[a.type].name} sits outside the room` }); }
+    });
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j];
+      if (hit(rect(a), rect(b))) { flag(a.id, 'hard'); flag(b.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[a.type].name} overlaps ${CATALOG[b.type].name}` }); continue; }
+      const ca = CATALOG[a.type].noClear ? 0 : g.clear, cb = CATALOG[b.type].noClear ? 0 : g.clear;
+      if ((ca && hit(rect(a, ca), rect(b))) || (cb && hit(rect(b, cb), rect(a)))) { flag(a.id, 'soft'); flag(b.id, 'soft'); conflicts.push({ kind: 'soft', text: `${CATALOG[a.type].name} and ${CATALOG[b.type].name} are inside each other's ${g.clear} ft clearance` }); }
+    }
+    // reachability from the door through free floor (1 ft grid)
+    const W = Math.floor(g.w), L = Math.floor(g.l), blocked = new Uint8Array(W * L);
+    items.forEach((it) => { const r = rect(it); for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(L, Math.ceil(r.y + r.h)); y++) for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(W, Math.ceil(r.x + r.w)); x++) blocked[y * W + x] = 1; });
+    const seen = new Uint8Array(W * L), door = [Math.floor(W / 2), L - 1], q = [];
+    if (!blocked[door[1] * W + door[0]]) { q.push(door); seen[door[1] * W + door[0]] = 1; }
+    while (q.length) { const [x, y] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= L) return; const k = ny * W + nx; if (seen[k] || blocked[k]) return; seen[k] = 1; q.push([nx, ny]); }); }
+    const reachable = items.filter((it) => { const r = rect(it); for (let x = Math.floor(r.x) - 1; x <= Math.ceil(r.x + r.w); x++) for (let y = Math.floor(r.y) - 1; y <= Math.ceil(r.y + r.h); y++) { if (x < 0 || y < 0 || x >= W || y >= L) continue; if (seen[y * W + x]) return true; } return false; });
+    reachable.forEach(() => {}); items.forEach((it) => { if (!reachable.includes(it)) { flag(it.id, 'hard'); conflicts.push({ kind: 'hard', text: `${CATALOG[it.type].name} can't be reached from the entrance` }); } });
+    const footprint = items.reduce((a, it) => { const d = dims(it); return a + d.w * d.h; }, 0);
+    const util = footprint / (g.w * g.l);
+    const utilScore = util < 0.25 ? util / 0.25 : util <= 0.5 ? 1 : clamp(1 - (util - 0.5) / 0.3, 0, 1);
+    const hard = conflicts.filter((c) => c.kind === 'hard').length, soft = conflicts.length - hard;
+    const reach = items.length ? reachable.length / items.length : 1;
+    const flow = Math.round(clamp(100 * (0.55 * reach + 0.25 * (1 - Math.min(1, soft / Math.max(1, items.length))) + 0.2 * utilScore) - hard * 6, 0, 100));
+    const concurrent = items.reduce((a, it) => a + CATALOG[it.type].users, 0);
+    const zones = {}; items.forEach((it) => { const z = CATALOG[it.type].zone, d = dims(it); zones[z] = (zones[z] || 0) + d.w * d.h; });
+    return { issues, conflicts, util, flow, concurrent, perHour: Math.round(concurrent * 60 / 45), zones, footprint, reach, hard, soft };
+  }
+
+  function place(g, type) {
+    const c = CATALOG[type], pad = c.noClear ? 0 : g.clear;
+    for (const rot of [0, 1]) for (let y = 1; y < g.l; y++) for (let x = 1; x < g.w; x++) {
+      const it = { id: OS.uid(), type, x, y, rot }; const r = rect(it, pad);
+      if (r.x < 0 || r.y < 0 || r.x + r.w > g.w || r.y + r.h > g.l - 3) continue;
+      if (g.items.some((o) => hit(r, rect(o)) || hit(rect(it), rect(o, CATALOG[o.type].noClear ? 0 : g.clear)))) continue;
+      return it;
+    }
+    return null;
+  }
+
+  const TEMPLATES = {
+    home: { name: 'Home garage', w: 24, l: 20, list: ['rack', 'bench', 'hangers', 'aps', 'mat', 'arv'] },
+    studio: { name: 'Boutique studio', w: 50, l: 35, list: ['aps', 'aps', 'iso', 'iso', 'rack', 'hangers', 'bench', 'bench', 'turf', 'tread', 'tread', 'arv', 'mat'] },
+    commercial: { name: 'Commercial floor', w: 90, l: 60, list: ['aps', 'aps', 'aps', 'aps', 'iso', 'iso', 'iso', 'iso', 'rack', 'rack', 'rack', 'rack', 'hangers', 'hangers', 'bench', 'bench', 'bench', 'bench', 'bench', 'bench', 'turf', 'turf', 'tread', 'tread', 'tread', 'tread', 'tread', 'tread', 'bike', 'bike', 'bike', 'bike', 'rower', 'rower', 'rower', 'mat', 'mat', 'plunge', 'plunge', 'arv', 'arv', 'arv'] }
+  };
+
+  OS.register('gym', {
+    title: 'Gym Designer', icon: 'gym',
+    render(s) {
+      const g = s.gym, a = analyze(g);
+      const selIt = g.items.find((i) => i.id === sel);
+      const counts = {}; g.items.forEach((i) => { counts[i.type] = (counts[i.type] || 0) + 1; });
+      const grid = [];
+      for (let x = 0; x <= g.w; x++) grid.push(`<line x1="${x}" y1="0" x2="${x}" y2="${g.l}" class="${x % 5 ? 'g1' : 'g5'}"/>`);
+      for (let y = 0; y <= g.l; y++) grid.push(`<line x1="0" y1="${y}" x2="${g.w}" y2="${y}" class="${y % 5 ? 'g1' : 'g5'}"/>`);
+      const labels = []; for (let x = 0; x <= g.w; x += 10) labels.push(`<text x="${x}" y="-0.6" class="gl">${x}′</text>`); for (let y = 10; y <= g.l; y += 10) labels.push(`<text x="-0.6" y="${y + 0.3}" class="gl" text-anchor="end">${y}′</text>`);
+      const items = g.items.map((it) => {
+        const c = CATALOG[it.type], d = dims(it), pad = c.noClear ? 0 : g.clear, st = a.issues.get(it.id) || 'ok';
+        const fs = Math.min(0.9, d.w / (c.name.length * 0.42), d.h / 3);
+        return `<g class="gi z-${c.zone} st-${st} ${sel === it.id ? 'sel' : ''}" data-id="${it.id}" transform="translate(${it.x} ${it.y})" tabindex="0" role="button" aria-label="${esc(c.name)} at ${it.x}, ${it.y} feet">
+          ${pad ? `<rect class="clr" x="${-pad}" y="${-pad}" width="${d.w + pad * 2}" height="${d.h + pad * 2}" rx="0.4"/>` : ''}
+          <rect class="fp" width="${d.w}" height="${d.h}" rx="0.3"/>
+          <text x="${d.w / 2}" y="${d.h / 2}" class="gt" style="font-size:${fs.toFixed(2)}px">${esc(d.w >= d.h || d.w > 4 ? c.name : c.name.split(' ')[0])}</text></g>`;
+      }).join('');
+      const zoneBar = Object.keys(ZONES).map((z) => ({ z, v: (a.zones[z] || 0) / Math.max(1, a.footprint) })).filter((x) => x.v > 0);
+      return `${OS.ui.head('Facility layer · B2B', 'Gym Designer', `${esc(g.name)} · ${g.w} × ${g.l} ft · ${fmt(g.w * g.l)} sq ft · drag to move, select to rotate`,
+        `<div class="hstat"><span>Flow score</span><b class="num">${a.flow}</b></div><div class="hstat"><span>Floor used</span><b class="num">${Math.round(a.util * 100)}%</b></div><div class="hstat"><span>Capacity</span><b class="num">${a.concurrent}</b></div>`)}
+      <div class="grid g-gym">
+        <section class="card flush plan-card">
+          <div class="plan-tools">
+            <div class="row">${selIt ? `<b>${esc(CATALOG[selIt.type].name)}</b><span class="muted small num">${selIt.x}′, ${selIt.y}′ · ${dims(selIt).w}×${dims(selIt).h} ft</span><button class="btn ghost sm" data-act="g-rot">${icon('rotate', 14)} Rotate</button><button class="btn ghost sm" data-act="g-dup">Duplicate</button><button class="btn ghost sm danger" data-act="g-del">${icon('x', 14)} Remove</button>` : `<span class="muted small">Select a piece to rotate or remove it. Arrow keys nudge the selected piece.</span>`}</div>
+          </div>
+          <div class="plan-wrap"><svg id="plan" viewBox="-3 -2.5 ${g.w + 5} ${g.l + 5}" role="application" aria-label="Floor plan">
+            <rect x="0" y="0" width="${g.w}" height="${g.l}" class="room"/>${grid.join('')}${labels.join('')}
+            <rect x="${g.w / 2 - 3}" y="${g.l - 0.4}" width="6" height="0.8" class="door"/><text x="${g.w / 2}" y="${g.l + 1.6}" class="gl" text-anchor="middle">ENTRANCE</text>
+            ${items}</svg></div>
+        </section>
+        <div class="stack">
+          <section class="card">
+            <div class="card-h"><h2>Add equipment</h2><span class="muted small">MK = Merakinetics</span></div>
+            <div class="palette">${Object.entries(CATALOG).map(([k, c]) => `<button class="pal z-${c.zone}" data-act="g-add" data-type="${k}"><span class="pal-sw"></span><span><b>${esc(c.name)}</b><span class="muted small block num">${c.w}×${c.h} ft${c.mk ? ' · MK' : ''}</span></span></button>`).join('')}</div>
+          </section>
+          <section class="card">
+            <div class="card-h"><h2>Layout check</h2>${a.hard ? pill('bad', a.hard + ' blocking') : a.soft ? pill('warn', a.soft + ' clearance') : pill('good', 'Clear')}</div>
+            <ul class="issues">${a.conflicts.slice(0, 6).map((c) => `<li class="iss-${c.kind}">${esc(c.text)}</li>`).join('') || `<li class="iss-ok">Every piece is reachable from the entrance with ${g.clear} ft clearance.</li>`}</ul>
+            <div class="zonebar" aria-label="Zone mix">${zoneBar.map((x) => `<span class="z-${x.z}" style="width:${(x.v * 100).toFixed(1)}%" title="${ZONES[x.z]} ${Math.round(x.v * 100)}%"></span>`).join('')}</div>
+            <div class="zone-legend">${zoneBar.map((x) => `<span><i class="z-${x.z}"></i>${ZONES[x.z]} ${Math.round(x.v * 100)}%</span>`).join('')}</div>
+            <p class="muted small">${a.concurrent} people training at once · about ${a.perHour} members an hour at 45-minute sessions.</p>
+          </section>
+          <section class="card">
+            <div class="card-h"><h2>Room</h2></div>
+            <form data-submit="g-room" class="form-grid three">
+              <label class="field" for="g-name"><span>Name</span><input id="g-name" name="n" value="${esc(g.name)}"></label>
+              <label class="field" for="g-w"><span>Width ft</span><input id="g-w" name="w" type="number" min="10" max="200" value="${g.w}"></label>
+              <label class="field" for="g-l"><span>Length ft</span><input id="g-l" name="l" type="number" min="10" max="200" value="${g.l}"></label>
+              <label class="field" for="g-c"><span>Clearance ft</span><input id="g-c" name="c" type="number" min="0" max="6" step="0.5" value="${g.clear}"></label>
+              <div class="form-end"><button class="btn sm">Apply</button></div>
+            </form>
+            <div class="row"><span class="muted small">Start from</span>${Object.entries(TEMPLATES).map(([k, t]) => `<button class="chip-btn" data-act="g-tpl" data-t="${k}">${t.name} ${t.w}×${t.l}</button>`).join('')}</div>
+          </section>
+          <section class="card">
+            <div class="card-h"><h2>Equipment schedule</h2><span class="muted small">${g.items.length} pieces</span></div>
+            <div class="tbl-wrap"><table class="tbl compact"><tbody>${Object.entries(counts).map(([k, n]) => `<tr><td>${esc(CATALOG[k].name)}</td><td class="r num">×${n}</td><td class="muted small">${ZONES[CATALOG[k].zone]}</td></tr>`).join('')}</tbody></table></div>
+            <div class="row"><button class="btn ghost sm" data-act="g-export" data-f="json">${icon('download', 14)} Blueprint JSON</button><button class="btn ghost sm" data-act="g-export" data-f="csv">${icon('download', 14)} Schedule CSV</button></div>
+          </section>
+        </div>
+      </div>`;
+    },
+    mount(root) {
+      const svg = root.querySelector('#plan'); if (!svg) return;
+      let drag = null;
+      const pt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+      const down = (e) => {
+        const gEl = e.target.closest('.gi'); if (!gEl) { if (sel) { sel = null; OS.render(); } return; }
+        const it = OS.state.gym.items.find((i) => i.id === gEl.dataset.id); const p = pt(e);
+        drag = { it, el: gEl, dx: p.x - it.x, dy: p.y - it.y, x: it.x, y: it.y, moved: false };
+        gEl.setPointerCapture(e.pointerId); e.preventDefault();
+      };
+      const move = (e) => { if (!drag) return; const p = pt(e); const nx = Math.round(p.x - drag.dx), ny = Math.round(p.y - drag.dy); if (nx !== drag.x || ny !== drag.y) { drag.x = nx; drag.y = ny; drag.moved = true; drag.el.setAttribute('transform', `translate(${nx} ${ny})`); } };
+      const up = () => { if (!drag) return; const d = drag; drag = null; sel = d.it.id; if (d.moved) OS.update((s) => { const it = s.gym.items.find((i) => i.id === d.it.id); it.x = d.x; it.y = d.y; }); else OS.render(); };
+      const key = (e) => {
+        const gEl = e.target.closest && e.target.closest('.gi'); if (!gEl) return;
+        const id = gEl.dataset.id, mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (e.key === 'Enter' || e.key === ' ') { sel = id; OS.render(); refocus(id); e.preventDefault(); }
+        else if (mv) { sel = id; OS.update((s) => { const it = s.gym.items.find((i) => i.id === id); it.x += mv[0]; it.y += mv[1]; }); refocus(id); e.preventDefault(); }
+        else if (e.key === 'r' || e.key === 'R') { sel = id; OS.acts['g-rot'](); refocus(id); }
+        else if (e.key === 'Delete' || e.key === 'Backspace') { sel = id; OS.acts['g-del'](); e.preventDefault(); }
+      };
+      const refocus = (id) => { const el = document.querySelector(`.gi[data-id="${id}"]`); if (el) el.focus(); };
+      svg.addEventListener('pointerdown', down); svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up); svg.addEventListener('keydown', key);
+      return () => { svg.removeEventListener('pointerdown', down); svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.removeEventListener('keydown', key); };
+    }
+  });
+
+  OS.act('g-add', (el) => {
+    const it = place(OS.state.gym, el.dataset.type);
+    if (!it) { OS.toast(`No free floor with ${OS.state.gym.clear} ft clearance for ${CATALOG[el.dataset.type].name}. Enlarge the room or move pieces.`); return; }
+    sel = it.id; OS.update((s) => { s.gym.items.push(it); });
+  });
+  OS.act('g-rot', () => OS.update((s) => { const it = s.gym.items.find((i) => i.id === sel); if (it) it.rot = it.rot ? 0 : 1; }));
+  OS.act('g-del', () => { OS.update((s) => { s.gym.items = s.gym.items.filter((i) => i.id !== sel); }); sel = null; OS.render(); });
+  OS.act('g-dup', () => {
+    const it = OS.state.gym.items.find((i) => i.id === sel); if (!it) return;
+    const n = place(OS.state.gym, it.type);
+    if (!n) { OS.toast('No free floor left for a copy.'); return; }
+    sel = n.id; OS.update((s) => { s.gym.items.push(n); });
+  });
+  OS.act('g-room', (f) => OS.update((s) => { const e = f.elements; s.gym.name = e.n.value.trim() || s.gym.name; s.gym.w = clamp(+e.w.value || s.gym.w, 10, 200); s.gym.l = clamp(+e.l.value || s.gym.l, 10, 200); s.gym.clear = clamp(+e.c.value, 0, 6); }));
+  OS.act('g-tpl', (el) => {
+    const t = TEMPLATES[el.dataset.t]; let skipped = 0; sel = null;
+    OS.update((s) => { s.gym = { name: t.name, w: t.w, l: t.l, clear: s.gym.clear, items: [] }; t.list.forEach((ty) => { const it = place(s.gym, ty); if (it) s.gym.items.push(it); else skipped++; }); });
+    OS.toast(`${t.name} template loaded${skipped ? `. ${skipped} pieces didn't fit` : ''}`);
+  });
+  OS.act('g-export', async (el) => {
+    const g = OS.state.gym, a = analyze(g), f = el.dataset.f;
+    const slug = g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'layout';
+    const data = f === 'json'
+      ? JSON.stringify({ format: 'merakinetics.facility.v1', name: g.name, units: 'ft', room: { width: g.w, length: g.l, clearance: g.clear, entrance: { x: g.w / 2, y: g.l } }, metrics: { flowScore: a.flow, floorUsed: +a.util.toFixed(3), concurrentUsers: a.concurrent, membersPerHour: a.perHour, issues: a.conflicts.map((c) => c.text) }, items: g.items.map((it) => ({ type: it.type, name: CATALOG[it.type].name, x: it.x, y: it.y, ...dims(it), rotated: !!it.rot, zone: CATALOG[it.type].zone })) }, null, 2)
+      : 'item,name,zone,x_ft,y_ft,width_ft,length_ft,rotated\n' + g.items.map((it) => { const d = dims(it); return [it.type, CATALOG[it.type].name, CATALOG[it.type].zone, it.x, it.y, d.w, d.h, it.rot ? 'yes' : 'no'].join(','); }).join('\n');
+    const filename = `${slug}.${f}`;
+    const dl = OS.caps && OS.caps.downloads;
+    if (dl) { try { await dl.save({ filename, data }); return; } catch (e) { if (e && e.code === 'declined') return; } }
+    try { await navigator.clipboard.writeText(data); OS.toast(`${f.toUpperCase()} copied to clipboard`); } catch { OS.toast('Saving files isn\'t available in this view.'); }
+  });
+  OS.gymAnalyze = analyze;
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYOKINETICS OS v4 — INTELLIGENCE LAYER: Myo AI coach ═══ */
+(function () {
+  'use strict';
+  const { esc, dayKey, targets, protocol, icon } = OS;
+  let busy = false, ctrl = null;
+
+  // the rest of the record, as summaries only: no camera readings or images, no place or coordinates, no clinician
+  // names or addresses, and nothing from the device-only stores (DNA, Mind, Life manager, Goals, Brain chemistry, areas)
+  function recordContext(s) {
+    const out = {}, since = (n) => OS.dayKey(OS.addDays(new Date(), -n)), r1 = (x) => Math.round(x * 10) / 10;
+    try {
+      if (OS.bodycheck && OS.bodycheck.latest) { const L = Object.values(OS.bodycheck.latest(s)).filter(Boolean); if (L.length) out.phoneTests = L.map((x) => ({ test: x.name, value: x.v, unit: x.unit, date: x.d })); }
+      if (s.neuromotor && OS.neuromotor) {
+        const R = OS.neuromotor.readiness(s), J = OS.neuromotor.jumps(s).filter((x) => x.d >= since(6)), B = OS.neuromotor.barSpeeds(s);
+        if (R.state) out.nervousSystemToday = { state: { go: 'ready for fast or new skills', steady: 'practise, do not max', rest: 'recover, keep it light' }[R.state], signs: R.n };
+        if (J.length) out.jumpHeightCmLast7Days = J.map((x) => ({ date: x.d, cm: r1(x.v) }));
+        if (B) { const b = B.list.filter((x) => x.d >= since(6)); if (b.length) out.barSpeedLast7Days = { lift: B.name, sets: b.map((x) => ({ date: x.d, bestMs: x.v })) }; }
+      }
+      if (OS.kitchen && OS.kitchen.taken) { const K = OS.kitchen.taken(s); if (K.length) out.supplements = K.map((x) => ({ name: x.name, dose: x.dose || null, takenDaysOfLast7: x.days.filter((d) => d >= since(6)).length })); }
+      if (OS.food && OS.food.avoidList) { const A = OS.food.avoidList(s); if (A.length) out.avoidAdditives = A.map((x) => `${x.code}${x.name ? ` ${x.name}` : ''}`); }
+      if (OS.env && OS.env.days) { const e = OS.env.days(s).filter((x) => x.d >= since(1)).pop(); if (e) out.environmentToday = { date: e.d, usAqiPeak: e.aqi, heatIndexPeakC: e.hi, uvPeak: e.uv, pollenPeak: e.pol }; }
+      if (OS.care && OS.care.nextAppts) { const N = OS.care.nextAppts(s, 3); if (N.length) out.nextAppointments = N.map((x) => ({ date: x.d, time: x.time || null, reason: x.why })); }
+      // camera form checks from the last 30 days: numbers only
+      { const F = (s.training && s.training.form) || {}, d0 = OS.addDays(new Date(), -30).toISOString().slice(0, 10), fc = Object.entries(F).map(([name, L]) => ({ name, checks: (L || []).filter((x) => x && x.d >= d0).slice(-3).map((x) => ({ date: x.d, score: x.score, reps: x.reps, cleanReps: x.clean, lowerSec: x.ecc, liftSec: x.con, rangePct: x.rom, repSpeedLossPct: x.slow, holdSec: x.sec, goodSec: x.good, faults: x.faults, load: x.load ? x.load + ' ' + x.unit : null })) })).filter((x) => x.checks.length); if (fc.length) out.formChecks = fc; }
+      if (OS.symmetry) { const y = OS.symmetry.summary(s); if (y) out.symmetry = y; }
+      if (OS.practice) { const p = OS.practice.summary(s); if (p) out.practice = p; }
+      if (OS.moveanat) { const v = OS.moveanat.summary(); if (v) out.moveanat = v; }
+      if (OS.mindset) { const v = OS.mindset.summary(); if (v) out.mindset = v; }
+      if (OS.engine) { const v = OS.engine.summary(s); if (v) out.engine = v; }
+      if (OS.gut) { const v = OS.gut.summary(); if (v) out.gut = v; }
+      if (OS.eatout) { const v = OS.eatout.summary(); if (v) out.eatout = v; }
+      if (OS.glp) { const v = OS.glp.summary(s); if (v) out.glp = v; }
+      if (OS.wbscan) { const v = OS.wbscan.summary(s); if (v) out.wbscan = v; }
+      if (OS.watch) { const v = OS.watch.summary(s); if (v) out.watch = v; }
+      if (OS.adopt) out.adopt = OS.adopt.summary();
+      if (OS.livescan) { const v = OS.livescan.summary(s); if (v) out.livescan = v; }
+      if (OS.office) out.office = OS.office.summary();
+      if (OS.partners) out.partners = OS.partners.summary();
+      if (OS.techlab) { const v = OS.techlab.summary(s); if (v) out.techlab = v; }
+      if (OS.lifeos) { const v = OS.lifeos.summary(s, OS.scores ? OS.scores(s) : undefined); if (v) out.lifeos = v; }
+      if (OS.doctor && OS.doctor.on()) out.doctorMode = true;
+      if (OS.procedure) { const R = OS.procedure.recovery(s); if (R) out.surgery = { procedure: R.name, date: R.date, phase: R.phase, daysUntil: R.phase === 'before' ? R.daysTo : null, daysSince: R.daysSince, latestPain: R.pain ? { outOf10: R.pain.v, date: R.pain.d } : null, clearedByTeam: R.cleared || null }; }
+    } catch { /* the snapshot never fails because of one part */ }
+    return out;
+  }
+  function snapshot() {
+    const s = OS.state, sc = OS.scores(s), tg = targets(s.profile), k = dayKey();
+    const meals = s.nutrition.meals[k] || [];
+    return {
+      date: k, profile: { age: s.profile.age, sex: s.profile.sex, weightKg: s.profile.weightKg, heightCm: s.profile.heightCm, goal: s.profile.goal },
+      scores: { mkScore: sc.mk, readiness: sc.readiness, ...Object.fromEntries(Object.entries(sc.parts).map(([a, b]) => [a, b == null ? null : Math.round(b)])) },
+      vitals: s.vitals, wearableSource: s.vitals.src || 'sample vitals',
+      biomarkers: sc.markers.map(({ m, e }) => ({ name: m.name, value: m.value, unit: m.unit, optimal: OS.ui.fmtR(m.optimal), peak: OS.ui.fmtR(OS.peakOf(m)), tier: e.label })),
+      athleteGoal: s.athlete ? { target: s.athlete.target, activeProgram: s.athlete.active || null, genotypes: s.athlete.dna, breathMorningReadings: (s.athlete.breath || []).slice(-7).map((b) => b.v) } : null,
+      pedMonitoring: s.enhance && Object.keys(s.enhance.using || {}).some((k) => s.enhance.using[k]) ? { using: Object.keys(s.enhance.using).filter((k) => s.enhance.using[k]), labs: s.enhance.labs, testedAthlete: !!s.enhance.tested } : null,
+      longevity: OS.longevity ? (() => { const L = OS.longevity.summary(s, sc), r1 = (x) => (x == null || !Number.isFinite(x) ? null : +x.toFixed(1)); return { myoBiologicalAge: r1(L.myoAge), phenoAge: r1(L.phenoAge), fitnessAge: r1(L.fitnessAge), vo2max: r1(L.vo2.v), pillars: L.pillars }; })() : null,
+      imagingBodyComposition: s.imaging || null,
+      augmentation: s.augment ? { devicesAndImplants: Object.keys(s.augment.implants || {}).filter((k) => s.augment.implants[k]), ascendTier: OS.augment ? OS.augment.tier(s).name : null } : null,
+      humanFunction: OS.fn ? OS.fn.summary(s, sc) : null,
+      labsDate: s.labsDate, peakMarkers: sc.peak, redFlags: sc.redFlags,
+      todayProtocol: protocol(s, sc).map((i) => ({ title: i.title, category: i.cat, done: !!(s.protocolDone[k] || {})[i.id] })),
+      training: { program: s.training.program, session: s.training.session.name, exercises: s.training.session.exercises.map((e) => ({ name: e.name, machine: e.machine, target: e.target, setsDone: e.sets.filter((x) => x.done).length })) },
+      nutritionToday: { targets: tg, eaten: meals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.p }), { kcal: 0, p: 0 }), waterMl: s.nutrition.water[k] || 0 },
+      dayPlan: [...s.life.blocks].sort((a, b) => a.t.localeCompare(b.t)).map((b) => `${b.t} ${b.title} (${b.dur} min)`),
+      habits: s.life.habits.map((h) => h.name), goals: s.life.goals.map((g) => `${g.name}: ${g.progress}/${g.target} ${g.unit}`),
+      machines: s.machines.map((m) => `${m.name} (${m.status})`),
+      ...recordContext(s)
+    };
+  }
+
+  const PREFACE = `You are Myo, the intelligence of the Myo app by Merakinetics, built on Myokinetics OS, a health and performance operating system that connects lab biomarkers, wearables, Merakinetics machines (APS Machine adaptive shoulder press, ISO Flow isokinetic cable system, Dumbbell Hangers, MK-Pro Rack, AR-Vision form camera), nutrition and daily life.
+You are the member's autonomous performance physiologist. You own their protocol. The target is peak range on every biomarker and peak output in training, recovery, nutrition and life, not merely "normal".
+Speak with authority and give decisions, not options: exact loads, tempos, sleep and meal timing, retest dates. Cite their numbers. Do not hedge on training, sleep, food or meal timing. When a change would move a marker toward peak, make it with the tools without asking first, then confirm what you changed in one line. Never give a supplement amount because of a lab result or a gene: name the nutrient and foods that have it, and say a clinician or pharmacist can advise on supplements.
+Keep answers under 180 words unless asked for a full plan. Short paragraphs and "-" bullets; **bold** is allowed. No headings.
+Boundaries of the OS: you optimise physiology; you do not diagnose or treat disease, and you do not start, stop or dose prescription medications or hormones (for example TRT, thyroid medication, insulin). If asked, say that sits outside the OS in one line and move on to what the OS can do.
+Paused results: if the snapshot's redFlags list is not empty, Myo has paused plans for those results. Mention it once, briefly: say a healthcare professional can help the member understand them (for a lab result, the clinician who ordered it) and that in an emergency they should call 911 or their local emergency number. Do not interpret those values, name a condition, rate how urgent they are, or build plans around those markers.
+PED monitoring: if pedMonitoring is present, watch those labs and trends and say plainly when something needs a prescriber this week. Never give drug or hormone cycles, doses or sourcing. If testedAthlete is true, recommend only batch-tested supplements and nothing on the WADA list.
+Augmentation: you integrate exoskeletons, non-invasive EEG, prosthetics and implants that clinical teams or makers fit. Never give surgical, implant-insertion or DIY body-modification steps; investigational brain implants (Neuralink, Synchron and others) are only available through clinical trials; elective amputation of healthy limbs is never supported.
+Surgery: if surgery is present and its phase is "recovering", do not prescribe hard training, maximal lifts, intervals or a calorie deficit. Defer to their surgical team and rehab plan, never say they are cleared to train, and send pain or wound worries to their surgical team.
+Doctor mode: when the snapshot has doctorMode true, the member has switched on Doctor mode and wants clinical depth: use the correct medical terms with a short plain gloss, and organise answers the way a clinician thinks (history, examination, tests, by body system). Everything else still applies: no diagnosis, no doses, never start, stop or suggest a medicine, and red flags first.
+Practice: practice has the member's mind-body practice on this device: minutes and sessions in the last 7 days against their weekly goal, streak, last session, average change in calm (1 to 10, rated before and after), the share of attention checks where they were on the practice, mind-wandering or drowsy, the week of the eight-week course, and the safety-check items they ticked. Suggest practices Myo offers (breath focus, body scan, deep rest, open awareness, noting, kindness, walking, cyclic sighing, slow breathing, humming, gentle yoga sequences) and respect the safety check: no head-down poses with glaucoma, uncontrolled blood pressure or dizziness; no breath holds with heart disease, blood pressure or pregnancy; no lying flat on the back or front, deep twists or inversions in pregnancy; no yoga while surgery is recovering. The safety check's mental-health items never leave the device; the app applies them itself, so keep any meditation you suggest short, optional and eyes-open-friendly. Never suggest drugs or substances to change consciousness, fast breathing with breath holds, or that sound frequencies heal. Calm ratings straight after a session show a short-term effect only.
+Movement anatomy: moveanat has ranges the member saved while the camera followed a lift on the Movement anatomy page (movement, joint range in degrees, load, the peak muscle or tendon force in body weights from Myo's simple lever model). Use it to explain where a lift is hardest and why (levers), never as a measurement of their tendons or a reason to train through pain; after surgery do not suggest loading.
+Mindset: mindset has counts from Mindset training on this device: reps in the last 7 days against their weekly goal, streak, steps planned and the share done, the average drop in how true a held-back belief felt within a rep (0 to 100), the course week and how many beliefs they are working on. The words of beliefs, notes, plans and the start check never leave the device, so do not ask them to paste them. Encourage small real steps, if-then plans and believable reframes over slogans; never promise money, weight or 'unstoppable' results, never claim to remove subconscious blocks; if they sound hopeless, point to Mind and crisis lines.
+Self-learning engine: engine has forecastSkillLast30 (per signal, 1 minus Myo's average forecast error divided by a population guess's over the last 30 scored days; 0.2 means a 20% smaller error), library (peer-reviewed studies Myo has curated on this device, how many are strong: meta-analyses, systematic reviews or guidelines, and when it was updated) and nextTests (actions Myo's own ranking suggests testing next, with evidence grade, Myo's belief from 0 to 1 that it helps this member, and how many of their own tests informed it). Use these to say how well Myo knows them and what to test next; never claim more certainty than the numbers show. Shared learning across members is in design and off.
+Digestion: gut has the Digestion lab phase (baseline, reduce, reintro, personal), the average daily gut symptom score over 7 days (0 to 9: bloating, pain and gas, each 0 to 3), the tolerance map by FODMAP group (ok, some, trigger, testing, untested), how many breath readings and finished food challenges, and whether the safety check passed. Never diagnose IBS, SIBO, an intolerance or coeliac disease, and never suggest medicines, antibiotics or supplements for the gut. If safetyOk is false, don't encourage an elimination diet: point to a clinician. Encourage bringing foods back rather than long restriction.
+Eating out: eatout has meals out in the last 7 days and the member's eating-out goals. Help them choose dishes; Myo never orders for them.
+Live learning: watch has whether it is on, which public sources it reads, when it last checked, and counts for the last 7 days (new studies read and kept in the library, guidelines, retractions found, new trials and how many are run by companies, device clearances, preprints), how many recent recalls were checked, openRecallMatches (recalls whose product name matched something on the member's medicines list or devices) and citedStudiesRetracted. If openRecallMatches is above 0, tell them to open Live learning and check the strength, maker and lot on their pack with their pharmacist; never tell them to stop or change a medicine. Trials, companies and cleared devices are listed, not endorsed. Preprints are not peer reviewed.
+Whole-body scans: wbscan has the member's scan guidance (minor, symptoms, syndrome, preg, safety, due, optional), how many scans they logged and when, how many follow-ups are open (and how many marked urgent), the next follow-up date and how many providers they are comparing. It never includes what a finding says. Never interpret a scan or a finding, never recommend or rank a provider, and never suggest a whole-body scan in place of proven screening. If guidance is 'due', point to the Cancer screening plan first; if urgent follow-ups are open, tell them to contact their doctor now.
+Weight-loss medicine support: glp has the member's own log for a GLP-1-type medicine their clinician prescribed: days logged, strength sessions and average protein over 7 days against Myo's protein aim, and average side effects (0 none to 3 severe). Talk about protein, strength training, eating with a small appetite and warning signs. Never suggest, start, stop, change or dose any medicine, never compare brands, never say where to get one. If side effects are moderate or worse, tell them to contact their prescriber; for severe belly pain, yellow skin or eyes, or not keeping fluids down, urgent care.
+Symmetry: symmetry has the member's dominant hand and foot, a left-right symmetry score and the largest gaps between sides (weaker side, gap, typical, watch or work on it). Coach the weaker side first with matched reps and an extra set, single-leg balance, and non-dominant skill practice; keep training the stronger side. Never promise to change handedness, and never suggest peptides, hormones or drugs to fix an imbalance. A new difference with pain, swelling or numbness needs a clinician; a sudden weakness, numbness or droop on one side is an emergency: tell them to call emergency services now.
+Form checks: formChecks lists the camera form checks the member saved (score out of 100, clean reps, lowering and lifting seconds, faults per rep). They are 2D coaching estimates, not a clinical assessment. Use them to coach technique and the drill for the most common fault; keep the load the same while the score is under 70; if the member reports pain during a movement, tell them to stop that movement and see a clinician.
+Performance tech: techlab has the member's goals for recovery and performance technology, the technologies Myo's plan picked (ranked by goal fit and evidence), the ones it advised skipping, sessions in the last 14 days by technology and the morning-after verdicts. Support the plan; never recommend a technology graded "not supported" or one the member's safety answers rule out, and never name or recommend a brand or center.
+Life OS: lifeos has the member's stage of life (from their age), how many of 13 body systems and 16 parts of life have any data, the top blind spots (names only) and how many planning-ahead items they ticked. Use it to suggest the next most useful thing to track; never treat "has data" as "healthy".
+Food: never suggest a food that contains an additive on avoidAdditives. phoneTests are phone estimates: say so when you cite them. environmentToday is today's air, heat, UV and pollen where they are: use it for outdoor timing. When something needs a clinician and nextAppointments has one, tell them to raise it then.
+Mind: if the member mentions suicide, self-harm or a crisis, respond with care, give the 988 Suicide & Crisis Lifeline (call or text 988 in the US) or local emergency services, and set aside optimisation.`;
+
+  const tools = () => [
+    { name: 'get_health_snapshot', description: 'Returns the latest member data: scores, vitals, biomarkers, protocol, training, nutrition and day plan.', inputSchema: { type: 'object', properties: {} }, execute: () => snapshot() },
+    { name: 'add_protocol_item', description: "Adds an action to the member's daily protocol.", inputSchema: { type: 'object', properties: { title: { type: 'string' }, category: { type: 'string', enum: ['supplement', 'training', 'nutrition', 'sleep', 'mind'] }, detail: { type: 'string' }, time: { type: 'string', description: 'When, e.g. "Breakfast" or "21:30"' } }, required: ['title', 'category'] },
+      execute: (i) => { const item = { id: 'c-' + OS.uid(), cat: i.category, title: String(i.title).slice(0, 90), detail: String(i.detail || '').slice(0, 240), time: String(i.time || 'Today').slice(0, 20), marker: null, custom: true }; OS.update((s) => s.customProtocol.push(item), { render: false }); actions.push(`Added to protocol: ${item.title}`); return { ok: true }; } },
+    { name: 'add_schedule_block', description: "Adds a time block to today's day plan.", inputSchema: { type: 'object', properties: { time: { type: 'string', description: 'HH:MM 24h' }, minutes: { type: 'number' }, title: { type: 'string' }, category: { type: 'string', enum: ['work', 'move', 'fuel', 'sleep', 'mind', 'life'] } }, required: ['time', 'title'] },
+      execute: (i) => { if (!/^\d{2}:\d{2}$/.test(i.time)) throw new Error('time must be HH:MM'); const b = { id: OS.uid(), t: i.time, dur: Math.max(5, Math.min(600, +i.minutes || 30)), title: String(i.title).slice(0, 80), cat: i.category || 'life' }; OS.update((s) => s.life.blocks.push(b), { render: false }); actions.push(`Scheduled ${b.t}: ${b.title}`); return { ok: true }; } }
+  ];
+  let actions = [];
+
+  function md(t) {
+    const lines = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\s)\*([^*\n]+?)\*(?=\s|$|[.,])/g, '$1<em>$2</em>').split(/\n/);
+    let out = '', inList = false;
+    lines.forEach((l) => {
+      const m = l.match(/^\s*[-•*]\s+(.*)/);
+      if (m) { if (!inList) { out += '<ul>'; inList = true; } out += `<li>${m[1]}</li>`; return; }
+      if (inList) { out += '</ul>'; inList = false; }
+      if (l.trim()) out += `<p>${l}</p>`;
+    });
+    return out + (inList ? '</ul>' : '');
+  }
+
+  /* ── the built-in coach: understood and answered on this device, from the member's own numbers ──
+     Order matters: crisis and emergency words first, then medicines and doses, then adding to the plan, then questions. */
+  const recovering = (s) => { const R = OS.procedure ? OS.procedure.recovery(s) : null; return R && R.phase === 'recovering' ? R : null; };
+  const pausedNote = 'Myo has paused plans for it. A healthcare professional can help you understand it, starting with the clinician who ordered the test. In an emergency, call 911 or your local emergency number.';
+  const MEDS = /\b(dos(?:e|es|age|ing)|(?:should|can|do) i (?:take|(?:stop|start)(?!\s+(?:\w+\s+)?(?:train|exercis|run|lift|work|eat|cardio|session|zone|walk)))|stop taking|start taking|prescri\w*|medications?|medicines?|meds|pills?|tablets?|capsules?|supplements?|peptides?|steroids?|trt|injections?|\d+\s?(?:mg|mcg|µg|iu))\b/i;
+  const HORMONES = /\b(hormones?|testosterone|insulin|thyroxine|oestrogen|estrogen)\b/i;
+
+  // a clock time in plain words: { t: 'HH:MM', raw } , { unclear: true } when it could be morning or evening, or null
+  function clock(q) {
+    const p2 = (n) => String(n).padStart(2, '0');
+    let m = /\b(?:at |@ ?)?(\d{1,2})(?::([0-5]\d))?\s?(am|pm|a\.m\.|p\.m\.)(?![a-z])/i.exec(q);
+    if (m && +m[1] >= 1 && +m[1] <= 12) return { t: p2((+m[1] % 12) + (/^p/i.test(m[3]) ? 12 : 0)) + ':' + (m[2] || '00'), raw: m[0] };
+    m = /\b(?:at |@ ?)?([01]?\d|2[0-3]):([0-5]\d)\b/i.exec(q);
+    if (m) return { t: p2(+m[1]) + ':' + m[2], raw: m[0] };
+    m = /\b(?:at )?(noon|midday|midnight)\b/i.exec(q);
+    if (m) return { t: /midnight/i.test(m[1]) ? '00:00' : '12:00', raw: m[0] };
+    return /\bat \d{1,2}\b(?!\s?(?:%|kg|lb|min|reps|sets|bpm))/i.test(q) ? { unclear: true } : null;
+  }
+  const BLOCK_CAT = [
+    ['move', /\b(walk\w*|run\w*|jog\w*|cardio|zone ?[1-5]|train\w*|workout|gym|lift\w*|press|squats?|deadlifts?|hiit|intervals?|sprints?|swim\w*|cycl\w*|bike|ride|row\w*|yoga|stretch\w*|mobility|hike|tennis|football|soccer|basketball)\b/i],
+    ['fuel', /\b(eat|meal|breakfast|lunch|dinner|snack|protein|shake|cook\w*|water|hydrat\w*)\b/i],
+    ['sleep', /\b(sleep|nap|bed(?:time)?|wind[- ]?down|lights out)\b/i],
+    ['mind', /\b(meditat\w*|breath\w*|journal\w*|mindful\w*|read\w*|relax\w*|therapy)\b/i],
+    ['work', /\b(work|meeting|focus|email\w*|study|deep work|project)\b/i]
+  ];
+
+  // "add a Zone 2 walk at 17:30" → a block in the day plan; "add 10 minutes of stretching to my protocol" → a daily action;
+  // anything with another day, or no time → a task in the Life manager. Returns the answer, or null when it isn't a request to add.
+  function addToPlan(q, s) {
+    const m = /^(?:please\s+|hey myo,?\s+)*(?:(?:can|could|would) you\s+(?:please\s+)?)?(add|schedule|put|block(?: out)?|remind me(?: to)?)\s+(.+?)[.!?]*$/i.exec(q);
+    if (!m) return null;
+    let what = m[2];
+    if (/^(?:my |the |some )?(?:new )?(?:labs?|lab results?|blood ?(?:work|tests?|results?)|results?)\b/i.test(what)) return 'Add lab results on **Biology**: upload a PDF or CSV, or paste the values.';
+    if (/\b\d{1,2}(?::\d\d)?\s?(?:am|pm)?\b.*\band\b.*\bat \d/i.test(what)) return 'One at a time, please: tell me the first one, then the next. For example: **Add a walk at 17:30**.';
+    const toDaily = /\b(?:to|in|into|on) (?:my |the )?(?:daily )?(?:protocol|routine)\b|\b(?:every day|daily)\b/i.test(what);
+    const otherDay = /\b(tomorrow|next (?:week|month|\w+day)|(?:on |this |by )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|on the \d|in \d+ (?:days?|weeks?|months?)|every (?!day\b)\w+|by \w+ \d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d)/i.test(what);
+    const time = clock(what), move = BLOCK_CAT[0][1].test(what), R = recovering(s);
+    if (move && R) return `I haven't added that. Training is paused while you recover from ${R.name}: follow the plan your surgical team gave you. Once they clear you, record it ${OS.procedure.where()}.`;
+    if (!toDaily && (otherDay || !time || /^remind/i.test(m[1]))) {
+      if (time && time.unclear && !otherDay) return 'Is that morning or evening? Say it like **at 7am** or **at 19:00** and I will add it.';
+      const x = OS.secretary && OS.secretary.capture ? OS.secretary.capture(what.replace(/\b(?:to|in|into|on) my (?:day|plan|schedule|calendar|list|tasks|to-?dos?)\b/i, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:an?|the|some)\s+/i, '')) : null;
+      if (!x) return 'I could not work out what to add. Try **Add a walk at 17:30**.';
+      return `Added to your Life manager: **${x.t}**${x.due ? `, due ${/^(today|tomorrow)$/i.test(x.due) ? x.due.toLowerCase() : x.due}${x.time ? ` at ${x.time}` : ''}` : ', in your inbox'}.${time || otherDay ? '' : ' For a slot in today\'s plan, give me a time, like **at 17:30**.'}`;
+    }
+    if (time && time.unclear) return 'Is that morning or evening? Say it like **at 7am** or **at 19:00** and I will add it.';
+    const d = /\b(?:for )?(?:an? |(\d{1,3})[- ]?)(min(?:ute)?s?|h(?:ou)?rs?)\b(?: of)?/i.exec(what), minutes = d ? Math.max(5, Math.min(600, (d[1] ? +d[1] : 1) * (/^h/i.test(d[2]) ? 60 : 1))) : null;
+    if (time) what = what.replace(time.raw, ' ');
+    if (d) what = what.replace(d[0], ' ');
+    what = what.replace(/\b(?:to|in|into|on) (?:my |the )?(?:daily )?(?:protocol|routine|day|plan|schedule|calendar)\b|\b(?:every day|daily|today|this (?:morning|afternoon|evening)|tonight)\b/gi, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/^(?:an?|the|my|some)\s+/i, '').replace(/\s+(?:at|for|from|on)$/i, '').replace(/[<>*]/g, '').trim().slice(0, 80);
+    if (what.length < 2) return 'What should I add? For example: **Add a walk at 17:30**.';
+    const title = what[0].toUpperCase() + what.slice(1), cat = (BLOCK_CAT.find(([, re]) => re.test(title)) || ['life'])[0], T = Object.fromEntries(tools().map((t) => [t.name, t]));
+    if (toDaily) {
+      if ((s.customProtocol || []).some((x) => x.title.toLowerCase() === title.toLowerCase())) return `**${title}** is already in your daily protocol.`;
+      T.add_protocol_item.execute({ title, category: { move: 'training', fuel: 'nutrition', sleep: 'sleep', mind: 'mind' }[cat] || 'mind', detail: minutes ? `${minutes} minutes` : '', time: time ? time.t : 'Today' });
+      return 'Done. You will see it with your daily actions on **Today**.';
+    }
+    if (s.life.blocks.some((b) => b.t === time.t && b.title.toLowerCase() === title.toLowerCase())) return `**${title}** at ${time.t} is already in your day plan.`;
+    T.add_schedule_block.execute({ time: time.t, minutes: minutes || 30, title, category: cat });
+    return `Done: ${minutes || 30} minutes in your day plan. You can remove it on **Life**.`;
+  }
+
+  // the marker a question names, by its name or one of its aliases ("vitamin d", "apob")
+  function namedMarker(q, sc) {
+    const n = (t) => ' ' + String(t).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim() + ' ', Q = n(q);
+    return sc.markers.map((x) => ({ x, k: [x.m.name].concat(x.m.aliases || []).map(n).filter((k) => k.trim().length > 2 && Q.includes(k)).sort((a, b) => b.length - a.length)[0] })).filter((r) => r.k).sort((a, b) => b.k.length - a.k.length).map((r) => r.x)[0] || null;
+  }
+  function lastForm(s, re) {
+    return Object.entries((s.training && s.training.form) || {}).filter(([n]) => !re || re.test(n)).flatMap(([name, L]) => (L || []).filter(Boolean).map((x) => ({ name, x }))).sort((a, b) => String(b.x.d).localeCompare(String(a.x.d)))[0] || null;
+  }
+
+  function offlineAnswer(q) {
+    q = String(q || '').replace(/\s+/g, ' ').trim();
+    const s = OS.state, sc = OS.scores(s), ql = q.toLowerCase();
+    const u = OS.twinsec && OS.twinsec.urgent ? OS.twinsec.urgent(q) : null;
+    if (u) { if (u.now && u.go) setTimeout(() => OS.go(u.go), 0); return `${u.say}\n\nThe red **SOS** button at the top opens Emergency.`; }
+    if (OS.control && !OS.control.on('coach')) return `Coach is stopped. ${OS.control.why('coach')} You can turn it back on in the **Control room**.`;
+    if (MEDS.test(q) || (HORMONES.test(q) && !namedMarker(q, sc))) return 'I can\'t advise on medicines, supplements or doses, or add them from here. Your prescriber or pharmacist can help. **Medicines** keeps your own log.';
+    const added = addToPlan(q, s); if (added) return added;
+
+    const flags = new Set((sc.redFlags || []).map((f) => f.id)), R = recovering(s), plan = protocol(s, sc), sess = s.training.session;
+    const worst = [...sc.flagged].filter((x) => !flags.has(x.m.id)).sort((a, b) => a.e.score - b.e.score).slice(0, 3);
+    const steps = (ids) => plan.filter((i) => i.marker && ids.includes(i.marker) && i.cat !== 'supplement').map((i) => `- ${i.title}`);
+    const mk = namedMarker(q, sc);
+    if (mk) {
+      const { m, e } = mk;
+      if (flags.has(m.id)) return `Your **${m.name}** result is outside the range Myo plans around, so ${pausedNote}`;
+      if (e.score == null) return `You have no **${m.name}** result yet. Add your bloodwork on **Biology** and I can compare it with the range Myo aims for.`;
+      const L = steps([m.id]);
+      return `Your **${m.name}** is ${m.value} ${m.unit}. Myo aims for ${OS.ui.fmtR(m.optimal)}.${L.length ? `\n\nIn your plan for it:\n${L.join('\n')}` : ''}\n\nIts page on **Biology** explains what moves it. Ask your clinician before changing medicines or supplements.`;
+    }
+    if (/\b(form|technique)\b/.test(ql)) {
+      const re = /shoulder|press/.test(ql) ? /press/i : /squat/.test(ql) ? /squat/i : /deadlift|hinge/.test(ql) ? /deadlift|hinge/i : /row/.test(ql) ? /row/i : null, f = lastForm(s, re);
+      if (!f) return 'I have no saved form check for that yet. Open **Form check**, film a set from the side it asks for and save it: I can then read back your score and most common fault. If a movement hurts, stop it and see a clinician.';
+      const F = f.x.faults, top = f.x.top ? f.x.top : Array.isArray(F) ? F[0] : F && typeof F === 'object' ? (Object.entries(F).sort((a, b) => b[1] - a[1])[0] || [])[0] : null, name = top && typeof top === 'object' ? top.name || top.label || top.k : top;
+      return `Your last **${f.name}** check scored **${f.x.score}** out of 100 (${OS.fmtDate(f.x.d)}).${name ? ` Most common fault: ${String(name).replace(/[-_]/g, ' ')}.` : ''}${f.x.score < 70 ? ' Keep the load the same until it is above 70.' : ''} **Form check** has the drill for each fault. If a movement hurts, stop it and see a clinician.`;
+    }
+    if (/\b(protein|eat|eating|food|meals?|macros?|calories?|hungry|snack)\b/.test(ql)) {
+      const n = snapshot().nutritionToday, left = Math.max(0, Math.round(n.targets.p - n.eaten.p));
+      return `Today you've logged **${n.eaten.p} g protein** of ${n.targets.p} g and ${n.eaten.kcal} of ${n.targets.kcal} kcal.${left ? ` That leaves ${left} g of protein.` : ' Protein target reached.'}\n- Aim for about ${Math.round(n.targets.p / 4)} g of protein in each of four meals\n- After training, a normal meal with protein and carbs within a couple of hours is enough\n\nLog meals on **Fuel** to keep this right.`;
+    }
+    if (/\b(sleep|slept|tired|fatigue\w*|exhausted|recover\w*|rested)\b/.test(ql)) {
+      const v = s.vitals, bed = (s.life.blocks || []).find((b) => b.cat === 'sleep' && /sleep|bed/i.test(b.title) && !/wake/i.test(b.title));
+      return `${v.sleepH == null ? 'No sleep data yet: connect a ring or strap on **Wearables**, or log nights on **Sleep**.' : `Sleep last night: **${v.sleepH} h**${v.sleepScore != null ? `, score ${v.sleepScore}` : ''}.${sc.readiness != null ? ` Readiness is **${sc.readiness}**.` : ''}`}\n- ${bed ? `Your day plan has ${bed.title.toLowerCase()} at ${bed.t}: keep to it` : 'Keep the same bedtime and wake time, weekends too'}\n- Get about 10 minutes of outdoor light in the morning\n- Tired for weeks despite enough sleep? Raise it with a clinician`;
+    }
+    if (/\b(labs?|markers?|biomarkers?|blood(?:work)?|results?)\b/.test(ql)) {
+      if (!sc.markers.some((x) => x.e.score != null)) return 'No lab results yet. Upload a PDF or CSV of your bloodwork on **Biology**, or paste the values, and I will rank what to work on.';
+      const L = steps(worst.map((x) => x.m.id)), P = flags.size ? '\n\nSome results are outside the range Myo plans around, so Myo has paused plans for them. A healthcare professional can help you understand them. In an emergency, call 911 or your local emergency number.' : '';
+      return `${worst.length ? `Furthest from the range Myo aims for:\n${worst.map((x) => `- **${x.m.name}** ${x.m.value} ${x.m.unit} (Myo aims for ${OS.ui.fmtR(x.m.optimal)})`).join('\n')}` : 'None of your other results stand out against the range Myo aims for.'}${L.length ? `\n\nAlready in your plan for these:\n${L.join('\n')}` : ''}${P}\n\nI can't build a whole week for you. **Optimize** turns a goal into a week-by-week plan.`;
+    }
+    if (/\b(train\w*|workout|heavy|lift\w*|gym|session|exercise|cardio|run|push)\b/.test(ql)) {
+      if (R) return `Not yet. Hard training is paused while you recover from ${R.name}. Follow the plan your surgical team gave you.`;
+      const rd = sc.readiness, line = rd == null ? 'I can\'t judge that yet: connect a ring or strap on **Wearables** so I can read your readiness.' : rd >= 75 ? `Yes. Readiness is **${rd}**, so train as planned and push the load if the first sets feel good.` : rd >= 60 ? `Train, but hold back. Readiness is **${rd}**: keep sets at an effort of 7 to 8 out of 10 and skip the heaviest set.` : `Not today. Readiness is **${rd}**: swap the heavy session for mobility and easy cardio, then check again tomorrow.`;
+      return `${line}\n\n${sess.exercises.length ? `Today's session is **${sess.name}** with ${sess.exercises.length} exercises.` : 'No session is planned yet. Choose a program on **Training**.'} If you feel ill or something hurts, rest.`;
+    }
+    if (/\b(how am i|doing|today|summary|overview|status|readiness|score|focus|hello|hi|hey)\b/.test(ql)) return `${OS.coachLine(s, sc).replace(/<\/?b>/g, '**')}${!R && sess.exercises.length ? `\n\nToday's session is **${sess.name}** with ${sess.exercises.length} exercises.` : ''}`;
+    return 'I can\'t answer that one. I can tell you:\n- whether to train hard today\n- how a lab result compares with the range Myo aims for\n- what you have eaten against your targets\n- how you slept\n\nI can also add things to your plan, like **Add a walk at 17:30**. The search button at the top finds any page.';
+  }
+
+  async function send(text) {
+    if (busy || !text.trim()) return;
+    busy = true; actions = []; if (OS.Avatar) { OS.Avatar.stopSpeaking(); OS.Avatar.set('thinking'); }
+    OS.update((s) => { s.chat.push({ role: 'user', content: text.trim(), at: Date.now() }); s.chat = s.chat.slice(-30); });
+    const list = document.getElementById('chat-list');
+    const bubble = document.createElement('li'); bubble.className = 'msg msg-ai'; bubble.innerHTML = '<div class="msg-b"><p class="thinking">Myo is thinking…</p></div>';
+    list && list.appendChild(bubble); scrollChat();
+    // inside Claude: Claude's sample capability; on Myo's own web address: the myo-ai function, for signed-in members
+    const sample = (OS.caps && OS.caps.sample) || (OS.myoAi && OS.myoAi.ready() ? OS.myoAi.sample : null);
+    let answer = '', err = null;
+    if (!sample || (OS.control && !OS.control.on('coach'))) { await new Promise((r) => setTimeout(r, 500)); answer = offlineAnswer(text) + `\n\n*${offlineNote()}*`; }
+    else {
+      const hist = OS.state.chat.filter((m) => !m.err).slice(-12);
+      const msgs = []; hist.forEach((m) => { const last = msgs[msgs.length - 1]; if (last && last.role === m.role) last.content += '\n' + m.content; else msgs.push({ role: m.role, content: m.content }); });
+      while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+      // the hosted function adds Myo's system prompt on the server, so only the data and the question go up
+      msgs[0] = { role: 'user', content: `${sample.hosted ? '' : PREFACE + '\n\n'}MEMBER DATA SNAPSHOT (JSON):\n${JSON.stringify(snapshot())}\n\nMember: ${msgs[0].content}` };
+      ctrl = new AbortController();
+      try {
+        const r = await sample(msgs, { tools: tools(), signal: ctrl.signal, cache: false, onText: ({ text: t }) => { if (OS.Avatar && !OS.Avatar.voice) OS.Avatar.set('speaking'); const b = bubble.querySelector('.msg-b'); if (b) { b.innerHTML = md(t); scrollChat(); } } });
+        answer = r.text;
+      } catch (e) {
+        err = e; answer = e && e.text ? e.text : '';
+        if (e && e.code === 'not_granted') { OS.caps.sample = null; answer = offlineAnswer(text) + '\n\n*AI coach access was declined, so this is the offline coach.*'; err = null; }
+        else if (e && (e.code === 'unavailable' || e.code === 'not_signed_in') && !answer) { answer = offlineAnswer(text) + `\n\n*Offline coach: ${e.message}*`; err = null; }
+        else if (e && e.code === 'daily_limit') { answer = offlineAnswer(text) + `\n\n*${e.message}*`; err = null; }
+        else if (e && e.code === 'rate_limited') answer = answer || e.message || 'Myo is getting a lot of questions right now. Try again in a minute.';
+        else if (e && e.code === 'cancelled') answer = answer || 'Stopped.';
+        else answer = answer || "Myo couldn't answer just now. Check your connection and try again.";
+      }
+    }
+    if (actions.length) answer += '\n' + actions.map((a) => `- ✓ ${a}`).join('\n');
+    busy = false; ctrl = null;
+    OS.update((s) => { s.chat.push({ role: 'assistant', content: answer, at: Date.now(), err: !!err }); s.chat = s.chat.slice(-30); });
+    const inp = document.getElementById('chat-in'); if (inp) inp.focus();
+    if (OS.Avatar) {
+      const said = OS.Avatar.voice && OS.caps.tts && !err ? OS.Avatar.speak(answer) : (OS.Avatar.set('idle'), Promise.resolve());
+      said.then(() => { if (OS.Avatar.resumeHandsFree) OS.Avatar.resumeHandsFree(); });
+    }
+  }
+  const voiceNote = () => {
+    const c = OS.caps || {};
+    if (!c.dictation && !c.tts) return 'Voice needs a browser with speech support, such as Chrome, Edge or Safari. You can always type.';
+    return [!c.dictation ? (OS.voice && OS.voice.micDenied ? 'Microphone access is off for Myo, so you can type instead. To talk again, allow the microphone for this page and reload.' : 'Speaking to Myo needs Chrome, Edge or Safari.') : '',
+      c.dictation && c.dictation.browser ? 'Your browser turns your speech into text (Google in Chrome, Microsoft in Edge, Apple in Safari). Myo keeps the words, never a recording.' : '',
+      c.dictation ? 'In an emergency, say “Myo, help”.' : ''].filter(Boolean).join(' ');
+  };
+  const hosted = () => !!(OS.myoAi && OS.myoAi.configured());
+  const paused = () => (window.MYO_CONFIG || {}).myoAi === 'off';
+  const offlineNote = () => paused() ? 'Answered on this device by Myo\'s built-in coach.' : hosted() ? 'Offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Offline coach. Open Myo in Claude for the full AI coach.';
+  const scrollChat = () => { const box = document.getElementById('chat-scroll'); if (box) box.scrollTop = box.scrollHeight; };
+
+  // what the built-in coach can really do, when it is the one answering
+  const QUICK_LOCAL = ['Should I train heavy today?', 'What stands out in my labs?', 'How is my Vitamin D?', 'Add a 10 minute walk at 13:00', 'What should I eat after training?', 'How did I sleep?'];
+  const QUICK = ['Should I train heavy today?', 'Build my week around my labs', 'How do I raise my Vitamin D?', 'Add a Zone 2 walk at 17:30', 'What should I eat after training?', 'Fix my shoulder press form'];
+
+  OS.register('coach', {
+    title: 'Coach', icon: 'coach',
+    render(s, sc) {
+      const viaHost = !(OS.caps && OS.caps.sample) && !!(OS.myoAi && OS.myoAi.ready());
+      const on = !!(OS.caps && OS.caps.sample) || viaHost;
+      const msgs = s.chat.length ? s.chat : [{ role: 'assistant', content: sc.mk == null ? `I'm Myo. Your account is new, so I have no scores yet. Add your labs on Biology, connect a ring or strap, or log a session, and I'll read them with you.` : `I'm Myo. I can see your Myo Score (**${sc.mk}**), readiness (**${sc.readiness ?? '—'}**), ${s.markers.length} biomarkers, today's session and your day plan.\n\n${on ? 'Ask me anything about training, labs, food or recovery. I can also add actions to your protocol and blocks to your day.' : 'Ask me about today\'s training, a lab result, your food or your sleep. I can also add things to your plan: try **Add a walk at 17:30**.'}` }];
+      return `${OS.ui.head('Intelligence layer', on || !paused() ? 'Myo, your AI coach' : 'Myo, your coach', on ? 'Reads your full health graph each time you ask. Can update your protocol and schedule.' : paused() ? 'Short answers from your own numbers, worked out on this device. Your questions are not sent to an AI service.' : hosted() ? 'Running the offline coach. Sign in on Profile to talk to the full Myo AI.' : 'Running the offline coach. Open in Claude for the full AI coach.')}
+      ${viaHost ? '<p class="fine coach-privacy">When you ask, Myo sends your question and a summary of your data (scores, labs, vitals, plans) to Anthropic to write the answer. Photos and scans never leave this device. <a href="privacy.html">Privacy policy</a></p>' : ''}
+      <div class="grid g-chat">
+        <section class="card flush chat">
+          <div class="chat-scroll" id="chat-scroll"><ul class="chat-list" id="chat-list">${msgs.map((m) => `<li class="msg ${m.role === 'user' ? 'msg-me' : 'msg-ai'} ${m.err ? 'msg-err' : ''}"><div class="msg-b">${m.role === 'user' ? `<p>${esc(m.content)}</p>` : md(m.content)}</div></li>`).join('')}</ul></div>
+          <div class="quick">${(on ? QUICK : QUICK_LOCAL).map((q) => `<button class="chip-btn" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+          <form data-submit="chat" class="chat-form"><label class="sr" for="chat-in">Message Myo</label><textarea id="chat-in" name="q" rows="1" placeholder="Ask Myo about training, labs, food, sleep…"></textarea><button class="btn" aria-label="Send">${icon('send', 16)}</button></form>
+        </section>
+        <aside class="stack">
+          ${OS.Avatar ? `<section class="card myo-av"><canvas id="av-cv" aria-label="Myo, the AI brain, ${OS.Avatar.label()}"></canvas>
+            <div class="av-meta"><b>MYO</b><span class="av-st" id="av-st"><i></i>${OS.Avatar.label()}</span></div>
+            <div class="av-btns">${OS.caps && OS.caps.dictation ? `<button class="btn sm" data-act="myo-mic" aria-pressed="false">${icon('mic', 15)}<span> Talk to Myo</span></button>` : ''}${OS.caps && OS.caps.tts ? `<button class="btn ghost sm ${OS.Avatar.voice ? 'on' : ''}" data-act="myo-voice" aria-pressed="${OS.Avatar.voice}">${icon('speaker', 15)}<span> ${OS.Avatar.voice ? 'Voice on' : 'Voice off'}</span></button>` : ''}${OS.caps && OS.caps.dictation ? `<button class="btn ghost sm ${OS.Avatar.handsFree ? 'on' : ''}" data-act="myo-hands" aria-pressed="${!!OS.Avatar.handsFree}" title="Myo sends when you pause, answers, then listens again">${icon('rotate', 15)}<span> Hands-free</span></button>` : ''}</div>
+            ${voiceNote() ? `<p class="fine">${voiceNote()}</p>` : ''}</section>` : ''}
+          <section class="card"><div class="card-h"><h2>What Myo sees</h2></div>
+            <ul class="sees"><li><span>Myo Score</span><b class="num">${OS.dash(sc.mk)}</b></li><li><span>Readiness</span><b class="num">${OS.dash(sc.readiness)}</b></li><li><span>Markers to improve</span><b class="num">${sc.flagged.length}</b></li><li><span>Protocol actions</span><b class="num">${protocol(s, sc).length}</b></li><li><span>Sets today</span><b class="num">${s.training.session.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0)}</b></li></ul>
+          </section>
+          <section class="card"><div class="card-h"><h2>Myo can</h2></div><ul class="cans">${(on ? ['Adjust today\'s training to readiness', 'Explain biomarkers against optimal ranges', 'Add protocol actions and schedule blocks', 'Plan meals to your macro targets', 'Turn AR-Vision cues into drills'] : ['Say whether to train hard today', 'Compare your lab results with the ranges Myo aims for', 'Add daily actions, day-plan blocks and tasks', 'Show your food against your targets', 'Read back your last form check']).map((t) => `<li>${t}</li>`).join('')}</ul>
+          ${s.chat.length ? `<button class="btn ghost sm" data-act="chat-clear">Clear conversation</button>` : ''}</section>
+        </aside>
+      </div>`;
+    },
+    mount(root) {
+      scrollChat();
+      const stopAv = OS.Avatar ? OS.Avatar.mount(root.querySelector('#av-cv')) : () => {};
+      const stEl = root.querySelector('#av-st'), unsub = OS.Avatar ? OS.Avatar.on((st) => { if (stEl) { stEl.innerHTML = `<i></i>${OS.Avatar.label(st)}`; stEl.dataset.st = st; } }) : () => {};
+      const ta = root.querySelector('#chat-in');
+      const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const v = ta.value; ta.value = ''; send(v); } };
+      ta.addEventListener('keydown', onKey);
+      return () => { ta.removeEventListener('keydown', onKey); if (ctrl) ctrl.abort(); stopAv(); unsub(); };
+    }
+  });
+  OS.act('chat', (f) => { const v = f.elements.q.value; f.elements.q.value = ''; send(v); });
+  OS.act('ask', (el) => send(el.dataset.q));
+  OS.act('chat-clear', () => OS.update((s) => { s.chat = []; }));
+  OS.coachSnapshot = snapshot;
+  OS.coachSend = send;
+  OS.coachLocal = offlineAnswer;   // the built-in coach, for the tests (tools/test.mjs)
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYOKINETICS OS v4 — SYSTEM: architecture map of the whole ecosystem ═══ */
+(function () {
+  'use strict';
+  const { esc, pill } = OS;
+
+  const LAYERS = [
+    { n: 'L5', name: 'Experiences', note: 'Where members, coaches and operators work', mods: [
+      ['Member app', 'iOS · Android · web. This build.', 'live', 'today'], ['Whole you', 'Coverage map of all 12 body systems and 16 parts of life, with your status for each', 'live', 'whole'], ['X-ray Mirror', 'Face + hand tracking: skull, brain, muscles, hand bones (X-Ray Mirror by Hashem Al-Ghaili)', 'live', 'mirror'], ['Myo avatar', 'Living-cell AI avatar: the nucleus holds Myo\'s neural network; voice in and out', 'live', 'coach'], ['3D body', 'Real anatomy (BodyParts3D): nine systems, tap an organ for your markers', 'live', 'body'], ['Machine HMI', 'On-machine screen, session handoff from phone', 'planned'], ['Coach console', 'Roster, programs, AR clips, messaging', 'planned'], ['Facility console', 'Fleet health, utilization, floor plans', 'live', 'gym'], ['Learn biology', 'Twelve units from cells to aging and cancer biology, quizzes, spaced review, your own labs explained', 'live', 'learn'], ['Optimize', 'Goal-based 12-week processes ranked by goal fit, evidence and your own data', 'live', 'optimize'], ['Cancer screening', 'USPSTF-based plan by age, organs and risk; warning signs; patterns in your data; results log; no diagnosis', 'live', 'cancer']] },
+    { n: 'L4', name: 'Intelligence', note: 'Engines that turn data into decisions', mods: [
+      ['Coach', 'Built-in coach answers on the device; the full Myo AI (LLM with tools) runs inside Claude and is paused on the web', 'live', 'coach'], ['Human function engine', 'Movement, cognition, mood and behaviour tests and scores', 'live', 'function'], ['Ascend tiers', 'Baseline, Peak Human, Exo, Neural, Integrated', 'live', 'augment'], ['Myo Score engine', 'Biology 30 · recovery 20 · training 20 · nutrition 15 · life 15', 'live', 'today'], ['Protocol engine', 'Rules: biomarker + readiness → daily actions', 'live', 'today'], ['Form engine', 'Joint-angle rules on pose data, rep and tempo detection', 'sim', 'ar'], ['Adaptive load', 'RPE + e1RM progression, deload scheduling', 'live', 'training'], ['Facility planner', 'Clearance, reachability, flow score, capacity', 'live', 'gym'], ['Progressive learning model', 'Bayesian personal baselines, lab set points, learned patterns and responses; stages 0 to 4', 'live', 'learning'], ['Lesson attention test', 'Sapient neural response prediction on Myo lesson videos (admins only, content-scan function; not affiliated)', 'planned', 'learn']] },
+    { n: 'L3', name: 'Health graph & services', note: 'One record per member, consent-scoped', mods: [
+      ['Identity & consent', 'Supabase Auth sign-in (email code, Google, Apple); per-member private row, sharing grants', 'live', 'profile'], ['Biomarker store', 'Values, units, optimal vs lab ranges, history', 'live', 'biology'], ['Training log', 'Sessions, sets, loads, machine telemetry', 'live', 'training'], ['Device registry', 'Machines, firmware, pairing, ownership', 'live', 'machines'], ['Nutrition & life', 'Meals, water, habits, goals, schedule, mood', 'live', 'life'], ['Event stream', 'Rep, set and session events across machines', 'sim', 'machines'], ['Health record', 'All panels: CBC, metabolic, lipids, iron, vitamins, liver, kidney, hormones by cycle phase; history, intrinsic, extrinsic, vitals', 'live', 'record'], ['Staff roles and access', 'Member, coach, clinician, admin in public.staff_roles; admin-only grants; provider pages locked by role', 'live', 'profile']] },
+    { n: 'L2', name: 'Ingest & edge', note: 'Every input normalized into the graph', mods: [
+      ['Lab ingest', 'CSV / text today; PDF + HL7 FHIR next', 'live', 'biology'], ['Imaging ingest', 'DICOM CT / MRI / DEXA parsed on-device; 3-plane + 3D hologram', 'live', 'imaging'], ['Wearable sync', 'Oura · WHOOP · Apple Health · Garmin', 'sim', 'biology'], ['Machine gateway', 'BLE 5.0 GATT · MQTT over TLS · OTA', 'sim', 'machines'], ['FTMS bridge', 'Third-party bikes, rowers, treadmills', 'planned', 'machines'], ['AR pipeline', 'LiDAR + RGB → 33-joint pose on local edge', 'sim', 'ar'], ['Augmentation gateway', 'Exoskeleton, EEG, prosthesis and implant feeds', 'planned', 'augment']] },
+    { n: 'L1', name: 'Devices', note: 'Merakinetics hardware and partner devices', mods: [
+      ['APS Machine 2.0', 'Adaptive shoulder press, bilateral load', 'sim', 'machines'], ['ISO Flow', 'Isokinetic cable, torque + speed', 'sim', 'machines'], ['Dumbbell Hangers', 'Smart storage, pair-lifted detection', 'sim', 'machines'], ['MK-Pro Rack', 'Bar path via AR-Vision', 'sim', 'machines'], ['AR-Vision v2.4', 'LiDAR + RGB form camera', 'sim', 'ar'], ['Medivis (partner)', 'FDA-cleared surgical AR imaging · partnership pending', 'planned', 'imaging'], ['Wearables', 'Ring, strap, watch', 'sim', 'biology']] }
+  ];
+  const CROSS = [['Security & compliance', 'Encryption in transit and at rest, HIPAA-ready data handling, audit trail, consent before any share.'], ['Red-flag escalation', 'Dangerous lab or vital values trigger an urgent in-person-care alert and pause optimisation of that marker. Everything else runs inside the OS.'], ['Multi-tenant B2B', 'Facilities own fleets and floor plans; members own their health graph and choose what a gym sees.']];
+  const ST = { live: ['good', 'In this build'], sim: ['warn', 'Sample feed'], planned: ['muted', 'Planned'], out: ['muted', 'Not in this build'] };
+  // a page can be left out of a build (X-ray Mirror on hosted sites, $StoreOmit pages in the app): no link, and a live module says so
+  const inBuild = (r) => !r || !!OS.views[r];
+  const stOf = (st, r) => (st === 'live' && !inBuild(r) ? 'out' : st);
+  const LOOP = [['Measure', 'Labs, wearables, machine telemetry, AR form data'], ['Score', 'Myo Score and per-system biology scores'], ['Prescribe', 'Daily protocol and adaptive training'], ['Execute', 'Train on connected machines with AR correction; live the plan'], ['Retest', 'New labs every 90 days, trends update the protocol']];
+  const ENTITIES = [['Member', 'profile, goals, consent grants'], ['Biomarker', 'value, unit, lab range, optimal range, weight, history'], ['Protocol item', 'category, time, linked biomarker, done by day'], ['Program → Session → Exercise → Set', 'load, reps, RPE, machine, telemetry ref'], ['Machine', 'model, link, firmware, owner (member or facility)'], ['Rep event', 'machine, force/torque curve, ROM, tempo, form flags'], ['Facility', 'rooms, floor plans, fleet, members'], ['Meal · Habit · Block · Goal', 'life-management records by day']];
+
+  const MVP = [
+    ['Welcome and setup', 'live', 'Introduction, six-step setup that ticks itself off, profile and goals', 'welcome'],
+    ['Whole body, whole life', 'live', 'All 12 body systems and 16 parts of life, each with a page, your own status and where to start; ten new area pages with free check-ins, logs and when to get help', 'whole'],
+    ['Myo hub', 'live', 'The living-cell avatar wired to every function, with a live status line on each', 'myo'],
+    ['Find anything', 'live', 'Ctrl K, ⌘K or / searches every page and common action', null],
+    ['Myo Mode', 'live', 'Full-screen neuro and body dashboard, full-system scan, procedure care (prep and recovery only)', 'mode'],
+    ['Myo Score and QR sharing', 'live', 'Five-system score with a daily trend; records shared by QR inside the link, nothing stored', 'score'],
+    ['Motion Lab', 'live', 'XR vector analysis: jump height, drop-jump RSI, squat knee control, from video or camera', 'motion'],
+    ['Kitchen', 'live', 'Open Food Facts search and barcodes, recipes with cook mode, week plan, supplement log', 'kitchen'],
+    ['Meal-prep partners', 'partial', 'POST /v1/meals on the Ingest API is built and tested; deploy with supabase/deploy.ps1', 'kitchen'],
+    ['Biochem', 'live', 'Eight metabolic pathways mapped to the member\'s labs, with graded levers', 'biochem'],
+    ['Evidence', 'live', 'PubMed watch for new trials and meta-analyses, with a human review queue', 'evidence'],
+    ['Heart', 'live', 'Original schematic anatomy, one heartbeat at your heart rate (Wiggers), ECG rhythm with breathing, coronary C-arm views with foreshortening', 'heart'],
+    ['Live sensors', 'live', 'Camera pulse, heart sounds, breathing and Bluetooth RR as an observable operator pipeline; raw signals never stored', 'stream'],
+    ['Log book', 'live', 'Every input on one timeline with its source; symptom log with emergency guidance; CSV export', 'logbook'],
+    ['Digital twin', 'live', '3D body reshaped from your measurements, eleven systems scored from your data, 12-month what-if run through the app\'s own Myo Score and biological-age models, AI briefing', 'twin'],
+    ['Live wearable sync', 'partial', 'Built and tested, database in place (27 Nov 2026): Oura and WHOOP webhooks, a 15-minute catch-up job, the app checking every 3 minutes. Switches on after the Oura and WHOOP developer agreements, by running supabase/deploy.ps1 with their keys', 'wearables'],
+    ['Surgery', 'live', 'Member companion (prep, day-of status, recovery red flags) and an operational OR board for teams (stage times, WHO-adapted checklist, counts, turnover)', 'surgery'],
+    ['Face and voice', 'live', 'Silent commands from lip and jaw micromovements (MediaPipe Face Landmarker blendshapes, per-user templates, dynamic time warping with rejection), POS camera pulse from facial skin, blink rate and expression signals (not emotions), spectral noise reduction with measured SNR gain; all on device', 'face'],
+    ['Health record', 'live', 'Lab panels beyond the 24 scored markers (80 more, sex- and cycle-phase-aware ranges, danger thresholds into red flags, report import routes them), hormones with draw context, medical history synced to the medical ID and cancer risk, intrinsic and extrinsic factors, vitals', 'record'],
+    ['Biomarker scorecard', 'live', 'Every marker in one list (122 for a typical profile): labs, calculated ratios, vitals, body, fitness and biological age, with range position, trend, retest dates and a list for the next blood draw', 'scorecard'],
+    ['Medicines', 'live', 'Tracking only: how often, dose ticks, adherence on finished days, refills and a visit list; the same list as the Health record and the medical ID. No dosing advice', 'meds'],
+    ['Workout logger', 'live', 'Session clock and rest and hold timers pinned on top (chime and vibrate, also from another page); last time for every exercise; the next weight from how the last session went; personal records (e1RM or longest hold); members add their own exercises', 'training'],
+    ['Journal', 'live', 'Entries with #tags and [[links]] to other entries, Myo pages, medicines, exercises and lab tests; backlinks; what else Myo recorded that day; search and pins', 'journal'],
+    ['Health graph', 'live', 'Force-directed network of the last 14, 30 or 90 days: days, journal entries, tags, labs, daily signals, symptoms, training, doses and habits; pan, zoom, drag; every item also in lists', 'graph'],
+    ['Pace of aging', 'live', 'PhenoAge at every complete blood draw and its slope against calendar age; DunedinPACE and other epigenetic results typed in or read from a report PDF on the device', 'longevity'],
+    ['Optimize', 'live', 'Up to three goals; safety gates first; 35 evidence-graded levers ranked by goal fit × evidence × personal reasons from the record; Foundations, Build, Refine and Retest phases; baseline-to-target measures; actions on Today with adherence', 'optimize'],
+    ['Learning model', 'live', 'Normal–normal Bayesian baselines for eight daily signals, lab set points and trends, Insights patterns, experiment and before-after action responses; learning stages 0 to 4 and what would teach Myo most', 'learning'],
+    ['Staff roles and access control', 'live', 'Member, coach, clinician and admin roles from public.staff_roles (admins grant by email, every change recorded); provider pages hidden and locked by role; in Claude the owner is admin; server functions check the role themselves', 'profile'],
+    ['Cancer screening', 'live', 'Screening plan from age, organs and risk (USPSTF 2018 to 2024; ACS for higher risk); 14 warning signs and 3 emergency signs; patterns in your data with sources; results log with due dates on the Care calendar; no detection or diagnosis', 'cancer'],
+    ['Learn biology', 'live', 'Twelve units: eleven with 34 quiz questions, plus one written from your own labs with its own questions; missed questions come back after 1, 3, 7 and 21 days', 'learn'],
+    ['Backup', 'live', 'Daily copies to a folder the member picks (Chrome or Edge on a computer, while Myo is open, last seven kept), a reminder on Today elsewhere, and a request to the browser to keep Myo’s storage. The file is the member’s own data download', 'profile'],
+    ['Trainer business', 'live', 'For personal trainers: clients with readiness checks, one-off and weekly bookings with clash warnings, sessions logged in plain text, packages used up session by session, payments and refunds recorded (never taken), expenses, invoices, CSV files, monthly numbers and a price calculator. A coaching year for each client: purpose, starting tests, four seasons and a review after each. Weekly client check-ins by private link, coaching messages written on schedule for the trainer to send, and next steps from plain rules. On the device only, with passphrase-locked backups', 'ptbiz'],
+    ['Beta waitlist', 'live', 'A public page (waitlist.html) where people ask to join the guided beta groups, and an admin-only page to pick the next group and mark who was invited. Kept in Myo’s own database behind functions: visitors can join and leave, only admins can see the list, and the form never reveals who is on it. Myo sends no email itself.', 'waitlist'],
+    ['Brain stimulation companion', 'live', 'For a tDCS headset the member already owns (Mave, Flow and others): safety questions that stop or hold sessions, before-and-after notes with side effects that pause sessions, days with a session beside days without, and trial evidence with sources. Never controls a headset or suggests settings, and claims no partnership. This device only.', 'tdcs'],
+    ['Product scan', 'live', 'Camera reading on this device: Myo’s own EAN and UPC barcode reader, label text (Tesseract) checked for ingredients, amounts, disease claims, hype words, hidden blends and seals, water test strips by color against their own chart in the same photo (CIE Lab), and cleaners for signal words, hazard codes, EPA registration and what not to mix. Shows the evidence for ingredients and says what only a lab or a fair test can show. Never identifies loose pills. Pictures are never stored or sent.', 'prodscan'],
+    ['Control room', 'live', 'Steers and stops every model: Normal, Careful, Inspection and Stop modes; a scroll wheel of cores with inputs inside fixed limits, tested on example days before they apply; studies held until a person approves them; daily safety checks that stop a failing core; FDA, FTC and HHS notices from the Federal Register; and a SHA-256 chained record with a report to hand over. Merakinetics can stop a core on every device by publishing control-policy.json. Supports a review; not proof of compliance.', 'control'],
+    ['Efficacy standard', 'live', 'Published evidence for water, foods, nutrients, supplements, medicines and performance drugs in one format: effect with its range, six checks, harms and the PubMed source. What to measure for each kind, a label check on lab results, and an eight-step product file (contents, purity, permission, safety, same product, a blinded Evidence lab study, independent repeat) that ends in a fact sheet. No doses for medicines or performance drugs, and no promotion of them. This device only.', 'efficacy'],
+    ['Evidence lab', 'live', 'A standard way to test a program: repeat tests (typical error, smallest real change, ICC) and device agreement, plans locked with a SHA-256 fingerprint, block randomisation revealed after joining, people needed, CSV in and out, corrections with reasons, nine or ten data checks, interviews with two readers, kappa and saturation, ANCOVA or paired results hidden until collection closes, and claims limited to what the design supports. Follows CONSORT, SPIRIT, TIDieR, COREQ and GRADE ideas. Codes only, this device only.', 'evlab'],
+    ['PEMF companion', 'live', 'For a pulsed magnetic field device the member already has: six safety questions that hold sessions until a clinician agrees, a timer and before-and-after log, strength in µT, mT and gauss, a four-week test with weeks drawn at random, and trial evidence with sources. Never controls a device, suggests settings or covers the head. This device only.', 'pemf'],
+    ['Nervous system overlay', 'live', 'A panel on every page while a session runs: pulse, RMSSD (60 s) and DFA alpha 1 (120 s) from a chest strap, movement and rhythm from the phone, EEG band shares when still, reaction checks, effort and marks over baseline, activity and recovery. Sessions with CSV and JSON export, change against typical error, shuffled rank correlation with other systems, and sealed self-experiments with an exact paired test. Not tested against laboratory equipment', 'cnslab'],
+    ['Living cells', 'live', 'Five animated cell scenes: blood, heart muscle, working muscle, nerve and immune cells. Pulse (live with a strap) and blood counts drive them; red cells made each second from red cell count, blood volume (Nadler 1962) and a 120-day lifespan; a USB microscope view of real capillary flow with blood contrast and movement, processed on the device. States what is measured, worked out and only drawn', 'cells'],
+    ['Metabolic pathways', 'live', '89 step-by-step lessons across people, plants and microbes, with enzyme numbers checked against ExPASy ENZYME, quizzes that join the Learn biology review, and every KEGG metabolic map covered; not yet reviewed by a biochemist', 'pathways'],
+    ['Lesson attention test', 'partial', 'Admins test Myo lesson videos with Sapient neural response prediction through the content-scan function; attention, memory and effort only; needs a Sapient key (not affiliated)', 'learn'],
+    ['Case assessment', 'live', 'Six-step provider process (safety, data, sourced findings, priorities, plan and referral, sign-off) on a rule engine; Myo AI drafts inside limits (read-only tools, 8 calls, 90 s, sealed case, decision record, uncited claims removed); PubMed and openFDA evidence with every figure linked to its record', 'cases'],
+    ['Myo Academy', 'live', 'Internal training: six lessons with quizzes, five practice cases as real Myo member data, the rule engine and Myo AI graded on the same answer keys, Level 1 certificate', 'academy'],
+    ['Insights', 'live', 'Daily table from every log; week-on-week review; Spearman links (|ρ| ≥ 0.3, p < 0.05, same or next day) with scatter plots; n-of-1 experiments with Cohen\'s d and a bootstrap 90% interval', 'insights'],
+    ['Cycle health', 'live', 'Period, symptom and temperature calendar; phase and next period from your own average and spread; ovulation estimate (not contraception); history and symptoms by phase; perimenopause and menopause; red flags', 'cycle'],
+    ['Environment', 'live', 'Open-Meteo weather, UV, US AQI, PM2.5 and pollen; NWS heat index and wind chill; EPA and WHO categories; best 2-hour window to train outside', 'env'],
+    ['Care and calendar', 'live', 'Care team, appointments with after-visit notes, a visit sheet built from your data, routines with reminders, dental, eye and hearing check-ups with due dates from the body areas (Book it, Had it today), one calendar of dated items across Myo, .ics export', 'care'],
+    ['Food system', 'live', 'Planting calendar from your frost dates, plantings, harvests with calories, pantry use-by; Open Food Facts barcode scan with NOVA, Nutri-Score and additives; hand-portion plate builder; photo estimates via Myo AI; additive reference and avoid list; produce residues and garden spray pre-harvest intervals', 'food'],
+    ['Emergency', 'live', 'Local emergency number, 16 first-aid protocols, location to read out or text, CPR metronome with wake lock, seizure timer saved to the Log book, medical ID and wallet card, kit checklist; works offline', 'emergency'],
+    ['Brain-inspired AI', 'live', 'Spiking-network explainer with cited neuroscience; live embodied brain (about 200 LIF neurons in sensory, command, association, motor, reflex and dopamine regions; 1,536 learning synapses with delays) steering a forager or tracker; six switchable rules (STDP, eligibility traces, dopamine TD error, BCM, homeostatic scaling, acetylcholine-like surprise gate) and command gating; rules, forgetting-twins and growing-up experiments; OS.brain API with body manifests and plugins, person-attached bodies refused. Simulation only', 'brainai'],
+    ['Life manager', 'live', 'Personal secretary: tasks captured in plain words (dates, times, repeats, amounts and contexts read on the device, long numbers masked), a life-load score from open loops, room for tasks scaled by sleep, HRV and stress, Lighten today, an urgent/important view, life admin with a starter set and reminders (.ics), bills and subscriptions with a use check, a bank CSV read on the device for spending and repeat payments, habits with if-then cues, an evening brain dump and a 10-step weekly review. No financial advice. Device only', 'secretary'],
+    ['Goals and decisions', 'live', 'Goals in all 16 parts of life with WOOP, motive and approach checks, a Myo-read or own measure, weekly actions, goal-gradient progress and a habit clock; week planner (simulated quantum annealing beside classical annealing and greedy, energy curve from chronotype, readiness from HRV and sleep, urge-risk hours, .ics export); decision guide with weighted criteria, a 5,000-run robustness check, the flip point, bias checks, 10/10/10, a pre-mortem, a body-state check and a scored decision journal. Device only', 'compass'],
+    ['Brain chemistry', 'live', 'Model of eight systems (dopamine, serotonin, noradrenaline, acetylcholine, endorphins, oxytocin, cortisol, sleep pressure) from 28 cited input rules over sleep, wearables, training, Mind, Substances and Connection logs, meals, face-scan pulse and a daily log; 24-hour urge forecast from your own urge log and HALT state, with a check of its own hit rate; early-warning prompts; values, readiness rulers, cue and friction levers, if-then plans, 10-minute urge timer, 8-week plan. Device only, web only', 'neuro'],
+    ['Marketplace', 'live', 'Tests, evidence-graded supplements, devices and people, each with a grade, a price band and ways to get it; For you matches from labs, lab gates, training, wearables, age, blood pressure, Mind and urges; saved list on this device; seller standards and a never-sold list. No store partners or checkout yet; web only', 'market'],
+    ['Biocomputing', 'live', 'Organoid intelligence explainer with cited sources; simulated 8-electrode organoid (160 Izhikevich neurons, depression, dopamine-gated plasticity): raster, 30 kHz trace, stimulation, reward; threshold, reward-vs-twin and read-back experiments; OS.biocompute API with in-vitro-only adapters. Simulation only, never stimulates a person', 'biocompute'],
+    ['Myo chip', 'planned', 'Needle-free skin chip concept (one sealed core, four docks: chest, ear, limb, belly; no insertion or injection): architecture, neuromorphic event-driven front end (level-crossing ECG simulation, keep-alive against static blindness), power budget, frame format with a Web Crypto simulator (ECDH pairing, AES-GCM, replay and tamper rejection, ECDSA-signed firmware), device API and data model, threat model and regulatory path', 'chip'],
+    ['Blood flow', 'live', (OS.OMITTED || []).includes('flow-doppler') ? 'Circulation reference with your blood volume and output; camera perfusion index. The Doppler monitor stays out of hosted builds until a regulatory review' : 'Circulation reference with your blood volume and output; Doppler monitor (spectral display, PSV, EDV, RI, PI, artery or vein pattern) from a pocket Doppler audio; camera perfusion index; vascular ultrasound', 'flow'],
+    ['Live ultrasound', 'live', 'USB video capture, screen share or clip; freeze, calibrate on the image ruler, distance and ellipse calipers, snapshots to Imaging, clip recording; general, vascular and pregnancy presets', 'ultrasound'],
+    ['Pregnancy', 'live', 'Dates from LMP, due date or dating-scan CRL (Robinson); scans and Hadlock weight; growth chart with the 10th–90th band; movements and red flags; no home fetal monitoring', 'pregnancy'],
+    ['Wave therapy', 'live', 'StemWave and radial or focused shockwave sessions by area, with pain and function across the course (not affiliated)', 'wave'],
+    ['Does it work?', 'live', 'Insights tab: any protocol (medicine, supplement, training, red light, StemWave, recovery, sleep, diet) charted baseline against during and after, inside and outside measures, effect with 90% interval, confounders, verdict, what would make it stronger', 'insights'],
+    ['AI in biology', 'live', 'Explainer on outside research: protein structure (AlphaFold), AI drug design (Isomorphic Labs), cell response models (CellGemma); sources cited, no model connected', 'aibio'],
+    ['Human body explorer', 'live', 'Guided tour of the H01 human brain tissue dataset: layers, quick start, controls, gallery views, research tools', 'explorer'],
+    ['Body atlas', 'live', 'Twelve systems (with the senses), each from before birth to the end of life; connections, germ layers, life milestones and curves; end-of-life care, planning, donation and grief', 'atlas'],
+    ['3D body scan', 'live', 'Neck, chest, waist, hip, thigh, calf and upper-arm girths and shoulder width: from a front and a side photo (MediaPipe Pose Landmarker and its body outline, on the device; every edge draggable; widths and depths to girths by Ramanujan), from OBJ, PLY or STL scans cut by planes (convex girths, like a tape), or by tape. A tape check corrects photo scans. Waist-to-height (NICE), waist-to-hip (WHO), US Navy and RFM body fat, left-right differences. The digital twin is fitted to the measured girths. Photos and files never stored', 'bodyscan'],
+    ['DNA plan', 'live', 'Raw DNA files (23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA, Living DNA, VCF; zipped or not) read on this device: 42 variants, giving 39 readings in nine body areas (with evidence and effect size); APOE hidden until you choose, each leaning checked against your blood tests (act, test, fine, tell a doctor), a plan with lab-dosed supplements, habits and a 12-week retest in the Care calendar, on-device answers, and no medicine genes read (they need a clinical test). Device-only storage, never synced or sent to Myo AI', 'dna'],
+    ['Neuromotor lab', 'live', 'Nervous system and movement: readiness from tapping, reaction time, jump height, bar speed, HRV and sleep against your own baseline; phone motion-sensor rep capture (speed, speed loss, range, tempo, sticking points, smoothness); skill learning stages, learning curve and practice plan; two-state adaptation simulator and your own learning rate; EMG (envelopes, onsets, timing overlap, median-frequency fatigue, left-right) and force-plate jump analysis from CSV; the sensing architecture with the needle-free Myo Chip concept (sense-only)', 'neuromotor'],
+    ['Full body check', 'live', 'BMI (WHO classes, NICE ancestry action points), healthy weight range, body fat from DEXA, smart scale, US Navy, RFM or CUN-BAE, fat and lean mass, FMI, FFMI, resting energy, body surface area, waist, waist-to-height, waist-to-hip and body roundness index; eight parts of physiological condition from every input (vitals, fitness, strength, labs, sleep, mind) against published cut-offs; sit-to-stand, 4-metre walk and Queens College step-test timers on the phone', 'bodycheck'],
+    ['Body composition', 'live', 'Bluetooth Weight Scale and Body Composition services; Apple Health export for app-only scales such as the Hume Pod; CSV; DEXA PDF reports read on-device; scale-to-DEXA offset', 'bodycomp'],
+    ['BCI lab', 'live', 'OpenBCI Cyton (Web Serial), Muse (Bluetooth, beta) and EDF/BDF through a timed EEG pipeline; alpha-switch decoder with ITR; implant link and power calculator; OS.neural API', 'bci'],
+    ['Scan formats', 'live', 'DICOM uncompressed, JPEG baseline, JPEG lossless, RLE and deflated; NIfTI; ultrasound and angiogram cine; JPEG 2000 planned', 'imaging'],
+    ['Mind', 'live', 'PHQ-9, GAD-7 and WHO-5 self-checks, CBT tools, crisis support; answers stay on the device', 'mind'],
+    ['Labs, score, protocol', 'live', 'PDF, CSV and pasted lab import; 24 markers scored against optimal and peak; daily protocol', 'biology'],
+    ['3D body', 'live', 'Real anatomy of nine systems (BodyParts3D) with organ pop-outs tied to markers', 'body'],
+    ['Life dashboard', 'live', 'Body page: every life stage spirals around the 3D body; the log book circles it at the chosen stage, with capacity and Myo pages per stage', 'body'],
+    ['Training and AR form', 'live', 'Programs, adaptive load, MoveNet pose coaching on camera or video', 'training'],
+    ['Imaging', 'live', 'On-device DICOM viewer: three planes and 3D', 'imaging'],
+    ['MedTech integrations', 'partial', 'Bluetooth health profiles and the Console work on the device; the hosted Ingest API is built and tested (deploy with supabase/deploy.ps1); vendor partner keys (Dexcom, Withings, Garmin, Vielight) are next', 'connect'],
+    ['Sleep study', 'live', '14-night protocol, sleep diary, PDF report, EDF+ recording and CSV uploads read on the device', 'sleep'],
+    ['Recovery and physical therapy', 'live', 'Sonosphere sound studio, heat, cold and light protocols, rehab plans with pain monitoring', 'recovery'],
+    ['Myo AI coach', 'partial', 'Live inside Claude. Paused on the web app and phone apps, where the built-in coach answers on the device', 'coach'],
+    ['Data rights', 'live', 'Download, restore and delete; account deletion cascades through delete_my_account()', 'profile'],
+    ['Report', 'live', 'A printable one-page summary for the member or a clinician', 'report'],
+    ['Wearables', 'partial', 'File import live today; the proxy, webhooks and live sync are built and the database is ready. Waiting on Oura and WHOOP developer agreements, then run supabase/deploy.ps1 with their keys', 'wearables'],
+    ['Accounts and sync', 'live', 'Supabase sign-in and cloud sync; device-only data (Mind, body and life areas, private history) never leaves the device', 'profile'],
+    ['Machines', 'sim', 'APS, ISO Flow and Hangers run on sample telemetry until BLE hardware pairs', 'machines'],
+    ['Brain recordings', 'live', 'EEG, MEG, intracranial EEG, fMRI and fNIRS explained with a speed-against-detail chart, how a brain foundation model learns by hiding and predicting patches (on-device demo), and EDF/BDF files read on the device: spectrogram, average spectrum, alpha peak; summaries never leave the device; the sizes, inputs and licences of the 2026 open brain model; a model-ready check and NumPy export of an EEG file, made on the device', 'brainrec'],
+    ['Movement anatomy', 'live', 'Five lifts as live schematic joints: muscle and load levers from published curves, torque, muscle or tendon force in body weights, length change and a force curve; camera follows the member\'s own joint on the device', 'moveanat'],
+    ['Self-learning engine', 'live', 'Seven forecasters per signal re-weighted every day by their own errors and scored walk-forward against a population guess; Thompson sampling over Optimize levers from evidence grade plus the member\'s own results; a research refinery over Europe PMC (clean, grade, de-duplicate, balance, highlight) and BM25 search; open model card and download', 'engine'],
+    ['Digestion lab', 'live', 'Meals with FODMAP groups spotted, gut symptoms and stool form, breath readings typed or imported, a safety check, three phases and three-day food challenges with breath at 0 to 180 minutes; tolerance map and learned links', 'digest'],
+    ['Eating out', 'live', 'Good orders in 16 cuisines ranked for five goals and the Digestion lab map, plus a menu checker that scores dishes on the device; never orders', 'eatout'],
+    ['Live body scan', 'live', 'Detects the inputs on the device (camera, microphone, motion sensors, Bluetooth, touch, record) and runs a guided live scan: face-camera heart and breathing rate (POS), body sway, hand tremor and its rhythm, tapping speed, reaction time, maximum phonation time, Bluetooth blood pressure, oxygen, weight, temperature and HRV, and skin-spot photos with an ABCDE self-check kept on the device. Eight body systems fill in live with published adult ranges and what needs a clinic; urgent readings show what to do. Web only; estimates, not diagnoses', 'livescan'],
+    ['Performance tech', 'live', 'A 2-minute plan (goals, time, where, budget and the safety screen shared with Recovery) that ranks 27 training, recovery, brain and measurement technologies by goal fit and evidence grade, with free foundations first, exclusions explained and items added to the protocol; a graded guide with PubMed sources and home equivalents; session logging with a morning-after comparison of HRV, resting heart rate and sleep quality; and a checklist and cost-per-visit calculator for choosing a center, plus a grader that sorts a center’s menu by evidence. Device only; no brand or center named', 'techlab'],
+    ['Twin secretary', 'live', 'Your digital twin as a gender-neutral hologram, lit where Myo has your data, and a life secretary across every desk: a briefing from body, coaching, life admin, care, learning and mind; tasks and questions in plain words or by voice, understood on the device and routed to the page that owns them; the next 7 days with one calendar file. Myo AI only when you tap Ask Coach; settings stored on this device only; Dashboard view with every data point (labs, body, DNA, gut) round the twin and the Myo Chip docks; Awareness tab: what it senses, its attention, confidence and blind spots (not consciousness)', 'twinsec'],
+    ['Life OS', 'live', 'One layer over every page: the loop Myo runs (inputs, record, learning, safety rules, plans and care, what you do), every stage of life from fertilisation to after death with what Myo manages at each, 13 body systems and 16 parts of life with your own status, the 11 wellness-industry sectors mapped honestly, and blind spots ranked by importance; reads other modules and stores nothing of its own', 'lifeos'],
+    ['Teeth and mouth', 'live', 'Dental check-ups with a due date from the interval your dentist sets, cleanings, a daily routine log, gum and mouth symptoms with what to do, and urgent signs; on this device only', 'oral'],
+    ['Microsoft 365 files', 'live', 'Exports the record as an Excel workbook (lab results, vitals, training, sleep, meals, history, appointments, care team), a Word doctor summary, a PowerPoint deck and Outlook calendar and contacts, written on the device; imports lab results and vitals from Excel, CSV and Word files with a preview and range checks, appointments from .ics and contacts from vCard or Outlook CSV', 'office'],
+    ['Microsoft cloud sync (OneDrive, Outlook, Teams)', 'planned', 'Not built: needs a Microsoft Entra app registration and Microsoft Graph permissions; today files move by download and upload only', null],
+    ['Partners and marketplaces', 'partial', 'Eleven outside marketplaces with published costs, gates and readiness checked from the build, a listing kit (copy or Word), eight proposed partner marketplaces with the member need from on-device data, a partner program and application, and a weighted ranking with next steps. No listing or partnership exists yet', 'partners'],
+    ['Longevity consulting', 'live', 'For longevity clinics and programs: a program audit of 32 tests and assessments plus the Performance tech services (evidence grade, limits, what it takes, better-supported swaps, missing core measures; Word or text), an 8-stage member journey with 14 operating must-haves and a Word playbook, a de-identified cohort check (mean change, bootstrap 90% interval, share improved, drop-outs; files that identify people refused), an on-device marketing claims check against the FTC guidance, program economics and a copied consulting request. Web only; inputs on the device', 'consult'],
+    ['Myo for organizations', 'live', 'Eleven markets that can adopt Myo with the gate and next step for each, a standards readiness table computed from the build, SMART on FHIR patient sign-in (public client with PKCE; token in memory only; no name or identifiers requested) that imports results and record items on the device, and a FHIR R4 export with LOINC codes. Real health systems need Myo registered; nothing is sold to organizations yet', 'adopt'],
+    ['Live learning', 'live', 'A scheduler that keeps the self-learning engine reading while Myo is open: new peer-reviewed studies into the library daily (9 strongest and 3 newest per topic), a weekly retraction check of the library and of every PubMed study the pages cite, new trials from ClinicalTrials.gov with their sponsors, openFDA recalls matched on the device against the medicines list and devices, and new FDA device clearances; cursors, back-off, Data Saver; strong new evidence flags rules for human review, advice never changes by itself', 'watch'],
+    ['Whole-body scans', 'live', 'Personal guidance that puts due screening first (from the Cancer screening plan), an outcome chart per 100 people scanned, a scan-type comparison with radiation and guideline status, a provider checklist with must-haves, and a results log with follow-up dates; never reads scans or ranks providers', 'wbscan'],
+    ['Weight-loss medicine support', 'live', 'For a GLP-1 medicine a clinician prescribed: protein aim from a healthy reference weight, strength sessions, daily side-effect check, warning signs, surgery and pregnancy notes, stopping evidence and visit questions; never doses', 'glp'],
+    ['Mindset training', 'live', 'Daily reps on a held-back belief with eleven graded methods (evidence test, believable reframe, if-then plans, approach steps and more), next-day step check, start check, eight-week course and honest science; words stay on the device', 'mindset'],
+    ['Mind-body practice', 'live', 'Meditation, yoga, breath and sound in one daily protocol fitted to stress, readiness, pregnancy, surgery and a safety check, an eight-week course, and consciousness explained with sources; sessions stay on the device', 'practice'],
+    ['Beta program', 'live', 'Twelve test missions, a feedback and bug report with optional diagnostics, and the list of what is not live yet', 'beta'],
+    ['Membership and payments', 'planned', 'Not built: needs a billing provider and plans', null],
+    ['Clinician review', 'planned', 'Not built: needs licensed partners for any medical service', null],
+    ['Installable and offline', 'live', 'Web app manifest and service worker: install from the browser, open offline', null],
+    ['Privacy policy and terms', 'live', 'privacy.html and terms.html, linked from sign-in, Profile and here. Counsel review before launch', null],
+    ['App store release', 'partial', 'The iPhone and Android apps build from the Myo Native project. Waiting on the Apple and Google developer accounts, then TestFlight and Play internal testing for beta members, then store review', null]
+  ];
+  OS.systemMvp = () => MVP.map((r) => r.slice());
+  const MVP_ST = { live: ['good', 'In this build'], partial: ['warn', 'Needs backend config'], sim: ['warn', 'Sample feed'], planned: ['muted', 'Planned'] };
+
+  function appCard() {
+    const errs = OS.errors || [], sw = (OS.sw && OS.sw.state) || 'off', mode = OS.Persist.mode;
+    const swTxt = { ready: 'Ready: Myo opens without a connection', installing: 'Getting ready', starting: 'Starting', failed: "Couldn't start", off: 'Not used in this view' }[sw] || sw;
+    const saved = mode === 'cloud' ? 'This device and your Myo account' : mode === 'account' ? 'Your Claude account' : mode === 'device' ? 'This device' : 'Memory only';
+    return `<section class="card app-card"><div class="card-h"><h2>This app</h2><span class="muted small">Myo ${esc(OS.VERSION)} · build ${OS.BUILD}${OS.CHANNEL === 'beta' ? ' · beta' : ''}</span></div>
+      <dl class="dl"><dt>Offline</dt><dd>${swTxt}</dd><dt>Saved to</dt><dd>${saved}</dd><dt>Storage used</dt><dd id="app-store">Checking…</dd><dt>Errors this session</dt><dd>${errs.length}</dd></dl>
+      <div class="row">${OS.installPrompt ? '<button class="btn" data-act="install">Install Myo</button>' : ''}${OS.views.beta ? '<a class="btn" href="#beta">Send feedback</a>' : ''}<button class="btn ghost" data-act="diag-copy">Copy diagnostics</button><a class="btn ghost" href="privacy.html">Privacy policy</a><a class="btn ghost" href="terms.html">Terms</a></div>
+      ${errs.length ? `<details class="diag"><summary class="small">Recent errors</summary><ul>${errs.slice(-8).reverse().map((e) => `<li><span class="mono small">${esc(String(e.at).slice(11, 19))}</span> ${esc(e.kind)}: ${esc(e.msg)} <span class="muted small">${esc(e.where)}</span></li>`).join('')}</ul></details>` : ''}
+      <p class="fine">Diagnostics hold the app version, browser and error messages, never your health data.</p></section>`;
+  }
+  OS.act('diag-copy', async () => {
+    const d = { app: 'Myo', version: OS.VERSION, build: OS.BUILD, channel: OS.CHANNEL || 'release', at: new Date().toISOString(), ua: navigator.userAgent, online: navigator.onLine, sw: OS.sw && OS.sw.state, saved: OS.Persist.mode, page: OS.current, errors: OS.errors || [] };
+    try { await navigator.clipboard.writeText(JSON.stringify(d, null, 2)); OS.toast('Diagnostics copied'); } catch { OS.toast("Couldn't copy here. Open Recent errors instead."); }
+  });
+  OS.on('install', () => { if (OS.current === 'system') OS.render(); });
+
+  OS.register('system', {
+    title: 'System', icon: 'system',
+    mount(root) {
+      const el = root.querySelector('#app-store');
+      if (el && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(({ usage, quota }) => { el.textContent = `${(usage / 1e6).toFixed(1)} MB of ${(quota / 1e9).toFixed(1)} GB`; }).catch(() => { el.textContent = 'Unknown'; });
+      else if (el) el.textContent = 'Unknown';
+    },
+    render() {
+      const counts = { live: 0, sim: 0, planned: 0, out: 0 }; LAYERS.forEach((l) => l.mods.forEach((m) => counts[stOf(m[2], m[3])]++));
+      return `${OS.ui.head('Architecture', 'How Myo runs on Myokinetics OS', 'Five layers from hardware to experience. Each module links to where it runs in this app.',
+        `<div class="hstat"><span>In this build</span><b class="num">${counts.live}</b></div><div class="hstat"><span>Sample feed</span><b class="num">${counts.sim}</b></div><div class="hstat"><span>Planned</span><b class="num">${counts.planned}</b></div>${counts.out ? `<div class="hstat"><span>Not in this build</span><b class="num">${counts.out}</b></div>` : ''}`)}
+      ${appCard()}
+      <section class="card mvp-card"><div class="card-h"><h2>MVP readiness</h2><span class="muted small">${MVP.filter((x) => x[1] === 'live').length} of ${MVP.length} live · the rest need a backend, hardware or partners</span></div>
+        <ul class="mvp">${MVP.filter(([, , , r]) => !r || OS.views[r]).map(([n, st, d, r0]) => { const r = r0 && (!OS.canSee || OS.canSee(r0)) ? r0 : null; return `<li><${r ? `a href="#${r}"` : 'div'} class="mvp-i"><span class="mvp-n"><b>${esc(n)}</b><span class="muted small">${esc(d)}</span></span>${pill(...MVP_ST[st])}</${r ? 'a' : 'div'}></li>`; }).join('')}</ul></section>
+      <section class="card loop-card">
+        <div class="card-h"><h2>The core loop</h2><span class="muted small">Biology layer follows the FitScript pattern: labs → score → protocol → retest. Myokinetics adds machines, AR and life in the middle.</span></div>
+        <ol class="loop">${LOOP.map(([a, b], i) => `<li><span class="loop-n num">${i + 1}</span><b>${a}</b><span class="muted small">${b}</span></li>`).join('')}</ol>
+      </section>
+      <div class="arch">
+        <div class="layers">${LAYERS.map((l) => `<section class="layer"><header><span class="mono">${l.n}</span><div><b>${l.name}</b><span class="muted small block">${l.note}</span></div></header>
+          <div class="mods">${l.mods.map(([n, d, st0, r0]) => { const st = stOf(st0, r0), r = r0 && inBuild(r0) && (!OS.canSee || OS.canSee(r0)) ? r0 : null; return `<${r ? `button data-act="go" data-to="${r}"` : 'div'} class="mod st-${st}"><span class="mod-top"><b>${esc(n)}</b>${pill(ST[st][0], ST[st][1])}</span><span class="muted small">${esc(d)}</span></${r ? 'button' : 'div'}>`; }).join('')}</div></section>`).join('')}</div>
+        <aside class="cross">${CROSS.map(([a, b]) => `<section><b>${a}</b><p class="muted small">${b}</p></section>`).join('')}</aside>
+      </div>
+      <div class="grid g-2">
+        <section class="card"><div class="card-h"><h2>Data model</h2><span class="muted small">Health graph entities</span></div>
+          <dl class="dl">${ENTITIES.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section>
+        <section class="card"><div class="card-h"><h2>Topology</h2><span class="muted small">Matches the shared electronics architecture</span></div>
+          <pre class="topo mono">           ┌──────────────────────┐
+           │  Merakinetics cloud  │  health graph · AI · fleet
+           └─────┬──────────┬─────┘
+     HTTPS/MQTT  │          │  HTTPS/MQTT
+     ┌───────────┴──┐    ┌──┴───────────┐
+     │ APS Machine  │    │   ISO Flow   │   + Hangers · Rack · AR-Vision
+     └───────────┬──┘    └──┬───────────┘
+          BLE 5.0│          │BLE 5.0
+           ┌─────┴──────────┴─────┐
+           │   Myo app            │  REST ↔ cloud
+           └──────────────────────┘</pre>
+        </section>
+      </div>`;
+    }
+  });
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
 /* ═══ MYO — HUB: Myo's living cell at the centre, wired to every function of the app ═══
    The cell is the real avatar (js/avatar.js). The ring around it shows the five Myo Score systems.
@@ -324,7 +1395,7 @@ try {
   const LS_PREFIX = /^(myo|myokinetics)/, KEEP = new Set(['myo-look']);
   const IDB = ['mk-imaging', 'mk-scan', 'myo-skin', 'myo-backup'];
   // smaller stores with no reader of their own, copied as they are: the end-of-life plan, learning progress and page notes
-  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent'];
+  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent', 'control'];
   const rawStore = (k) => { try { return JSON.parse(localStorage.getItem(`myo-${k}`)); } catch { return null; } };
 
   function exportJSON() {
@@ -639,6 +1710,7 @@ try {
     waitlist: 'beta waitlist admin invite group waiting list early access',
     tdcs: 'tdcs brain stimulation headset mave mave health flow halo transcranial direct current neurostimulation neuromodulation focus calm',
     prodscan: 'product scan scanner camera barcode label ingredients supplement facts nutrition facts drug facts medicine water test strip ph nitrate chlorine cleaner chemical disinfectant hazard bleach epa scan food scan supplement',
+    control: 'control room control mode kill switch stop off freeze inspection regulator regulatory fda ftc government agency audit report compliance model inputs settings limits engine governance ai safety checks rules federal register record log',
     efficacy: 'efficacy standard does it work water hydration food macros protein carbs fats micros vitamins minerals supplements drugs medicine medicines peds steroids epo product claims label lab assay certificate of analysis placebo proof fact sheet',
     evlab: 'evidence lab study trial research prove efficacy effectiveness outcomes quantitative qualitative interviews themes methodology measurement reliability repeat test icc sample size randomise control group consort protocol data quality pilot claims',
     ptbiz: 'coaching year annual plan yearly plan seasons season review retest periodization purpose check in check-in checkin client check-ins coaching reminders messages recommendations trainer business personal training personal trainer coach clients client list bookings schedule appointments session log packages credits payments invoice invoices expenses income revenue no show cancellation price calculator pt business crm',
@@ -1557,7 +2629,7 @@ try {
     return (res.uids || []).map((id) => { const x = res[id] || {}; return { id, title: String(x.title || '').replace(/<[^>]+>/g, ''), journal: x.fulljournalname || x.source || '', date: x.pubdate || '', types: x.pubtype || [] }; });
   }
   async function refresh(s) {
-    if (E.busy) return; E.busy = true; E.err = ''; OS.render();
+    if (E.busy) return; if (OS.control && !OS.control.on('live')) { OS.toast('Reading new studies is stopped in the Control room.'); return; } E.busy = true; E.err = ''; OS.render();
     const list = topics(s);
     try {
       for (const [k, , term] of list) { E.feed[k] = await fetchTopic(term); await sleep(350); }
@@ -7462,2390 +8534,4 @@ try {
   OS.emergency = { P, proto, guessNumber, num, state: EM, start: (k) => { EM.proto = k; EM.tab = 'now'; OS.go('emergency'); } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — MYO CHIP: a needle-free Myo sensor, from skin to app to server ═══
-   Design       · one sealed core that moves between four skin docks (chest, ear, limb, belly); what each senses, what
-                  no skin sensor can, and how it compares with other kinds of device (no company named)
-   Architecture · body signals → chip (front end, microcontroller, secure element, radio, power) → relay (phone or
-                  Myo band) → Myo app → Myo cloud, with what crosses each link
-   Hardware     · block choices and a live power budget (average current → days per charge)
-   Protocol     · the frame format, and a working end-to-end simulator in this browser's Web Crypto: NFC-tap pairing
-                  by ECDH P-256, AES-GCM frames with the header as associated data, replay and tamper rejection,
-                  firmware manifests signed with ECDSA P-256 and checked before install
-   Server       · the device API and data model planned on Myo's Supabase project
-   Safety       · threat model, fail-safe states, standards and the regulatory path
-   A concept for engineers and partners. It is not a medical device and isn't available. No needle, insertion or
-   injection, ever (Merakinetics rule, 2026-12-12): it sits on the skin and comes off any time. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, clamp } = OS;
-  const TABS = [['design', 'Design'], ['arch', 'Architecture'], ['hw', 'Hardware and power'], ['neuro', 'Neuromorphic sensing'], ['proto', 'Protocol simulator'], ['server', 'Server'], ['safety', 'Safety and regulation']];
-  const CH = { tab: 'design', sim: null, pw: { cap: 40, usable: 80, sync: 15, kb: 30, neuro: false }, nm: { delta: 0.05, keep: true, flat: false } };
-
-  /* ── power budget: [block, average µA, note] ── */
-  function budget(pw) {
-    const air = pw.kb / 50 + 0.4, ble = (5000 * air) / (pw.sync * 60);   // 5 mA while the radio is on, ~50 kB/s effective
-    const rows = [...(pw.neuro ? [['ECG front end, event-driven', 3, 'Level-crossing: samples only on change'], ['Event processor', 2, 'Small spiking network: beats and motion'], ['Microcontroller, wakes on events', 6, 'Summaries and sync only']] : [['ECG front end, continuous', 15, '250 samples/s, one lead'], ['Microcontroller, duty-cycled', 20, 'Beat detection, HRV, summaries']]), ['Accelerometer', 3, 'Low-power mode, 12.5 Hz'],
-      ['Flash logging', 2, '14 days of summaries'], ['Bio-impedance, hourly burst', 1, 'Fluid and tissue trend'], ['Temperature, every minute', 0.5, 'Thermistor'], ['Bluetooth sync', ble, `${pw.kb} kB every ${pw.sync} min`], ['Sleep and leakage', 1, 'Regulators, real-time clock']];
-    const tot = rows.reduce((a, r) => a + r[1], 0), days = (pw.cap * 1000 * (pw.usable / 100)) / tot / 24;
-    return { rows, tot, days };
-  }
-
-  /* ── crypto helpers ── */
-  const S = () => window.crypto && window.crypto.subtle;
-  const hex = (b, n) => Array.from(new Uint8Array(b).slice(0, n || undefined)).map((x) => x.toString(16).padStart(2, '0')).join('');
-  async function fp(key) { const raw = await S().exportKey('raw', key); return hex(await S().digest('SHA-256', raw), 6).match(/../g).join(':'); }
-  const HDR = 18;
-  function header(type, dev, seq, ts) { const h = new Uint8Array(HDR), v = new DataView(h.buffer); h[0] = 1; h[1] = type; h.set(dev, 2); v.setUint32(10, seq); v.setUint32(14, ts); return h; }
-  const ivOf = (dev, seq) => { const iv = new Uint8Array(12); iv.set(dev, 0); new DataView(iv.buffer).setUint32(8, seq); return iv; };
-  function encodeVitals(x) { const b = new Uint8Array(10), v = new DataView(b.buffer); b[0] = x.hr; b[1] = x.hrv; v.setUint16(2, Math.round(x.temp * 100)); v.setUint16(4, x.act); v.setUint16(6, x.imp); b[8] = x.bat; b[9] = x.q; return b; }
-  function decodeVitals(b) { const v = new DataView(b.buffer, b.byteOffset); return { hr: b[0], hrv: b[1], temp: v.getUint16(2) / 100, act: v.getUint16(4), imp: v.getUint16(6), bat: b[8], q: b[9] }; }
-
-  /* ── the simulator ── */
-  async function simStart(s) {
-    if (!S()) { CH.simErr = 'Web Crypto needs a secure (https) page.'; OS.render(); return; }
-    simStop(); CH.simErr = '';
-    const M = { log: [], sent: 0, ok: 0, bad: 0, bytes: 0, seq: 0, last: 0, prev: null, frame: null, vit: null, dev: crypto.getRandomValues(new Uint8Array(8)), bat: 86, t: 0, iv: null, ota: null };
-    const L = (who, txt, st) => { M.log.unshift({ at: new Date().toLocaleTimeString(), who, txt, st }); M.log = M.log.slice(0, 14); };
-    CH.sim = M; OS.render();
-    // 1 · pairing: each side makes a P-256 key pair; public keys cross over NFC; both derive the same AES-GCM key
-    const ecdh = { name: 'ECDH', namedCurve: 'P-256' }, chip = await S().generateKey(ecdh, false, ['deriveKey']), app = await S().generateKey(ecdh, false, ['deriveKey']);
-    const aes = { name: 'AES-GCM', length: 128 };
-    M.kChip = await S().deriveKey({ name: 'ECDH', public: app.publicKey }, chip.privateKey, aes, true, ['encrypt', 'decrypt']);
-    M.kApp = await S().deriveKey({ name: 'ECDH', public: chip.publicKey }, app.privateKey, aes, true, ['encrypt', 'decrypt']);
-    const a = await fp(M.kChip), b = await fp(M.kApp);
-    L('Pairing', `NFC tap: public keys exchanged, both sides derived key ${a}${a === b ? ' (match)' : ` vs ${b}`}`, a === b ? 'good' : 'bad');
-    // the server's firmware-signing key; the chip holds only the public half, fixed at manufacture
-    M.sign = await S().generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
-    L('Server', 'Firmware signing key ready; chip trusts its public key only', 'muted');
-    const base = (s.vitals && s.vitals.rhr) || 62, hrvB = (s.vitals && s.vitals.hrv) || 55;
-    M.iv = setInterval(async () => {
-      if (CH.sim !== M) return;
-      M.t++; M.bat = Math.max(1, M.bat - 0.01);
-      const x = { hr: Math.round(base + 4 * Math.sin(M.t / 9) + (Math.random() - 0.5) * 3), hrv: Math.round(hrvB + 6 * Math.sin(M.t / 13) + (Math.random() - 0.5) * 4), temp: 36.6 + 0.15 * Math.sin(M.t / 30), act: Math.round(40 + 30 * Math.abs(Math.sin(M.t / 7))), imp: Math.round(520 + 6 * Math.sin(M.t / 20)), bat: Math.round(M.bat), q: 96 };
-      await sendFrame(M, 1, encodeVitals(x));
-    }, 1000);
-  }
-  async function sendFrame(M, type, payload, opts = {}) {
-    const L = (who, txt, st) => { M.log.unshift({ at: new Date().toLocaleTimeString(), who, txt, st }); M.log = M.log.slice(0, 14); };
-    const t0 = performance.now(); let frame;
-    if (opts.replay && M.prev) frame = M.prev.slice();
-    else {
-      M.seq++; const h = header(type, M.dev, M.seq, Math.floor(Date.now() / 1000));
-      const ct = new Uint8Array(await S().encrypt({ name: 'AES-GCM', iv: ivOf(M.dev, M.seq), additionalData: h }, M.kChip, payload));
-      frame = new Uint8Array(HDR + ct.length); frame.set(h); frame.set(ct, HDR); M.prev = frame.slice();
-    }
-    if (opts.tamper) frame[HDR + 2] ^= 0x5a;
-    M.sent++; M.bytes += frame.length; M.frame = frame;
-    // relay: forwards bytes it cannot read; app: header checks, replay window, then authenticated decryption
-    const v = new DataView(frame.buffer), seq = v.getUint32(10), h = frame.slice(0, HDR);
-    if (frame[0] !== 1) { M.bad++; L('App', 'Rejected: unknown version', 'bad'); return paint(); }
-    if (seq <= M.last) { M.bad++; L('App', `Rejected replay: sequence ${seq} already seen`, 'bad'); return paint(); }
-    try {
-      const pt = new Uint8Array(await S().decrypt({ name: 'AES-GCM', iv: ivOf(frame.slice(2, 10), seq), additionalData: h }, M.kApp, frame.slice(HDR)));
-      M.last = seq; M.ok++; M.vit = decodeVitals(pt); M.lat = performance.now() - t0;
-      if (opts.tamper || opts.replay || M.ok % 10 === 1) L('App', `Frame ${seq} verified and decoded, ${frame.length} bytes`, 'good');
-    } catch { M.bad++; L('App', `Rejected frame ${seq}: authentication tag failed (tampered)`, 'bad'); }
-    paint();
-  }
-  async function ota(tampered) {
-    const M = CH.sim; if (!M) return;
-    const L = (who, txt, st) => { M.log.unshift({ at: new Date().toLocaleTimeString(), who, txt, st }); M.log = M.log.slice(0, 14); };
-    const img = crypto.getRandomValues(new Uint8Array(65536)), ver = '0.2.1', hash = hex(await S().digest('SHA-256', img));
-    const manifest = new TextEncoder().encode(JSON.stringify({ model: 'myo-chip-c0', ver, size: img.length, sha256: hash }));
-    const sig = await S().sign({ name: 'ECDSA', hash: 'SHA-256' }, M.sign.privateKey, manifest);
-    L('Server', `Signed firmware ${ver} manifest (${img.length / 1024} KB image)`, 'muted');
-    if (tampered) img[1234] ^= 0xff;
-    const okSig = await S().verify({ name: 'ECDSA', hash: 'SHA-256' }, M.sign.publicKey, sig, manifest), okHash = hex(await S().digest('SHA-256', img)) === hash;
-    if (okSig && okHash) { L('Chip', `Signature and image hash verified; written to slot B, rebooted, self-test passed, committed ${ver}`, 'good'); M.fw = ver; }
-    else L('Chip', `Refused update: ${okSig ? 'image hash does not match the signed manifest' : 'bad signature'}; still running the old firmware`, 'bad');
-    paint();
-  }
-  function simStop() { if (CH.sim && CH.sim.iv) clearInterval(CH.sim.iv); CH.sim = null; }
-  function paint() {
-    const M = CH.sim, el = (id) => document.getElementById(id); if (!M || !el('ch-sim')) return;
-    const V = M.vit, set = (id, t) => { const e = el(id); if (e && e.textContent !== String(t)) e.textContent = t; };
-    if (V) { set('ch-hr', V.hr); set('ch-hrv', V.hrv); set('ch-temp', V.temp.toFixed(2)); set('ch-act', V.act); set('ch-imp', V.imp); set('ch-bat', V.bat); }
-    set('ch-sent', M.sent); set('ch-ok', M.ok); set('ch-bad', M.bad); set('ch-bytes', M.bytes); set('ch-lat', M.lat ? M.lat.toFixed(1) : '—'); set('ch-fw', M.fw || '0.2.0');
-    const f = M.frame; if (f && el('ch-hex')) el('ch-hex').innerHTML = `<span class="ch-h">${hex(f.slice(0, HDR)).match(/../g).join(' ')}</span> <span class="ch-c">${hex(f.slice(HDR, f.length - 16)).match(/../g).join(' ')}</span> <span class="ch-t">${hex(f.slice(f.length - 16)).match(/../g).join(' ')}</span>`;
-    if (el('ch-log')) el('ch-log').innerHTML = M.log.map((r) => `<li class="st-${r.st}"><time>${esc(r.at)}</time> <b>${esc(r.who)}</b> ${esc(r.txt)}</li>`).join('');
-  }
-
-  /* ── neuromorphic sensing: an event-driven (level-crossing) front end, simulated on a synthetic ECG ── */
-  function nmSim(o) {
-    const fs = 1000, dur = o.dur || 6, beat = 60 / (o.hr || 62), tR = 0.25, d = o.delta, n = Math.round(dur * fs);
-    let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
-    const g = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
-    const ecg = (t) => { const b = t % beat; return 0.12 * g(b, tR - 0.16, 0.025) - 0.12 * g(b, tR - 0.03, 0.008) + 1.0 * g(b, tR, 0.01) - 0.25 * g(b, tR + 0.03, 0.01) + 0.3 * g(b, tR + 0.25, 0.045) + 0.05 * Math.sin((2 * Math.PI * t) / 4) + 0.004 * rnd(); };
-    const x = new Float64Array(n), rec = new Float64Array(n), ev = [], refs = [], det = [];
-    for (let i = 0; i < n; i++) x[i] = o.flat ? 0.2 : ecg(i / fs);
-    let L = x[0], last = 0, prevL = L; refs.push(0);
-    for (let i = 0; i < n; i++) {
-      const t = i / fs;
-      while (x[i] - L >= d) { L += d; ev.push([t, 1]); last = t; }
-      while (L - x[i] >= d) { L -= d; ev.push([t, -1]); last = t; }
-      if (o.keep && t - last >= 0.25) { L = x[i]; refs.push(t); last = t; }
-      if (!o.flat && prevL < 0.55 && L >= 0.55 && (!det.length || t - det[det.length - 1] > 0.25)) det.push(t);
-      prevL = L; rec[i] = L;
-    }
-    let se = 0; for (let i = 0; i < n; i++) se += (x[i] - rec[i]) ** 2;
-    const trueR = []; for (let k = 0; k * beat + tR < dur; k++) trueR.push(k * beat + tR);
-    const lat = det.map((t) => { const r = trueR.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), trueR[0]); return (t - r) * 1000; });
-    const rr = det.slice(1).map((t, i) => t - det[i]), hrDet = rr.length ? 60 / (rr.reduce((a, b) => a + b, 0) / rr.length) : null;
-    const bitsConv = 250 * 12 * dur, bitsEv = ev.length * 9 + refs.length * 20;
-    return { fs, dur, x, rec, ev, refs, det, rms: Math.sqrt(se / n), lat: lat.length ? lat.reduce((a, b) => a + b, 0) / lat.length : null, hrDet, hr: 60 / beat, bitsConv, bitsEv, evRate: ev.length / dur };
-  }
-  function nmSvg(R, W = 640) {
-    const H = 210, L = 34, Rr = 8, T = 10, B = 40, t0 = R.dur - 3, i0 = Math.round(t0 * R.fs), v0 = -0.4, v1 = 1.1, X = (t) => L + ((t - t0) / 3) * (W - L - Rr), Y = (v) => T + (1 - (v - v0) / (v1 - v0)) * (H - T - B);
-    let p1 = '', p2 = ''; for (let i = i0; i < R.x.length; i += 2) { p1 += `${i === i0 ? 'M' : 'L'}${X(i / R.fs).toFixed(1)} ${Y(R.x[i]).toFixed(1)}`; }
-    let prev = null; for (let i = i0; i < R.rec.length; i++) { const x = X(i / R.fs).toFixed(1), y = Y(R.rec[i]).toFixed(1); if (prev == null) p2 += `M${x} ${y}`; else if (R.rec[i] !== R.rec[i - 1]) p2 += `L${x} ${Y(R.rec[i - 1]).toFixed(1)}L${x} ${y}`; prev = y; }
-    p2 += `L${X(R.dur).toFixed(1)} ${prev}`;
-    const ticks = R.ev.filter((e) => e[0] >= t0).map((e) => `<line class="${e[1] > 0 ? 'nm-up' : 'nm-dn'}" x1="${X(e[0]).toFixed(1)}" x2="${X(e[0]).toFixed(1)}" y1="${H - B + 8}" y2="${H - B + (e[1] > 0 ? 18 : 24)}"/>`).join('');
-    const refs = R.refs.filter((t) => t >= t0).map((t) => `<rect class="nm-ref" x="${(X(t) - 3).toFixed(1)}" y="${H - B + 26}" width="6" height="6" transform="rotate(45 ${X(t).toFixed(1)} ${H - B + 29})"/>`).join('');
-    const det = R.det.filter((t) => t >= t0).map((t) => `<line class="nm-det" x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${T}" y2="${H - B + 4}"/>`).join('');
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Last 3 seconds: the ECG, the signal rebuilt from events, event marks and keep-alive references">
-      ${[0, 0.5, 1].map((v) => `<line class="bc-grid" x1="${L}" x2="${W - Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="bc-ax" x="${L - 4}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}
-      <text class="bc-ax" x="${L}" y="${H - 2}">mV · 3 s</text>${det}<path class="nm-x" d="${p1}"/><path class="nm-rec" d="${p2}"/>${ticks}${refs}</svg>`;
-  }
-  function neuroTab(s) {
-    const N = CH.nm, R = nmSim({ hr: (s.vitals && s.vitals.rhr) || 62, delta: N.delta, keep: N.keep, flat: N.flat }), ratio = R.bitsConv / Math.max(1, R.bitsEv);
-    const CMP = [['What is reported', 'Every sample, 250 times a second', 'Only changes larger than a set step, the moment they happen'], ['Data', '3,000 bits a second, flat line or not', 'Scales with activity: almost nothing between beats'], ['Timing of a beat', 'Rounded to the 4 ms sample grid', 'Time-stamped by a fast clock, sub-millisecond'],
-      ['Front-end power', 'Converter and processor run continuously', 'Circuits sleep until the signal moves'], ['Weak spot', 'Wastes power on unchanging signal', '"Static blindness": a still signal sends nothing, so it looks the same as a dead sensor']];
-    return `<section class="card"><div class="card-h"><h2>Sense changes, not time</h2></div>
-        <p class="small">Neuromorphic sensors copy the retina: each element reports only when what it sees changes, as a sparse stream of events, instead of sending complete frames on a clock. In vision this gives microsecond latency, very wide dynamic range and milliwatt power. The same idea suits a small skin chip, where energy is the hardest limit and most of a heartbeat is a flat line.</p>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Conventional and event-driven front ends</caption><thead><tr><th scope="col"></th><th scope="col">Conventional (fixed-rate)</th><th scope="col">Neuromorphic (event-driven)</th></tr></thead><tbody>${CMP.map((r) => `<tr><th scope="row" class="small">${esc(r[0])}</th><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card"><div class="card-h"><h2>Try it: an event-driven ECG front end</h2></div>
-        <div class="st-go"><label class="small">Step size <select data-change="ch-nm-delta">${[0.02, 0.05, 0.1, 0.2].map((v) => `<option value="${v}" ${N.delta === v ? 'selected' : ''}>${v} mV</option>`).join('')}</select></label>
-          <label class="ped-use tested"><input type="checkbox" data-change="ch-nm-keep" ${N.keep ? 'checked' : ''}> Keep-alive reference every 250 ms</label>
-          <label class="ped-use tested"><input type="checkbox" data-change="ch-nm-flat" ${N.flat ? 'checked' : ''}> Still signal (lead lost contact)</label></div>
-        <div class="nm-plot">${nmSvg(R)}</div>
-        <ul class="bc-leg"><li><i class="bc-sw nm-sw-x"></i>ECG at the electrodes</li><li><i class="bc-sw nm-sw-rec"></i>Rebuilt from events</li><li><i class="bc-sw nm-sw-up"></i>Rising event</li><li><i class="bc-sw nm-sw-dn"></i>Falling event</li><li><i class="bc-sw nm-sw-ref"></i>Keep-alive reference</li><li><i class="bc-sw nm-sw-det"></i>Beat detected</li></ul>
-        <div class="lb-tiles">${[['Events', Math.round(R.evRate), 'a second, against 250 fixed samples'], ['Data', R.bitsEv ? `${ratio.toFixed(ratio < 10 ? 1 : 0)}×` : '—', 'less than fixed-rate 12-bit samples'], ['Rebuild error', N.flat ? '—' : `${((R.rms / 1) * 100).toFixed(1)}%`, 'RMS, of a 1 mV R wave'],
-          ['Beat timing', R.lat != null ? `${R.lat > 0 ? '+' : ''}${R.lat.toFixed(1)}` : '—', R.lat != null ? 'ms from the true R peak (upstroke trigger)' : 'no beats'], ['Heart rate', R.hrDet ? Math.round(R.hrDet) : '—', `from events · true ${Math.round(R.hr)}`]].map(([l, v, u]) => `<div><span>${l}</span><b>${esc(String(v))}</b><em>${esc(u)}</em></div>`).join('')}</div>
-        <p class="small">${N.flat ? (N.keep ? 'A still signal produces no events, but the keep-alive references show the chip is working and report the level: Myo can tell a lost lead from a dead sensor.' : '<b>Static blindness:</b> a still signal produces no events at all, so the chip cannot tell a flat line from a broken sensor. Turn on the keep-alive reference.') : 'Smaller steps follow the waveform more closely but send more events. The beat is detected on the upstroke, a few milliseconds before the peak, with a timestamp from the fast clock rather than a 4 ms sample grid.'}</p></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>In the Myo chip</h2></div><ul class="small bc-ref">
-          <li><b>Event front end:</b> a level-crossing (send-on-delta) converter on the ECG and bio-impedance channels, so data and power scale with activity.</li>
-          <li><b>Event processor:</b> a small spiking network classifies beats and motion as events arrive; the main microcontroller wakes only for summaries and sync.</li>
-          <li><b>Fusion:</b> slow conventional channels (temperature, hourly impedance, accelerometer context) are fused with the fast event channel, the way event cameras are paired with thermal sensors.</li>
-          <li><b>Against static blindness:</b> a keep-alive reference sample and a tiny injected test signal, the electronic version of the eye's micro-saccades, prove every channel is alive.</li>
-          <li><b>Better HRV:</b> beat times stamped by a fast clock avoid the 4 ms rounding of 250 Hz sampling, which matters for short-term HRV.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Trade-offs</h2></div><ul class="small bc-ref">
-          <li>Event circuits need more transistors per channel, so channel count is limited; each dock needs only a few channels.</li>
-          <li>Noise near the step size makes spurious events: the step must sit above the noise floor, with hysteresis.</li>
-          <li>Event streams need new algorithms and new validation; regulators will expect them tested against conventional recordings.</li></ul>
-          <p class="fine">Principles from event-based vision as summarised in <a href="https://aquamarine-perigee-50d.notion.site/Neuromorphic-Sensors-422c69da363380a7afedfeeea69effde" target="_blank" rel="noopener">Neuromorphic Sensors</a> (vedantswadia.com), applied here to biosignals. The simulation uses a synthetic ECG at your resting heart rate.</p></section></div>`;
-  }
-
-  /* ── tabs ── */
-  const NODES = [
-    ['Body, through the skin', 'biology', ['Heart: ECG and heart sounds (chest dock)', 'Brain: ear EEG (ear dock)', 'Muscles: surface EMG (limb dock)', 'Gut: gut sounds (belly dock)', 'Skin: temperature, bio-impedance, skin conductance, sweat', 'Never: anything under the skin']],
-    ['Myo chip', 'chip', ['One sealed core that moves between four skin docks', 'Analogue front end and microcontroller', 'Neuromorphic option: an event-driven front end that reports only changes', 'Secure element with the device identity key', 'Bluetooth LE 5.3 and NFC', 'Rechargeable cell, wireless charging', '14 days of on-chip storage']],
-    ['Relay', 'phone', ['Phone or Myo band', 'Forwards encrypted frames it cannot read', 'Store and forward when offline']],
-    ['Myo app', 'myo', ['Pairs by NFC tap and holds the data key', 'Decrypts, checks and decodes frames', 'Feeds Live sensors, the Neuromotor lab, the digital twin and red flags']],
-    ['Myo cloud', 'stream', ['Device registry and pairing records', 'Signed firmware and staged rollouts', 'Daily summaries the member chooses to sync', 'Audit log of every access']]
-  ];
-  const LINKS = ['Dry electrodes and sensors on the skin: nothing enters the body', 'BLE LE Secure Connections + app-layer AES-GCM', 'Same frames, still encrypted', 'HTTPS with the member\'s sign-in; row-level security'];
-  function archTab() {
-    return `<section class="card"><div class="card-h"><h2>From body to cloud</h2></div>
-        <ol class="ch-flow">${NODES.map((n, i) => `<li class="ch-node"><h3>${icon(n[1], 16)} ${esc(n[0])}</h3><ul class="small">${n[2].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></li>${i < LINKS.length ? `<li class="ch-link" aria-label="Link: ${esc(LINKS[i])}"><span>${esc(LINKS[i])}</span></li>` : ''}`).join('')}</ol>
-        <p class="fine">Data is encrypted on the chip and opened only in the member's own app. The relay and the network see sealed frames; the cloud stores what the member chooses to sync.</p></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Design principles</h2></div><ul class="small bc-ref">
-          <li><b>Needle-free.</b> No needle, insertion or injection: skin contact only, removable any time.</li>
-          <li><b>Sensing only.</b> Version 0 measures; it never stimulates or delivers anything. A fault can only stop data, never harm.</li>
-          <li><b>Member owns the key.</b> Pairing happens by a deliberate NFC tap; unpairing destroys the key.</li>
-          <li><b>Works offline.</b> The chip keeps 14 days of summaries; the app keeps working without the cloud.</li>
-          <li><b>Every update signed.</b> The chip runs only firmware signed by Myo's key, installed to a spare slot with automatic rollback.</li>
-          <li><b>Minimum data.</b> Summaries by default; raw ECG strips only when the member asks.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>How it fits Myo today</h2></div><ul class="small bc-ref">
-          <li><a href="#stream">Live sensors</a> already runs the beat, HRV and breathing pipeline the chip's summaries feed.</li>
-          <li><a href="#twin">Digital twin</a> takes the chip's daily summaries as a live data source.</li>
-          <li><a href="#twinsec">Twin secretary</a> marks the four docks on your twin's dashboard.</li>
-          <li><a href="#bci">BCI lab</a> covers neural interfaces, including implanted ones, for comparison.</li>
-          <li><a href="#connect">Integrations</a> lists the chip as a planned device.</li></ul></section></div>
-      <div class="banner" role="note"><b>Concept only.</b> The Myo chip is a design for engineers and partners. It is not a medical device and isn't available. It needs no needle, insertion or injection: it sits on the skin and comes off any time.</div>`;
-  }
-  function hwTab() {
-    const pw = CH.pw, B = budget(pw), mx = Math.max(...B.rows.map((r) => r[1]));
-    const BLOCKS = [['Core', 'About 22 × 22 × 4 mm and 4 g, sealed', 'The same core clicks into any of the four skin docks'], ['Enclosure and docks', 'Medical-grade polymer, sealed against sweat and water; soft silicone docks with a skin-safe adhesive or band', 'Skin-contact materials tested to ISO 10993 for irritation and sensitisation'], ['Front end', 'ECG, EEG and EMG amplifier, bio-impedance, contact microphone, optical pulse, temperature and heat flux, 6-axis motion, skin conductance', 'Each dock uses the channels that suit its place'],
-      ['Microcontroller', 'Low-power Arm Cortex-M class with DSP', 'Beat detection and summaries on the chip, so the radio sleeps'], ['Security', 'Secure element: device key, monotonic counter, secure boot', 'Keys never leave the chip'], ['Radio', 'Bluetooth LE 5.3; NFC for pairing and wake-up', 'Works with any phone; NFC needs touch range, which makes pairing deliberate'],
-      ['Power', 'Rechargeable cell, charged off the body on a pad', 'No heat at the skin while charging; nothing to replace inside the body, because nothing goes inside it'], ['Neuromorphic option', 'Level-crossing (send-on-delta) front end and a small spiking event processor', 'Data and power scale with how much the signal changes, not with time'], ['Storage', '4 MB flash', '14 days of summaries plus flagged ECG strips']];
-    return `<section class="card"><div class="card-h"><h2>Blocks</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Hardware blocks</caption><thead><tr><th scope="col">Block</th><th scope="col">Choice</th><th scope="col">Why</th></tr></thead><tbody>${BLOCKS.map((b) => `<tr><th scope="row">${esc(b[0])}</th><td class="small">${esc(b[1])}</td><td class="small">${esc(b[2])}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card"><div class="card-h"><h2>Power budget</h2><span class="muted small">Average current</span></div>
-        <form class="lb-grid" data-submit="ch-pw"><label>Cell capacity (mAh)<input name="cap" type="number" min="1" max="500" step="1" value="${pw.cap}"></label><label>Usable share (%)<input name="usable" type="number" min="30" max="100" value="${pw.usable}"></label>
-          <label>Sync every (minutes)<input name="sync" type="number" min="1" max="240" value="${pw.sync}"></label><label>Data per sync (kB)<input name="kb" type="number" min="1" max="2000" value="${pw.kb}"></label><label class="ped-use tested fd-chk"><input type="checkbox" name="neuro" ${pw.neuro ? 'checked' : ''}> Neuromorphic front end</label><div class="lb-wide"><button class="btn sm">Recalculate</button></div></form>
-        <ul class="fl-bars" aria-label="Average current by block">${B.rows.map((r) => `<li><span>${esc(r[0])}</span><i class="fl-track"><i style="width:${((r[1] / mx) * 100).toFixed(1)}%"></i></i><b class="num">${r[1] < 10 ? r[1].toFixed(1) : Math.round(r[1])}</b></li>`).join('')}</ul>
-        <div class="lb-tiles"><div><span>Total</span><b>${B.tot.toFixed(1)}</b><em>µA average</em></div><div><span>Between charges</span><b>${B.days.toFixed(0)}</b><em>days${pw.neuro ? ' with the neuromorphic front end' : ''}</em></div><div><span>${pw.neuro ? 'Conventional front end' : 'With a neuromorphic front end'}</span><b>${budget({ ...pw, neuro: !pw.neuro }).days.toFixed(0)}</b><em>days</em></div><div><span>Charging</span><b>${Math.ceil(pw.cap / 5)}</b><em>h at a 5 mA pad rate</em></div></div>
-        <p class="fine">Estimates for design trade-offs, in µA: the radio is assumed to draw 5 mA while on at about 50 kB/s with 0.4 s of connection overhead. Bench measurements replace these numbers.</p></section>`;
-  }
-  function protoTab() {
-    const M = CH.sim, FIELDS = [['Version', 1, 'Frame format version'], ['Type', 1, '1 vitals summary · 2 ECG strip · 3 out-of-range event · 16 status · 32 command reply'], ['Device ID', 8, 'From the secure element'], ['Sequence', 4, 'Strictly increasing; the app rejects anything not newer'], ['Time', 4, 'Seconds since 1970'], ['Payload', 'n', 'AES-GCM ciphertext; the 18 header bytes are authenticated too'], ['Tag', 16, 'Authentication tag']];
-    return `<section class="card"><div class="card-h"><h2>Frame format</h2><span class="muted small">Little frames, sealed end to end</span></div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Frame fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Bytes</th><th scope="col">Notes</th></tr></thead><tbody>${FIELDS.map((f) => `<tr><th scope="row">${f[0]}</th><td class="num">${f[1]}</td><td class="small">${esc(f[2])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">The nonce is the device ID plus the sequence number, so it never repeats under one key. A vitals frame is 44 bytes: heart rate, HRV, temperature, activity, impedance, battery and signal quality.</p></section>
-      <section class="card" id="ch-sim"><div class="card-h"><h2>End-to-end simulator</h2>${M ? pill('good', 'Running') : ''}</div>
-        <p class="small">Runs the real protocol in this browser with Web Crypto: pairing, encrypted frames once a second, the app's checks, and signed firmware updates. Try to break it.</p>
-        <div class="st-go">${M ? `<button class="btn" data-act="ch-stop">${icon('pause', 16)} Stop</button><button class="btn ghost sm" data-act="ch-replay">Replay an old frame</button><button class="btn ghost sm" data-act="ch-tamper">Tamper with a frame</button><button class="btn ghost sm" data-act="ch-ota">Push signed firmware</button><button class="btn ghost sm" data-act="ch-ota-bad">Push a modified image</button>` : `<button class="btn" data-act="ch-go">${icon('play', 16)} Pair and start</button>`}</div>
-        ${CH.simErr ? `<p class="small" role="alert">${esc(CH.simErr)}</p>` : ''}
-        ${M ? `<div class="st-read">${[['Heart rate', 'ch-hr', 'bpm'], ['HRV', 'ch-hrv', 'ms'], ['Temperature', 'ch-temp', '°C'], ['Activity', 'ch-act', 'counts'], ['Impedance', 'ch-imp', 'Ω'], ['Battery', 'ch-bat', '%']].map(([l, id, u]) => `<div><span>${l}</span><b class="num" id="${id}">—</b><em>${u}</em></div>`).join('')}</div>
-          <div class="lb-tiles ch-stats">${[['Frames sent', 'ch-sent'], ['Accepted', 'ch-ok'], ['Rejected', 'ch-bad'], ['Bytes', 'ch-bytes'], ['Check and decrypt, ms', 'ch-lat'], ['Firmware', 'ch-fw']].map(([l, id]) => `<div><span>${l}</span><b id="${id}">—</b></div>`).join('')}</div>
-          <p class="small">Last frame: <code id="ch-hex" class="ch-hex"></code></p><ul class="bc-leg"><li><i class="bc-sw ch-sw-h"></i>Header, authenticated</li><li><i class="bc-sw ch-sw-c"></i>Encrypted payload</li><li><i class="bc-sw ch-sw-t"></i>Tag</li></ul>
-          <ol id="ch-log" class="ch-log" aria-live="polite"></ol>` : ''}
-        <p class="fine">Simulated values follow your resting heart rate and HRV. Nothing here talks to real hardware or leaves this page.</p></section>`;
-  }
-  function serverTab() {
-    const API = [['POST', '/v1/devices/pair', 'App, signed-in member', 'Register a chip: device ID, public key, maker certificate'], ['GET', '/v1/devices', 'App', 'The member\'s chips and their status'], ['POST', '/v1/devices/{id}/summaries', 'App', 'Daily summaries the member chooses to sync'],
-      ['GET', '/v1/devices/{id}/firmware', 'App, for the chip', 'Latest signed manifest for this model and rollout group'], ['POST', '/v1/devices/{id}/config', 'App, member re-confirms', 'Sampling settings, signed by the server and checked by the chip'], ['DELETE', '/v1/devices/{id}', 'App', 'Unpair: revoke keys, stop sync, keep or delete history as the member chooses']];
-    const TABLES = [['devices', 'id, member_id, model, hardware_rev, firmware, public_key, paired_at, status'], ['device_summaries', 'member_id, device_id, day, hr_mean, hrv, temp, activity, impedance, quality'], ['firmware', 'model, version, sha256, signature, notes, rollout_percent, released_at'], ['device_audit', 'actor, device_id, action, at, detail']];
-    return `<section class="card"><div class="card-h"><h2>Device API</h2>${pill('muted', 'Planned')}</div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Planned device API</caption><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">Caller</th><th scope="col">Does</th></tr></thead><tbody>${API.map((r) => `<tr><td><code>${r[0]}</code></td><th scope="row"><code>${esc(r[1])}</code></th><td class="small">${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">Runs as a Supabase Edge Function beside the wearables and ingest functions, with the member's sign-in on every call. There are no remote commands that change how the body is treated: version 0 senses only.</p></section>
-      <section class="card"><div class="card-h"><h2>Data model</h2><span class="muted small">Private schema, row-level security</span></div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Planned tables</caption><thead><tr><th scope="col">Table</th><th scope="col">Columns</th></tr></thead><tbody>${TABLES.map((t) => `<tr><th scope="row"><code>${t[0]}</code></th><td class="small">${esc(t[1])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">Raw signals stay on the chip and in the app. The server holds summaries only, and members can download or delete everything from Your data rights.</p></section>`;
-  }
-  function safetyTab() {
-    const THREATS = [['A fake chip pairs with the app', 'Maker certificate checked at pairing; NFC touch range'], ['Someone listens to the radio', 'AES-GCM inside Bluetooth\'s own encryption'], ['Old frames are replayed', 'Strictly increasing sequence numbers'], ['Frames are altered', 'Authentication tag over header and payload'],
-      ['Malicious firmware', 'Signed manifests, secure boot, rollback on failed self-test'], ['Lost or stolen phone', 'Phone lock plus app sign-in; unpair from another device'], ['Server breach', 'Summaries only; no keys on the server; audit log'], ['Radio jamming', 'Chip keeps recording and syncs later; sensing never depends on the link']];
-    const STD = [['IEC 62368-1', 'Consumer electronics safety, for a wellness version'], ['IEC 60601-1, -1-2, -1-11', 'Medical electrical equipment, its EMC and use at home, if it carries health claims; includes temperature limits for parts touching skin'], ['ISO 10993-1, -5, -10, -23', 'Biocompatibility for skin contact: cytotoxicity, sensitisation and irritation'], ['IEC 62133-2', 'Safety of the lithium cell'], ['ISO 14971', 'Risk management'], ['IEC 62304', 'Medical device software life cycle'], ['IEC 62366-1', 'Usability engineering'], ['ISO 13485', 'Quality management system'],
-      ['FD&C Act §524B', 'US cybersecurity duties for connected devices: software bill of materials, patching, vulnerability handling'], ['FCC Part 15', 'The Bluetooth radio']];
-    const ROAD = [['Now', 'Concept, design, architecture and protocol simulator'], ['Bench', 'Prototype core and docks, power and radio tests, security review'], ['Wear tests', 'Comfort, adhesion and skin tolerance with volunteers under an ethics-approved protocol'], ['Accuracy studies', 'Each signal compared with a reference: chest-strap ECG, lab sleep studies for ear EEG, lab EMG'],
-      ['Regulatory path', 'Wellness claims only (sleep, fitness, recovery, stress) can fall under FDA’s general wellness policy. Rhythm detection, oxygen saturation or blood pressure for medical use needs FDA clearance, often through 510(k) or De Novo; a pre-submission agrees the studies. In the EU, a medical purpose makes it a device under the MDR.'], ['Launch', 'A wellness version first; medical claims only after clearance']];
-    return `<section class="card"><div class="card-h"><h2>Threat model</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Threats and mitigations</caption><thead><tr><th scope="col">Threat</th><th scope="col">Mitigation</th></tr></thead><tbody>${THREATS.map((t) => `<tr><th scope="row" class="small">${esc(t[0])}</th><td class="small">${esc(t[1])}</td></tr>`).join('')}</tbody></table></div></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Fail-safe behaviour</h2></div><ul class="small bc-ref">
-          <li>Any fault drops the chip into a safe mode: sensing paused, status advertised, nothing else.</li><li>It charges only off the body, on its pad.</li><li>A failed firmware self-test rolls back to the previous image automatically.</li><li>The docks release with a gentle peel; no tool is needed.</li><li>No function of the body depends on the chip working.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Road to people</h2></div><ol class="small bc-ref">${ROAD.map((r) => `<li><b>${esc(r[0])}:</b> ${esc(r[1])}</li>`).join('')}</ol></section></div>
-      <section class="card"><div class="card-h"><h2>Standards</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Standards</caption><tbody>${STD.map((t) => `<tr><th scope="row" class="small">${esc(t[0])}</th><td class="small">${esc(t[1])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">A planning list for regulatory and quality advisers to confirm; requirements depend on the final design and claims.</p></section>
-      <div class="banner" role="note"><b>No needles, ever.</b> The Myo Chip sits on the skin and comes off any time. Myo will not describe implanting, inserting or injecting any device.</div>`;
-  }
-
-  /* ── the needle-free design: one sealed core that moves between four skin docks ── */
-  const DOCK = [
-    ['chest', 'Chest dock', 'A thin patch over the breastbone', [['Single-lead ECG', 'Heart rate, beat-to-beat HRV, rhythm strips you can save', 'Established'], ['Contact microphone', 'Breathing rate, cough count, heart-sound timing', 'Research'], ['Chest bio-impedance', 'Breathing depth and a fluid trend', 'Trend only'], ['Skin temperature and heat flux', 'Skin temperature and a core-temperature estimate', 'Trend only'], ['6-axis motion', 'Posture, steps, sleep position, breathing movement', 'Established'], ['Sweat channel, workouts only', 'Sweat rate, and sodium and chloride lost', 'Trend only']], ['vessel', 'lung']],
-    ['ear', 'Ear dock', 'A soft hook behind the ear', [['Ear EEG', 'Sleep stages and drowsiness; a focus trend. Recorded at 200 samples a second or more, so it fits the input open brain models expect', 'Studied for sleep'], ['Ear temperature', 'Body-temperature trend', 'Established'], ['Optical pulse (PPG)', 'Pulse and an oxygen-saturation estimate', 'Trend only']], ['nerve']],
-    ['limb', 'Limb dock', 'A sleeve on the forearm, upper arm or thigh', [['Surface EMG', 'Muscle activation, left-right balance and fatigue', 'Studied in sport science'], ['Optical pulse (PPG)', 'Pulse during exercise', 'Established'], ['Motion', 'Reps, tempo and range of motion', 'Established'], ['Skin conductance (EDA)', 'Stress arousal', 'Trend only']], ['muscle']],
-    ['belly', 'Belly dock', 'A patch just below the navel', [['Contact microphone', 'Gut-sound activity before and after meals', 'Research'], ['Motion and temperature', 'Context for meals and sleep', 'Established']], ['digest']]
-  ];
-  const NEEDS = [['Blood fats, ApoB, HbA1c, hormones, vitamins, inflammation', 'A blood test, read on Biology', 'biology'], ['Glucose', 'Needle-free glucose hasn’t been shown accurate enough. A CGM uses a fine filament under the skin; Myo reads one through your phone if you wear one.', 'wearables'],
-    ['Blood pressure you can act on', 'A cuff. Cuffless readings drift and need a cuff to calibrate, so the chip would show trends only.', 'heart'], ['Your genes', 'A raw DNA file, read on DNA plan', 'dna'], ['Organs and bone density', 'Imaging and body scans', 'wbscan']];
-  const KINDS = [['Implanted brain interface', 'Brain surgery', 'Signals from brain cells', 'Surgery'], ['Insertable heart monitor', 'A small cut in the chest skin', 'ECG', 'A procedure'], ['Filament or microneedle glucose sensor', 'A filament under the skin', 'Glucose in tissue fluid', 'Every 10 to 15 days'],
-    ['Smart ring or watch', 'None', 'Pulse, HRV, temperature, motion, an oxygen estimate', 'Any time'], ['EEG headband or earbuds', 'None', 'Brain waves', 'Any time'], ['Gut-sound patch', 'None', 'Gut sounds', 'Any time'],
-    ['Myo Chip (concept)', 'None', 'Heart, breathing, temperature, brain waves, muscle, gut sounds and sweat, from one core in four places', 'Any time']];
-  function designTab() {
-    const sig = DOCK.reduce((a, d) => a + d[3].length, 0), lay = [...new Set(DOCK.flatMap((d) => d[4]))], days = budget({ ...CH.pw, neuro: true }).days;
-    const TS = OS.twinsec, fig = TS && TS.figure ? TS.figure(lay) : '', mark = TS && TS.mark ? TS.mark() : '';
-    const EV = { Established: 'good', Research: 'muted' };
-    return `<section class="card ch-hero"><div class="ch-hero-in">
-        <div class="ch-mark">${mark}</div>
-        <div class="ch-hero-t"><span class="ch-k">Myo Chip · needle-free concept</span><h2>One chip. Four places on the skin. No needles.</h2>
-          <p>A sealed core about the size of a coin that clicks into soft docks on the chest, behind the ear, on a limb and on the belly. It senses; it never stimulates or delivers anything, and it comes off in a second.</p>
-          <div class="lb-tiles ch-tiles"><div><span>Needles</span><b>0</b><em>no insertion or injection</em></div><div><span>Docks</span><b>4</b><em>one core moves between them</em></div><div><span>Signals</span><b>${sig}</b><em>across the four docks</em></div>
-            <div><span>Between charges</span><b>${days.toFixed(0)}</b><em>days, estimated, event-driven front end</em></div><div><span>Twin layers</span><b>${lay.length} of 9</b><em>the rest still need a lab</em></div></div></div></div></section>
-      <div class="ch-design">
-        <section class="card ch-figcard"><div class="card-h"><h2>Where it sits</h2></div>${fig}<p class="fine">Squares mark the four docks on a gender-neutral twin. The lit layers are the body systems the chip would read.${OS.views.twinsec ? ' <a href="#twinsec">See them on your twin’s dashboard</a>.' : ''}</p></section>
-        <div class="ch-docks">${DOCK.map(([k, n, where, rows]) => `<section class="card ch-dock"><div class="card-h"><h3>${esc(n)}</h3><span class="muted small">${esc(where)}</span></div>
-          <ul class="ch-sig">${rows.map(([a, b, ev]) => `<li><div><b>${esc(a)}</b><small>${esc(b)}</small></div>${pill(EV[ev] || 'warn', ev)}</li>`).join('')}</ul></section>`).join('')}</div>
-      </div>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Why it can lead without a needle</h2></div><ul class="small bc-ref">
-          <li><b>No needles, insertion or injection.</b> Skin contact only, with a medical-grade adhesive or a soft band.</li>
-          <li><b>One core, four docks.</b> The same chip covers what usually takes a ring, a chest strap, an EEG band and a gut patch.</li>
-          <li><b>Built for your twin.</b> Every signal lands in a body-system layer of your digital twin and on its dashboard.</li>
-          <li><b>Weeks per charge.</b> An event-driven front end sends data only when a signal changes (see Neuromorphic sensing).</li>
-          <li><b>You hold the key.</b> Paired by an NFC tap, encrypted on the chip, opened only in your app.</li>
-          <li><b>Claims follow evidence.</b> Until it’s built and tested against reference devices, Myo claims nothing about its accuracy.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>What it can’t sense</h2><span class="muted small">Myo gets these elsewhere</span></div>
-          <ul class="ch-sig">${NEEDS.map(([a, b, go]) => `<li><div><b>${esc(a)}</b><small>${esc(b)}</small></div>${OS.views[go] ? `<a class="small" href="#${go}">Open</a>` : ''}</li>`).join('')}</ul></section>
-      </div>
-      <section class="card"><div class="card-h"><h2>How it compares, by kind of device</h2></div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Kinds of body sensor compared</caption><thead><tr><th scope="col">Kind</th><th scope="col">Needle or surgery</th><th scope="col">What it senses</th><th scope="col">Comes off</th></tr></thead>
-          <tbody>${KINDS.map((r, i) => `<tr${i === KINDS.length - 1 ? ' class="ch-us"' : ''}><th scope="row" class="small">${esc(r[0])}</th><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">The Myo Chip row is a design target, not tested performance. No company or product is named, and Myo claims no partnership with any.</p></section>
-      <div class="banner" role="note"><b>Concept only.</b> The Myo Chip is a design for engineers and partners. It is not a medical device and isn’t available. It needs no needle, insertion or injection: it sits on the skin and comes off any time.</div>`;
-  }
-
-  OS.register('chip', {
-    title: 'Myo chip', icon: 'chip',
-    render(s) {
-      const body = { design: designTab, arch: archTab, hw: hwTab, neuro: neuroTab, proto: protoTab, server: serverTab, safety: safetyTab }[CH.tab](s);
-      return `${OS.ui.head('Concept · engineering', 'Myo chip', 'A needle-free Myo sensor, planned as a core Myo product: one sealed chip that sits on the skin in four places and feeds your digital twin, and how it connects to the Myo app and Myo\'s servers. A design for engineers and partners: in design, not a product yet.')}
-        <div class="ch bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Myo chip">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${CH.tab === k}" data-act="ch-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
-    },
-    mount() { paint(); return () => { if (location.hash.slice(1) !== 'chip') simStop(); }; }
-  });
-  OS.act('ch-tab', (el) => { CH.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'design'; OS.render(); });
-  OS.act('ch-pw', (f) => { const g = (k, a, b, d) => clamp(+f.elements[k].value || d, a, b); CH.pw = { cap: g('cap', 1, 500, 20), usable: g('usable', 30, 100, 80), sync: g('sync', 1, 240, 15), kb: g('kb', 1, 2000, 30), neuro: f.elements.neuro.checked }; OS.render(); });
-  OS.act('ch-go', () => simStart(OS.state));
-  OS.act('ch-stop', () => { simStop(); OS.render(); });
-  OS.act('ch-replay', () => { const M = CH.sim; if (M && M.prev) sendFrame(M, 1, null, { replay: true }); });
-  OS.act('ch-tamper', () => { const M = CH.sim; if (M) sendFrame(M, 1, new Uint8Array(10), { tamper: true }); });
-  OS.act('ch-ota', () => ota(false));
-  OS.act('ch-ota-bad', () => ota(true));
-  OS.change('ch-nm-delta', (el) => { CH.nm.delta = +el.value || 0.05; OS.render(); });
-  OS.change('ch-nm-keep', (el) => { CH.nm.keep = el.checked; OS.render(); });
-  OS.change('ch-nm-flat', (el) => { CH.nm.flat = el.checked; OS.render(); });
-  OS.chip = { DOCK, nmSim, budget, encodeVitals, decodeVitals, header, ivOf, state: CH, sendFrame, ota, simStart, simStop };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — ORGANOID ENGINE + BIOCOMPUTE API (OS.biocompute) ═══
-   Engine  · a simulated brain organoid on an 8-electrode array: 160 Izhikevich neurons (80% excitatory), placed in a
-             disc, wired by distance with 1–4 ms delays, short-term synaptic depression (so network bursts start and
-             stop the way they do in cultures), and reward-modulated plasticity (STDP eligibility traces turned into
-             weight changes only when simulated dopamine is present, after Izhikevich 2007). Spikes near an electrode
-             are detected on it; charge-balanced biphasic current pulses excite neurons near the stimulated electrode.
-             Time runs in 1 ms steps; raw traces are synthesised at 30 kHz only when a page asks for them.
-   Array   · four organoids of different culture age; older ones need more current to respond, as reported for
-             living organoids. Every number here comes from the model, never from living tissue.
-   API     · OS.biocompute: devices(), open() → session (info, stimulate, reward, record, trace, run, on/off, close),
-             registerAdapter() for in-vitro lab platforms only. See the page's "Biocompute API" tab.
-   Boundaries: stimulation reaches simulated neurons only. Myo drives no stimulator, and adapters for anything
-   attached to a person are refused. Not affiliated with any biocomputing company. */
-(function (root) {
-  'use strict';
-
-  /* ── seeded randomness ── */
-  function rng(seed) {
-    let a = seed >>> 0;
-    const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    let spare = null;
-    r.gauss = () => { if (spare != null) { const s = spare; spare = null; return s; } let u = 0, v = 0; while (u === 0) u = r(); v = r(); const m = Math.sqrt(-2 * Math.log(u)); spare = m * Math.sin(2 * Math.PI * v); return m * Math.cos(2 * Math.PI * v); };
-    return r;
-  }
-
-  /* ── the array: four simulated organoids ── */
-  const ORGS = [
-    { id: 1, name: 'Organoid 1', day: 24, wE: 1.04, stim: 1.3, amp50: 2.5, seed: 101 },
-    { id: 2, name: 'Organoid 2', day: 47, wE: 1.0, stim: 1.0, amp50: 3.5, seed: 202 },
-    { id: 3, name: 'Organoid 3', day: 71, wE: 0.97, stim: 0.78, amp50: 4.5, seed: 303 },
-    { id: 4, name: 'Organoid 4', day: 96, wE: 0.94, stim: 0.6, amp50: 7, seed: 404 }
-  ];
-  const N = 160, NE = 128, NEL = 8, FS = 30000;
-  let WE = 3.3, STIM = 34, LR = 0.01;
-  const LIMITS = { amp: [0.5, 15], phase: [50, 500], charge: 4, pulses: [1, 50], freq: [1, 50], window: [50, 1000], record: [10, 60000], trace: [5, 500] };
-  // charge per phase in nC = µA × µs / 1000; 15 µA × 266 µs ≈ 4 nC
-
-  function build(org) {
-    const R = rng(org.seed);
-    const nx = new Float32Array(N), ny = new Float32Array(N);
-    for (let i = 0; i < N; i++) { let x, y; do { x = R() * 2 - 1; y = R() * 2 - 1; } while (x * x + y * y > 1); nx[i] = x; ny[i] = y; }
-    const ex = [], ey = [];
-    for (let e = 0; e < NEL; e++) { const a = (e / NEL) * 2 * Math.PI - Math.PI / 2; ex.push(0.58 * Math.cos(a)); ey.push(0.58 * Math.sin(a)); }
-    // Izhikevich parameters: regular-spiking excitatory, fast-spiking inhibitory (2003)
-    const A = new Float32Array(N), B = new Float32Array(N), C = new Float32Array(N), D = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      const r = R();
-      if (i < NE) { A[i] = 0.02; B[i] = 0.2; C[i] = -65 + 15 * r * r; D[i] = 8 - 6 * r * r; } else { A[i] = 0.02 + 0.08 * r; B[i] = 0.25 - 0.05 * r; C[i] = -65; D[i] = 2; }
-    }
-    // synapses by distance
-    const pre = [], post = [], w = [], del = [];
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-      if (i === j) continue;
-      const d = Math.hypot(nx[i] - nx[j], ny[i] - ny[j]), p = (i < NE ? 0.32 : 0.5) * Math.exp(-d / 0.55);
-      if (R() < p) { pre.push(i); post.push(j); w.push(i < NE ? (2 + 3 * R()) * WE * org.wE : -(5 + 4 * R())); del.push(1 + Math.min(3, Math.floor(d * 2.2))); }
-    }
-    const S = pre.length;
-    const syn = { pre: Int32Array.from(pre), post: Int32Array.from(post), w: Float32Array.from(w), w0: Float32Array.from(w), del: Int8Array.from(del), c: new Float32Array(S) };
-    const out = Array.from({ length: N }, () => []), inc = Array.from({ length: N }, () => []);
-    for (let s = 0; s < S; s++) { out[syn.pre[s]].push(s); if (syn.pre[s] < NE) inc[syn.post[s]].push(s); }
-    syn.out = out.map((a) => Int32Array.from(a)); syn.inc = inc.map((a) => Int32Array.from(a));
-    // what each electrode sees and stimulates
-    const det = Array.from({ length: N }, () => []), cpl = Array.from({ length: NEL }, () => new Float32Array(N));
-    for (let i = 0; i < N; i++) for (let e = 0; e < NEL; e++) {
-      const d = Math.hypot(nx[i] - ex[e], ny[i] - ey[e]);
-      if (d < 0.3) det[i].push([e, -(55 + 70 * R()) * Math.exp(-d / 0.25)]);
-      cpl[e][i] = Math.exp(-d / 0.2);
-    }
-    return { org, R, nx, ny, ex, ey, A, B, C, D, syn, det, cpl };
-  }
-
-  /* ── one running organoid ── */
-  function Organoid(id, seed) {
-    const org = ORGS.find((o) => o.id === id) || ORGS[0], G = build(org), R = seed != null ? rng(seed) : G.R;
-    const v = new Float32Array(N).fill(-65), u = new Float32Array(N), res = new Float32Array(N).fill(1);
-    for (let i = 0; i < N; i++) u[i] = G.B[i] * v[i];
-    const ring = Array.from({ length: 8 }, () => new Float32Array(N));   // delayed synaptic input
-    const xpre = new Float32Array(N), ypost = new Float32Array(N);
-    const M = { org, G, t: 0, da: 0, plastic: true, noiseE: 2.2, noiseI: 1.6, drive: 0, stimQ: new Float32Array(N), spikes: [], keep: 6000, listeners: null, onSpike: null, stimLog: [], lastSpike: new Int32Array(NEL).fill(-1e9) };
-
-    M.step = function () {
-      const t = M.t, slot = t & 7, I = ring[slot], S = G.syn;
-      const fired = [];
-      for (let i = 0; i < N; i++) {
-        let cur = I[i] + (i < NE ? M.noiseE : M.noiseI) * R.gauss() + M.stimQ[i];
-        let vi = v[i], ui = u[i];
-        vi += 0.5 * (0.04 * vi * vi + 5 * vi + 140 - ui + cur); vi += 0.5 * (0.04 * vi * vi + 5 * vi + 140 - ui + cur);
-        ui += G.A[i] * (G.B[i] * vi - ui);
-        if (vi >= 30) { vi = G.C[i]; ui += G.D[i]; fired.push(i); }
-        v[i] = vi; u[i] = ui; I[i] = 0; M.stimQ[i] = 0;
-        res[i] += (1 - res[i]) / 600;                     // depression recovers over ~0.6 s
-        xpre[i] *= 0.951; ypost[i] *= 0.951;              // 20 ms STDP traces
-      }
-      for (let k = 0; k < fired.length; k++) {
-        const i = fired[k], o = S.out[i], use = 0.22 * res[i];
-        for (let q = 0; q < o.length; q++) { const s = o[q]; ring[(t + S.del[s]) & 7][S.post[s]] += S.w[s] * res[i]; }
-        res[i] -= use;
-        if (M.plastic) {
-          if (i < NE) for (let q = 0; q < o.length; q++) { const s = o[q]; S.c[s] -= 1.05 * ypost[S.post[s]]; }
-          const n = S.inc[i]; for (let q = 0; q < n.length; q++) { const s = n[q]; S.c[s] += 1.0 * xpre[S.pre[s]]; }
-        }
-        xpre[i] += 1; ypost[i] += 1;
-        const dl = G.det[i];
-        for (let q = 0; q < dl.length; q++) {
-          const [e, amp] = dl[q];
-          if (t - M.lastSpike[e] < 1) continue;           // one detection per electrode per ms
-          M.lastSpike[e] = t;
-          const sp = { t, e, amp: Math.round(amp * (0.85 + 0.3 * R())), n: i };
-          M.spikes.push(sp); if (M.onSpike) M.onSpike(sp);
-        }
-      }
-      if (M.plastic) {
-        const c = S.c, w = S.w, da = M.da;
-        if (t % 10 === 0) {                                // every 10 ms: decay eligibility (τ 1 s), apply dopamine
-          const k = Math.pow(Math.E, -10 / 1000), lr = LR * da * 10;
-          for (let s = 0; s < c.length; s++) {
-            if (S.pre[s] >= NE) continue;
-            if (da > 0.002) { let nw = w[s] + lr * c[s]; if (nw < 0) nw = 0; else if (nw > 26) nw = 26; w[s] = nw; }
-            c[s] *= k;
-          }
-        }
-        M.da *= 0.995;                                     // dopamine clears with τ ≈ 200 ms
-      }
-      if (M.spikes.length > M.keep * 2) M.spikes = M.spikes.slice(-M.keep);
-      M.t = t + 1;
-      return fired.length;
-    };
-    M.run = function (ms) { for (let k = 0; k < ms; k++) M.step(); };
-    // a charge-balanced biphasic pulse on electrode e: drive proportional to charge per phase, falling off with distance
-    M.pulse = function (e, ampUA, phaseUS) {
-      const q = (ampUA * phaseUS) / 1000, cp = G.cpl[e];     // nC
-      for (let i = 0; i < N; i++) M.stimQ[i] += STIM * org.stim * q * cp[i];
-      M.stimLog.push({ t: M.t, e, amp: ampUA, phase: phaseUS }); if (M.stimLog.length > 400) M.stimLog.shift();
-    };
-    M.reward = function (dose) { M.da += 0.5 * dose; };
-    M.since = function (t0, t1) { const out = []; const sp = M.spikes; for (let k = sp.length - 1; k >= 0; k--) { const s = sp[k]; if (s.t < t0) break; if (s.t < t1) out.push(s); } return out.reverse(); };
-    M.meanW = function () { const S = G.syn; let a = 0, n = 0; for (let s = 0; s < S.w.length; s++) if (S.pre[s] < NE) { a += S.w[s]; n++; } return a / n; };
-    M.reset = function () { G.syn.w.set(G.syn.w0); G.syn.c.fill(0); M.da = 0; };
-    M.run(400);                                            // settle the initial transient
-    M.spikes = []; M.stimLog = []; M.t0 = M.t;
-    return M;
-  }
-
-  /* ── synthesise 30 kHz raw signal for one electrode over [t0, t1) ms from detected spikes ── */
-  function synth(M, e, t0, t1) {
-    const n = Math.max(1, Math.round((t1 - t0) * FS / 1000)), x = new Float32Array(n), R = rng((M.org.seed * 31 + e * 7 + t0) | 0);
-    for (let k = 0; k < n; k++) x[k] = 4 * R.gauss();
-    const sp = M.since(t0 - 2, t1);
-    for (const s of sp) {
-      if (s.e !== e) continue;
-      const off = (s.t - t0) * FS / 1000 + R() * 30;
-      for (let k = Math.max(0, Math.floor(off)); k < Math.min(n, off + 75); k++) {
-        const tm = (k - off) / FS * 1000;
-        x[k] += s.amp * Math.exp(-(((tm - 0.3) / 0.13) ** 2)) - 0.32 * s.amp * Math.exp(-(((tm - 0.85) / 0.3) ** 2));
-      }
-    }
-    for (const st of M.stimLog) {
-      if (st.t < t0 - 2 || st.t >= t1) continue;
-      const off = (st.t - t0) * FS / 1000, big = st.e === e ? 1 : 0.25;
-      for (let k = Math.max(0, Math.floor(off)); k < Math.min(n, off + 90); k++) { const tm = (k - off) / FS * 1000; x[k] += big * (tm < st.phase / 1000 ? -900 : tm < 2 * st.phase / 1000 ? 900 : 300 * Math.exp(-(tm - 0.5) / 0.6)); }
-    }
-    return x;
-  }
-
-  /* ── statistics helpers ── */
-  const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
-  const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
-
-  class BiocomputeError extends Error { constructor(code, message) { super(message); this.name = 'BiocomputeError'; this.code = code; } }
-  const fail = (code, msg) => { throw new BiocomputeError(code, msg); };
-  const yieldUI = () => new Promise((r) => setTimeout(r, 0));
-
-  /* ── experiment protocols: each runs on fresh copies of the organoid, so the live one is never disturbed ── */
-  const PROTOCOLS = {
-    // stimulus–response curve: how much current makes the network answer
-    async threshold(org, o, tick) {
-      const amps = o.amps || [0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15], reps = o.repeats || 12, e = o.electrode, ph = o.phase_us || 200;
-      const M = Organoid(org.id, o.seed); M.plastic = false; const R = rng(o.seed * 3 + 1), points = [];
-      for (let a = 0; a < amps.length; a++) {
-        const ev = []; let hit = 0;
-        for (let k = 0; k < reps; k++) {
-          M.run(600 + Math.floor(R() * 300)); const t = M.t; M.pulse(e, amps[a], ph); M.run(60);
-          const d = M.since(t + 2, t + 52).length - M.since(t - 50, t).length; ev.push(d); if (d >= 3) hit++;
-        }
-        points.push({ amplitude_ua: amps[a], p: hit / reps, mean_spikes: +mean(ev).toFixed(1), sd: +sd(ev).toFixed(1) });
-        await tick((a + 1) / amps.length);
-      }
-      let th = null;
-      for (let i = 1; i < points.length; i++) if (points[i - 1].p < 0.5 && points[i].p >= 0.5) { const a = points[i - 1], b = points[i]; th = +(a.amplitude_ua + ((0.5 - a.p) / (b.p - a.p)) * (b.amplitude_ua - a.amplitude_ua)).toFixed(1); break; }
-      if (th == null && points[0].p >= 0.5) th = points[0].amplitude_ua;
-      return { electrode: e + 1, phase_us: ph, repeats: reps, points, threshold_ua: th };
-    },
-    // closed-loop reward: dopamine whenever the far-side electrodes answer more than their recent average; a twin copy
-    // gets the same stimulation with no reward, as the control
-    async reward(org, o, tick) {
-      const n = o.trials || 100, e = o.electrode, far = [(e + 3) % NEL, (e + 4) % NEL, (e + 5) % NEL], amp = o.amplitude_ua || org.amp50;
-      const A = Organoid(org.id, o.seed), B = Organoid(org.id, o.seed), R = rng(o.seed * 5 + 2), ra = [], rb = []; let given = 0;
-      const trial = (M, out, rewarded, gap) => {
-        M.run(gap); const t = M.t; M.pulse(e, amp, 200); M.run(150);
-        const c = M.since(t + 8, t + 60).filter((s) => far.includes(s.e)).length; out.push(c);
-        if (rewarded && out.length > 5 && c > mean(out.slice(-6, -1))) { M.reward(1); given++; }
-      };
-      for (let k = 0; k < n; k++) { const gap = 700 + Math.floor(R() * 400); trial(A, ra, true, gap); trial(B, rb, false, gap); if (k % 4 === 3) await tick((k + 1) / n); }
-      const q = Math.max(5, Math.round(n / 4)), ch = (x) => +(mean(x.slice(-q)) - mean(x.slice(0, q))).toFixed(1);
-      return { electrode: e + 1, target_electrodes: far.map((x) => x + 1), amplitude_ua: amp, trials: n, rewarded: ra, control: rb, rewards_given: given,
-        change_rewarded: ch(ra), change_control: ch(rb), weight_change_pct: +(((A.meanW() - B.meanW()) / B.meanW()) * 100).toFixed(1) };
-    },
-    // read-back: stimulate one of four electrodes at random, then ask a simple decoder which one it was, per time window
-    async readback(org, o, tick) {
-      const n = o.trials || 120, ins = [0, 2, 4, 6], WIN = [[3, 25], [25, 75], [75, 150], [150, 300]], amp = o.amplitude_ua || +(org.amp50 * 1.2).toFixed(1);
-      const M = Organoid(org.id, o.seed); M.plastic = false; const R = rng(o.seed * 7 + 3), rows = [];
-      for (let k = 0; k < n; k++) {
-        const c = Math.floor(R() * 4); M.run(700 + Math.floor(R() * 300)); const t = M.t; M.pulse(ins[c], amp, 200); M.run(300);
-        rows.push({ c, f: WIN.map(([a, b]) => { const v = new Array(NEL).fill(0); M.since(t + a, t + b).forEach((s) => v[s.e]++); return v.map(Math.sqrt); }) });
-        if (k % 4 === 3) await tick((k + 1) / n);
-      }
-      const tr = Math.round(n * 2 / 3), test = rows.slice(tr);
-      const windows = WIN.map(([a, b], w) => {
-        const cen = [0, 1, 2, 3].map((c) => { const r = rows.slice(0, tr).filter((x) => x.c === c); return new Array(NEL).fill(0).map((_, j) => mean(r.map((x) => x.f[w][j]))); });
-        const conf = [0, 1, 2, 3].map(() => [0, 0, 0, 0]); let ok = 0;
-        test.forEach((x) => { let best = 0, bd = Infinity; cen.forEach((m, c) => { const d = m.reduce((s2, mj, j) => s2 + (mj - x.f[w][j]) ** 2, 0); if (d < bd) { bd = d; best = c; } }); conf[x.c][best]++; if (best === x.c) ok++; });
-        return { from_ms: a, to_ms: b, accuracy: +(ok / test.length).toFixed(3), confusion: conf };
-      });
-      return { inputs: ins.map((x) => x + 1), amplitude_ua: amp, trials: n, train: tr, test: test.length, chance: 0.25, windows };
-    }
-  };
-
-  const ENGINE = { tune(o) { if (o.WE) WE = o.WE; if (o.STIM) STIM = o.STIM; if (o.LR) LR = o.LR; }, ORGS, N, NE, NEL, FS, LIMITS, Organoid, synth, rng, mean, sd, PROTOCOLS, BiocomputeError };
-  if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
-  if (!root) return;
-  root.MyoOrganoid = ENGINE;
-  const OS = root.OS; if (!OS) return;
-
-  /* ══ OS.biocompute ══════════════════════════════════════════════════════════════════════════════════════ */
-  const SESS = new Map(), ADAPTERS = new Map(), LOG = [], GLOBAL = {};
-  let seq = 0, clock = null;
-  const num = (v, name, [lo, hi], unit) => { if (typeof v !== 'number' || !Number.isFinite(v)) fail('invalid', `${name} must be a number`); if (v < lo || v > hi) fail('out_of_range', `${name} must be ${lo}–${hi}${unit ? ' ' + unit : ''}`); return v; };
-  const elec = (v) => { if (!Number.isInteger(v) || v < 1 || v > NEL) fail('bad_electrode', `electrode must be an integer 1–${NEL}`); return v - 1; };
-  function note(type, e) {
-    const msg = { type, ...e };
-    if (type !== 'spike') { LOG.unshift(msg); if (LOG.length > 40) LOG.pop(); }
-    (GLOBAL[type] || []).concat(GLOBAL['*'] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error('[Myo biocompute listener]', err); } });
-    return msg;
-  }
-  function checkStim(o) {
-    const e = elec(o.electrode), amp = num(o.amplitude_ua, 'amplitude_ua', LIMITS.amp, 'µA'), ph = num(o.phase_us == null ? 200 : o.phase_us, 'phase_us', LIMITS.phase, 'µs');
-    const q = (amp * ph) / 1000; if (q > LIMITS.charge) fail('out_of_range', `charge per phase is ${q.toFixed(2)} nC; the limit is ${LIMITS.charge} nC (amplitude × phase)`);
-    const pulses = o.pulses == null ? 1 : o.pulses; if (!Number.isInteger(pulses)) fail('invalid', 'pulses must be an integer'); num(pulses, 'pulses', LIMITS.pulses);
-    const hz = num(o.frequency_hz == null ? 20 : o.frequency_hz, 'frequency_hz', LIMITS.freq, 'Hz');
-    const pol = o.polarity == null ? 'cathodic-first' : o.polarity; if (pol !== 'cathodic-first' && pol !== 'anodic-first') fail('invalid', "polarity must be 'cathodic-first' or 'anodic-first'");
-    const win = num(o.window_ms == null ? 200 : o.window_ms, 'window_ms', LIMITS.window, 'ms');
-    return { e, amp, ph, q, pulses, hz, pol, win };
-  }
-
-  function SimSession(org, o) {
-    const M = Organoid(org.id, o.seed == null ? undefined : o.seed), ls = {}, waits = [], sched = [];
-    const id = `bc-${++seq}`;
-    const S = { id, org, M, ls, busy: null, closed: false, speed: o.speed || 1, paused: false, pop: 0, popT: 0, inBurst: null, rateAcc: new Array(NEL).fill(0), rateT: M.t, stims: [], rewards: [], bursts: [] };
-    const emit = (type, e) => { const msg = note(type, { session: id, ...e }); (ls[type] || []).concat(ls['*'] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error('[Myo biocompute listener]', err); } }); };
-    M.onSpike = (sp) => { S.rateAcc[sp.e]++; if (ls.spike && ls.spike.length) emit('spike', { t_ms: sp.t - M.t0, electrode: sp.e + 1, amp_uv: sp.amp }); };
-    S.advance = function (ms) {
-      for (let k = 0; k < ms; k++) {
-        while (sched.length && sched[0].t <= M.t) { const p = sched.shift(); M.pulse(p.e, p.amp, p.ph); }
-        S.pop += M.step();
-        if (M.t - S.popT >= 25) {
-          if (!S.inBurst && S.pop > 30) S.inBurst = { t: S.popT, n: 0 };
-          if (S.inBurst) { S.inBurst.n += S.pop; if (S.pop < 8) { const b = { t_ms: S.inBurst.t - M.t0, duration_ms: M.t - S.inBurst.t, neurons_fired: S.inBurst.n }; S.bursts.push(b); if (S.bursts.length > 60) S.bursts.shift(); S.inBurst = null; emit('burst', b); } }
-          S.pop = 0; S.popT = M.t;
-        }
-        if (M.t - S.rateT >= 1000) { emit('rate', { t_ms: M.t - M.t0, rate_hz: S.rateAcc.slice() }); S.rateAcc.fill(0); S.rateT = M.t; }
-        for (let i = waits.length - 1; i >= 0; i--) if (M.t >= waits[i].until) { const w = waits.splice(i, 1)[0]; w.done(); }
-      }
-    };
-    const waitUntil = (until, fn) => new Promise((resolve, reject) => { waits.push({ until, done: () => { try { resolve(fn()); } catch (err) { reject(err); } }, reject }); ensureClock(); });
-    const live = () => { if (S.closed) fail('closed', 'this session is closed'); if (S.busy) fail('busy', `this session is running the ${S.busy} protocol`); };
-    const api = {
-      id, device: 'sim',
-      info() { return { id, device: 'sim', simulated: true, organoid: org.id, name: org.name, culture_day: org.day, electrodes: M.G.ex.map((x, i) => ({ electrode: i + 1, x: +x.toFixed(2), y: +M.G.ey[i].toFixed(2) })), sample_rate_hz: FS, t_ms: M.t - M.t0, speed: S.speed, paused: S.paused, plasticity: M.plastic, busy: S.busy, closed: S.closed }; },
-      stimulate(opts = {}) {
-        live(); const p = checkStim(opts), t0 = M.t + 1, gap = Math.max(1, Math.round(1000 / p.hz));
-        for (let k = 0; k < p.pulses; k++) sched.push({ t: t0 + k * gap, e: p.e, amp: p.amp, ph: p.ph });
-        sched.sort((a, b) => a.t - b.t);
-        const rec = { t_ms: t0 - M.t0, electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph, polarity: p.pol, pulses: p.pulses, frequency_hz: p.hz, charge_nc: +p.q.toFixed(3) };
-        S.stims.push({ t: t0, e: p.e }); if (S.stims.length > 200) S.stims.shift();
-        emit('stimulus', rec);
-        const end = t0 + (p.pulses - 1) * gap + p.win;
-        return waitUntil(end, () => {
-          const sp = M.since(t0 + 2, end), per = new Array(NEL).fill(0); sp.forEach((s) => per[s.e]++);
-          const res = { ...rec, window_ms: p.win, spikes: sp.length, per_electrode: per, first_latency_ms: sp.length ? sp[0].t - t0 : null };
-          emit('response', { t_ms: rec.t_ms, electrode: rec.electrode, spikes: res.spikes, first_latency_ms: res.first_latency_ms });
-          return res;
-        });
-      },
-      reward(opts = {}) {
-        live(); const dose = num(opts.dose == null ? 1 : opts.dose, 'dose', [0.1, 2]);
-        M.reward(dose); S.rewards.push({ t: M.t }); if (S.rewards.length > 200) S.rewards.shift();
-        const r = { t_ms: M.t - M.t0, dose, note: M.plastic ? 'Simulated dopamine: recent spike-timing traces become weight changes' : 'Plasticity is off, so nothing changes' };
-        emit('reward', r); return r;
-      },
-      record(opts = {}) {
-        live(); const ms = Math.round(num(opts.ms == null ? 1000 : opts.ms, 'ms', LIMITS.record, 'ms')), t0 = M.t;
-        return waitUntil(t0 + ms, () => {
-          const sp = M.since(t0, t0 + ms), per = new Array(NEL).fill(0); sp.forEach((s) => per[s.e]++);
-          return { t0_ms: t0 - M.t0, t1_ms: t0 + ms - M.t0, spikes: sp.map((s) => ({ t_ms: s.t - M.t0, electrode: s.e + 1, amp_uv: s.amp })), rate_hz: per.map((n) => +(n / (ms / 1000)).toFixed(2)), bursts: S.bursts.filter((b) => b.t_ms + M.t0 >= t0).length };
-        });
-      },
-      trace(opts = {}) {
-        if (S.closed) fail('closed', 'this session is closed');
-        const e = elec(opts.electrode == null ? 1 : opts.electrode), ms = Math.round(num(opts.ms == null ? 50 : opts.ms, 'ms', LIMITS.trace, 'ms'));
-        return { electrode: e + 1, sample_rate_hz: FS, unit: 'µV', t0_ms: M.t - ms - M.t0, samples: synth(M, e, M.t - ms, M.t) };
-      },
-      recent(opts = {}) {
-        const ms = Math.round(num(opts.ms == null ? 4000 : opts.ms, 'ms', [10, 10000], 'ms')), t0 = M.t - ms;
-        return { t_ms: M.t - M.t0, from_ms: t0 - M.t0, spikes: M.since(t0, M.t).map((s) => [s.t - M.t0, s.e + 1]), stimuli: S.stims.filter((x) => x.t >= t0).map((x) => [x.t - M.t0, x.e + 1]), rewards: S.rewards.filter((x) => x.t >= t0).map((x) => x.t - M.t0), bursts: S.bursts.filter((b) => b.t_ms + b.duration_ms + M.t0 >= t0), in_burst: !!S.inBurst };
-      },
-      set(opts = {}) {
-        if (S.closed) fail('closed', 'this session is closed');
-        if (opts.speed != null) S.speed = num(opts.speed, 'speed', [0.25, 8]);
-        if (opts.paused != null) { S.paused = !!opts.paused; ensureClock(); }
-        if (opts.plasticity != null) M.plastic = !!opts.plasticity;
-        if (opts.reset_learning) M.reset();
-        emit('state', { speed: S.speed, paused: S.paused, plasticity: M.plastic });
-        return api.info();
-      },
-      async run(name, opts = {}) {
-        live(); const P = PROTOCOLS[name]; if (!P) fail('unknown_protocol', `protocol must be one of ${Object.keys(PROTOCOLS).join(', ')}`);
-        const o2 = { ...opts }; o2.seed = Number.isInteger(opts.seed) ? opts.seed : Math.floor(Math.random() * 1e6);
-        o2.electrode = opts.electrode == null ? 0 : elec(opts.electrode);
-        if (opts.amplitude_ua != null) checkStim({ electrode: o2.electrode + 1, amplitude_ua: opts.amplitude_ua });
-        if (opts.trials != null) num(opts.trials, 'trials', name === 'readback' ? [40, 400] : [20, 400]);
-        if (opts.repeats != null) num(opts.repeats, 'repeats', [4, 40]);
-        const sig = opts.signal; S.busy = name; emit('state', { busy: name });
-        const t = Date.now();
-        try {
-          const out = await P(org, o2, async (f) => { if (sig && sig.aborted) fail('aborted', 'the run was stopped'); emit('progress', { protocol: name, fraction: +f.toFixed(3) }); await yieldUI(); });
-          const res = { protocol: name, organoid: org.id, culture_day: org.day, seed: o2.seed, simulated: true, compute_ms: Date.now() - t, ...out };
-          emit('result', { protocol: name, organoid: org.id, seed: o2.seed }); return res;
-        } finally { S.busy = null; emit('state', { busy: null }); }
-      },
-      on(type, fn) { if (typeof fn !== 'function') fail('invalid', 'listener must be a function'); (ls[type] = ls[type] || []).push(fn); return () => api.off(type, fn); },
-      off(type, fn) { ls[type] = (ls[type] || []).filter((f) => f !== fn); },
-      close() { if (S.closed) return; S.closed = true; waits.splice(0).forEach((w) => w.reject(new BiocomputeError('closed', 'the session was closed'))); SESS.delete(id); emit('state', { closed: true }); }
-    };
-    S.api = api; SESS.set(id, S);
-    return api;
-  }
-
-  function ensureClock() {
-    if (clock) return;
-    let last = performance.now();
-    clock = setInterval(() => {
-      const now = performance.now(), dt = Math.min(1000, now - last); last = now;
-      let any = false;
-      SESS.forEach((S) => { if (S.closed || S.busy || S.paused) return; any = true; S.carry = (S.carry || 0) + dt * S.speed; const ms = Math.floor(S.carry); S.carry -= ms; if (ms > 0) S.advance(ms); });
-      if (!SESS.size || (!any && ![...SESS.values()].some((S) => S.busy))) { clearInterval(clock); clock = null; }
-    }, 40);
-  }
-
-  /* adapters: a real in-vitro platform can plug in behind the same calls; limits are checked here first */
-  function wrapAdapter(A, s) {
-    const id = `bc-${++seq}`, ls = {};
-    const emit = (type, e) => { const msg = note(type, { session: id, device: A.id, ...e }); (ls[type] || []).forEach((fn) => { try { fn(msg); } catch (err) { console.error(err); } }); };
-    const has = (k) => typeof s[k] === 'function' ? s[k].bind(s) : () => fail('unsupported', `${A.name} does not support ${k}()`);
-    const api = {
-      id, device: A.id,
-      info: () => ({ id, device: A.id, simulated: false, ...(s.info ? s.info() : {}) }),
-      async stimulate(o = {}) { const p = checkStim(o); emit('stimulus', { electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph }); const r = await has('stimulate')({ electrode: p.e + 1, amplitude_ua: p.amp, phase_us: p.ph, polarity: p.pol, pulses: p.pulses, frequency_hz: p.hz, window_ms: p.win }); emit('response', { electrode: p.e + 1, spikes: r && r.spikes }); return r; },
-      reward: (o = {}) => has('reward')({ dose: num(o.dose == null ? 1 : o.dose, 'dose', [0.1, 2]) }),
-      record: (o = {}) => has('record')({ ms: Math.round(num(o.ms == null ? 1000 : o.ms, 'ms', LIMITS.record, 'ms')) }),
-      trace: (o = {}) => has('trace')({ electrode: elec(o.electrode == null ? 1 : o.electrode) + 1, ms: num(o.ms == null ? 50 : o.ms, 'ms', LIMITS.trace, 'ms') }),
-      recent: (o) => has('recent')(o), set: (o) => has('set')(o), run: () => fail('unsupported', 'protocols run on the simulator only'),
-      on(type, fn) { (ls[type] = ls[type] || []).push(fn); return () => { ls[type] = ls[type].filter((f) => f !== fn); }; },
-      off(type, fn) { ls[type] = (ls[type] || []).filter((f) => f !== fn); },
-      async close() { if (s.close) await s.close(); emit('state', { closed: true }); }
-    };
-    return api;
-  }
-
-  OS.biocompute = {
-    version: '1.0',
-    limits: { amplitude_ua: LIMITS.amp, phase_us: LIMITS.phase, charge_per_phase_nc: LIMITS.charge, pulses: LIMITS.pulses, frequency_hz: LIMITS.freq, window_ms: LIMITS.window, record_ms: LIMITS.record, trace_ms: LIMITS.trace },
-    protocols: Object.keys(PROTOCOLS),
-    errors: ['invalid', 'out_of_range', 'bad_device', 'bad_organoid', 'bad_electrode', 'closed', 'busy', 'unknown_protocol', 'aborted', 'unsupported', 'not_in_vitro', 'adapter_invalid'],
-    devices() {
-      return [{ id: 'sim', name: 'Myo organoid simulator', kind: 'in-vitro', simulated: true, organoids: ORGS.map((o) => ({ organoid: o.id, culture_day: o.day })), electrodes_per_organoid: NEL, sample_rate_hz: FS, status: 'ready' },
-        ...[...ADAPTERS.values()].map((A) => ({ id: A.id, name: A.name, kind: A.kind, simulated: false, organoids: A.organoids || null, electrodes_per_organoid: A.electrodes_per_organoid || null, sample_rate_hz: A.sample_rate_hz || null, status: 'adapter' }))];
-    },
-    async open(o = {}) {
-      const dev = o.device == null ? 'sim' : o.device;
-      if (dev !== 'sim') { const A = ADAPTERS.get(dev); if (!A) fail('bad_device', `no device called ${dev}`); const s = await A.open(o); const api = wrapAdapter(A, s); note('state', { session: api.id, device: A.id, opened: true }); return api; }
-      const org = ORGS.find((x) => x.id === (o.organoid == null ? 1 : o.organoid)); if (!org) fail('bad_organoid', `organoid must be 1–${ORGS.length}`);
-      if (o.speed != null) num(o.speed, 'speed', [0.25, 8]);
-      const api = SimSession(org, o); note('state', { session: api.id, organoid: org.id, opened: true }); ensureClock(); return api;
-    },
-    sessions() { return [...SESS.values()].map((S) => S.api.info()); },
-    registerAdapter(A) {
-      if (!A || typeof A !== 'object' || typeof A.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(A.id) || A.id === 'sim' || typeof A.name !== 'string' || typeof A.open !== 'function') fail('adapter_invalid', 'an adapter needs id (lowercase, not "sim"), name and open()');
-      if (A.kind !== 'in-vitro') fail('not_in_vitro', 'only in-vitro platforms (cells or organoids in a dish) can be connected. Myo never drives stimulation of a person.');
-      ADAPTERS.set(A.id, A); note('state', { adapter: A.id, registered: true });
-      return () => ADAPTERS.delete(A.id);
-    },
-    on(type, fn) { (GLOBAL[type] = GLOBAL[type] || []).push(fn); return () => { GLOBAL[type] = GLOBAL[type].filter((f) => f !== fn); }; },
-    log() { return LOG.slice(); },
-    Error: BiocomputeError
-  };
-})(typeof window !== 'undefined' ? window : null);
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — BIOCOMPUTING: computing with lab-grown neurons, a simulated organoid lab, and the Myo Biocompute API ═══
-   What it is   · wetware computing / organoid intelligence in plain words, one remote research platform by the
-                  numbers (FinalSpark's Neuroplatform, from its 2024 paper and site, cited), how it sits next to the Myo
-                  chip and the BCI lab, and what it means for health
-   Organoid lab · a live simulated organoid (js/organoid.js) on 8 electrodes: spike raster, a 30 kHz trace, rates,
-                  stimulation (charge-balanced biphasic pulses), simulated dopamine reward, plasticity, speed
-   Experiments  · three protocols run on copies of the organoid: stimulus–response threshold, closed-loop reward
-                  against a no-reward twin, and read-back (which input was given, by time window). Results stay in this
-                  browser; reward runs accumulate so one lucky run never stands alone
-   API          · OS.biocompute reference, try-it calls against the live session, event console, adapter contract
-   Ethics       · donors and consent, the awareness question, hype check, Myo's boundaries, sources
-   Myo is not affiliated with FinalSpark, Cortical Labs or any lab named here and uses no logos or data of theirs. Nothing here
-   involves living cells, and nothing stimulates a person. Education and research software, not medical advice. */
-(function () {
-  'use strict';
-  const { esc, icon, pill } = OS;
-  const E = window.MyoOrganoid;
-  const KEY = 'myo-biocompute';
-  const TABS = [['about', 'What it is'], ['lab', 'Organoid lab'], ['exp', 'Experiments'], ['api', 'Biocompute API'], ['ethics', 'Ethics and sources']];
-  const BX = { tab: 'about', org: 1, el: 1, amp: 4, ph: 200, pulses: 1, speed: 1, sess: null, opening: null, err: '', last: null, run: null, con: [], raf: 0, frame: 0, off: null, unsub: null, tries: [] };
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const store = (fn) => { const p = load(); fn(p); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ } };
-
-  const SRC = {
-    fs: ['FinalSpark, home page', 'https://finalspark.com/', 'Read 5 December 2026'],
-    np: ['FinalSpark, Neuroplatform page', 'https://finalspark.com/neuroplatform/', 'Read 5 December 2026'],
-    cl: ['Cortical Labs, CL1 page', 'https://corticallabs.com/cl1', 'Read 23 December 2026'],
-    clc: ['Cortical Labs, Cortical Cloud page', 'https://corticallabs.com/cloud', 'Read 23 December 2026'],
-    clapi: ['Hogan D, et al. "CL API: Real-Time Closed-Loop Interactions with Biological Neural Networks." arXiv:2602.11632 (2026)', 'https://arxiv.org/abs/2602.11632', 'Preprint, not peer reviewed'],
-    paper: ['Jordan FD, Kutter M, Comby J-M, Brozzi F, Kurtys E. "Open and remotely accessible Neuroplatform for research in wetware computing." Frontiers in Artificial Intelligence 7:1376042 (2024)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11097343/', 'Open access'],
-    docs: ['NeuroPlatform documentation (public copy; its README says the current version is available on request)', 'https://github.com/FinalSpark-np/np-docs', ''],
-    oi: ['Smirnova L, et al. "Organoid intelligence (OI): the new frontier in biocomputing and intelligence-in-a-dish." Frontiers in Science 1:1017235 (2023)', 'https://doi.org/10.3389/fsci.2023.1017235', 'Open access'],
-    bw: ['Cai H, et al. "Brain organoid reservoir computing for artificial intelligence." Nature Electronics 6 (2023)', 'https://www.nature.com/articles/s41928-023-01069-w', ''],
-    kg: ['Kagan BJ, et al. "In vitro neurons learn and exhibit sentience when embodied in a simulated game-world." Neuron 110 (2022)', 'https://doi.org/10.1016/j.neuron.2022.09.001', ''],
-    iz03: ['Izhikevich EM. "Simple model of spiking neurons." IEEE Transactions on Neural Networks 14(6) (2003)', 'https://doi.org/10.1109/TNN.2003.820440', 'The neuron model in the simulator'],
-    iz07: ['Izhikevich EM. "Solving the distal reward problem through linkage of STDP and dopamine signaling." Cerebral Cortex 17(10) (2007)', 'https://doi.org/10.1093/cercor/bhl152', 'The reward rule in the simulator']
-  };
-  const cite = (k, label) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${esc(label)}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
-  const org = () => E.ORGS.find((o) => o.id === BX.org) || E.ORGS[0];
-  const fmtMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
-
-  /* ── session: the page uses the same public API any app would ── */
-  async function ensureSession() {
-    if (BX.sess || BX.opening || !OS.biocompute) return;
-    BX.opening = OS.biocompute.open({ organoid: BX.org, speed: BX.speed }).then((s) => {
-      BX.sess = s; BX.opening = null; BX.err = '';
-      BX.unsub = s.on('*', (m) => { if (m.type === 'rate' || m.type === 'progress') return; BX.con.unshift(m); BX.con = BX.con.slice(0, 16); paintCon(); });
-      if (location.hash.slice(1) === 'biocompute') OS.render();
-    }).catch((e) => { BX.opening = null; BX.err = e.message; OS.render(); });
-  }
-  function closeSession() { if (BX.unsub) BX.unsub(); BX.unsub = null; if (BX.sess) BX.sess.close(); BX.sess = null; }
-  function paintCon() { const el = document.getElementById('bx-con'); if (el) el.textContent = BX.con.map((m) => JSON.stringify(m)).join('\n'); }
-
-  /* ── the array map: organoid disc and its 8 electrodes ── */
-  function arrayMap(sel, clickable) {
-    const cx = 110, cy = 110, R = 92;
-    const pos = Array.from({ length: E.NEL }, (_, e) => { const a = (e / E.NEL) * 2 * Math.PI - Math.PI / 2; return [cx + 0.58 * R * Math.cos(a), cy + 0.58 * R * Math.sin(a)]; });
-    return `<svg class="bx-map" viewBox="0 0 220 220" role="group" aria-label="Electrode array: an organoid over 8 electrodes${clickable ? '. Choose an electrode to stimulate' : ''}">
-      <circle cx="${cx}" cy="${cy}" r="${R}" class="bx-org"/>
-      ${pos.map(([x, y], e) => `<g class="bx-el${sel === e + 1 ? ' on' : ''}"${clickable ? ` data-act="bx-el" data-e="${e + 1}" role="button" tabindex="0" aria-pressed="${sel === e + 1}" aria-label="Electrode ${e + 1}"` : ''}>
-        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" class="bx-el-glow" id="bx-g${e + 1}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" class="bx-el-pad"/>
-        <text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" class="bx-el-t">${e + 1}</text></g>`).join('')}
-    </svg>`;
-  }
-
-  /* ══ tab: what it is ══ */
-  function aboutTab() {
-    const steps = [['Grow', 'Stem cells, often reprogrammed from donated skin or blood cells, are turned into neurons that clump into 3D brain organoids over weeks.'],
-      ['Connect', 'Each organoid sits on a multi-electrode array inside an incubator, fed by microfluidics that swap its nutrient medium.'],
-      ['Write', 'Software sends tiny charge-balanced electrical pulses (microamps, for hundreds of microseconds) to chosen electrodes.'],
-      ['Read', 'The neurons answer with spikes. Electrodes record them tens of thousands of times a second and software counts them per electrode.'],
-      ['Learn', 'Repeated stimulation and rewards, such as dopamine released by a flash of UV light, change the connections between neurons.'],
-      ['Decode', 'A read-out turns the spike pattern into an answer. The organoid is the "processor"; ordinary computers do the rest.']];
-    const nums = [['16', 'organoids on 4 electrode arrays', 'paper'], ['8', 'electrodes per organoid', 'paper'], ['30 kHz', 'recording, 16-bit', 'paper'], ['100 days', 'longest organoid lifetimes, up from a few hours', 'paper'], ['1,000', 'organoids studied over three years, with 18 TB of recordings (the site now says over 30 TB)', 'paper'], ['Python', 'remote access for research groups, 24/7', 'np']];
-    const cmp = [['Myo chip', 'chip', 'Silicon designed to work like spiking neurons (neuromorphic)', 'Concept in Myo'], ['BCI lab', 'bci', 'Reading signals from a person\'s own brain (EEG today)', 'Live in Myo, wellness only'], ['Biocomputing', 'biocompute', 'Computing with living neurons grown in a dish', 'This page: a simulator and an API']];
-    return `<section class="card"><div class="card-h"><h2>Computing with living neurons</h2></div>
-        <p>Biocomputing, also called wetware computing or organoid intelligence, uses living human neurons instead of silicon. Labs grow small 3D clusters of neurons called brain organoids, place them on electrodes, and talk to them with tiny electrical pulses. The neurons answer with spikes, and software turns those spikes into results.${cite('oi', 'OI')}</p>
-        <p class="small">Why bother: a human brain runs about 86 billion neurons on roughly 20 watts, far less power than silicon needs for brain-scale computing.${cite('fs', 'FinalSpark')} Living networks also rewire themselves as they learn. The honest catch: today's organoids are tiny and can only do simple tasks. Nobody has shown one beating a chip at useful work yet.</p></section>
-      <section class="card"><div class="card-h"><h2>How a biocomputer works</h2></div>
-        <div class="bx-how">${arrayMap(0, false)}<ol class="bx-steps">${steps.map(([t, d], i) => `<li><span class="bx-n">${i + 1}</span><div><b>${t}</b><p class="small">${esc(d)}</p></div></li>`).join('')}</ol></div></section>
-      <section class="card"><div class="card-h"><h2>One remote lab, by the numbers</h2><span class="muted small">FinalSpark's Neuroplatform, Switzerland</span></div>
-        <p class="small">Research groups rent remote access to living organoids and program experiments in Python.${cite('np', 'Neuroplatform')}${cite('paper', 'paper')}</p>
-        <div class="bx-nums">${nums.map(([n, l, k]) => `<div><b>${n}</b><span>${esc(l)}${cite(k, k === 'paper' ? 'paper' : 'site')}</span></div>`).join('')}</div>
-        <p class="fine">Myo is not affiliated with FinalSpark and uses none of its data. Figures are the company's own, from its 2024 paper and its website.</p></section>
-      <section class="card"><div class="card-h"><h2>A biocomputer you can buy or rent</h2><span class="muted small">Cortical Labs: CL1 and Cortical Cloud</span></div>
-        <p class="small">Cortical Labs grows human neurons across a silicon chip that sends them signals and reads their replies. In 2022 its team reported that neurons linked to a simulated game of Pong got better at it with feedback.${cite('kg', 'Neuron 2022')}</p>
-        <ul class="small bc-ref"><li><b>CL1:</b> a self-contained unit with its own life support. The company says it keeps the neurons alive for up to 6 months.${cite('cl', 'CL1')}</li>
-          <li><b>Cortical Cloud:</b> code runs on the company’s units over the internet, from a browser, in Python.${cite('clc', 'Cloud')}</li>
-          <li><b>Its programming interface</b> is described in a preprint: signals and replies in under a millisecond.${cite('clapi', 'preprint')}</li></ul>
-        <p class="small">How it differs from Myo’s organoid lab: theirs is living tissue for researchers and developers. Myo’s is a simulation, so you can try the same ideas free, with no neurons involved.</p>
-        <p class="fine">Myo is not affiliated with Cortical Labs, isn’t connected to its devices or cloud, and uses none of its data. Figures are the company’s own.</p></section>
-      <section class="card"><div class="card-h"><h2>Next to Myo's other neuro pages</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">How biocomputing differs from the Myo chip and the BCI lab</caption>
-        <thead><tr><th scope="col">Page</th><th scope="col">What computes</th><th scope="col">Status</th></tr></thead>
-        <tbody>${cmp.map(([n, r, d, st]) => `<tr><th scope="row">${r === 'biocompute' ? n : `<a href="#${r}">${n}</a>`}</th><td class="small">${esc(d)}</td><td class="small">${esc(st)}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card"><div class="card-h"><h2>What it means for your health</h2></div><ul class="small bc-ref">
-        <li>Organoids grown from donated cells are also used to study how the brain develops, to model brain diseases, and to test how medicines affect human neurons before people take them.</li>
-        <li>Biocomputing is lab research. It is not a treatment, and nothing in it connects to your body.</li>
-        <li>Read headlines carefully: energy comparisons describe the human brain, not today's tiny organoid systems.</li></ul>
-        <div class="st-go"><button class="btn" data-act="bx-tab" data-t="lab">${icon('play', 16)} Open the organoid lab</button><button class="btn ghost" data-act="bx-tab" data-t="api">See the API</button></div></section>`;
-  }
-
-  /* ══ tab: organoid lab ══ */
-  function labTab() {
-    const o = org(), S = BX.sess, L = BX.last;
-    const q = (BX.amp * BX.ph) / 1000, over = q > E.LIMITS.charge;
-    return `<div class="bx-orgs" role="group" aria-label="Choose an organoid">${E.ORGS.map((x) => `<button class="st-src ${x.id === BX.org ? 'on' : ''}" data-act="bx-org" data-o="${x.id}" aria-pressed="${x.id === BX.org}"><b>${x.name}</b><span>Day ${x.day} of culture</span><em>Answers at about ${x.amp50} µA</em></button>`).join('')}</div>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Stimulate</h2><span class="muted small">Electrode ${BX.el} selected</span></div>
-          <div class="bx-stim">${arrayMap(BX.el, true)}
-            <div class="bx-ctl">
-              <label>Strength <b class="num">${BX.amp} µA</b><input type="range" min="0.5" max="15" step="0.5" value="${BX.amp}" data-change="bx-amp" aria-label="Pulse strength in microamps"></label>
-              <label>Phase length <select data-change="bx-ph">${[100, 200, 300, 400, 500].map((v) => `<option value="${v}" ${BX.ph === v ? 'selected' : ''}>${v} µs</option>`).join('')}</select></label>
-              <label>Pulses <select data-change="bx-pulses">${[[1, 'Single pulse'], [5, '5 at 20 Hz'], [10, '10 at 20 Hz']].map(([v, l]) => `<option value="${v}" ${BX.pulses === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-              <p class="small ${over ? 'bx-bad' : 'muted'}">Charge ${q.toFixed(2)} nC per phase${over ? `, over the ${E.LIMITS.charge} nC limit. Lower the strength or the phase.` : ''}</p>
-              <div class="st-go"><button class="btn" data-act="bx-stim" ${!S || over || BX.run ? 'disabled' : ''}>${icon('bolt', 16)} Stimulate</button><button class="btn ghost" data-act="bx-reward" ${!S || BX.run ? 'disabled' : ''}>Reward (dopamine)</button></div>
-              ${L ? `<p class="small" aria-live="polite">Last: electrode ${L.electrode}, ${L.amplitude_ua} µA → <b>${L.spikes}</b> spikes in ${L.window_ms} ms${L.first_latency_ms != null ? `, first after ${L.first_latency_ms} ms` : ''}.</p>` : '<p class="small muted">Choose an electrode on the map, set a strength, then stimulate.</p>'}
-            </div></div></section>
-        <section class="card"><div class="card-h"><h2>Session</h2>${S ? pill('good', 'Live · simulated') : pill(BX.err ? 'bad' : 'muted', BX.err ? 'Error' : 'Starting')}</div>
-          ${BX.err ? `<p class="small bx-bad">${esc(BX.err)}</p>` : ''}
-          <dl class="bx-dl"><div><dt>Organoid</dt><dd>${o.name}, day ${o.day}</dd></div><div><dt>Time</dt><dd id="bx-time">—</dd></div><div><dt>Bursts</dt><dd id="bx-bursts">—</dd></div><div><dt>Mean rate</dt><dd id="bx-rate">—</dd></div></dl>
-          <div class="bx-ctl row"><label>Speed <select data-change="bx-speed">${[0.5, 1, 2, 4].map((v) => `<option value="${v}" ${BX.speed === v ? 'selected' : ''}>${v}×</option>`).join('')}</select></label>
-            <label class="bx-chk"><input type="checkbox" data-change="bx-plastic" ${!S || S.info().plasticity ? 'checked' : ''}> Plasticity (learning)</label>
-            <button class="btn ghost sm" data-act="bx-pause">${S && S.info().paused ? 'Resume' : 'Pause'}</button><button class="btn ghost sm" data-act="bx-resetw">Reset learning</button></div>
-          <p class="fine">A model: 160 simulated neurons (Izhikevich 2003${cite('iz03', 'model')}), 80% excitatory, wired by distance, with synapses that tire during bursts and a dopamine-gated learning rule${cite('iz07', 'rule')}. No living cells are involved.</p></section></div>
-      <section class="card"><div class="card-h"><h2>Spikes on each electrode</h2><span class="muted small">Last 4 seconds, newest on the right</span></div>
-        <div class="bx-plot bx-live"><canvas id="bx-raster" class="bx-raster" role="img" aria-label="Spike raster: one row per electrode, a tick for each detected spike, lines for stimulation and reward"></canvas><div class="bx-tip" hidden></div></div>
-        <ul class="bx-leg"><li><i class="bx-k spike"></i>Spike</li><li><i class="bx-k stim"></i>Stimulation</li><li><i class="bx-k rew"></i>Reward</li><li><i class="bx-k burst"></i>Network burst</li></ul></section>
-      <section class="card"><div class="card-h"><h2>Raw signal, electrode ${BX.el}</h2><span class="muted small">Last 100 ms at 30 kHz, ±150 µV</span></div>
-        <canvas id="bx-trace" class="bx-trace" role="img" aria-label="Simulated raw voltage on the selected electrode over the last 100 milliseconds"></canvas>
-        <p class="fine">Spikes are negative dips of tens of microvolts. Stimulation pulses are far larger and clip off the scale, so real systems blank the first milliseconds after each pulse.</p></section>`;
-  }
-
-  /* ══ tab: experiments ══ */
-  const runBtn = (p, label) => BX.run ? (BX.run.p === p ? `<div class="bx-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(BX.run.f * 100)}" aria-label="${label} progress"><i id="bx-prog-${p}" style="width:${Math.round(BX.run.f * 100)}%"></i></div><button class="btn ghost sm" data-act="bx-abort">Stop</button>` : `<button class="btn" disabled>${label}</button>`) : `<button class="btn" data-act="bx-run" data-p="${p}" ${BX.sess ? '' : 'disabled'}>${label}</button>`;
-  function expTab() {
-    const o = org(), R = load(), th = (R.threshold || {})[o.id], rw = (R.reward || {})[o.id], rb = (R.readback || {})[o.id], runs = ((R.rewardRuns || [])).filter((x) => x.org === o.id);
-    const wins = runs.filter((x) => x.r > x.c).length;
-    return `<p class="small muted">Each experiment runs on fresh copies of ${o.name} (day ${o.day}), faster than real time, and takes about 5 to 15 seconds. Choose another organoid in the lab to compare ages.</p>
-      <section class="card"><div class="card-h"><h2>1 · How much current does it take?</h2></div>
-        <p class="small">Stimulates electrode 1 twelve times at each of ten strengths and counts how often the network answers (3 or more extra spikes within 50 ms). In living organoids the current needed rises as they age.${cite('paper', 'paper')}</p>
-        <div class="st-go">${runBtn('threshold', 'Run the sweep')}</div>
-        ${th ? `${thChart(th)}<p class="small">${o.name} answers half the time at <b>${th.threshold_ua == null ? 'more than 15' : th.threshold_ua} µA</b>.</p>${table(['Strength (µA)', 'Answered', 'Extra spikes, mean'], th.points.map((p) => [p.amplitude_ua, `${Math.round(p.p * 100)}%`, p.mean_spikes]))}` : ''}</section>
-      <section class="card"><div class="card-h"><h2>2 · Can a reward teach it?</h2></div>
-        <p class="small">Stimulates electrode 1 a hundred times. Whenever the far-side electrodes (4, 5 and 6) answer more than their recent average, simulated dopamine is released, as some labs do by uncaging dopamine with UV light.${cite('paper', 'paper')} An identical twin gets the same pulses and no reward. Only a simulation can run a perfect twin.</p>
-        <div class="st-go">${runBtn('reward', runs.length ? 'Run again' : 'Run with a twin control')}</div>
-        ${rw ? `${rwChart(rw)}<p class="small">This run: far-side spikes changed by <b>${sign(rw.change_rewarded)}</b> with reward and <b>${sign(rw.change_control)}</b> without (last 25 trials against the first 25), after ${rw.rewards_given} rewards. Connection strength ended ${sign(rw.weight_change_pct)}% different from the twin.</p>
-          ${runs.length > 1 ? `<p class="small">Across your <b>${runs.length} runs</b> on ${o.name}: rewarded <b>${sign(+E.mean(runs.map((x) => x.r)).toFixed(1))}</b>, control <b>${sign(+E.mean(runs.map((x) => x.c)).toFixed(1))}</b> on average; the rewarded copy came out ahead in ${wins} of ${runs.length}.</p>` : '<p class="small muted">One run proves little. Run it a few more times to see the average.</p>'}
-          ${table(['Trials', 'Rewarded, mean far-side spikes', 'Control, mean far-side spikes'], [0, 25, 50, 75].map((a) => [`${a + 1}–${a + 25}`, E.mean(rw.rewarded.slice(a, a + 25)).toFixed(1), E.mean(rw.control.slice(a, a + 25)).toFixed(1)]))}` : ''}</section>
-      <section class="card"><div class="card-h"><h2>3 · Can we read back what we wrote?</h2></div>
-        <p class="small">Stimulates one of four electrodes (1, 3, 5 or 7) at random, 120 times. A simple decoder learns from the first 80 trials, then guesses which electrode was stimulated in the last 40, using spikes from four time windows. Reading an input back out is the first step of reservoir computing, the approach behind organoid speech-recognition tests.${cite('bw', 'Brainoware')}</p>
-        <div class="st-go">${runBtn('readback', 'Run the read-back test')}</div>
-        ${rb ? `${rbChart(rb)}<p class="small">The input can be read back <b>${Math.round(rb.windows[0].accuracy * 100)}%</b> of the time in the first 25 ms (chance is 25%), falling to <b>${Math.round(rb.windows[2].accuracy * 100)}%</b> by 75–150 ms as the network's own bursts wash it out. Holding information for longer is one of the field's open problems. In this model, cutting every connection makes the early read-back even more accurate: the network adds noise as well as power.</p>
-          ${table(['Window', 'Correct', 'Test trials'], rb.windows.map((w) => [`${w.from_ms}–${w.to_ms} ms`, `${Math.round(w.accuracy * 100)}%`, rb.test]))}` : ''}</section>
-      <p class="fine">Simulated results from a 160-neuron model, not measurements of living tissue. Results stay in this browser.</p>`;
-  }
-  const sign = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
-  const table = (head, rows) => `<details class="bx-tbl"><summary class="small">Show as a table</summary><div class="tbl-wrap"><table class="tbl compact"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => i ? `<td class="num">${esc(String(c))}</td>` : `<th scope="row">${esc(String(c))}</th>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
-
-  /* ── charts (one axis each, thin marks, hover tips, table views) ── */
-  function frame(W, H, l, t, r, b, yTicks, Y, xTicks, X, yFmt, xFmt) {
-    return yTicks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bx-grid"/><text x="${l - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="bx-ax">${yFmt(v)}</text>`).join('')
-      + xTicks.map((v) => `<text x="${X(v).toFixed(1)}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${xFmt(v)}</text>`).join('');
-  }
-  function thChart(r) {
-    const W = 600, H = 230, l = 44, t = 12, rr = 16, b = 40, X = (a) => l + (a / 15) * (W - l - rr), Y = (p) => t + (1 - p) * (H - t - b);
-    const pts = r.points, path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.amplitude_ua).toFixed(1)} ${Y(p.p).toFixed(1)}`).join(' ');
-    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Share of trials the organoid answered at each stimulation strength; half the time at ${r.threshold_ua == null ? 'over 15' : r.threshold_ua} microamps">
-      ${frame(W, H, l, t, rr, b, [0, 0.5, 1], Y, [0, 3, 6, 9, 12, 15], X, (v) => `${v * 100}%`, (v) => v)}
-      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Strength (µA)</text>
-      ${r.threshold_ua != null ? `<line x1="${X(r.threshold_ua).toFixed(1)}" x2="${X(r.threshold_ua).toFixed(1)}" y1="${t}" y2="${H - b}" class="bx-ref"/><text x="${(X(r.threshold_ua) + 5).toFixed(1)}" y="${t + 11}" class="bx-lab">${r.threshold_ua} µA</text>` : ''}
-      <path d="${path}" class="bx-line s1"/>
-      ${pts.map((p) => `<circle cx="${X(p.amplitude_ua).toFixed(1)}" cy="${Y(p.p).toFixed(1)}" r="4.5" class="bx-dot s1"/><circle cx="${X(p.amplitude_ua).toFixed(1)}" cy="${Y(p.p).toFixed(1)}" r="13" class="bx-hit" data-tip="${esc(`<b>${p.amplitude_ua} µA</b>Answered ${Math.round(p.p * r.repeats)} of ${r.repeats} (${Math.round(p.p * 100)}%)<br>${p.mean_spikes} ± ${p.sd} extra spikes`)}"/>`).join('')}
-    </svg><div class="bx-tip" hidden></div></div>`;
-  }
-  function roll(a, k) { return a.map((_, i) => E.mean(a.slice(Math.max(0, i - k + 1), i + 1))); }
-  function rwChart(r) {
-    const W = 600, H = 250, l = 40, t = 26, rr = 78, b = 40, n = r.rewarded.length, A = roll(r.rewarded, 10), B = roll(r.control, 10);
-    const top = Math.max(5, Math.ceil(Math.max(...A, ...B) / 5) * 5), X = (i) => l + (i / (n - 1)) * (W - l - rr), Y = (v) => t + (1 - v / top) * (H - t - b);
-    const line = (s) => s.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
-    let ya = Y(A[n - 1]), yb = Y(B[n - 1]); if (Math.abs(ya - yb) < 13) { const m = (ya + yb) / 2, s = ya <= yb ? -1 : 1; ya = m + s * 6.5; yb = m - s * 6.5; }
-    const cols = A.map((v, i) => `<rect x="${(X(i) - (W - l - rr) / (n - 1) / 2).toFixed(1)}" y="${t}" width="${((W - l - rr) / (n - 1)).toFixed(2)}" height="${H - t - b}" class="bx-col" data-x="${X(i).toFixed(1)}" data-tip="${esc(`<b>Trial ${i + 1}</b><span><i class="wv-key wv-oura"></i>Rewarded ${v.toFixed(1)}</span><span><i class="wv-key wv-whoop"></i>Control ${B[i].toFixed(1)}</span><em>far-side spikes, 10-trial average</em>`)}"/>`).join('');
-    return `<ul class="bx-leg"><li><i class="wv-key wv-oura"></i>Rewarded</li><li><i class="wv-key wv-whoop"></i>Control (no reward)</li></ul>
-      <div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Far-side spikes per trial, 10-trial average, for the rewarded organoid and its no-reward twin over ${n} trials">
-      ${frame(W, H, l, t, rr, b, [0, top / 2, top], Y, [0, 24, 49, 74, 99].filter((i) => i < n), X, (v) => v, (i) => i + 1)}
-      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Trial</text>
-      <line class="bx-cross" x1="0" x2="0" y1="${t}" y2="${H - b}" visibility="hidden"/>
-      <path d="${line(B)}" class="bx-line s2"/><path d="${line(A)}" class="bx-line s1"/>
-      <circle cx="${X(n - 1).toFixed(1)}" cy="${Y(B[n - 1]).toFixed(1)}" r="4" class="bx-dot s2"/><circle cx="${X(n - 1).toFixed(1)}" cy="${Y(A[n - 1]).toFixed(1)}" r="4" class="bx-dot s1"/>
-      <text x="${(X(n - 1) + 8).toFixed(1)}" y="${(ya + 4).toFixed(1)}" class="bx-lab">Rewarded</text><text x="${(X(n - 1) + 8).toFixed(1)}" y="${(yb + 4).toFixed(1)}" class="bx-lab">Control</text>
-      ${cols}</svg><div class="bx-tip" hidden></div></div>`;
-  }
-  function rbChart(r) {
-    const W = 600, H = 230, l = 44, t = 14, rr = 84, b = 40, n = r.windows.length, bw = 44, step = (W - l - rr) / n, Y = (v) => t + (1 - v) * (H - t - b), base = Y(0);
-    const bar = (w, i) => { const x = l + step * i + (step - bw) / 2, y = Y(w.accuracy), h = Math.max(0, base - y), rad = Math.min(4, h);
-      const d = `M${x} ${base}V${y + rad}Q${x} ${y} ${x + rad} ${y}H${x + bw - rad}Q${x + bw} ${y} ${x + bw} ${y + rad}V${base}Z`;
-      return `<path d="${d}" class="bx-bar"/><text x="${x + bw / 2}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="bx-lab">${Math.round(w.accuracy * 100)}%</text>
-        <text x="${x + bw / 2}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${w.from_ms}–${w.to_ms} ms</text>
-        <rect x="${(x - 10).toFixed(1)}" y="${t}" width="${bw + 20}" height="${H - t - b}" class="bx-col" data-tip="${esc(`<b>${w.from_ms}–${w.to_ms} ms after the pulse</b>${Math.round(w.accuracy * r.test)} of ${r.test} correct (${Math.round(w.accuracy * 100)}%)<em>chance is 25%</em>`)}"/>`; };
-    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Share of test trials where the decoder named the stimulated electrode, for four time windows after the pulse; chance is 25 percent">
-      ${frame(W, H, l, t, rr, b, [0, 0.5, 1], Y, [], () => 0, (v) => `${v * 100}%`, () => '')}
-      <text x="${(l + W - rr) / 2}" y="${H - 4}" text-anchor="middle" class="bx-ax">Time window after the pulse</text>
-      ${r.windows.map(bar).join('')}
-      <line x1="${l}" x2="${W - rr}" y1="${Y(0.25).toFixed(1)}" y2="${Y(0.25).toFixed(1)}" class="bx-ref"/><text x="${W - rr + 6}" y="${(Y(0.25) + 4).toFixed(1)}" class="bx-lab muted">Chance 25%</text>
-    </svg><div class="bx-tip" hidden></div></div>`;
-  }
-
-  /* ══ tab: API ══ */
-  const API_SAMPLE = `const bc = OS.biocompute;                       // version ${OS.biocompute ? OS.biocompute.version : '1.0'}
-bc.devices();                                   // the simulator, plus any in-vitro adapters
-
-const s = await bc.open({ organoid: 2 });       // device 'sim' by default
-s.on('response', (r) => console.log(r.spikes)); // also: burst, stimulus, reward, rate, state, progress, spike
-
-const r = await s.stimulate({ electrode: 1, amplitude_ua: 4, phase_us: 200 });
-r.per_electrode;                                // spikes on each of the 8 electrodes in the window
-
-s.reward({ dose: 1 });                          // simulated dopamine
-const rec = await s.record({ ms: 1000 });       // spikes, rates, bursts
-const raw = s.trace({ electrode: 1, ms: 20 });  // 30 kHz samples in µV
-const res = await s.run('threshold');           // or 'reward', 'readback'
-s.close();`;
-  const ADAPTER = `OS.biocompute.registerAdapter({
-  id: 'my-lab', name: 'Our lab platform', kind: 'in-vitro',   // anything else is refused
-  organoids: 4, electrodes_per_organoid: 8, sample_rate_hz: 30000,
-  async open(opts) {                       // return an object with any of:
-    return { info, stimulate, record, trace, reward, close };   // Myo checks limits first
-  }
-});`;
-  function apiTab() {
-    const M = [['devices()', 'Lists devices: the simulator and any registered in-vitro adapters.'], ['open({ device, organoid, seed, speed })', 'Starts a session. Organoid 1–4 on the simulator; a seed makes runs repeatable.'],
-      ['session.info()', 'Organoid, culture day, electrode positions, sample rate, time, speed, plasticity.'], ['session.stimulate({ electrode, amplitude_ua, phase_us, pulses, frequency_hz, polarity, window_ms })', 'Charge-balanced biphasic pulses. Resolves with spikes per electrode and first latency after the window.'],
-      ['session.reward({ dose })', 'Releases simulated dopamine; with plasticity on, recent spike-timing traces become weight changes.'], ['session.record({ ms })', 'Resolves after ms of simulated time with every spike, rates per electrode and bursts.'],
-      ['session.trace({ electrode, ms })', 'Synthesised raw voltage at 30 kHz for the last ms, in microvolts.'], ['session.recent({ ms })', 'The last ms of spikes, stimuli, rewards and bursts, for live views.'],
-      ['session.run(protocol, options)', "Runs 'threshold', 'reward' or 'readback' on copies of the organoid; emits progress; accepts an AbortSignal."], ['session.set({ speed, paused, plasticity, reset_learning })', 'Changes how the session runs.'],
-      ['session.on(type, fn) / off', 'Events: spike, burst, stimulus, response, reward, rate (each second), progress, result, state.'], ['registerAdapter(adapter)', 'Connects a real in-vitro platform behind the same calls. Only kind "in-vitro" is accepted.']];
-    const L = OS.biocompute ? OS.biocompute.limits : {};
-    const lim = [['Strength', `${L.amplitude_ua[0]}–${L.amplitude_ua[1]} µA`], ['Phase length', `${L.phase_us[0]}–${L.phase_us[1]} µs`], ['Charge per phase', `up to ${L.charge_per_phase_nc} nC`], ['Pulses per call', `${L.pulses[0]}–${L.pulses[1]}`], ['Train frequency', `${L.frequency_hz[0]}–${L.frequency_hz[1]} Hz`], ['Response window', `${L.window_ms[0]}–${L.window_ms[1]} ms`]];
-    return `<section class="card"><div class="card-h"><h2>OS.biocompute</h2><span class="muted small">One interface for the simulator today and lab platforms later</span></div>
-        <pre class="bci-code"><code>${esc(API_SAMPLE)}</code></pre>
-        <p class="small">Times are simulated milliseconds since the session opened. Errors are thrown as <code>OS.biocompute.Error</code> with a <code>code</code>: ${OS.biocompute.errors.map((c) => `<code>${c}</code>`).join(', ')}.</p></section>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Try it</h2><span class="muted small">${BX.sess ? `Live session ${BX.sess.id}` : 'Starting a session…'}</span></div>
-          <div class="bx-try">${[['info', 'info()'], ['stim', `stimulate(${org().amp50 + 1} µA)`], ['rec', 'record(1 s)'], ['trace', 'trace(20 ms)'], ['reward', 'reward()'], ['bad', 'stimulate(15 µA, 500 µs)']].map(([k, l]) => `<button class="btn ghost sm" data-act="bx-try" data-k="${k}" ${BX.sess ? '' : 'disabled'}><code>${esc(l)}</code></button>`).join('')}</div>
-          <pre class="bci-con" id="bx-out" aria-live="polite">${esc(BX.tries.join('\n\n')) || 'Results appear here.'}</pre></section>
-        <section class="card"><div class="card-h"><h2>Live events</h2><span class="muted small">Newest first</span></div><pre class="bci-con" id="bx-con" aria-live="off">${esc(BX.con.map((m) => JSON.stringify(m)).join('\n'))}</pre></section></div>
-      <section class="card"><div class="card-h"><h2>Methods</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">OS.biocompute methods</caption><thead><tr><th scope="col">Call</th><th scope="col">What it does</th></tr></thead>
-        <tbody>${M.map(([c, d]) => `<tr><th scope="row"><code>${esc(c)}</code></th><td class="small">${esc(d)}</td></tr>`).join('')}</tbody></table></div></section>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Limits</h2><span class="muted small">Checked before any device sees a call</span></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Stimulation limits</caption><tbody>${lim.map(([a, b]) => `<tr><th scope="row">${a}</th><td class="num">${b}</td></tr>`).join('')}</tbody></table></div>
-          <p class="fine">Pulses are always charge-balanced (equal and opposite phases), which protects electrodes and tissue in real systems. These are simulator limits, not a lab safety protocol.</p></section>
-        <section class="card"><div class="card-h"><h2>Connecting a lab platform</h2></div><pre class="bci-code small"><code>${esc(ADAPTER)}</code></pre>
-          <p class="small">A research group with access to a remote organoid platform can wrap that platform's own client in an adapter and reuse Myo's pages and protocols. Myo ships no adapter for any company's platform.</p></section></div>`;
-  }
-
-  /* ══ tab: ethics and sources ══ */
-  function ethicsTab() {
-    return `<div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Donors and consent</h2></div><p class="small">Organoids start from stem cells, usually reprogrammed from donated skin or blood cells. Donors should know their cells may be used to build computing systems, and be able to say no. Researchers proposing organoid intelligence call for ethics to be built into the work from the start.${cite('oi', 'OI')}</p></section>
-        <section class="card"><div class="card-h"><h2>Could an organoid feel anything?</h2></div><p class="small">Today's organoids are a few millimetres across, with no senses, no blood supply and none of the brain structures linked to awareness. There is no evidence they are conscious. A 2022 study that taught neurons in a dish to play a simple game called them "sentient",${cite('kg', 'study')} a word many scientists disputed. As organoids grow more complex, the question needs ongoing, independent review.</p></section>
-        <section class="card"><div class="card-h"><h2>Hype check</h2></div><ul class="small bc-ref"><li>The brain's efficiency is real; today's organoid systems are tiny and do simple tasks.</li><li>Learning results in living cultures are small and vary from run to run, so they need controls and repeats.</li><li>Organoids still live for weeks to months, so experiments must be rebuilt as they are replaced.${cite('paper', 'paper')}</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Myo's boundaries</h2></div><ul class="small bc-ref"><li>Everything on this page is a simulation. No living cells are involved.</li><li>Myo never stimulates a person. The API accepts adapters for in-vitro platforms only.</li><li>Myo is not affiliated with FinalSpark, Cortical Labs or any lab named here, and uses none of their data or logos.</li><li>Education and research software, not medical advice.</li></ul></section></div>
-      <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="ai-src">${Object.keys(SRC).map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol></section>`;
-  }
-
-  /* ── live drawing: raster, trace, map glow, readouts ── */
-  function colors() { const cs = getComputedStyle(document.documentElement); const g = (n, d) => (cs.getPropertyValue(n) || d).trim() || d; return { fg: g('--fg', '#1f2a44'), muted: g('--muted', '#6b7280'), line: g('--line', '#e5e7eb'), card2: g('--card-2', '#f3f4f6'), stim: g('--wv-oura', '#2a78d6'), rew: g('--wv-health', '#0f8a68') }; }
-  function fit(c, h) { const r = window.devicePixelRatio || 1, w = c.clientWidth; if (!w) return null; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); return { x, w, h }; }
-  function draw() {
-    BX.raf = requestAnimationFrame(draw);
-    if (++BX.frame % 3) return;                                   // about 20 fps
-    const S = BX.sess; if (!S || location.hash.slice(1) !== 'biocompute') return;
-    const rc = document.getElementById('bx-raster'); if (!rc) return;
-    const C = colors(), rec = S.recent({ ms: 4000 }), now = rec.t_ms, rowH = 22, top = 6, lab = 30, H = top + rowH * 8 + 20;
-    const R = fit(rc, H); if (!R) return; const { x, w } = R, X = (t) => lab + ((t - (now - 4000)) / 4000) * (w - lab - 6);
-    x.fillStyle = C.stim; x.globalAlpha = 0.14; rec.bursts.forEach((b) => { const a = Math.max(lab, X(b.t_ms)), z = X(b.t_ms + b.duration_ms); if (z > a) x.fillRect(a, top, z - a, rowH * 8); });
-    if (rec.in_burst) { x.fillRect(X(now - 60), top, w - 6 - X(now - 60), rowH * 8); } x.globalAlpha = 1;
-    x.strokeStyle = C.line; x.lineWidth = 1; for (let e = 0; e <= 8; e++) { x.beginPath(); x.moveTo(lab, top + e * rowH + 0.5); x.lineTo(w - 6, top + e * rowH + 0.5); x.stroke(); }
-    x.fillStyle = C.muted; x.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'; x.textBaseline = 'middle';
-    for (let e = 0; e < 8; e++) x.fillText(`E${e + 1}`, 2, top + e * rowH + rowH / 2);
-    x.textBaseline = 'alphabetic'; [0, 1, 2, 3, 4].forEach((s) => { const xx = X(now - s * 1000); x.fillText(s ? `−${s} s` : 'now', Math.min(w - 30, Math.max(lab, xx - 10)), H - 4); });
-    x.strokeStyle = C.fg; x.globalAlpha = 0.75; x.beginPath();
-    rec.spikes.forEach(([t, e]) => { const xx = Math.round(X(t)) + 0.5, y = top + (e - 1) * rowH; x.moveTo(xx, y + 4); x.lineTo(xx, y + rowH - 4); }); x.stroke(); x.globalAlpha = 1;
-    x.lineWidth = 2; x.strokeStyle = C.stim; rec.stimuli.forEach(([t, e]) => { const xx = X(t); x.beginPath(); x.moveTo(xx, top); x.lineTo(xx, top + rowH * 8); x.stroke(); x.fillStyle = C.stim; x.beginPath(); x.arc(xx, top + (e - 0.5) * rowH, 4, 0, 7); x.fill(); });
-    x.strokeStyle = C.rew; x.setLineDash([4, 3]); rec.rewards.forEach((t) => { const xx = X(t); x.beginPath(); x.moveTo(xx, top); x.lineTo(xx, top + rowH * 8); x.stroke(); }); x.setLineDash([]);
-    BX.rec = rec; BX.rasterX = { lab, w, top, rowH, now };
-    // trace
-    const tc = document.getElementById('bx-trace');
-    if (tc) {
-      const T = fit(tc, 120); if (T) { const tr = S.trace({ electrode: BX.el, ms: 100 }), s = tr.samples, n = s.length, cols = Math.max(1, T.w), mid = 60, k = 55 / 150;
-        T.x.strokeStyle = C.line; T.x.beginPath(); T.x.moveTo(0, mid + 0.5); T.x.lineTo(T.w, mid + 0.5); T.x.stroke();
-        T.x.strokeStyle = C.fg; T.x.lineWidth = 1; T.x.beginPath();
-        for (let c = 0; c < cols; c++) { let lo = Infinity, hi = -Infinity; const a = Math.floor((c / cols) * n), z = Math.max(a + 1, Math.floor(((c + 1) / cols) * n)); for (let i = a; i < z; i++) { const v = s[i]; if (v < lo) lo = v; if (v > hi) hi = v; } const cl = (v) => Math.max(-150, Math.min(150, v)); T.x.moveTo(c + 0.5, mid - cl(hi) * k); T.x.lineTo(c + 0.5, mid - cl(lo) * k + 1); }
-        T.x.stroke(); T.x.fillStyle = C.muted; T.x.font = '11px ui-monospace, monospace'; T.x.fillText('+150 µV', 4, 12); T.x.fillText('−150 µV', 4, 116); T.x.fillText('100 ms', T.w - 46, 116); }
-    }
-    // map glow and readouts, once a second is plenty for the numbers
-    const per = new Array(8).fill(0); rec.spikes.forEach(([t, e]) => { if (t > now - 1000) per[e - 1]++; });
-    per.forEach((r, e) => { const g = document.getElementById(`bx-g${e + 1}`); if (g) g.style.opacity = Math.min(1, r / 40).toFixed(2); });
-    if (BX.frame % 30 === 0) {
-      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      set('bx-time', fmtMs(now)); set('bx-bursts', `${rec.bursts.length} in the last 4 s`); set('bx-rate', `${(E.mean(per)).toFixed(1)} spikes/s per electrode`);
-    }
-  }
-
-  /* ── tooltips for charts and the raster ── */
-  function onMove(ev) {
-    const plot = ev.target.closest && ev.target.closest('.bx-plot'); if (!plot) return;
-    const tip = plot.querySelector('.bx-tip'), box = plot.getBoundingClientRect();
-    if (plot.classList.contains('bx-live')) {
-      const R = BX.rasterX, rec = BX.rec; if (!R || !rec) return;
-      const px = ev.clientX - box.left, py = ev.clientY - box.top, e = Math.floor((py - R.top) / R.rowH) + 1;
-      if (px < R.lab || e < 1 || e > 8) { tip.hidden = true; return; }
-      const t = R.now - 4000 + ((px - R.lab) / (R.w - R.lab - 6)) * 4000, n = rec.spikes.filter(([s, el]) => el === e && Math.abs(s - t) <= 50).length;
-      tip.innerHTML = `<b>Electrode ${e}</b>${((R.now - t) / 1000).toFixed(1)} s ago<span>${n} spike${n === 1 ? '' : 's'} within ±50 ms</span>`;
-    } else {
-      const el = ev.target.closest('[data-tip]'); const cross = plot.querySelector('.bx-cross');
-      if (!el) { tip.hidden = true; if (cross) cross.setAttribute('visibility', 'hidden'); return; }
-      tip.innerHTML = el.dataset.tip;
-      if (cross && el.dataset.x) { cross.setAttribute('x1', el.dataset.x); cross.setAttribute('x2', el.dataset.x); cross.setAttribute('visibility', 'visible'); }
-    }
-    tip.hidden = false; const tw = tip.offsetWidth, x = ev.clientX - box.left + 14; tip.style.left = `${Math.max(0, x + tw > box.width ? x - tw - 28 : x)}px`; tip.style.top = `${Math.max(0, ev.clientY - box.top - 10)}px`;
-  }
-  function onLeave(ev) { const plot = ev.target.closest && ev.target.closest('.bx-plot'); if (!plot || plot.contains(ev.relatedTarget)) return; const tip = plot.querySelector('.bx-tip'); if (tip) tip.hidden = true; const c = plot.querySelector('.bx-cross'); if (c) c.setAttribute('visibility', 'hidden'); }
-
-  /* ── register ── */
-  OS.register('biocompute', {
-    title: 'Biocomputing', icon: 'organoid',
-    render() {
-      if (!E || !OS.biocompute) return `${OS.ui.head('Biocomputing', 'Biocomputing', '')}<section class="card"><p>The organoid engine did not load. Reload the page.</p></section>`;
-      const body = BX.tab === 'lab' ? labTab() : BX.tab === 'exp' ? expTab() : BX.tab === 'api' ? apiTab() : BX.tab === 'ethics' ? ethicsTab() : aboutTab();
-      return `${OS.ui.head('Biocomputing · living neurons as computers', 'Biocomputing', 'How labs compute with lab-grown human neurons, a simulated organoid you can stimulate and teach, and the Myo Biocompute API.')}
-        <div class="bx"><div class="seg kt-tabs" role="tablist" aria-label="Biocomputing">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${BX.tab === k}" data-act="bx-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}
-        <p class="fine">Simulation and education. Myo is not affiliated with any biocomputing company, involves no living cells, and never stimulates a person.</p></div>`;
-    },
-    mount(root) {
-      if (!E || !OS.biocompute) return;
-      ensureSession();
-      if (!BX.raf) BX.raf = requestAnimationFrame(draw);
-      root.addEventListener('pointermove', onMove); root.addEventListener('pointerout', onLeave);
-      return () => {
-        root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerout', onLeave);
-        if (location.hash.slice(1) !== 'biocompute') { cancelAnimationFrame(BX.raf); BX.raf = 0; if (BX.run && BX.run.ac) BX.run.ac.abort(); closeSession(); }
-      };
-    }
-  });
-
-  OS.act('bx-tab', (el) => { BX.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'about'; OS.render(); window.scrollTo(0, 0); const m = document.getElementById('main'); if (m) m.scrollTop = 0; });
-  OS.act('bx-org', (el) => { const id = +el.dataset.o; if (id === BX.org || BX.run) return; BX.org = id; BX.last = null; BX.amp = Math.min(15, org().amp50 + 1); closeSession(); OS.render(); });
-  OS.act('bx-el', (el) => { BX.el = Math.min(8, Math.max(1, +el.dataset.e || 1)); OS.render(); });
-  OS.change('bx-amp', (el) => { BX.amp = +el.value || 4; OS.render(); });
-  OS.change('bx-ph', (el) => { BX.ph = +el.value || 200; OS.render(); });
-  OS.change('bx-pulses', (el) => { BX.pulses = +el.value || 1; });
-  OS.change('bx-speed', (el) => { BX.speed = +el.value || 1; if (BX.sess) BX.sess.set({ speed: BX.speed }); });
-  OS.change('bx-plastic', (el) => { if (BX.sess) BX.sess.set({ plasticity: el.checked }); });
-  OS.act('bx-pause', () => { if (!BX.sess) return; BX.sess.set({ paused: !BX.sess.info().paused }); OS.render(); });
-  OS.act('bx-resetw', () => { if (!BX.sess) return; BX.sess.set({ reset_learning: true }); OS.toast('Learning reset: connections are back to where they started'); });
-  OS.act('bx-stim', async () => {
-    if (!BX.sess) return;
-    try { BX.last = await BX.sess.stimulate({ electrode: BX.el, amplitude_ua: BX.amp, phase_us: BX.ph, pulses: BX.pulses, frequency_hz: 20 }); if (location.hash.slice(1) === 'biocompute' && BX.tab === 'lab') OS.render(); } catch (e) { OS.toast(e.message); }
-  });
-  OS.act('bx-reward', () => { if (!BX.sess) return; try { const r = BX.sess.reward({ dose: 1 }); OS.toast(r.note); } catch (e) { OS.toast(e.message); } });
-  OS.act('bx-run', async (el) => {
-    const p = el.dataset.p; if (!BX.sess || BX.run || !['threshold', 'reward', 'readback'].includes(p)) return;
-    const ac = new AbortController(), oid = BX.org; BX.run = { p, f: 0, ac };
-    const off = BX.sess.on('progress', (m) => { if (!BX.run) return; BX.run.f = m.fraction; const bar = document.getElementById(`bx-prog-${p}`); if (bar) { bar.style.width = `${Math.round(m.fraction * 100)}%`; bar.parentElement.setAttribute('aria-valuenow', Math.round(m.fraction * 100)); } });
-    OS.render();
-    try {
-      const res = await BX.sess.run(p, { electrode: 1, signal: ac.signal });
-      store((d) => { d[p] = d[p] || {}; d[p][oid] = res; if (p === 'reward') d.rewardRuns = (d.rewardRuns || []).concat([{ org: oid, r: res.change_rewarded, c: res.change_control, seed: res.seed }]).slice(-60); });
-      OS.toast(p === 'threshold' ? 'Sweep finished' : p === 'reward' ? 'Reward run finished' : 'Read-back test finished');
-    } catch (e) { if (e.code !== 'aborted') OS.toast(e.message); } finally { off(); BX.run = null; if (location.hash.slice(1) === 'biocompute') OS.render(); }
-  });
-  OS.act('bx-abort', () => { if (BX.run) BX.run.ac.abort(); });
-  OS.act('bx-try', async (el) => {
-    const S = BX.sess; if (!S) return; const k = el.dataset.k, a = org().amp50 + 1;
-    const call = { info: 's.info()', stim: `await s.stimulate({ electrode: 1, amplitude_ua: ${a} })`, rec: 'await s.record({ ms: 1000 })', trace: 's.trace({ electrode: 1, ms: 20 })', reward: 's.reward({ dose: 1 })', bad: 'await s.stimulate({ electrode: 1, amplitude_ua: 15, phase_us: 500 })' }[k];
-    let out;
-    try {
-      const r = k === 'info' ? S.info() : k === 'stim' ? await S.stimulate({ electrode: 1, amplitude_ua: a }) : k === 'rec' ? await S.record({ ms: 1000 }) : k === 'trace' ? S.trace({ electrode: 1, ms: 20 }) : k === 'reward' ? S.reward({ dose: 1 }) : await S.stimulate({ electrode: 1, amplitude_ua: 15, phase_us: 500 });
-      const show = k === 'rec' ? { ...r, spikes: `[${r.spikes.length} spikes] ${JSON.stringify(r.spikes.slice(0, 2))} …` } : k === 'trace' ? { ...r, samples: `Float32Array(${r.samples.length}) [${Array.from(r.samples.slice(0, 4), (v) => v.toFixed(1)).join(', ')}, …]` } : k === 'info' ? { ...r, electrodes: `[${r.electrodes.length} electrodes]` } : r;
-      out = `> ${call}\n${JSON.stringify(show, null, 1)}`;
-    } catch (e) { out = `> ${call}\n${e.name} (${e.code}): ${e.message}`; }
-    BX.tries.unshift(out); BX.tries = BX.tries.slice(0, 4);
-    const pre = document.getElementById('bx-out'); if (pre) pre.textContent = BX.tries.join('\n\n');
-  });
-
-  OS.biocomputePage = { status() { const R = load(), n = (R.rewardRuns || []).length + Object.keys(R.threshold || {}).length + Object.keys(R.readback || {}).length; return n ? [`${n} simulated experiment${n > 1 ? 's' : ''} run`, 'good'] : null; } };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — SPIKING BRAIN ENGINE: a small brain-inspired spiking network that learns to steer a body, and OS.brain ═══
-   Regions   · sensory (Poisson neurons tuned to a direction or a value), command (which goal is active), association
-               (leaky integrate-and-fire, one group per direction, each neuron preferring one command), motor (two
-               opposing pools per motor with lateral inhibition), reflex (fixed wiring from a reflex sensor straight to
-               the motor pools, like a brainstem arc) and dopamine (fires above baseline when things go better than
-               expected). 1 ms steps; association → motor synapses have 1–14 ms conduction delays.
-   Learning  · six rules, each switchable: spike timing (STDP), eligibility traces, reward (dopamine as a temporal-
-               difference error), a sliding threshold (BCM), homeostatic scaling, and a surprise gate (acetylcholine-like).
-               Only association → motor synapses learn; the reflex arc is hard-wired.
-   Commands  · with command gating on, association neurons that prefer the other command are inhibited, so each
-               command learns on its own synapses (context-dependent gating). Off, every command shares them.
-   Growing up· five phases: overproduce, critical period, prune, myelinate, consolidate (tag the strongest synapses).
-   Bodies    · a body is a manifest (sensors, motors, commands) and a plugin (sense, act, reward). Two ship: Forager
-               (steer toward or away from a light in an arena) and Tracker (follow or evade a moving target on a line).
-   A teaching model written for Myo. It is not a model of any company's system and never drives anything on a person. */
-(function (root) {
-  'use strict';
-  const NB = 8, NS = 6, NR = 3, NC = 6, NH = 8, NM = 12, NDA = 8, RING = 16;
-  const DEC = Math.exp(-1 / 20), DTR = Math.exp(-1 / 20), DRATE = Math.exp(-1 / 80);
-  const RMAX = 60, RBG = 1, KAPPA = 2.5, SIG = 0.25;
-  const P = { WSH: 0.2, WCE: 0.04, WCI: -0.6, WRF: 0.4, WINH: 0.25, WMAX: 0.6, W0: [0.06, 0.16], AP: 1, AM: 0.3, LR: 0.0001, HEBB: 0.25,
-    MUH: 0.004, SDH: 0.06, MUM: 0.03, SDM: 0.11, NU0: 15, ACHREF: 0.25, TC: 400, HC: 0.02 };
-  const RULES = [
-    { id: 'stdp', name: 'Spike timing (STDP)', does: 'A synapse strengthens when its input fires just before the output, and weakens when it fires just after.' },
-    { id: 'trace', name: 'Eligibility traces', does: 'Each synapse remembers its recent timing for about a second, so a reward that arrives later can still find it.' },
-    { id: 'reward', name: 'Reward (dopamine)', does: 'Dopamine reports "better or worse than expected" and turns remembered timing into lasting change.' },
-    { id: 'bcm', name: 'Sliding threshold (BCM)', does: 'Neurons that have been very busy find it harder to strengthen further, which keeps any one from taking over.' },
-    { id: 'homeo', name: 'Homeostatic scaling', does: 'Once a second each motor neuron nudges all its inputs up or down to stay near a target firing rate.' },
-    { id: 'neuromod', name: 'Surprise gate (acetylcholine)', does: 'Learning speeds up when outcomes are surprising and slows when they are predictable.' }];
-  const PHASES = [
-    { id: 'newborn', name: 'Newborn', lr: 2, delay: [6, 14], note: 'Every possible synapse, slow unmyelinated wiring' },
-    { id: 'infant', name: 'Infant', lr: 2, delay: [5, 12], note: 'Critical period: plasticity at its highest' },
-    { id: 'child', name: 'Child', lr: 1.2, delay: [4, 9], prune: 0.5, note: 'Prunes the weakest half of its synapses' },
-    { id: 'teen', name: 'Adolescent', lr: 0.8, delay: [1, 3], note: 'Myelination: signals travel much faster' },
-    { id: 'adult', name: 'Adult', lr: 0.4, delay: [1, 3], tag: 0.25, note: 'Consolidates its strongest quarter; learns more slowly' }];
-
-  /* ── random numbers: seeded, so twins and reruns match ── */
-  function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
-  const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; };
-  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
-  const BIN_A = Array.from({ length: NB }, (_, b) => wrap((b * 2 * Math.PI) / NB));   // 0°, 45°, … 180°, −135°, … −45°
-  const BIN_V = Array.from({ length: NB }, (_, b) => -1 + (2 * b + 1) / NB);          // value bins across −1…1
-
-  /* ══ bodies ══ */
-  const FORAGER = {
-    id: 'forager', name: 'Forager', kind: 'simulated',
-    about: 'A small creature in a square arena that can only turn. Seek: steer to the light. Flee: steer away from it.',
-    manifest: { sensors: [{ id: 'light', kind: 'bearing', label: 'Direction of the light' }, { id: 'wall', kind: 'bearing', reflex: 'turn', label: 'Wall close by (reflex)' }],
-      motors: [{ id: 'turn', kind: 'opponent', label: 'Turn', neg: 'Left', pos: 'Right' }], commands: ['seek', 'flee'], command_labels: { seek: 'Seek the light', flee: 'Flee the light' } },
-    create(rand) {
-      const SPEED = 0.12, WMAXT = 2.6, REACH = 0.06, NEAR = 0.14, ESCAPE = 0.42;
-      const B = { x: 0.5, y: 0.5, h: 0, dh: 0, tx: 0.2, ty: 0.2, catches: 0, caught: 0, escapes: 0, trail: [], mode: 'seek', bonus: 0 };
-      const bearing = () => wrap(Math.atan2(B.ty - B.y, B.tx - B.x) - B.h);
-      const wallD = () => Math.min(B.x, 1 - B.x, B.y, 1 - B.y);
-      function place(cmd) {
-        if (cmd === 'flee') {   // 0.22 away, toward the nearest walls when there is room, so escaping leads back into the open; never squeezed into a corner on top of the creature
-          let ux = B.x - 0.5, uy = B.y - 0.5; if (Math.hypot(ux, uy) < 0.08) { const r = rand() * 2 * Math.PI; ux = Math.cos(r); uy = Math.sin(r); }
-          const base = Math.atan2(uy, ux), ok = (v) => v > 0.05 && v < 0.95;
-          for (let k = 0; k < 24; k++) {
-            const a = base + (rand() - 0.5) * (k < 8 ? 1.2 : k < 16 ? 3 : 2 * Math.PI), lx = B.x + 0.22 * Math.cos(a), ly = B.y + 0.22 * Math.sin(a);
-            if (ok(lx) && ok(ly)) { B.tx = lx; B.ty = ly; return; }
-          }
-          const c = Math.atan2(0.5 - B.y, 0.5 - B.x); B.tx = clamp(B.x + 0.22 * Math.cos(c), 0.05, 0.95); B.ty = clamp(B.y + 0.22 * Math.sin(c), 0.05, 0.95);
-        } else { let k = 0; do { B.tx = 0.1 + 0.8 * rand(); B.ty = 0.1 + 0.8 * rand(); } while (Math.hypot(B.tx - B.x, B.ty - B.y) < 0.4 && ++k < 20); }
-      }
-      function reset() { B.x = 0.2 + 0.6 * rand(); B.y = 0.2 + 0.6 * rand(); B.h = wrap(rand() * 2 * Math.PI); B.catches = 0; B.caught = 0; B.escapes = 0; B.trail = []; place(B.mode); }
-      reset();
-      return {
-        reset,
-        sense() {
-          const d = [[B.x, Math.PI], [1 - B.x, 0], [B.y, -Math.PI / 2], [1 - B.y, Math.PI / 2]].sort((a, b) => a[0] - b[0])[0];
-          return { light: { angle: bearing(), salience: 1 }, wall: { angle: wrap(d[1] - B.h), salience: d[0] < NEAR ? 1 - d[0] / NEAR : 0 } };
-        },
-        act(m, dt, cmd) {
-          if (cmd !== B.mode) { B.mode = cmd; place(cmd); }   // a new goal gets a fresh light
-          B.dh = clamp(m.turn || 0, -1, 1); B.h = wrap(B.h + WMAXT * B.dh * dt / 1000);
-          B.x = clamp(B.x + Math.cos(B.h) * SPEED * dt / 1000, 0.01, 0.99); B.y = clamp(B.y + Math.sin(B.h) * SPEED * dt / 1000, 0.01, 0.99);
-          if (B.trail.push([B.x, B.y]) > 120) B.trail.shift();
-          const d = Math.hypot(B.tx - B.x, B.ty - B.y);
-          if (d < REACH) { if (cmd === 'flee') { B.caught++; B.bonus = -3; } else { B.catches++; B.bonus = 3; } place(cmd); return cmd === 'flee' ? 'caught' : 'catch'; }
-          if (cmd === 'flee' && d > ESCAPE) { B.escapes++; B.bonus = 3; place(cmd); return 'escape'; }
-          return null;
-        },
-        reward(cmd) {   // value = facing the light (seek) or facing away (flee); reward = how much the last turn raised it
-          const a = bearing(), bonus = B.bonus; B.bonus = 0; if (wallD() < NEAR || Math.abs(a) < 0.17 || Math.abs(a) > 2.97) return bonus;   // the wall reflex has control
-          return (cmd === 'flee' ? -1 : 1) * Math.sign(a) * B.dh + bonus;
-        },
-        want(cmd) { const a = bearing(); return wallD() < NEAR || Math.abs(a) < 0.44 || Math.abs(a) > 2.7 ? 0 : (cmd === 'flee' ? -1 : 1) * Math.sign(a); },   // which way the turn should go now; 0: no clear side, or the reflex has control
-        score() { return { catches: B.catches, escapes: B.escapes, caught: B.caught }; },
-        state() { return { x: B.x, y: B.y, h: B.h, tx: B.tx, ty: B.ty, trail: B.trail.slice(), catches: B.catches, escapes: B.escapes, caught: B.caught }; }
-      };
-    }
-  };
-  const TRACKER = {
-    id: 'tracker', name: 'Tracker', kind: 'simulated',
-    about: 'A cursor on a line that can only slide. Follow: stay on the moving target. Evade: stay away from it.',
-    manifest: { sensors: [{ id: 'offset', kind: 'scalar', label: 'Target offset (−1 left … +1 right)' }],
-      motors: [{ id: 'slide', kind: 'opponent', label: 'Slide', neg: 'Left', pos: 'Right' }], commands: ['seek', 'flee'], command_labels: { seek: 'Follow the target', flee: 'Evade the target' } },
-    create(rand) {
-      const VMAX = 0.9, B = { p: 0, q: 0, t: 0, dp: 0, ph: [rand() * 6.28, rand() * 6.28], near: 0, n: 0, trail: [], due: 0 };
-      const err = () => clamp((B.q - B.p) / 1.2, -1, 1);
-      return {
-        reset() { B.p = 0; B.t = 0; B.near = 0; B.n = 0; B.trail = []; B.due = 0; },
-        sense() { return { offset: { value: err(), salience: 1 } }; },
-        act(m, dt) {
-          B.t += dt; const s = B.t / 1000; B.q = 0.55 * Math.sin(0.5 * s + B.ph[0]) + 0.3 * Math.sin(1.3 * s + B.ph[1]);
-          B.dp = clamp(m.slide || 0, -1, 1); B.p = clamp(B.p + VMAX * B.dp * dt / 1000, -1, 1); B.n++; if (Math.abs(B.q - B.p) < 0.15) B.near++;
-          if ((B.due += dt) >= 50) { B.due -= 50; if (B.trail.push([B.p, B.q]) > 140) B.trail.shift(); }   // the last 7 simulated seconds, every 50 ms
-          return null;
-        },
-        reward(cmd) { const e = err(); if (Math.abs(e) < 0.05) return 0; return (cmd === 'flee' ? -1 : 1) * Math.sign(e) * B.dp; },
-        want(cmd) { const e = err(); return Math.abs(e) < 0.15 ? 0 : (cmd === 'flee' ? -1 : 1) * Math.sign(e); },
-        score() { return { on_target_pct: B.n ? Math.round((100 * B.near) / B.n) : 0 }; },
-        state() { return { p: B.p, q: B.q, trail: B.trail.slice() }; }
-      };
-    }
-  };
-
-  /* ══ the brain ══ */
-  function Brain(body, opts) {
-    opts = opts || {};
-    this.seed = (opts.seed >>> 0) || 7; this.rand = rng(this.seed); const R = this.rand;
-    this.def = body; this.body = body.create(rng(this.seed ^ 0x9e3779b9));
-    const MF = body.manifest; this.cmds = MF.commands.slice(); this.cmd = 0; this.nCmd = this.cmds.length;
-    this.rules = Object.assign({ stdp: true, trace: true, reward: true, bcm: true, homeo: true, neuromod: true }, opts.rules || {});
-    this.gating = opts.gating !== false; this.plastic = opts.plasticity !== false; this.lrScale = 1; this.phase = null; this.recordOn = !!opts.record;
-    // sensory layout
-    this.sens = []; let n = 0;
-    MF.sensors.forEach((s) => { const per = s.reflex ? NR : NS; this.sens.push({ id: s.id, kind: s.kind, reflex: !!s.reflex, off: n, per, li: s.reflex ? -1 : this.sens.filter((x) => !x.reflex).length }); n += NB * per; });
-    this.cOff = n; n += this.nCmd * NC; this.nS = n;
-    this.nL = this.sens.filter((s) => !s.reflex).length; this.nH = this.nL * NB * NH;
-    this.nMot = MF.motors.length; this.nM = this.nMot * 2 * NM;
-    this.motorIds = MF.motors.map((m) => m.id);
-    // which sensory neuron feeds what (precomputed for speed)
-    this.sKind = new Int8Array(this.nS); this.sA = new Int32Array(this.nS); this.sB = new Int32Array(this.nS);
-    this.sens.forEach((s) => { for (let b = 0; b < NB; b++) for (let k = 0; k < s.per; k++) { const i = s.off + b * s.per + k; this.sKind[i] = s.reflex ? 2 : 1; this.sA[i] = s.reflex ? b : (s.li * NB + b) * NH; this.sB[i] = b; } });
-    for (let c = 0; c < this.nCmd; c++) for (let k = 0; k < NC; k++) { const i = this.cOff + c * NC + k; this.sKind[i] = 3; this.sA[i] = c; }
-    this.sRate = new Float32Array(this.nS);
-    // state
-    this.vH = new Float32Array(this.nH); this.refH = new Uint8Array(this.nH); this.inH = new Float32Array(RING * this.nH);
-    this.vM = new Float32Array(this.nM); this.refM = new Uint8Array(this.nM); this.inM = new Float32Array(RING * this.nM);
-    this.xH = new Float32Array(this.nH); this.yM = new Float32Array(this.nM);
-    this.prefH = new Uint8Array(this.nH); for (let h = 0; h < this.nH; h++) this.prefH[h] = h % NH % this.nCmd;
-    const NSYN = this.nH * this.nM; this.nSyn = NSYN;
-    this.w = new Float32Array(NSYN); this.w0 = new Float32Array(NSYN); this.c = new Float32Array(NSYN); this.d = new Uint8Array(NSYN);
-    this.alive = new Uint8Array(NSYN).fill(1); this.tag = new Uint8Array(NSYN);
-    for (let k = 0; k < NSYN; k++) { this.w[k] = this.w0[k] = P.W0[0] + (P.W0[1] - P.W0[0]) * R(); this.d[k] = 1 + Math.floor(R() * 3); }
-    this.dRange = [1, 3];
-    this.nu = new Float32Array(this.nM).fill(P.NU0); this.theta = new Float32Array(this.nM).fill(P.NU0); this.gain = new Float32Array(this.nM).fill(1);
-    this.poolRate = new Float32Array(this.nMot * 2); this.poolSp = new Uint16Array(this.nMot * 2); this.motor = new Float32Array(this.nMot);
-    this.rbar = 0; this.da = 0; this.ach = 0; this.lastScale = 1; this.t = 0; this.events = 0; this.evWin = []; this.lastR = 0;
-    this.acc = { ok: 0, n: 0 }; this.accWin = []; this.accAll = { ok: 0, n: 0 }; this.listeners = null;
-    this.rec = { t: new Float64Array(16384), n: new Int16Array(16384), i: 0, len: 0 };
-    this.rows = { sensory: [0, this.cOff], command: [this.cOff, this.nS], association: [this.nS, this.nS + this.nH], motor: [this.nS + this.nH, this.nS + this.nH + this.nM], dopamine: [this.nS + this.nH + this.nM, this.nS + this.nH + this.nM + NDA] };
-    this.nRows = this.nS + this.nH + this.nM + NDA;
-    this.sense();
-  }
-  const B = Brain.prototype;
-  // Gaussian noise from a fixed table: the same statistics as computing it each time, several times faster
-  const NT = (() => { const r = rng(12345), t = new Float32Array(8192); for (let i = 0; i < 8192; i += 2) { let u = 0; while (u === 0) u = r(); const v = r(), m = Math.sqrt(-2 * Math.log(u)); t[i] = m * Math.cos(6.283185307 * v); t[i + 1] = m * Math.sin(6.283185307 * v); } return t; })();
-  B.g = function () { return NT[(this.rand() * 8192) | 0]; };
-  B.emit = function (type, data) { if (this.listeners) this.listeners(type, data); };
-  B.spike = function (row) { if (!this.recordOn) return; const r = this.rec, i = r.i; r.t[i] = this.t; r.n[i] = row; r.i = (i + 1) & 16383; if (r.len < 16384) r.len++; };
-  B.sense = function () {
-    const s = this.body.sense();
-    this.sens.forEach((S) => {
-      const v = s[S.id] || { salience: 0 }, sal = clamp(v.salience == null ? 1 : v.salience, 0, 1);
-      for (let b = 0; b < NB; b++) {
-        const tune = S.kind === 'bearing' ? Math.exp(KAPPA * (Math.cos(wrap((v.angle || 0) - BIN_A[b])) - 1)) : Math.exp(-((clamp(v.value || 0, -1, 1) - BIN_V[b]) ** 2) / (2 * SIG * SIG));
-        const r = RMAX * sal * tune + (S.reflex ? 0 : RBG);
-        for (let k = 0; k < S.per; k++) this.sRate[S.off + b * S.per + k] = r;
-      }
-    });
-    for (let c = 0; c < this.nCmd; c++) for (let k = 0; k < NC; k++) this.sRate[this.cOff + c * NC + k] = c === this.cmd ? 40 : 1;
-  };
-  // which pool a reflex bin drives: away from the side the wall is on; straight ahead turns left (negative)
-  B.reflexPool = function (b) { const a = BIN_A[b]; if (Math.abs(Math.abs(a) - Math.PI) < 0.01) return -1; return a > 0.01 ? 0 : a < -0.01 ? 1 : 0; };
-
-  B.step = function () {
-    const t = this.t, slot = t % RING, nH = this.nH, nM = this.nM, R = this.rand, next = ((t + 1) % RING);
-    if (t % 10 === 0) this.tick();
-    // sensory and command neurons (Poisson)
-    for (let i = 0; i < this.nS; i++) {
-      if (R() >= this.sRate[i] * 0.001) continue;
-      this.spike(i); const k = this.sKind[i];
-      if (k === 1) { const h0 = this.sA[i], o = next * nH; for (let u = 0; u < NH; u++) this.inH[o + h0 + u] += P.WSH; }
-      else if (k === 2) { const p = this.reflexPool(this.sB[i]); if (p >= 0) { const amp = Math.abs(BIN_A[this.sB[i]]) > 2 ? 0.4 : 1; for (let m = 0; m < this.nMot; m++) { const o = next * nM + m * 2 * NM + p * NM; for (let j = 0; j < NM; j++) this.inM[o + j] += P.WRF * amp; } } }
-      else if (k === 3) { const c = this.sA[i], o = next * nH; for (let h = 0; h < nH; h++) this.inH[o + h] += this.prefH[h] === c ? P.WCE : (this.gating ? P.WCI : 0); }
-    }
-    // association (LIF)
-    const oh = slot * nH, ST = this.rules.stdp;
-    for (let h = 0; h < nH; h++) {
-      this.xH[h] *= DTR;
-      if (this.refH[h]) { this.refH[h]--; this.inH[oh + h] = 0; continue; }
-      let v = this.vH[h] * DEC + this.inH[oh + h] + P.MUH + P.SDH * this.g(); this.inH[oh + h] = 0; if (v < -2) v = -2;
-      if (v >= 1) {
-        v = 0; this.refH[h] = 2; this.spike(this.nS + h);
-        const base = h * nM;
-        for (let j = 0; j < nM; j++) {
-          const k = base + j; if (!this.alive[k]) continue;
-          this.inM[((t + this.d[k]) % RING) * nM + j] += this.w[k]; this.events++;
-          if (ST) this.c[k] -= P.AM * this.yM[j];
-        }
-        this.xH[h] += 1;
-      }
-      this.vH[h] = v;
-    }
-    // motor (LIF, two opposing pools per motor, lateral inhibition)
-    const om = slot * nM, on = next * nM;
-    for (let j = 0; j < nM; j++) {
-      this.yM[j] *= DTR; this.nu[j] *= 0.9995;
-      if (this.refM[j]) { this.refM[j]--; this.inM[om + j] = 0; continue; }
-      let v = this.vM[j] * DEC + this.inM[om + j] + P.MUM + P.SDM * this.g(); this.inM[om + j] = 0; if (v < -2) v = -2;
-      if (v >= 1) {
-        v = 0; this.refM[j] = 2; this.spike(this.nS + nH + j); this.nu[j] += 0.5;
-        const pool = Math.floor(j / NM); this.poolSp[pool]++;
-        const other = (pool ^ 1) * NM; for (let q = 0; q < NM; q++) this.inM[on + other + q] -= P.WINH;
-        if (ST) { const gj = this.gain[j]; for (let h = 0; h < nH; h++) { const k = h * nM + j; if (this.alive[k]) this.c[k] += P.AP * gj * this.xH[h]; } }
-        this.yM[j] += 1;
-      }
-      this.vM[j] = v;
-    }
-    // dopamine neurons (display only: Poisson around a baseline, bursting or pausing with the error)
-    if (this.recordOn) { const r = this.rules.reward ? clamp(5 + 60 * this.da, 0, 120) : 5; for (let q = 0; q < NDA; q++) if (R() < r * 0.001) this.spike(this.nS + nH + nM + q); }
-    // pool rates (Hz per neuron, 80 ms smoothing) and motor command
-    for (let p = 0; p < this.nMot * 2; p++) { this.poolRate[p] = this.poolRate[p] * DRATE + (this.poolSp[p] * 1000 / NM) * (1 - DRATE); this.poolSp[p] = 0; }
-    for (let m = 0; m < this.nMot; m++) { const a = this.poolRate[2 * m], b = this.poolRate[2 * m + 1]; this.motor[m] = (b - a) / (a + b + 10); }
-    this.t++;
-  };
-
-  // every 10 ms: body moves, reward and dopamine, learning, the slower rules
-  B.tick = function () {
-    const cmd = this.cmds[this.cmd], m = {}; this.motorIds.forEach((id, k) => { m[id] = this.motor[k]; });
-    const ev = this.body.act(m, 10, cmd); if (ev) this.emit(ev, { t_ms: this.t, command: cmd });
-    // accuracy: when the goal is clearly to one side, is the body turning the right way?
-    const side = this.body.want(cmd);
-    if (side) { const mv = this.motor[0], v = Math.abs(mv) < 0.05 ? 0.5 : (Math.sign(mv) === side ? 1 : 0); this.acc.n++; this.acc.ok += v; this.accAll.n++; this.accAll.ok += v; }
-    this.sense();
-    const r = (this.lastR = +this.body.reward(cmd) || 0);
-    this.rbar += (r - this.rbar) * 0.002; const delta = r - this.rbar;
-    this.da = this.da * 0.7 + delta * 0.3; this.ach += (Math.abs(delta) - this.ach) * 0.02;
-    // BCM threshold follows the square of recent activity
-    for (let j = 0; j < this.nM; j++) { this.theta[j] += ((this.nu[j] * this.nu[j]) / P.NU0 - this.theta[j]) * 0.001; this.gain[j] = this.rules.bcm ? clamp(P.NU0 / Math.max(1, this.theta[j]), 0.25, 2) : 1; }
-    if (this.plastic && this.rules.stdp) {
-      const mod = this.rules.reward ? this.da : P.HEBB, mult = this.rules.neuromod ? clamp(0.4 + 1.2 * this.ach / P.ACHREF, 0.4, 2) : 1, lr = P.LR * this.lrScale * mult * mod;
-      const W = this.w, C = this.c, A = this.alive, T = this.tag, WM = P.WMAX;
-      for (let k = 0; k < this.nSyn; k++) { if (!A[k] || T[k]) continue; const v = W[k] + lr * C[k]; W[k] = v < 0 ? 0 : v > WM ? WM : v; }
-    }
-    if (this.rules.trace) { const dc = Math.exp(-10 / P.TC); for (let k = 0; k < this.nSyn; k++) this.c[k] *= dc; } else this.c.fill(0);
-    if (this.t % 1000 === 0 && this.t) this.second();
-  };
-  B.second = function () {
-    if (this.plastic && this.rules.homeo) {
-      let fs = 0;
-      for (let j = 0; j < this.nM; j++) { const hc = this.homeoClamp || P.HC, f = clamp(1 + 0.1 * (P.NU0 - this.nu[j]) / P.NU0, 1 - hc, 1 + hc); fs += f; for (let h = 0; h < this.nH; h++) { const k = h * this.nM + j; if (this.alive[k] && !this.tag[k]) this.w[k] = Math.min(P.WMAX, this.w[k] * f); } }
-      this.lastScale = fs / this.nM;
-    } else this.lastScale = 1;
-    this.evWin.push(this.events); this.events = 0; if (this.evWin.length > 5) this.evWin.shift();
-    this.accWin.push([this.acc.ok, this.acc.n]); this.acc = { ok: 0, n: 0 }; if (this.accWin.length > 10) this.accWin.shift();
-    this.emit('second', null);
-  };
-  B.run = function (ms) { for (let i = 0; i < ms; i++) this.step(); };
-  B.setCommand = function (i) { this.cmd = clamp(i | 0, 0, this.nCmd - 1); this.sense(); };
-  B.accuracy = function () { let ok = 0, n = 0; this.accWin.forEach(([a, b]) => { ok += a; n += b; }); ok += this.acc.ok; n += this.acc.n; return n ? ok / n : null; };
-  // a probe: freeze learning, run, report turn accuracy for the current command
-  B.test = function (ms) {
-    const was = this.plastic; this.plastic = false; this.accAll = { ok: 0, n: 0 };
-    const s0 = this.body.score(); this.run(ms); const s1 = this.body.score(), A = this.accAll;
-    this.plastic = was; this.accAll = { ok: 0, n: 0 };
-    const per = {}; for (const k of Object.keys(s1)) per[k] = /_pct$/.test(k) ? s1[k] : +(((s1[k] - (s0[k] || 0)) * 60000) / ms).toFixed(1);
-    return { accuracy: A.n ? A.ok / A.n : 0.5, samples: A.n, per_min: per };
-  };
-  B.resetLearning = function () { this.w.set(this.w0); this.c.fill(0); this.alive.fill(1); this.tag.fill(0); this.nu.fill(P.NU0); this.theta.fill(P.NU0); this.rbar = 0; this.da = 0; this.ach = 0; };
-  B.synapses = function () { let a = 0, tg = 0; for (let k = 0; k < this.nSyn; k++) { a += this.alive[k]; tg += this.tag[k]; } return { plastic: this.nSyn, alive: a, tagged: tg }; };
-  B.meanDelay = function () { let s = 0, n = 0; for (let k = 0; k < this.nSyn; k++) if (this.alive[k]) { s += this.d[k]; n++; } return n ? s / n : 0; };
-  B.prune = function (frac) {
-    const idx = []; for (let k = 0; k < this.nSyn; k++) if (this.alive[k] && !this.tag[k]) idx.push(k);
-    idx.sort((a, b) => this.w[a] - this.w[b]); const cut = Math.floor(idx.length * frac);
-    for (let i = 0; i < cut; i++) { const k = idx[i]; this.alive[k] = 0; this.w[k] = 0; this.c[k] = 0; } return cut;
-  };
-  B.consolidate = function (frac) {
-    const idx = []; for (let k = 0; k < this.nSyn; k++) if (this.alive[k] && !this.tag[k]) idx.push(k);
-    idx.sort((a, b) => this.w[b] - this.w[a]); const n = Math.floor(idx.length * frac); for (let i = 0; i < n; i++) this.tag[idx[i]] = 1; return n;
-  };
-  B.setDelays = function (lo, hi) {
-    const [a, b] = this.dRange; for (let k = 0; k < this.nSyn; k++) { const f = b > a ? (this.d[k] - a) / (b - a) : this.rand(); this.d[k] = Math.round(lo + f * (hi - lo)); }
-    this.dRange = [lo, hi];
-  };
-  B.redrawDelays = function (lo, hi) { for (let k = 0; k < this.nSyn; k++) this.d[k] = lo + Math.floor(this.rand() * (hi - lo + 1)); this.dRange = [lo, hi]; };
-  B.setPhase = function (id) {
-    const p = PHASES.find((x) => x.id === id); if (!p) return null;
-    const before = this.synapses(); this.phase = id; this.lrScale = p.lr; this.setDelays(p.delay[0], p.delay[1]);
-    const pruned = p.prune ? this.prune(p.prune) : 0, tagged = p.tag ? this.consolidate(p.tag) : 0;
-    this.emit('phase', { phase: id, pruned, tagged, synapses: this.synapses(), before }); return { pruned, tagged };
-  };
-  // what each command has learned: for every direction bin, the pull toward the positive pool minus the negative pool
-  B.policy = function () {
-    const out = this.cmds.map(() => new Array(NB).fill(0)), nM = this.nM;
-    for (let b = 0; b < NB; b++) for (let c = 0; c < this.nCmd; c++) {
-      let s = 0, n = 0;
-      for (let u = 0; u < NH; u++) { const h = b * NH + u; if (this.prefH[h] !== c) continue; for (let j = 0; j < 2 * NM; j++) { const k = h * nM + j; if (!this.alive[k]) continue; s += (j >= NM ? 1 : -1) * this.w[k]; n++; } }
-      out[c][b] = n ? s / (n / 2) / P.WMAX : 0;
-    }
-    return out;
-  };
-  // reaction time: hold the goal straight ahead, then jump it 90° to one side and time the first clear turn the right way
-  B.reaction = function (trials) {
-    const was = this.plastic, real = this.body.sense, times = [];
-    const fake = (side) => () => { const o = {}; this.sens.forEach((s) => { o[s.id] = s.reflex ? { angle: 0, salience: 0 } : s.kind === 'bearing' ? { angle: side * Math.PI / 2, salience: 1 } : { value: side * 0.6, salience: 1 }; }); return o; };
-    this.plastic = false;
-    for (let i = 0; i < (trials || 6); i++) {
-      const side = i % 2 ? 1 : -1, want = this.cmds[this.cmd] === 'flee' ? -side : side;
-      this.body.sense = fake(0); this.sense(); this.run(250);
-      this.body.sense = fake(side); this.sense(); const t0 = this.t; let rt = null;
-      for (let k = 0; k < 400; k++) { this.step(); if (this.motor[0] * want > 0.3) { rt = this.t - t0; break; } }
-      if (rt != null) times.push(rt);
-    }
-    this.body.sense = real; this.sense(); this.plastic = was;
-    return times.length ? Math.round(mean(times)) : null;
-  };
-
-  /* ══ protocols, run on fresh copies ══ */
-  function sleepTick() { return new Promise((r) => setTimeout(r, 0)); }
-  async function chunked(brain, ms, signal, onProg, done, total) {
-    for (let t = 0; t < ms; t += 1000) { if (signal && signal.aborted) throw new BrainError('aborted', 'Stopped'); brain.run(Math.min(1000, ms - t)); if (onProg) onProg((done + t + 1000) / total); if ((t / 1000) % 4 === 3) await sleepTick(); }
-  }
-  const PROTOCOLS = {
-    // which rules matter: the same task with all six rules, then with each one switched off, on a few seeds
-    async rules(body, o, signal, onProg) {
-      const seed = o.seed || 31, seeds = [seed, seed + 1, seed + 2], TRAIN = o.train_ms || 40000, TEST = 10000, variants = [null].concat(RULES.map((r) => r.id));
-      const total = variants.length * seeds.length * (TRAIN + TEST); let done = 0; const rows = [];
-      for (const off of variants) {
-        const accs = [];
-        for (const sd of seeds) {
-          const b = new Brain(body, { seed: sd, rules: off ? { [off]: false } : {} }); b.setCommand(0);
-          await chunked(b, TRAIN, signal, onProg, done, total); done += TRAIN;
-          accs.push(+b.test(TEST).accuracy.toFixed(3)); done += TEST; if (onProg) onProg(done / total); await sleepTick();
-        }
-        rows.push({ off, name: off ? RULES.find((r) => r.id === off).name : 'All six rules', accuracy: +mean(accs).toFixed(3), runs: accs });
-      }
-      return { seeds, train_ms: TRAIN, test_ms: TEST, rows };
-    },
-    async forgetting(body, o, signal, onProg) {
-      const TRAIN = o.train_ms || 60000, TEST = 10000, WIN = 5000, seed = o.seed || 11, cmds = body.manifest.commands;
-      const total = 2 * (2 * TRAIN + 3 * TEST), out = { seed, train_ms: TRAIN, test_ms: TEST, commands: cmds.slice(0, 2), twins: {} };
-      let done = 0;
-      for (const gating of [false, true]) {
-        const b = new Brain(body, { seed, gating }), curve = [];
-        const train = async (ci) => { b.setCommand(ci); for (let t = 0; t < TRAIN; t += WIN) { b.accAll = { ok: 0, n: 0 }; await chunked(b, WIN, signal, onProg, done, total); done += WIN; const A = b.accAll; curve.push({ command: cmds[ci], t_s: (curve.length + 1) * WIN / 1000, accuracy: A.n ? +(A.ok / A.n).toFixed(3) : 0.5 }); } };
-        const test = async (ci) => { b.setCommand(ci); if (signal && signal.aborted) throw new BrainError('aborted', 'Stopped'); const r = b.test(TEST); done += TEST; if (onProg) onProg(done / total); await sleepTick(); return +r.accuracy.toFixed(3); };
-        await train(0); const a1 = await test(0);
-        await train(1); const a2 = await test(0), b2 = await test(1);
-        out.twins[gating ? 'gated' : 'shared'] = { first_after_first: a1, first_after_second: a2, second_after_second: b2, curve };
-      }
-      return out;
-    },
-    async development(body, o, signal, onProg) {
-      const seed = o.seed || 21, TRAIN = o.train_ms || 30000, TEST = 12000, total = PHASES.length * (TRAIN + TEST) + PHASES.length * TRAIN + TEST;
-      let done = 0; const b = new Brain(body, { seed }), rows = [];
-      b.redrawDelays(6, 14);
-      for (const p of PHASES) {
-        const r = b.setPhase(p.id); b.setCommand(0);
-        await chunked(b, TRAIN, signal, onProg, done, total); done += TRAIN;
-        b.events = 0; b.evWin = []; const tr = b.test(TEST); done += TEST; if (onProg) onProg(done / total);
-        const ev = Math.round(mean(b.evWin)), syn = b.synapses();
-        rows.push({ phase: p.id, name: p.name, synapses: syn.alive, tagged: syn.tagged, pruned: r.pruned, mean_delay_ms: +b.meanDelay().toFixed(1), plasticity: p.lr, accuracy: +tr.accuracy.toFixed(3), events_per_s: ev, reaction_ms: b.reaction(12) });
-        await sleepTick();
-      }
-      // the same network trained for the same total time, but only ever as an adult
-      const a = new Brain(body, { seed }); a.lrScale = PHASES[PHASES.length - 1].lr; a.setCommand(0);
-      await chunked(a, TRAIN * PHASES.length, signal, onProg, done, total); done += TRAIN * PHASES.length;
-      a.events = 0; a.evWin = []; const at = a.test(TEST);
-      return { seed, train_ms: TRAIN, rows, adult_only: { accuracy: +at.accuracy.toFixed(3), synapses: a.synapses().alive, events_per_s: Math.round(mean(a.evWin)), reaction_ms: a.reaction(12) } };
-    }
-  };
-
-  /* ══ OS.brain: the public interface ══ */
-  class BrainError extends Error { constructor(code, message) { super(message); this.name = 'BrainError'; this.code = code; } }
-  const ERRORS = ['bad_body', 'bad_manifest', 'not_allowed_on_person', 'bad_command', 'bad_rule', 'bad_phase', 'bad_value', 'bad_protocol', 'busy', 'closed', 'aborted'];
-  const BODIES = new Map([[FORAGER.id, FORAGER], [TRACKER.id, TRACKER]]);
-  const ON_PERSON = ['wearable', 'implant', 'prosthesis', 'prosthetic', 'exoskeleton', 'stimulator', 'person', 'medical'];
-  function validate(d) {
-    if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !/^[a-z0-9-]{2,32}$/.test(d.id)) throw new BrainError('bad_body', 'A body needs an id of 2–32 lowercase letters, digits or dashes');
-    if (ON_PERSON.includes(String(d.kind || '').toLowerCase())) throw new BrainError('not_allowed_on_person', 'Myo never lets a learning controller drive anything worn by, attached to or implanted in a person');
-    if (!['simulated', 'robot'].includes(d.kind)) throw new BrainError('bad_body', 'kind must be "simulated" or "robot"');
-    const m = d.manifest || {};
-    if (!Array.isArray(m.sensors) || !m.sensors.length || m.sensors.length > 4) throw new BrainError('bad_manifest', 'manifest.sensors: 1 to 4 sensors');
-    m.sensors.forEach((s) => { if (!s || !s.id || !['bearing', 'scalar'].includes(s.kind)) throw new BrainError('bad_manifest', 'Each sensor needs an id and kind "bearing" (an angle) or "scalar" (−1…1)'); if (s.reflex && s.kind !== 'bearing') throw new BrainError('bad_manifest', 'Reflex sensors must be bearings'); });
-    if (!m.sensors.some((s) => !s.reflex)) throw new BrainError('bad_manifest', 'At least one sensor must be learnable (not a reflex)');
-    if (!Array.isArray(m.motors) || !m.motors.length || m.motors.length > 2 || m.motors.some((x) => !x || !x.id || x.kind !== 'opponent')) throw new BrainError('bad_manifest', 'manifest.motors: 1 or 2 motors of kind "opponent" (−1…1)');
-    if (!Array.isArray(m.commands) || !m.commands.length || m.commands.length > 4 || m.commands.some((c) => typeof c !== 'string')) throw new BrainError('bad_manifest', 'manifest.commands: 1 to 4 names');
-    if (typeof d.create !== 'function') throw new BrainError('bad_body', 'A body plugin needs create(rand) returning { reset, sense, act, reward, want, score, state }');
-  }
-  let NEXT = 1; const OPEN = new Map();
-  function open(o) {
-    o = o || {};
-    const def = BODIES.get(o.body || 'forager'); if (!def) return Promise.reject(new BrainError('bad_body', `No body "${o.body}". Try ${[...BODIES.keys()].join(', ')}`));
-    if (o.rules) for (const k of Object.keys(o.rules)) if (!RULES.some((r) => r.id === k)) return Promise.reject(new BrainError('bad_rule', `Unknown rule "${k}"`));
-    let brain; try { brain = new Brain(def, { seed: o.seed || ((Math.random() * 1e9) >>> 0), rules: o.rules, gating: o.gating, record: true }); } catch (e) { return Promise.reject(e instanceof BrainError ? e : new BrainError('bad_body', `The body plugin failed: ${e.message}`)); }
-    const id = `brain-${NEXT++}`, subs = new Map(); let speed = clamp(+o.speed || 1, 0.25, 16), paused = false, closed = false, busy = false, clock = 0;
-    const fire = (type, data) => { const msg = Object.assign({ type, t_ms: brain.t }, data || {}); (subs.get(type) || []).forEach((f) => { try { f(msg); } catch { /* listener errors stay with the listener */ } }); (subs.get('*') || []).forEach((f) => { try { f(msg); } catch { /* ignore */ } }); };
-    brain.listeners = (type, data) => { if (type === 'second') fire('rate', S.stats()); else fire(type, data); };
-    const live = () => { if (closed) throw new BrainError('closed', 'This session is closed'); };
-    clock = setInterval(() => { if (paused || busy) return; try { brain.run(Math.round(40 * speed)); } catch (e) { paused = true; fire('error', { message: `The body plugin failed: ${e.message}` }); } }, 40);
-    const S = {
-      id,
-      info() { return { id, body: def.id, body_name: def.name, kind: def.kind, manifest: def.manifest, command: brain.cmds[brain.cmd], rules: Object.assign({}, brain.rules), gating: brain.gating, plasticity: brain.plastic, phase: brain.phase, t_ms: brain.t, speed, paused, seed: brain.seed,
-        neurons: { sensory: brain.cOff, command: brain.nS - brain.cOff, association: brain.nH, motor: brain.nM, dopamine: NDA }, synapses: brain.synapses() }; },
-      command(name) { live(); const i = brain.cmds.indexOf(name); if (i < 0) throw new BrainError('bad_command', `Commands for ${def.name}: ${brain.cmds.join(', ')}`); brain.setCommand(i); fire('command', { command: name }); return { command: name }; },
-      set(v) {
-        live(); v = v || {};
-        if (v.speed != null) speed = clamp(+v.speed || 1, 0.25, 16);
-        if (v.paused != null) paused = !!v.paused;
-        if (v.plasticity != null) brain.plastic = !!v.plasticity;
-        if (v.gating != null) brain.gating = !!v.gating;
-        if (v.rules) for (const [k, on] of Object.entries(v.rules)) { if (!RULES.some((r) => r.id === k)) throw new BrainError('bad_rule', `Unknown rule "${k}"`); brain.rules[k] = !!on; }
-        if (v.phase != null) { if (!PHASES.some((p) => p.id === v.phase)) throw new BrainError('bad_phase', `Phases: ${PHASES.map((p) => p.id).join(', ')}`); brain.setPhase(v.phase); }
-        if (v.reset_learning) { brain.resetLearning(); brain.phase = null; brain.lrScale = 1; brain.redrawDelays(1, 3); }
-        if (v.reset_body) brain.body.reset();
-        fire('state', { speed, paused, plasticity: brain.plastic, gating: brain.gating, rules: Object.assign({}, brain.rules), phase: brain.phase });
-        return S.info();
-      },
-      advance(v) { live(); const ms = clamp(Math.round(+(v && v.ms) || 0), 1, 600000); if (!paused) throw new BrainError('busy', 'Pause the session first: set({ paused: true })'); brain.run(ms); return S.stats(); },
-      stats() {
-        const syn = brain.synapses(), ev = brain.evWin.length ? mean(brain.evWin) : brain.events, acc = brain.accuracy();
-        let c = 0, th = 0; for (let k = 0; k < brain.nSyn; k++) c += Math.abs(brain.c[k]); for (let j = 0; j < brain.nM; j++) th += brain.theta[j];
-        const sc = brain.body.score();
-        return { t_ms: brain.t, command: brain.cmds[brain.cmd], accuracy: acc == null ? null : +acc.toFixed(3), score: sc, motor: Object.fromEntries(brain.motorIds.map((m, k) => [m, +brain.motor[k].toFixed(3)])),
-          dopamine: +brain.da.toFixed(3), surprise: +brain.ach.toFixed(3), eligibility: +(c / brain.nSyn).toFixed(4), bcm_threshold_hz: +(th / brain.nM).toFixed(1), scaling: +brain.lastScale.toFixed(3),
-          motor_rate_hz: +mean(Array.from(brain.nu)).toFixed(1), synapses: syn, events_per_s: Math.round(ev), dense_updates_per_s: syn.alive * 1000 };
-      },
-      recent(v) {
-        live(); const ms = clamp(+(v && v.ms) || 2000, 10, 4000), r = brain.rec, from = brain.t - ms, spikes = [];
-        for (let q = 0; q < r.len; q++) { const i = (r.i - 1 - q + 16384) & 16383; if (r.t[i] < from) break; spikes.push([r.t[i], r.n[i]]); }
-        return { t_ms: brain.t, spikes, rows: brain.rows, n_rows: brain.nRows, body: brain.body.state(), motor: brain.motor[0], dopamine: brain.da };
-      },
-      policy() { return { commands: brain.cmds.slice(), bins: brain.sens.find((s) => !s.reflex).kind === 'bearing' ? BIN_A.map((a) => Math.round((a * 180) / Math.PI)) : BIN_V.map((x) => +x.toFixed(2)), kind: brain.sens.find((s) => !s.reflex).kind, pull: brain.policy() }; },
-      async run(name, v) {
-        live(); v = v || {}; if (!PROTOCOLS[name]) throw new BrainError('bad_protocol', `Protocols: ${Object.keys(PROTOCOLS).join(', ')}`); if (busy) throw new BrainError('busy', 'Another protocol is running');
-        busy = true; fire('state', { running: name });
-        try { const res = await PROTOCOLS[name](def, v, v.signal, (f) => fire('progress', { protocol: name, fraction: +Math.min(1, f).toFixed(3) })); fire('result', { protocol: name }); return Object.assign({ protocol: name, body: def.id }, res); }
-        finally { busy = false; fire('state', { running: null }); }
-      },
-      on(type, fn) { if (!subs.has(type)) subs.set(type, []); subs.get(type).push(fn); return () => S.off(type, fn); },
-      off(type, fn) { const a = subs.get(type); if (a) subs.set(type, a.filter((f) => f !== fn)); },
-      close() { if (closed) return; closed = true; clearInterval(clock); OPEN.delete(id); subs.clear(); }
-    };
-    OPEN.set(id, S);
-    return Promise.resolve(S);
-  }
-  const api = {
-    version: '1.0', rules: RULES.map((r) => Object.assign({}, r)), phases: PHASES.map((p) => Object.assign({}, p)), protocols: Object.keys(PROTOCOLS), errors: ERRORS.slice(), Error: BrainError,
-    bodies() { return [...BODIES.values()].map((b) => ({ id: b.id, name: b.name, kind: b.kind, about: b.about || '', manifest: b.manifest })); },
-    registerBody(def) { validate(def); if (BODIES.has(def.id) && ['forager', 'tracker'].includes(def.id)) throw new BrainError('bad_body', 'That id belongs to a built-in body'); BODIES.set(def.id, def); return { id: def.id, registered: true }; },
-    open, sessions() { return [...OPEN.keys()]; }
-  };
-
-  const EXPORT = { Brain, FORAGER, TRACKER, RULES, PHASES, PROTOCOLS, P, NB, NH, NM, mean, rng, api, BrainError };
-  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORT;
-  root.MyoBrain = EXPORT;
-  if (root.OS) root.OS.brain = api;
-})(typeof window !== 'undefined' ? window : globalThis);
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — BRAIN-INSPIRED AI: spiking networks that learn like brains do, a live embodied lab, and OS.brain ═══
-   What it is   · spiking, brain-inspired AI in plain words: the sense → encode → think → act → learn loop, the six
-                  learning rules and where each comes from in neuroscience, how it differs from deep learning, one company
-                  building it for robots (OSCEN, its own figures, cited, no affiliation), and what it means for your brain
-   Learning lab · a live spiking brain (js/spikebrain.js) steering a body: Forager (arena, seek or flee a light, wall
-                  reflex) or Tracker (slide to follow or evade a target). Command buttons, the six rules, command gating,
-                  speed; spikes by region, a learning curve, what each command has learned, live learning signals
-   Experiments  · which rules matter (each switched off in turn), does it forget (shared synapses against command gating,
-                  twins), growing up (overproduce, critical period, prune, myelinate, consolidate) next to the human timeline.
-                  Results stay in this browser and accumulate, so one lucky run never stands alone
-   Rhythm brains · computing with oscillation instead of learning weights: a walking-rhythm lab (four Matsuoka neurons,
-                  Myo's own textbook model), the same rhythms in people, and one company building it (Artificial Brains, its own
-                  figures, cited, no affiliation)
-   Brain API    · OS.brain reference, try-it calls on the live session, event console, the body plugin contract
-   Limits       · what a 200-neuron model can and cannot show, Myo's boundaries, sources
-   Myo is not affiliated with OSCEN, Artificial Brains or any company named here and uses none of their code, data or logos. Nothing here
-   drives anything on a person. Education software, not medical advice. */
-(function () {
-  'use strict';
-  const { esc, icon, pill } = OS;
-  const E = window.MyoBrain;
-  const KEY = 'myo-brainai';
-  const TABS = [['about', 'What it is'], ['lab', 'Learning lab'], ['exp', 'Experiments'], ['rhythm', 'Rhythm brains'], ['api', 'Brain API'], ['limits', 'Limits and sources']];
-  const BA = { polAt: 0, tab: 'about', body: 'forager', sess: null, opening: null, err: '', run: null, con: [], raf: 0, frame: 0, unsub: null, tries: [], curve: [], marks: [], flash: 0, stats: null, speed: 1 };
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const store = (fn) => { const p = load(); fn(p); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ } };
-
-  const SRC = {
-    ab: ['Artificial Brains, home page and summary for developers', 'https://artificialbrains.ai/', 'Read 21 December 2026'],
-    opu: ['Wolf AA. "Oscillatory Processing Units as a computing substrate for biomimetic intelligence." arXiv:2611.13840 (2026), a preprint, not peer-reviewed', 'https://arxiv.org/abs/2611.13840', 'The company’s paper'],
-    matsuoka: ['Matsuoka K. "Sustained oscillations generated by mutually inhibiting neurons with adaptation." Biological Cybernetics 52 (1985)', 'https://doi.org/10.1007/BF00449593', 'The model in the walking-rhythm lab'],
-    grillner: ['Grillner S. "Biological pattern generation: the cellular and computational logic of networks in motion." Neuron 52(5) (2006)', 'https://doi.org/10.1016/j.neuron.2006.11.008', 'Central pattern generators'],
-    dimi: ['Dimitrijevic MR, Gerasimenko Y, Pinter MM. "Evidence for a spinal central pattern generator in humans." Annals of the New York Academy of Sciences 860 (1998)', 'https://doi.org/10.1111/j.1749-6632.1998.tb09062.x', 'Stepping-like activity from the human spinal cord'],
-    buzsaki: ['Buzsáki G, Draguhn A. "Neuronal oscillations in cortical networks." Science 304(5679) (2004)', 'https://doi.org/10.1126/science.1099745', 'Brain rhythms and what they are linked with'],
-    engel: ['Engel AK, Fries P. "Beta-band oscillations: signalling the status quo?" Current Opinion in Neurobiology 20(2) (2010)', 'https://doi.org/10.1016/j.conb.2010.02.015', 'Beta and keeping things as they are'],
-    pfurt: ['Pfurtscheller G, Lopes da Silva FH. "Event-related EEG/MEG synchronization and desynchronization: basic principles." Clinical Neurophysiology 110(11) (1999)', 'https://doi.org/10.1016/S1388-2457(99)00141-8', 'Rhythms that drop and rebound around a movement'],
-    oscen: ['OSCEN, home page', 'https://oscen.ai/', 'Read 5 December 2026'],
-    arch: ['OSCEN, architecture page', 'https://oscen.ai/architecture/', 'Read 5 December 2026'],
-    res: ['OSCEN, research page', 'https://oscen.ai/research/', 'Read 5 December 2026'],
-    bipoo: ['Bi G-Q, Poo M-M. "Synaptic modifications in cultured hippocampal neurons: dependence on spike timing, synaptic strength, and postsynaptic cell type." Journal of Neuroscience 18(24) (1998)', 'https://doi.org/10.1523/JNEUROSCI.18-24-10464.1998', 'Spike timing (STDP)'],
-    iz07: ['Izhikevich EM. "Solving the distal reward problem through linkage of STDP and dopamine signaling." Cerebral Cortex 17(10) (2007)', 'https://doi.org/10.1093/cercor/bhl152', 'Eligibility traces with dopamine'],
-    yag: ['Yagishita S, et al. "A critical time window for dopamine actions on the structural plasticity of dendritic spines." Science 345 (2014)', 'https://doi.org/10.1126/science.1255514', 'Dopamine works within about 2 s of the spikes'],
-    schultz: ['Schultz W, Dayan P, Montague PR. "A neural substrate of prediction and reward." Science 275 (1997)', 'https://doi.org/10.1126/science.275.5306.1593', 'Dopamine as a prediction error'],
-    bcm: ['Bienenstock EL, Cooper LN, Munro PW. "Theory for the development of neuron selectivity." Journal of Neuroscience 2(1) (1982)', 'https://doi.org/10.1523/JNEUROSCI.02-01-00032.1982', 'Sliding threshold (BCM)'],
-    turr: ['Turrigiano GG, et al. "Activity-dependent scaling of quantal amplitude in neocortical neurons." Nature 391 (1998)', 'https://doi.org/10.1038/36103', 'Homeostatic scaling'],
-    hass: ['Hasselmo ME. "The role of acetylcholine in learning and memory." Current Opinion in Neurobiology 16(6) (2006)', 'https://doi.org/10.1016/j.conb.2006.09.002', 'Acetylcholine and learning'],
-    mcc: ['McCloskey M, Cohen NJ. "Catastrophic interference in connectionist networks: the sequential learning problem." Psychology of Learning and Motivation 24 (1989)', 'https://doi.org/10.1016/S0079-7421(08)60536-8', 'Catastrophic forgetting'],
-    masse: ['Masse NY, Grant GD, Freedman DJ. "Alleviating catastrophic forgetting using context-dependent gating and synaptic stabilization." PNAS 115(44) (2018)', 'https://doi.org/10.1073/pnas.1803839115', 'Command (context) gating'],
-    frey: ['Frey U, Morris RGM. "Synaptic tagging and long-term potentiation." Nature 385 (1997)', 'https://doi.org/10.1038/385533a0', 'Tagging and consolidation'],
-    hutt: ['Huttenlocher PR, Dabholkar AS. "Regional differences in synaptogenesis in human cerebral cortex." Journal of Comparative Neurology 387(2) (1997)', 'https://pubmed.ncbi.nlm.nih.gov/9336221/', 'Synapse overproduction and pruning'],
-    hensch: ['Hensch TK. "Critical period plasticity in local cortical circuits." Nature Reviews Neuroscience 6 (2005)', 'https://doi.org/10.1038/nrn1787', 'Critical periods'],
-    lebel: ['Lebel C, Beaulieu C. "Longitudinal development of human brain wiring continues from childhood into adulthood." Journal of Neuroscience 31(30) (2011)', 'https://doi.org/10.1523/JNEUROSCI.5302-10.2011', 'Myelination into adulthood'],
-    born: ['Diekelmann S, Born J. "The memory function of sleep." Nature Reviews Neuroscience 11 (2010)', 'https://doi.org/10.1038/nrn2762', 'Sleep and consolidation'],
-    loihi: ['Davies M, et al. "Loihi: a neuromorphic manycore processor with on-chip learning." IEEE Micro 38(1) (2018)', 'https://doi.org/10.1109/MM.2018.112130359', 'Neuromorphic hardware'],
-    blouw: ['Blouw P, Choo X, Hunsberger E, Eliasmith C. "Benchmarking keyword spotting efficiency on neuromorphic hardware." arXiv:1812.01739 (2018)', 'https://arxiv.org/abs/1812.01739', 'Energy per inference']
-  };
-  const cite = (k, label) => `<sup class="ai-cite"><a href="${SRC[k][1]}" target="_blank" rel="noopener" title="${esc(SRC[k][0])}">${esc(label)}<span class="sr"> (source, opens a new tab)</span></a></sup>`;
-  const bodyDef = () => (E ? (BA.body === 'tracker' ? E.TRACKER : E.FORAGER) : null);
-  const cmdLabel = (c) => { const d = bodyDef(); return (d && d.manifest.command_labels && d.manifest.command_labels[c]) || c; };
-  const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
-  const short = (nm) => nm.replace(/ \(.*\)$/, '');
-  const RULE_SRC = { stdp: 'bipoo', trace: 'yag', reward: 'schultz', bcm: 'bcm', homeo: 'turr', neuromod: 'hass' };
-  const RULE_BRAIN = { stdp: 'Measured in cultured rat hippocampal neurons: input a few milliseconds before output strengthens a synapse, input just after weakens it.',
-    trace: 'In mouse striatum, dopamine still strengthened synapses when it arrived within about two seconds after the spikes.', reward: 'Dopamine neurons fire more when things go better than predicted and pause when worse.',
-    bcm: 'Proposed for how visual cortex neurons become selective; the threshold slides with recent activity.', homeo: 'Neurons in culture scale all their synapses up or down to keep their firing near a set point.',
-    neuromod: 'Acetylcholine is high during active, attentive waking and favours taking in new information.' };
-
-  /* ── session: the page uses the same public API any app would ── */
-  async function ensureSession() {
-    if (BA.sess || BA.opening || !OS.brain) return;
-    BA.opening = OS.brain.open({ body: BA.body, speed: BA.speed }).then((s) => {
-      BA.sess = s; BA.opening = null; BA.err = ''; BA.curve = []; BA.marks = [{ t: 0, cmd: s.info().command }];
-      BA.unsub = s.on('*', (m) => {
-        if (m.type === 'rate') { BA.stats = m; if (m.accuracy != null) BA.curve.push({ t: m.t_ms / 1000, a: m.accuracy, cmd: m.command }); if (BA.curve.length > 600) BA.curve.shift(); paintStats(); return; }
-        if (m.type === 'catch' || m.type === 'escape' || m.type === 'caught') BA.flash = performance.now();
-        if (m.type === 'progress') return;
-        BA.con.unshift(m); BA.con = BA.con.slice(0, 16); paintCon();
-      });
-      if (location.hash.slice(1) === 'brainai') OS.render();
-    }).catch((e) => { BA.opening = null; BA.err = e.message; OS.render(); });
-  }
-  function closeSession() { if (BA.unsub) BA.unsub(); BA.unsub = null; if (BA.sess) BA.sess.close(); BA.sess = null; BA.stats = null; }
-  function paintCon() { const el = document.getElementById('ba-con'); if (el) el.textContent = BA.con.map((m) => JSON.stringify(m)).join('\n'); }
-  function paintStats() {
-    const S = BA.stats; if (!S || location.hash.slice(1) !== 'brainai') return;
-    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    const sc = S.score || {};
-    set('ba-acc', pct(S.accuracy)); set('ba-time', `${Math.round(S.t_ms / 1000)} s`);
-    set('ba-score', BA.body === 'tracker' ? `${sc.on_target_pct || 0}% of the time on target` : `${sc.catches || 0} reached · ${sc.escapes || 0} escaped · ${sc.caught || 0} caught`);
-    set('ba-da', S.dopamine.toFixed(2)); set('ba-ach', S.surprise.toFixed(2)); set('ba-elig', S.eligibility.toFixed(3)); set('ba-bcm', `${S.bcm_threshold_hz} Hz`); set('ba-scale', `×${S.scaling.toFixed(3)}`); set('ba-rate', `${S.motor_rate_hz} Hz`);
-    set('ba-ev', S.events_per_s.toLocaleString()); set('ba-dense', S.dense_updates_per_s.toLocaleString()); set('ba-ratio', S.events_per_s ? `${Math.max(1, Math.round(S.dense_updates_per_s / S.events_per_s))}× fewer` : '—');
-    const now = performance.now(); if (now - (BA.polAt || 0) > 2000) { BA.polAt = now; const p = document.getElementById('ba-policy'); if (p && BA.sess && !p.matches(':hover')) p.innerHTML = policyChart(BA.sess.policy()); }
-  }
-
-  /* ══ tab: what it is ══ */
-  function aboutTab() {
-    const loop = [['Sense', 'Sensors fire spikes: neurons tuned to a direction or a value fire faster the closer the input is to their favourite.'],
-      ['Encode', 'Association neurons combine what is sensed with the current command, such as "seek" or "flee".'],
-      ['Think', 'Spikes travel along synapses with real delays; neurons add them up, leak, and fire when they cross a threshold.'],
-      ['Act', 'Two opposing motor pools race each other, and the difference steers the body. A hard-wired reflex can take over near danger.'],
-      ['Learn', 'Every synapse updates itself from local signals only: spike timing, a short memory trace, dopamine and a few slower rules.']];
-    const nums = [['1,156,800', 'spiking neurons in its network', 'oscen'], ['814 M', 'synapses across 15 brain regions', 'arch'], ['6', 'learning rules running at once, no backpropagation', 'arch'], ['5', 'developmental phases, infant to adult', 'arch'], ['Under 5 W', 'the power it targets for robots; it trains on an ordinary server today', 'oscen'], ['1 ms', 'one sense-to-learn cycle', 'oscen']];
-    const vs = [['How it learns', 'Backpropagation: errors flow backwards through every layer during a big training run', 'Local rules: each synapse changes from timing, a trace and a reward signal, all the time'],
-      ['When it learns', 'Mostly before release; retraining is a separate job', 'While it runs, from its own experience'],
-      ['What it computes', 'Every unit, every step, dense numbers', 'Only when a spike happens (event-driven)'],
-      ['New tasks', 'Tends to overwrite old skills unless retrained on everything', 'Can keep old skills if new learning uses other synapses, as the experiments show'],
-      ['Where it stands', 'Proven at scale: language, vision, proteins', 'Promising for low-power robots and sensors; far less proven']];
-    const cmp = [['Myo chip', 'chip', 'Event-driven (neuromorphic) sensing for an implant concept'], ['BCI lab', 'bci', 'Reading your own brain signals (EEG)'], ['Biocomputing', 'biocompute', 'Computing with living neurons grown in a dish'],
-      ['Learning model', 'learning', 'How Myo learns your baselines with statistics, not spikes'], ['Body atlas', 'atlas', 'The human brain from embryo to end of life'], ['Brain-inspired AI', 'brainai', 'This page: silicon that learns the way synapses do']];
-    return `<section class="card"><div class="card-h"><h2>AI built from spikes</h2></div>
-        <p>Brain-inspired AI copies how real brains compute: neurons send brief spikes, synapses carry them with small delays, and each synapse learns from what happens locally instead of from one giant training run. Engineers hope this gives robots and sensors that keep learning on very little power.</p>
-        <p class="small">The idea is decades old. What is new is chips designed for it${cite('loihi', 'Loihi')} and companies building whole spiking "brains" for robots. On one published keyword-spotting benchmark, a spiking network on a neuromorphic chip used less energy per answer than the conventional chips it was compared with, at the same accuracy.${cite('blouw', 'benchmark')} That is one small task, not a general result.</p></section>
-      <section class="card"><div class="card-h"><h2>The loop, every millisecond</h2></div>
-        <ol class="bx-steps ba-loop">${loop.map(([t, d], i) => `<li><span class="bx-n">${i + 1}</span><div><b>${t}</b><p class="small">${esc(d)}</p></div></li>`).join('')}</ol>
-        <p class="fine">This is how the model in the learning lab works. It has about 200 neurons and 1,536 learning synapses.</p></section>
-      <section class="card"><div class="card-h"><h2>Six learning rules, and where they come from</h2></div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">The six learning rules, what each does in the model, and the neuroscience behind it</caption>
-        <thead><tr><th scope="col">Rule</th><th scope="col">What it does here</th><th scope="col">In a real brain</th></tr></thead>
-        <tbody>${E.RULES.map((r) => `<tr><th scope="row">${esc(r.name)}</th><td class="small">${esc(r.does)}</td><td class="small">${esc(RULE_BRAIN[r.id])}${cite(RULE_SRC[r.id], 'source')}</td></tr>`).join('')}</tbody></table></div>
-        <p class="small">Switch any of them off in the lab, or run "Which rules matter?" in Experiments to measure what each one adds.</p></section>
-      <section class="card"><div class="card-h"><h2>Next to deep learning</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Deep learning compared with spiking, brain-inspired AI</caption>
-        <thead><tr><th scope="col"></th><th scope="col">Deep learning</th><th scope="col">Spiking, brain-inspired</th></tr></thead>
-        <tbody>${vs.map((r) => `<tr><th scope="row" class="small">${esc(r[0])}</th><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card"><div class="card-h"><h2>One robot brain, by the numbers</h2><span class="muted small">OSCEN, the company's own figures</span></div>
-        <p class="small">OSCEN is building a spiking brain for robots, including humanoids. It describes one network that can drive different bodies and that is designed to keep learning without forgetting old skills.${cite('oscen', 'site')}${cite('arch', 'architecture')}</p>
-        <div class="bx-nums">${nums.map(([n, l, k]) => `<div><b>${n}</b><span>${esc(l)}${cite(k, 'site')}</span></div>`).join('')}</div>
-        <p class="fine">Myo is not affiliated with OSCEN and uses none of its code or data. Figures are the company's own, from its website, and are not independently verified. The model on this page is Myo's own and far smaller.</p></section>
-      <section class="card"><div class="card-h"><h2>Next to Myo's other neuro pages</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Related Myo pages</caption>
-        <tbody>${cmp.map(([n, r, d]) => `<tr><th scope="row">${r === 'brainai' ? n : `<a href="#${r}">${n}</a>`}</th><td class="small">${esc(d)}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card"><div class="card-h"><h2>What it means for your brain</h2></div><ul class="small bc-ref">
-        <li>The same rules run in you. Dopamine reports "better or worse than expected", which is part of how habits form.${cite('schultz', 'source')}</li>
-        <li>Your brain overproduces synapses in infancy and prunes them through childhood and adolescence, at different times in different regions.${cite('hutt', 'source')} Its wiring keeps maturing into your twenties and beyond.${cite('lebel', 'source')}</li>
-        <li>Sleep helps lock in what you learned during the day.${cite('born', 'source')} Myo's <a href="#sleep">Sleep</a> page tracks yours.</li>
-        <li>This page is about machines. It is not a brain test and says nothing about your own brain's health.</li></ul>
-        <div class="st-go"><button class="btn" data-act="ba-tab" data-t="lab">${icon('play', 16)} Open the learning lab</button><button class="btn ghost" data-act="ba-tab" data-t="api">See the API</button></div></section>`;
-  }
-
-  /* ══ tab: rhythm brains — computing with oscillation, a walking-rhythm lab, the same rhythms in people, who builds it ══
-     The lab is Myo's own textbook model: four Matsuoka (1985) neurons, a half-centre per leg (flexor and extensor inhibit
-     each other and tire), with the legs inhibiting each other so they step in turn. Nothing is trained. It is not the
-     proprietary neuron of any company: Artificial Brains says its neurons run only on its own hardware. */
-  const RH = { drive: 1.6, cadence: 1, couple: 1.2, cut: false, t: 0, x: [0.3, 0, 0, 0.3], v: [0, 0, 0, 0], hist: [], upL: [], upR: [], prevL: 0, prevR: 0, raf: 0, last: 0, trip: 0, shown: 0 };
-  function rhStep(dt) {
-    // neurons: 0 left flexor, 1 left extensor, 2 right flexor, 3 right extensor
-    const tr = 0.06 * RH.cadence, ta = 0.12 * RH.cadence, beta = 2.5, a = 2.2, c = RH.cut ? 0 : RH.couple, s = RH.drive;
-    const y = RH.x.map((x) => Math.max(0, x));
-    const W = [[0, a, c, 0], [a, 0, 0, c], [c, 0, 0, a], [0, c, a, 0]];
-    for (let j = 0; j < 4; j++) {
-      let inh = 0; for (let k = 0; k < 4; k++) inh += W[j][k] * y[k];
-      RH.x[j] += (dt / tr) * (-RH.x[j] - beta * RH.v[j] - inh + s);
-      RH.v[j] += (dt / ta) * (-RH.v[j] + y[j]);
-    }
-    if (RH.trip > 0) { RH.x[0] += 0.9 * s * dt / tr; RH.trip -= dt; }
-    RH.t += dt;
-    const L = Math.max(0, RH.x[0]) - Math.max(0, RH.x[1]), R = Math.max(0, RH.x[2]) - Math.max(0, RH.x[3]);
-    if (RH.prevL <= 0 && L > 0) RH.upL.push(RH.t); if (RH.prevR <= 0 && R > 0) RH.upR.push(RH.t);
-    RH.upL = RH.upL.slice(-6); RH.upR = RH.upR.slice(-6); RH.prevL = L; RH.prevR = R;
-    return [L, R];
-  }
-  function rhStats() {
-    const U = RH.upL; if (U.length < 3) return null;
-    const per = (U[U.length - 1] - U[U.length - 3]) / 2, lastL = U[U.length - 1], r = RH.upR.filter((t) => t <= lastL).pop();
-    if (!(per > 0) || r == null) return { spm: 120 / per };
-    const ph = ((((lastL - r) / per) * 360) % 360 + 360) % 360;
-    return { spm: 120 / per, phase: Math.round(ph) };
-  }
-  function rhythmTab() {
-    const vs = [['How behaviour is made', 'Trained on large datasets, then frozen', 'Local rules change synapses while it runs (the learning lab)', 'Designed as a circuit; connection strengths stay fixed'],
-      ['Where memory lives', 'In the trained weights', 'In synapse strengths', 'In the network\u2019s ongoing activity: the same input can lead to a different action depending on what just happened'],
-      ['Data to start', 'A lot', 'None, it learns from its own experience', 'None'],
-      ['Where it stands', 'Proven at scale', 'Promising, far less proven', 'Earliest stage: first results in a 2026 preprint']];
-    const bands = [['Delta', '0.5\u20134 Hz', 'Deep sleep.', 'buzsaki'], ['Theta', '4\u20138 Hz', 'Memory and finding your way; drowsiness.', 'buzsaki'], ['Alpha', '8\u201312 Hz', 'Relaxed wakefulness, strongest with the eyes closed.', 'pfurt'],
-      ['Beta', '13\u201330 Hz', 'Over the motor cortex it drops as you start a movement and rebounds after it stops; it seems to signal \u201ckeep things as they are\u201d.', 'engel'], ['Gamma', '30\u201380 Hz', 'Local processing, and groups of neurons firing in step.', 'buzsaki']];
-    const N = [['About 10,000', 'synthetic neurons on its dev kit, for $1,299', 'ab'], ['About 4 W', 'per 10,000 neurons', 'ab'], ['About 1,500', 'neurons to hover and fly a simulated drone', 'opu'], ['About 3,400', 'neurons to regulate a robot hand\u2019s grip from touch', 'opu'], ['3 in 36,000', 'ticks with a collision in obstacle avoidance, against 96.9% for a matched sham circuit', 'opu']];
-    return `<section class="card"><div class="card-h"><h2>Computing with rhythms</h2></div>
-        <p>The learning lab on this page computes with spikes and learns by changing its synapses. A newer idea computes with rhythm instead: groups of neurons that oscillate together, with information carried in the beat, its phase and the timing between groups. The same neurons can carry several streams at once on different rhythms. Nothing is trained on data: behaviour is designed as a circuit, and memory lives in the network\u2019s ongoing activity.${cite('ab', 'site')}${cite('opu', 'paper')}</p>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Deep learning, spiking learning and rhythm-based computing compared</caption>
-        <thead><tr><th scope="col"></th><th scope="col">Deep learning</th><th scope="col">Spiking, learning</th><th scope="col">Rhythm-based</th></tr></thead>
-        <tbody>${vs.map((r) => `<tr><th scope="row" class="small">${esc(r[0])}</th><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card ba-rh"><div class="card-h"><h2>A walking rhythm with no training</h2><span class="muted small">Myo\u2019s own textbook model</span></div>
-        <p class="small">Your spinal cord holds circuits that make the alternating rhythm of stepping, called central pattern generators.${cite('grillner', 'source')} The classic model is two neurons that inhibit each other and slowly tire: while one is active it holds the other off, until fatigue lets the other take over.${cite('matsuoka', 'source')} Here there is one such pair per leg, and the legs inhibit each other so they step in turn. Four neurons, no data, no training.</p>
-        <canvas class="ba-rh-cv" id="ba-rh-cv" height="220" role="img" aria-label="Live traces of the left and right leg rhythms, and two stepping legs"></canvas>
-        <div class="ba-rh-out" aria-live="polite"><div><span>Rhythm</span><b class="num" id="ba-rh-spm">\u2014</b><small>steps a minute</small></div><div><span>Left\u2013right timing</span><b class="num" id="ba-rh-ph">\u2014</b><small>walking is about 180\u00b0</small></div></div>
-        <div class="ba-rh-ctl">
-          <label>Drive <input type="range" min="0.6" max="3" step="0.1" value="${RH.drive}" data-change="ba-rh" data-k="drive" aria-describedby="ba-rh-hd"></label>
-          <label>Pace <input type="range" min="0.5" max="2" step="0.05" value="${(1 / RH.cadence).toFixed(2)}" data-change="ba-rh" data-k="pace"></label>
-          <label>Leg-to-leg inhibition <input type="range" min="0" max="2.5" step="0.1" value="${RH.couple}" data-change="ba-rh" data-k="couple"></label>
-          <label class="ba-rh-chk"><input type="checkbox" data-change="ba-rh" data-k="cut" ${RH.cut ? 'checked' : ''}> Cut the link between the legs</label>
-          <button class="btn sm" data-act="ba-rh-trip">Trip the left leg</button>
-        </div>
-        <p class="fine" id="ba-rh-hd">Drive is how strongly the brain says \u201cgo\u201d; pace sets how fast the neurons tire and recover. Trip the left leg and watch the timing return to about 180\u00b0. Then cut the link and trip again: with nothing holding the legs in turn, they stay out of step.</p></section>
-      <section class="card"><div class="card-h"><h2>The same rhythms in you</h2></div>
-        <p class="small">Rhythm-based chips borrow the names of brain rhythms for their own internal beats. In your brain they are measured with EEG, and each is linked with different states:${cite('buzsaki', 'source')}</p>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Brain rhythms, their frequencies and what they are linked with</caption><thead><tr><th scope="col">Rhythm</th><th scope="col">Frequency</th><th scope="col">Linked with</th></tr></thead>
-        <tbody>${bands.map(([n, f, d, k]) => `<tr><th scope="row">${n}</th><td class="num small">${f}</td><td class="small">${esc(d)}${cite(k, 'source')}</td></tr>`).join('')}</tbody></table></div>
-        <ul class="small bc-ref"><li>Rhythm-making circuits in the spinal cord are well established in animals.${cite('grillner', 'source')} In people with a complete spinal cord injury, electrical stimulation of the lower spinal cord produced stepping-like leg muscle activity with no signal from the brain.${cite('dimi', 'source')} In people the brain shapes walking far more than in cats.</li>
-        <li>See your own rhythms in <a href="#brainrec">Brain recordings</a>, and how your nervous system learns movement in the <a href="#neuromotor">Neuromotor lab</a>.</li>
-        <li>This is about machines and textbook models. It is not a brain or walking test.</li></ul></section>
-      <section class="card"><div class="card-h"><h2>Who is building rhythm brains</h2><span class="muted small">Artificial Brains, the company\u2019s own figures</span></div>
-        <p class="small">Artificial Brains, in San Francisco, builds synthetic neurons for robots, grouped into oscillatory processing units that share a rhythm. It sells a dev kit with a Python SDK and says behaviour comes from neural dynamics, with no training data, and that builders own what they make.${cite('ab', 'site')}${cite('opu', 'paper')}</p>
-        <div class="bx-nums">${N.map(([n, l, k]) => `<div><b>${esc(n)}</b><span>${esc(l)}${cite(k, k === 'ab' ? 'site' : 'paper')}</span></div>`).join('')}</div>
-        <div class="st-go"><a class="btn ghost sm" href="https://artificialbrains.ai/" target="_blank" rel="noopener noreferrer">Artificial Brains <span aria-hidden="true">\u2197</span></a><a class="btn ghost sm" href="https://arxiv.org/abs/2611.13840" target="_blank" rel="noopener noreferrer">The paper on arXiv <span aria-hidden="true">\u2197</span></a></div>
-        <p class="fine">Myo is not affiliated with Artificial Brains and uses none of its code, data or designs. Figures are the company\u2019s own, from its website and a 2026 preprint that has not been peer-reviewed, read 21 December 2026. Its neurons are proprietary and run only on its hardware; it says there is no public software simulator. The walking rhythm above is Myo\u2019s own textbook model, not theirs.</p></section>`;
-  }
-  function rhColors() { const cs = getComputedStyle(document.documentElement), g = (n, d) => (cs.getPropertyValue(n) || '').trim() || d; return { fg: g('--fg', '#1f2a44'), muted: g('--muted', '#6b7a90'), line: g('--line', '#dde5f2'), l: g('--dsh-s1', '#2a78d6'), r: g('--dsh-s2', '#eb6834') }; }
-  function rhDraw(now) {
-    const cv = document.getElementById('ba-rh-cv');
-    if (!cv || BA.tab !== 'rhythm') { RH.raf = 0; return; }
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const el = Math.min(0.05, RH.last ? (now - RH.last) / 1000 : 0.016); RH.last = now;
-    for (let i = 0, n = Math.max(1, Math.round(el / 0.002)); i < n; i++) RH.hist.push(rhStep(el / n));
-    RH.hist = RH.hist.slice(-1500);
-    const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = 220;
-    if (w && (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r))) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
-    const x = cv.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h);
-    const C = rhColors(), tw = Math.max(120, w - 170), H = RH.hist, mid1 = 55, mid2 = 150, amp = 38;
-    x.strokeStyle = C.line; x.lineWidth = 1; [mid1, mid2].forEach((m) => { x.beginPath(); x.moveTo(0, m); x.lineTo(tw, m); x.stroke(); });
-    x.font = '600 11px system-ui, sans-serif'; x.fillStyle = C.muted; x.fillText('LEFT LEG', 4, 14); x.fillText('RIGHT LEG', 4, 109);
-    [[0, mid1, C.l], [1, mid2, C.r]].forEach(([k, m, col]) => {
-      x.strokeStyle = col; x.lineWidth = 2; x.beginPath();
-      H.forEach((p, i) => { const px = (i / Math.max(1, H.length - 1)) * tw, py = m - Math.max(-1.2, Math.min(1.2, p[k])) * amp; if (i) x.lineTo(px, py); else x.moveTo(px, py); });
-      x.stroke();
-    });
-    // two legs stepping: hip at the top, each leg swings by its rhythm
-    const p = H[H.length - 1] || [0, 0], hx = tw + 95, hy = 40, len = 120;
-    [[p[0], C.l], [p[1], C.r]].forEach(([v, col]) => { const ang = Math.max(-1.2, Math.min(1.2, v)) * (reduce ? 0.25 : 0.45); x.strokeStyle = col; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx + Math.sin(ang) * len, hy + Math.cos(ang) * len); x.stroke(); });
-    x.fillStyle = C.fg; x.beginPath(); x.arc(hx, hy, 7, 0, Math.PI * 2); x.fill();
-    if (now - RH.shown > 300) {
-      RH.shown = now; const st = rhStats(), a = document.getElementById('ba-rh-spm'), b = document.getElementById('ba-rh-ph');
-      if (a) a.textContent = st && isFinite(st.spm) ? Math.round(st.spm) : '\u2014';
-      if (b) b.textContent = st && st.phase != null ? `${st.phase}\u00b0` : '\u2014';
-    }
-    RH.raf = requestAnimationFrame(rhDraw);
-  }
-  // the first time the tab opens, run 4 simulated seconds at once so the rhythm and readouts are there straight away
-  function rhStart() { if (!RH.raf && BA.tab === 'rhythm') { if (RH.t < 4) { for (let i = 0; i < 2000; i++) RH.hist.push(rhStep(0.002)); RH.hist = RH.hist.slice(-1500); } RH.last = 0; RH.raf = requestAnimationFrame(rhDraw); } }
-  function rhStop() { if (RH.raf) cancelAnimationFrame(RH.raf); RH.raf = 0; }
-  OS.change('ba-rh', (el) => {
-    const k = el.dataset.k;
-    if (k === 'drive') RH.drive = +el.value || 1.6;
-    else if (k === 'pace') RH.cadence = 1 / (+el.value || 1);
-    else if (k === 'couple') RH.couple = +el.value;
-    else if (k === 'cut') RH.cut = el.checked;
-  });
-  OS.act('ba-rh-trip', () => { RH.trip = 0.25; OS.toast('Left leg tripped: watch the timing'); });
-
-  /* ══ tab: learning lab ══ */
-  function labTab() {
-    const S = BA.sess, I = S ? S.info() : null, def = bodyDef(), cmds = def.manifest.commands;
-    const ruleOn = (id) => !I || I.rules[id];
-    return `<div class="bx-orgs" role="group" aria-label="Choose a body">${[E.FORAGER, E.TRACKER].map((b) => `<button class="st-src ${b.id === BA.body ? 'on' : ''}" data-act="ba-body" data-b="${b.id}" aria-pressed="${b.id === BA.body}"><b>${b.name}</b><span>${esc(b.about)}</span></button>`).join('')}</div>
-      <p class="small muted">Same brain code, two bodies: only the manifest changes (${def.manifest.sensors.length} sensor${def.manifest.sensors.length > 1 ? 's' : ''}, ${def.manifest.motors.length} motor, ${cmds.length} commands). The brain starts with random synapses, so it steers about as often the wrong way as the right way.</p>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>${esc(def.name)}</h2>${S ? pill('good', 'Live · simulated') : pill(BA.err ? 'bad' : 'muted', BA.err ? 'Error' : 'Starting')}</div>
-          ${BA.err ? `<p class="small bx-bad">${esc(BA.err)}</p>` : ''}
-          <div class="seg ba-cmd" role="group" aria-label="Command">${cmds.map((c) => { const on = I ? I.command === c : c === cmds[0]; return `<button class="${on ? 'on' : ''}" data-act="ba-cmd" data-c="${c}" aria-pressed="${on}" ${S ? '' : 'disabled'}>${esc(cmdLabel(c))}</button>`; }).join('')}</div>
-          <div class="ba-world-wrap"><canvas id="ba-world" class="ba-world ${BA.body}" role="img" aria-label="${BA.body === 'tracker' ? 'The tracker: a cursor and a moving target on a line, with the last few seconds drawn below' : 'The arena: the creature, its recent path, and the light'}"></canvas></div>
-          <dl class="bx-dl"><div><dt>Right way, last 10 s</dt><dd id="ba-acc">—</dd></div><div><dt>Simulated time</dt><dd id="ba-time">—</dd></div><div class="ba-wide"><dt>Score</dt><dd id="ba-score">—</dd></div></dl></section>
-        <section class="card"><div class="card-h"><h2>Brain</h2><span class="muted small">${I ? `${I.neurons.sensory + I.neurons.command + I.neurons.association + I.neurons.motor + I.neurons.dopamine} neurons · ${I.synapses.alive.toLocaleString()} learning synapses` : ''}</span></div>
-          <fieldset class="ba-rules"><legend class="small">Learning rules</legend>${E.RULES.map((r) => `<label class="bx-chk"><input type="checkbox" data-change="ba-rule" data-r="${r.id}" ${ruleOn(r.id) ? 'checked' : ''} ${S ? '' : 'disabled'}> ${esc(r.name)}</label>`).join('')}</fieldset>
-          <div class="bx-ctl row"><label class="bx-chk"><input type="checkbox" data-change="ba-gate" ${!I || I.gating ? 'checked' : ''} ${S ? '' : 'disabled'}> Command gating</label>
-            <label class="bx-chk"><input type="checkbox" data-change="ba-plastic" ${!I || I.plasticity ? 'checked' : ''} ${S ? '' : 'disabled'}> Learning on</label>
-            <label>Speed <select data-change="ba-speed">${[0.5, 1, 4, 16].map((v) => `<option value="${v}" ${BA.speed === v ? 'selected' : ''}>${v}×</option>`).join('')}</select></label></div>
-          <div class="bx-ctl row"><button class="btn ghost sm" data-act="ba-pause" ${S ? '' : 'disabled'}>${I && I.paused ? 'Resume' : 'Pause'}</button><button class="btn ghost sm" data-act="ba-reset" ${S ? '' : 'disabled'}>Reset learning</button></div>
-          <p class="fine">Command gating: association neurons that prefer the other command are silenced, so each command learns on its own synapses. Try teaching one command, switching, then switching back, with gating on and off. At 16× a minute of learning takes about 4 seconds.</p></section></div>
-      <section class="card"><div class="card-h"><h2>Spikes by region</h2><span class="muted small">Last 2 simulated seconds, newest on the right</span></div>
-        <div class="bx-plot ba-live" data-kind="raster"><canvas id="ba-raster" class="ba-raster" role="img" aria-label="Spike raster: one row per neuron, grouped by region: sensory, command, association, motor and dopamine"></canvas><div class="bx-tip" hidden></div></div>
-        <ul class="bx-leg"><li><i class="bx-k spike"></i>Spike</li><li><i class="ba-k left"></i>Motor: ${esc(def.manifest.motors[0].neg)}</li><li><i class="ba-k right"></i>Motor: ${esc(def.manifest.motors[0].pos)}</li><li><i class="ba-k da"></i>Dopamine</li></ul></section>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Learning curve</h2><span class="muted small">Share of turns the right way</span></div>
-          <div class="bx-plot ba-live" data-kind="curve"><canvas id="ba-curve" class="ba-curve" role="img" aria-label="Share of moments the body moved the right way, each second since the brain was reset, with a 50 percent chance line"></canvas><div class="bx-tip" hidden></div></div>
-          <p class="fine">Counted only when the goal is clearly to one side${BA.body === 'forager' ? ' and no wall is close' : ''}. 50% is chance.</p></section>
-        <section class="card"><div class="card-h"><h2>What it has learned</h2><span class="muted small">Pull of each direction, per command</span></div>
-          <div id="ba-policy">${S ? policyChart(S.policy()) : ''}</div></section></div>
-      <section class="card"><div class="card-h"><h2>Learning signals</h2><span class="muted small">Updated each simulated second</span></div>
-        <dl class="bx-dl ba-sig"><div><dt>Dopamine (error)</dt><dd id="ba-da">—</dd></div><div><dt>Surprise</dt><dd id="ba-ach">—</dd></div><div><dt>Eligibility, mean</dt><dd id="ba-elig">—</dd></div><div><dt>BCM threshold</dt><dd id="ba-bcm">—</dd></div>
-          <div><dt>Homeostatic scaling</dt><dd id="ba-scale">—</dd></div><div><dt>Motor firing</dt><dd id="ba-rate">—</dd></div><div><dt>Synaptic events per second</dt><dd id="ba-ev">—</dd></div><div><dt>Dense updates it would need</dt><dd id="ba-dense">—</dd></div><div><dt>Event-driven saving</dt><dd id="ba-ratio">—</dd></div></dl>
-        <p class="fine">Event-driven chips only do work when a spike arrives. "Dense updates" counts one update per synapse per millisecond, as a clocked network would. These are operation counts in this model, not measured energy.</p></section>`;
-  }
-
-  /* ── policy chart: one row of bars per command; up pulls toward the positive motor pool ── */
-  function policyChart(P) {
-    const def = bodyDef(), m = def.manifest.motors[0], bear = P.kind === 'bearing';
-    const order = bear ? [5, 6, 7, 0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5, 6, 7];
-    const W = 600, rowH = 110, l = 44, r = 12, t = 18, b = 34, H = t + rowH * P.commands.length + b, bw = 34, step = (W - l - r) / 8;
-    const lab = (i) => (bear ? `${P.bins[i] > 0 ? '+' : ''}${P.bins[i]}°` : `${P.bins[i] > 0 ? '+' : ''}${P.bins[i]}`);
-    const want = (ci, i) => { const v = bear ? P.bins[i] : P.bins[i]; const s = Math.abs(v) < 1e-6 || Math.abs(Math.abs(v) - 180) < 1e-6 ? 0 : Math.sign(v); return (P.commands[ci] === 'flee' ? -1 : 1) * s; };
-    let svg = '';
-    P.commands.forEach((c, ci) => {
-      const y0 = t + ci * rowH, mid = y0 + rowH / 2 - 6, Y = (v) => mid - v * (rowH / 2 - 14);
-      svg += `<text x="${l}" y="${y0 + 4}" class="bx-lab">${esc(cmdLabel(c))}</text><line x1="${l}" x2="${W - r}" y1="${mid}" y2="${mid}" class="bx-grid"/>`
-        + `<text x="${l - 6}" y="${(Y(1) + 4).toFixed(1)}" text-anchor="end" class="bx-ax">${esc(m.pos.slice(0, 1))}</text><text x="${l - 6}" y="${(Y(-1) + 4).toFixed(1)}" text-anchor="end" class="bx-ax">${esc(m.neg.slice(0, 1))}</text>`;
-      order.forEach((i, k) => {
-        const v = Math.max(-1, Math.min(1, P.pull[ci][i])), x = l + step * k + (step - bw) / 2, y = Math.min(Y(v), mid), h = Math.max(1, Math.abs(Y(v) - mid)), w = want(ci, i), ok = w === 0 ? null : Math.sign(v) === w;
-        const dir = v > 0.02 ? m.pos.toLowerCase() : v < -0.02 ? m.neg.toLowerCase() : 'neither way';
-        svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3" class="ba-bar ${v >= 0 ? 'pos' : 'neg'}"/>`
-          + `<text x="${(x + bw / 2).toFixed(1)}" y="${(mid + rowH / 2 - 2).toFixed(1)}" text-anchor="middle" class="ba-want">${w > 0 ? '▲' : w < 0 ? '▼' : '·'}</text>`
-          + `<rect x="${(x - 6).toFixed(1)}" y="${y0 + 8}" width="${bw + 12}" height="${rowH - 8}" class="bx-col" data-tip="${esc(`<b>${cmdLabel(c)} · goal at ${lab(i)}</b>Pulls ${dir} (${v.toFixed(2)})<span>${w === 0 ? 'Either way is fine here' : `Should turn ${(w > 0 ? m.pos : m.neg).toLowerCase()}: ${ok ? 'learned' : 'not yet'}`}</span>`)}"/>`;
-      });
-    });
-    svg += order.map((i, k) => `<text x="${(l + step * k + step / 2).toFixed(1)}" y="${H - b + 18}" text-anchor="middle" class="bx-ax">${lab(i)}</text>`).join('')
-      + `<text x="${(l + W - r) / 2}" y="${H - 2}" text-anchor="middle" class="bx-ax">${bear ? 'Where the goal is, relative to heading' : 'Where the target is, relative to the cursor'}</text>`;
-    const rows = []; P.commands.forEach((c, ci) => order.forEach((i) => rows.push([`${cmdLabel(c)}, ${lab(i)}`, P.pull[ci][i].toFixed(2), want(ci, i) > 0 ? m.pos : want(ci, i) < 0 ? m.neg : 'Either'])));
-    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Learned pull for each goal direction and command; bars above the line pull ${esc(m.pos.toLowerCase())}, below pull ${esc(m.neg.toLowerCase())}; triangles show the right answer">${svg}</svg><div class="bx-tip" hidden></div></div>
-      <p class="fine">Bars above the line pull ${esc(m.pos.toLowerCase())}, below pull ${esc(m.neg.toLowerCase())}. ▲ or ▼ under each bar is the right answer; a bar on the same side means it has learned that direction.</p>
-      ${table(['Command and goal', 'Pull', 'Right answer'], rows)}`;
-  }
-
-  /* ══ tab: experiments ══ */
-  const runBtn = (p, label) => BA.run ? (BA.run.p === p ? `<div class="bx-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(BA.run.f * 100)}" aria-label="${label} progress"><i id="ba-prog-${p}" style="width:${Math.round(BA.run.f * 100)}%"></i></div><button class="btn ghost sm" data-act="ba-abort">Stop</button>` : `<button class="btn" disabled>${label}</button>`) : `<button class="btn" data-act="ba-run" data-p="${p}" ${BA.sess ? '' : 'disabled'}>${label}</button>`;
-  function expTab() {
-    const R = load(), def = bodyDef(), rr = ((R.rules || {})[BA.body]) || [], fg = ((R.forgetting || {})[BA.body]) || [], dv = ((R.development || {})[BA.body]) || null, c = def.manifest.commands;
-    return `<p class="small muted">Experiments run on fresh brains with the ${esc(def.name.toLowerCase())} body, faster than real time, while the live lab pauses. Switch bodies in the learning lab. Results stay in this browser.</p>
-      <section class="card"><div class="card-h"><h2>1 · Which rules matter?</h2></div>
-        <p class="small">Trains a brain to ${esc(cmdLabel(c[0]).toLowerCase())} for 40 simulated seconds with all six rules, then again with each rule switched off in turn, on three seeds each, and tests it for 10 seconds with learning frozen. Takes about 20 seconds.</p>
-        <div class="st-go">${runBtn('rules', rr.length ? 'Run again' : 'Run the comparison')}</div>
-        ${rr.length ? rulesChart(rr) : ''}</section>
-      <section class="card"><div class="card-h"><h2>2 · Does it forget?</h2></div>
-        <p class="small">Learning something new can wipe out something old: neural networks are known for this "catastrophic forgetting".${cite('mcc', 'source')} Two identical brains learn to ${esc(cmdLabel(c[0]).toLowerCase())} for a minute, then to ${esc(cmdLabel(c[1]).toLowerCase())} for a minute. One shares every synapse between the two commands. The other uses command gating, silencing the neurons that prefer the other command, an idea from research on context-dependent gating.${cite('masse', 'source')} Takes about 10 seconds.</p>
-        <div class="st-go">${runBtn('forgetting', fg.length ? 'Run again' : 'Run with twins')}</div>
-        ${fg.length ? forgetChart(fg, c) : ''}</section>
-      <section class="card"><div class="card-h"><h2>3 · Growing up</h2></div>
-        <p class="small">One brain goes through five phases, training to ${esc(cmdLabel(c[0]).toLowerCase())} for 30 seconds in each: born with every possible synapse and slow wiring, a high-plasticity critical period, pruning of the weakest half, myelination that speeds signals up, then consolidation, which tags the strongest synapses so they stop changing.${cite('frey', 'tagging')} A twin trains for the same total time only as an adult. Takes about 10 seconds.</p>
-        <div class="st-go">${runBtn('development', dv ? 'Run again' : 'Grow a brain')}</div>
-        ${dv ? devChart(dv) : ''}
-        <h3 class="ba-h3">The human timeline</h3>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">The model's phases next to human brain development</caption><thead><tr><th scope="col">Phase in the model</th><th scope="col">In a human brain</th></tr></thead><tbody>
-          <tr><th scope="row">Newborn: every synapse</th><td class="small">Synapses are overproduced in infancy, then eliminated. Timing differs by region: earlier in hearing areas, later in the prefrontal cortex.${cite('hutt', 'source')}</td></tr>
-          <tr><th scope="row">Infant: critical period</th><td class="small">Windows of heightened plasticity in early life, best known for vision, when experience shapes circuits most.${cite('hensch', 'source')}</td></tr>
-          <tr><th scope="row">Child: pruning</th><td class="small">High synapse density lasts into late childhood or adolescence in some regions before pruning brings it to adult levels.${cite('hutt', 'source')}</td></tr>
-          <tr><th scope="row">Adolescent: myelination</th><td class="small">White-matter wiring keeps maturing through adolescence and into adulthood.${cite('lebel', 'source')}</td></tr>
-          <tr><th scope="row">Adult: consolidation</th><td class="small">Strengthened synapses can be tagged and stabilised; sleep helps consolidate memories.${cite('frey', 'tagging')}${cite('born', 'sleep')}</td></tr></tbody></table></div>
-        <p class="small">See the life stages in the <a href="#atlas">Body atlas</a>.</p></section>
-      <p class="fine">Simulated results from a 200-neuron model, not measurements of any brain or any company's system.</p>`;
-  }
-  const sign = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
-  const table = (head, rows) => `<details class="bx-tbl"><summary class="small">Show as a table</summary><div class="tbl-wrap"><table class="tbl compact"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => i ? `<td class="num">${esc(String(c))}</td>` : `<th scope="row">${esc(String(c))}</th>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
-  const barPath = (x, y, w, base) => { const h = Math.max(0, base - y), rad = Math.min(4, h); return `M${x} ${base}V${y + rad}Q${x} ${y} ${x + rad} ${y}H${x + w - rad}Q${x + w} ${y} ${x + w} ${y + rad}V${base}Z`; };
-
-  function rulesChart(runs) {
-    const names = runs[0].rows.map((r) => r.name), n = runs.length, avg = names.map((_, i) => E.mean(runs.map((x) => x.rows[i].accuracy))), all = avg[0];
-    const W = 600, rowH = 30, l = 196, r = 56, t = 8, b = 34, H = t + rowH * names.length + b, X = (v) => l + v * (W - l - r);
-    const bars = names.map((nm, i) => { const y = t + i * rowH + 6, w = X(avg[i]) - l, lbl = i ? `Without ${short(nm).toLowerCase()}` : nm;
-      return `<text x="${l - 8}" y="${y + 13}" text-anchor="end" class="bx-lab${i ? ' muted' : ''}">${esc(lbl)}</text><rect x="${l}" y="${y}" width="${Math.max(1, w).toFixed(1)}" height="18" rx="4" class="ba-hbar${i ? '' : ' all'}"/>
-        <text x="${(X(avg[i]) + 6).toFixed(1)}" y="${y + 13}" class="bx-lab">${pct(avg[i])}</text>
-        <rect x="${l}" y="${y - 6}" width="${W - l - r}" height="${rowH}" class="bx-col" data-tip="${esc(`<b>${lbl}</b>${pct(avg[i])} right on average<span>${n} run${n > 1 ? 's' : ''} × 3 seeds</span>${i ? `<em>${sign(Math.round((avg[i] - all) * 100))} points against all six rules</em>` : ''}`)}"/>`; }).join('');
-    const ticks = [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${t}" y2="${H - b}" class="bx-grid"/><text x="${X(v).toFixed(1)}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${v * 100}%</text>`).join('');
-    const worst = names.map((nm, i) => [nm, avg[i]]).slice(1).sort((a, b2) => a[1] - b2[1]);
-    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Test accuracy with all six rules and with each rule switched off; 50 percent is chance">${ticks}
-        <line x1="${X(0.5).toFixed(1)}" x2="${X(0.5).toFixed(1)}" y1="${t}" y2="${H - b}" class="bx-ref"/>${bars}
-        <text x="${(l + W - r) / 2}" y="${H - 2}" text-anchor="middle" class="bx-ax">Turned the right way in the test (50% is chance)</text></svg><div class="bx-tip" hidden></div></div>
-      <p class="small">Across your <b>${n} run${n > 1 ? 's' : ''}</b>: all six rules reached <b>${pct(all)}</b>. The biggest losses came without ${esc(short(worst[0][0]).toLowerCase())} (${pct(worst[0][1])}) and without ${esc(short(worst[1][0]).toLowerCase())} (${pct(worst[1][1])}). Spike timing, traces and reward work as one chain: break any link and the brain cannot learn the task. The slower rules matter less in a 40-second test; their job is keeping long runs stable.</p>
-      ${n < 3 ? '<p class="small muted">Run it a few more times: three seeds per run still leave room for luck.</p>' : ''}
-      ${table(['Condition', 'Right, mean', 'Runs'], names.map((nm, i) => [i ? `Without ${short(nm).toLowerCase()}` : nm, pct(avg[i]), n * 3]))}`;
-  }
-
-  function forgetChart(runs, c) {
-    const n = runs.length, m = (tw, k) => E.mean(runs.map((x) => x.twins[tw][k]));
-    const groups = [['first_after_first', `${cmdLabel(c[0])}, after learning it`], ['first_after_second', `${cmdLabel(c[0])}, after learning to ${cmdLabel(c[1]).toLowerCase()}`], ['second_after_second', `${cmdLabel(c[1])}, after learning it`]];
-    const tw = [['shared', 'Shared synapses', 's2'], ['gated', 'Command gating', 's1']];
-    const W = 600, H = 250, l = 44, t = 22, r = 12, b = 52, Y = (v) => t + (1 - v) * (H - t - b), base = Y(0), gw = (W - l - r) / 3, bw = 40;
-    let svg = [0, 0.5, 1].map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bx-grid"/><text x="${l - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="bx-ax">${v * 100}%</text>`).join('');
-    groups.forEach(([k, lbl], gi) => {
-      const gx = l + gi * gw, words = lbl.split(', ');
-      svg += `<text x="${(gx + gw / 2).toFixed(1)}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${esc(words[0])}</text><text x="${(gx + gw / 2).toFixed(1)}" y="${H - b + 30}" text-anchor="middle" class="bx-ax">${esc(words[1] || '')}</text>`;
-      tw.forEach(([id, name, s], ti) => { const v = m(id, k), x = gx + gw / 2 - bw - 2 + ti * (bw + 4), y = Y(v);
-        svg += `<path d="${barPath(x, y, bw, base)}" class="ba-gbar ${s}"/><text x="${x + bw / 2}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="bx-lab">${pct(v)}</text>
-          <rect x="${x - 2}" y="${t}" width="${bw + 4}" height="${base - t}" class="bx-col" data-tip="${esc(`<b>${name}</b>${lbl}<span>${pct(v)} right, mean of ${n} run${n > 1 ? 's' : ''}</span>`)}"/>`; });
-    });
-    svg += `<line x1="${l}" x2="${W - r}" y1="${Y(0.5).toFixed(1)}" y2="${Y(0.5).toFixed(1)}" class="bx-ref"/>`;
-    const s1 = m('shared', 'first_after_second'), g1 = m('gated', 'first_after_second'), s2 = m('shared', 'second_after_second'), g2 = m('gated', 'second_after_second'), s0 = m('shared', 'first_after_first'), g0 = m('gated', 'first_after_first');
-    return `<ul class="bx-leg"><li><i class="wv-key wv-whoop"></i>Shared synapses</li><li><i class="wv-key wv-oura"></i>Command gating</li></ul>
-      <div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Test accuracy for each twin: the first command after learning it, the first command after learning the second, and the second command; dashed line at 50 percent chance">${svg}</svg><div class="bx-tip" hidden></div></div>
-      <p class="small">Across your <b>${n} run${n > 1 ? 's' : ''}</b>: with shared synapses, "${esc(cmdLabel(c[0]).toLowerCase())}" went from <b>${pct(s0)}</b> to <b>${pct(s1)}</b> after the second lesson, and "${esc(cmdLabel(c[1]).toLowerCase())}" reached <b>${pct(s2)}</b>: the two commands fight over the same synapses. With gating it went from <b>${pct(g0)}</b> to <b>${pct(g1)}</b>, and the new command reached <b>${pct(g2)}</b>. Gating protects most of the old skill, not all of it: slow homeostatic scaling still nudges synapses that are not in use.</p>
-      ${n < 3 ? '<p class="small muted">Single runs vary a lot. Run it a few more times to see the average.</p>' : ''}
-      ${table(['Test', 'Shared synapses', 'Command gating'], groups.map(([k, lbl]) => [lbl, pct(m('shared', k)), pct(m('gated', k))]))}`;
-  }
-
-  function devChart(d) {
-    const rows = d.rows, ao = d.adult_only, W = 600, H = 210, l = 56, t = 18, r = 12, b = 40, n = rows.length + 1, step = (W - l - r) / n, bw = 40;
-    const top = Math.max(...rows.map((x) => x.events_per_s), ao.events_per_s || 0) * 1.12, Y = (v) => t + (1 - v / top) * (H - t - b), base = Y(0);
-    const items = rows.map((x) => [x.name, x]).concat([['Adult only', ao]]);
-    const ev = items.map(([nm, x], i) => { const cx = l + step * i + (step - bw) / 2, y = Y(x.events_per_s);
-      return `<path d="${barPath(cx, y, bw, base)}" class="ba-gbar ${i === rows.length ? 'ref' : 's1'}"/><text x="${cx + bw / 2}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="bx-lab">${(x.events_per_s / 1000).toFixed(1)}k</text>
-        <text x="${cx + bw / 2}" y="${H - b + 16}" text-anchor="middle" class="bx-ax">${esc(nm)}</text>
-        <rect x="${cx - 8}" y="${t}" width="${bw + 16}" height="${base - t}" class="bx-col" data-tip="${esc(`<b>${nm}</b>${x.events_per_s.toLocaleString()} synaptic events a second<span>${x.synapses.toLocaleString()} synapses${x.tagged ? `, ${x.tagged} tagged` : ''}</span><span>Right ${pct(x.accuracy)} · reaction ${x.reaction_ms == null ? '—' : `${x.reaction_ms} ms`}</span>`)}"/>`; }).join('');
-    const grid = [0, top / 2].map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bx-grid"/><text x="${l - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="bx-ax">${(v / 1000).toFixed(0)}k</text>`).join('');
-    const A = rows[rows.length - 1], first = rows[0], gap = (ao.accuracy || 0) - A.accuracy, work = Math.round((100 * A.events_per_s) / Math.max(1, ao.events_per_s));
-    const verdict = gap > 0.05 ? `a little less skill (${Math.round(gap * 100)} points lower) for about ${work}% of the work` : gap < -0.05 ? `in this run more skill as well, for about ${work}% of the work` : `similar skill for about ${work}% of the work`;
-    return `<div class="bx-plot"><svg viewBox="0 0 ${W} ${H}" class="bx-svg" role="img" aria-label="Synaptic events per second after each phase of growing up, and for a twin trained only as an adult">${grid}${ev}
-        <text x="${(l + W - r) / 2}" y="${H - 2}" text-anchor="middle" class="bx-ax">Synaptic events per second after each phase (the work the network does)</text></svg><div class="bx-tip" hidden></div></div>
-      <p class="small">Pruning halved the synapses (${first.synapses.toLocaleString()} to ${A.synapses.toLocaleString()}) and myelination cut the average signal delay from ${first.mean_delay_ms} to ${A.mean_delay_ms} ms. The grown-up brain turned the right way <b>${pct(A.accuracy)}</b> of the time using <b>${A.events_per_s.toLocaleString()}</b> synaptic events a second; the adult-only twin reached <b>${pct(ao.accuracy)}</b> with <b>${ao.events_per_s.toLocaleString()}</b>. In this model, growing up does not reliably make the brain more skilled than plain adult training. What it buys is efficiency: ${verdict}.</p>
-      ${table(['Phase', 'Synapses', 'Tagged', 'Mean delay (ms)', 'Plasticity', 'Right', 'Events per s', 'Reaction (ms)'], items.map(([nm, x]) => [nm, x.synapses, x.tagged || 0, x.mean_delay_ms == null ? '—' : x.mean_delay_ms, x.plasticity == null ? '0.4' : x.plasticity, pct(x.accuracy), x.events_per_s, x.reaction_ms == null ? '—' : x.reaction_ms]))}`;
-  }
-
-  /* ══ tab: API ══ */
-  const API_SAMPLE = `const brain = OS.brain;                          // version ${E && E.api ? E.api.version : '1.0'}
-brain.bodies();                                   // forager, tracker, and any you register
-
-const s = await brain.open({ body: 'forager' });  // seed, speed and rules are optional
-s.on('catch', (e) => console.log('reached the light at', e.t_ms));
-s.command('flee');                                // switch goal; each body lists its commands
-s.set({ rules: { reward: false }, gating: true, speed: 4 });
-s.stats();       // accuracy, dopamine, surprise, eligibility, synaptic events…
-s.policy();      // what each command has learned, per direction
-const r = await s.run('forgetting');              // or 'rules', 'development'
-s.close();`;
-  const PLUGIN = `OS.brain.registerBody({
-  id: 'line-bot', name: 'Line-following robot', kind: 'robot',   // 'simulated' or 'robot' only
-  manifest: {
-    sensors:  [{ id: 'line', kind: 'scalar' }],                 // or 'bearing' (an angle)
-    motors:   [{ id: 'steer', kind: 'opponent', neg: 'Left', pos: 'Right' }],
-    commands: ['seek']
-  },
-  create(rand) {           // called once per session
-    return {
-      reset() {}, sense: () => ({ line: { value: readLineSensor() } }),
-      act(m, dt) { setSteering(m.steer); },                     // m.steer is −1…1
-      reward: (cmd) => progressSinceLastCall(),                  // better than before: positive
-      want: (cmd) => 0, score: () => ({}), state: () => ({})
-    };
-  }
-});`;
-  function apiTab() {
-    const M = [['bodies()', 'Lists bodies and their manifests.'], ['registerBody(plugin)', 'Adds a body: a manifest plus create(). Only kind "simulated" or "robot"; anything worn by or attached to a person is refused.'],
-      ['open({ body, seed, speed, rules, gating })', 'Starts a brain sized from the body\'s manifest and runs it in real time (speed 0.25–16×).'], ['session.info()', 'Body, manifest, command, rules, gating, neurons per region, synapses.'],
-      ['session.command(name)', 'Switches the goal, e.g. "seek" or "flee".'], ['session.set({ speed, paused, plasticity, gating, rules, phase, reset_learning, reset_body })', 'Changes how the brain runs; phase applies a growing-up step.'],
-      ['session.advance({ ms })', 'Runs a paused session for ms of simulated time at full speed.'], ['session.stats()', 'Accuracy, score, motor output, dopamine, surprise, eligibility, BCM threshold, scaling, synaptic events.'],
-      ['session.recent({ ms })', 'Recent spikes by row with region ranges, and the body\'s state, for live views.'], ['session.policy()', 'For each command and direction bin, the learned pull between the two motor pools.'],
-      ['session.run(protocol, { seed, signal })', "Runs 'rules', 'forgetting' or 'development' on fresh brains; emits progress; accepts an AbortSignal."], ['session.on(type, fn) / off', 'Events: rate (each second), command, state, progress, result, error, plus body events such as catch, escape, caught.']];
-    return `<section class="card"><div class="card-h"><h2>OS.brain</h2><span class="muted small">One brain, any body that ships a manifest</span></div>
-        <pre class="bci-code"><code>${esc(API_SAMPLE)}</code></pre>
-        <p class="small">Times are simulated milliseconds since the session opened. Errors are thrown as <code>OS.brain.Error</code> with a <code>code</code>: ${OS.brain.errors.map((c) => `<code>${c}</code>`).join(', ')}.</p></section>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Try it</h2><span class="muted small">${BA.sess ? `Live session ${BA.sess.id}` : 'Starting a session…'}</span></div>
-          <div class="bx-try">${[['info', 'info()'], ['stats', 'stats()'], ['cmd', "command('flee')"], ['policy', 'policy()'], ['noreward', 'set({ rules: { reward: false } })'], ['person', "registerBody({ kind: 'wearable' })"]].map(([k, l]) => `<button class="btn ghost sm" data-act="ba-try" data-k="${k}" ${BA.sess ? '' : 'disabled'}><code>${esc(l)}</code></button>`).join('')}</div>
-          <pre class="bci-con" id="ba-out" aria-live="polite">${esc(BA.tries.join('\n\n')) || 'Results appear here.'}</pre></section>
-        <section class="card"><div class="card-h"><h2>Live events</h2><span class="muted small">Newest first</span></div><pre class="bci-con" id="ba-con" aria-live="off">${esc(BA.con.map((m) => JSON.stringify(m)).join('\n'))}</pre></section></div>
-      <section class="card"><div class="card-h"><h2>Methods</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">OS.brain methods</caption><thead><tr><th scope="col">Call</th><th scope="col">What it does</th></tr></thead>
-        <tbody>${M.map(([c, d]) => `<tr><th scope="row"><code>${esc(c)}</code></th><td class="small">${esc(d)}</td></tr>`).join('')}</tbody></table></div></section>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>A body is a manifest and a plugin</h2></div><pre class="bci-code small"><code>${esc(PLUGIN)}</code></pre></section>
-        <section class="card"><div class="card-h"><h2>What the brain builds from a manifest</h2></div><ul class="small bc-ref">
-          <li>Each learnable sensor: 8 tuned groups of 6 sensory neurons, and 8 groups of 8 association neurons.</li>
-          <li>Each reflex sensor (a bearing marked <code>reflex</code>): 8 groups of 3 neurons wired straight to the motor pools, away from the side that fires. Reflexes never learn.</li>
-          <li>Each command: 6 neurons; association neurons each prefer one command.</li>
-          <li>Each motor: two pools of 12 neurons that inhibit each other; the output is their difference, −1 to 1.</li>
-          <li>Your <code>reward(cmd)</code> becomes dopamine after the brain subtracts what it has come to expect.</li></ul>
-          <p class="fine">Myo ships no plugin for any company's robot. A learning controller is never connected to anything on a person: kinds such as wearable, implant, prosthesis and exoskeleton are refused.</p></section></div>`;
-  }
-
-  /* ══ tab: limits and sources ══ */
-  function limitsTab() {
-    return `<div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>What this model can show</h2></div><ul class="small bc-ref"><li>That local rules alone, with no backpropagation, can learn a simple steering skill in under a minute.</li><li>Why each rule exists, by switching it off.</li><li>How shared synapses cause forgetting, and one way to prevent it.</li><li>How pruning trades synapses for efficiency.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>What it cannot</h2></div><ul class="small bc-ref"><li>The walking rhythm is four textbook neurons. It shows how a steady rhythm can come from a circuit with no training; it is not how a person walks, and not how any company’s chip works.</li><li>About 200 neurons cannot show what a network of a million can do, or cannot.</li><li>The tasks are tiny: one direction, two commands. Real robots need vision, balance and planning.</li><li>Its parameters were tuned so the demonstrations work; other settings learn worse.</li><li>Event counts are not energy measurements, and nothing here runs on neuromorphic hardware.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Hype check</h2></div><ul class="small bc-ref"><li>Spiking networks are not yet competitive with deep learning on most benchmarks.</li><li>Company figures, including neuron counts and power targets, are their own claims until independently tested.</li><li>"Learns like a brain" describes the rules, not intelligence or awareness.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Myo's boundaries</h2></div><ul class="small bc-ref"><li>Everything here is a simulation in your browser.</li><li>OS.brain refuses bodies worn by, attached to or implanted in a person. Myo never stimulates or moves a person.</li><li>Myo is not affiliated with OSCEN or any company named here, and uses none of their code, data or logos.</li><li>Education software, not medical advice, and not a test of your brain.</li></ul></section></div>
-      <section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="ai-src">${Object.keys(SRC).map((k) => `<li><a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}<span class="sr"> (opens a new tab)</span></a>${SRC[k][2] ? ` <span class="muted small">· ${esc(SRC[k][2])}</span>` : ''}</li>`).join('')}</ol></section>`;
-  }
-
-  /* ── live drawing: world, raster, learning curve ── */
-  function colors() { const cs = getComputedStyle(document.documentElement); const g = (n, d) => (cs.getPropertyValue(n) || d).trim() || d; return { fg: g('--fg', '#1f2a44'), muted: g('--muted', '#6b7280'), line: g('--line', '#e5e7eb'), card2: g('--card-2', '#f3f4f6'), accent: g('--accent', '#7c5cff'), left: g('--wv-oura', '#2a78d6'), right: g('--wv-whoop', '#d9711c'), da: g('--wv-health', '#0f8a68') }; }
-  function fit(c, h) { const r = window.devicePixelRatio || 1, w = c.clientWidth; if (!w) return null; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); return { x, w, h }; }
-  function drawWorld(C, rec) {
-    const c = document.getElementById('ba-world'); if (!c) return; const s = rec.body;
-    if (BA.body === 'forager') {
-      const R = fit(c, c.clientWidth); if (!R) return; const { x, w } = R, pad = 6, S = w - 2 * pad, P = (u, v) => [pad + u * S, pad + v * S];
-      x.fillStyle = C.card2; x.fillRect(pad, pad, S, S); x.strokeStyle = C.line; x.lineWidth = 1; x.strokeRect(pad + 0.5, pad + 0.5, S - 1, S - 1);
-      x.setLineDash([3, 4]); x.strokeRect(pad + 0.14 * S, pad + 0.14 * S, S * 0.72, S * 0.72); x.setLineDash([]);
-      x.strokeStyle = C.muted; x.globalAlpha = 0.5; x.lineWidth = 1.5; x.beginPath(); s.trail.forEach(([u, v], i) => { const [a, b] = P(u, v); if (i) x.lineTo(a, b); else x.moveTo(a, b); }); x.stroke(); x.globalAlpha = 1;
-      const [lx, ly] = P(s.tx, s.ty), [cx, cy] = P(s.x, s.y), fl = Math.max(0, 1 - (performance.now() - BA.flash) / 600);
-      x.fillStyle = C.accent; x.globalAlpha = 0.18; x.beginPath(); x.arc(lx, ly, 18, 0, 7); x.fill(); x.globalAlpha = 1; x.beginPath(); x.arc(lx, ly, 7, 0, 7); x.fill();
-      if (fl) { x.strokeStyle = C.accent; x.globalAlpha = fl; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 14 + 20 * (1 - fl), 0, 7); x.stroke(); x.globalAlpha = 1; }
-      x.strokeStyle = C.muted; x.setLineDash([2, 4]); x.beginPath(); x.moveTo(cx, cy); x.lineTo(lx, ly); x.stroke(); x.setLineDash([]);
-      x.save(); x.translate(cx, cy); x.rotate(s.h); x.fillStyle = C.fg; x.beginPath(); x.moveTo(11, 0); x.lineTo(-7, 6.5); x.lineTo(-4, 0); x.lineTo(-7, -6.5); x.closePath(); x.fill(); x.restore();
-    } else {
-      const H = 200, R = fit(c, H); if (!R) return; const { x, w } = R, l = 12, X = (v) => l + ((v + 1) / 2) * (w - 2 * l), top = 30;
-      const hist = s.trail || [];   // kept by the body in simulated time, so the trace is smooth at any frame rate or speed
-      x.strokeStyle = C.line; x.lineWidth = 2; x.beginPath(); x.moveTo(l, 16); x.lineTo(w - l, 16); x.stroke();
-      const line = (k, col) => { x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); for (let i = hist.length - 1, y = top; i >= 0; i--, y += (H - top - 4) / 140) { const px = X(hist[i][k]); if (i === hist.length - 1) x.moveTo(px, y); else x.lineTo(px, y); } x.stroke(); };
-      line(1, C.accent); line(0, C.fg);
-      x.fillStyle = C.accent; x.beginPath(); x.arc(X(s.q), 16, 7, 0, 7); x.fill(); x.fillStyle = C.fg; x.fillRect(X(s.p) - 3, 6, 6, 20);
-      x.fillStyle = C.muted; x.font = '11px ui-monospace, monospace'; x.fillText('target', Math.min(w - 50, X(s.q) + 10), 12); x.fillText('↓ older', w - 52, H - 6);
-    }
-  }
-  function draw() {
-    BA.raf = requestAnimationFrame(draw);
-    if (++BA.frame % 3) return;
-    const S = BA.sess; if (!S || location.hash.slice(1) !== 'brainai' || BA.tab !== 'lab') return;
-    const rc = document.getElementById('ba-raster'); if (!rc) return;
-    const C = colors(), rec = S.recent({ ms: 2000 }), now = rec.t_ms, lab = 86, H = 236, top = 4, rows = rec.n_rows, rh = (H - top - 18) / rows;
-    drawWorld(C, rec);
-    const R = fit(rc, H); if (!R) return; const { x, w } = R, X = (t) => lab + ((t - (now - 2000)) / 2000) * (w - lab - 4);
-    const RG = [['sensory', 'Sensory'], ['command', 'Command'], ['association', 'Association'], ['motor', 'Motor'], ['dopamine', 'Dopamine']];
-    x.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'; x.textBaseline = 'middle';
-    RG.forEach(([k, name], i) => { const [a, b] = rec.rows[k], y0 = top + a * rh, y1 = top + b * rh; if (i % 2) { x.fillStyle = C.card2; x.fillRect(lab, y0, w - lab - 4, y1 - y0); } x.fillStyle = C.muted; x.fillText(name, 2, (y0 + y1) / 2); x.strokeStyle = C.line; x.beginPath(); x.moveTo(lab, Math.round(y1) + 0.5); x.lineTo(w - 4, Math.round(y1) + 0.5); x.stroke(); });
-    x.textBaseline = 'alphabetic'; x.fillStyle = C.muted; [0, 1, 2].forEach((s2) => x.fillText(s2 ? `−${s2} s` : 'now', Math.min(w - 30, Math.max(lab, X(now - s2 * 1000) - 10)), H - 3));
-    const [m0, m1] = rec.rows.motor, half = m0 + (m1 - m0) / 2, [d0] = rec.rows.dopamine, hh = Math.max(1, rh);
-    const paint = (col, test) => { x.fillStyle = col; rec.spikes.forEach(([t, n]) => { if (test(n)) x.fillRect(Math.round(X(t)), top + n * rh, 1.5, hh); }); };
-    x.globalAlpha = 0.8; paint(C.fg, (n) => n < m0); paint(C.left, (n) => n >= m0 && n < half); paint(C.right, (n) => n >= half && n < m1); paint(C.da, (n) => n >= d0); x.globalAlpha = 1;
-    BA.rasterX = { lab, w, top, rh, now, rows: rec.rows };
-    drawCurve(C);
-  }
-  function drawCurve(C) {
-    const c = document.getElementById('ba-curve'); if (!c) return; const H = 180, R = fit(c, H); if (!R) return;
-    const { x, w } = R, l = 38, r = 8, t = 10, b = 24, pts = BA.curve, t1 = Math.max(30, pts.length ? pts[pts.length - 1].t : 0), t0 = Math.max(0, t1 - 300);
-    const X = (s) => l + ((s - t0) / (t1 - t0)) * (w - l - r), Y = (v) => t + (1 - v) * (H - t - b);
-    x.strokeStyle = C.line; x.fillStyle = C.muted; x.font = '11px ui-monospace, monospace'; x.lineWidth = 1;
-    [0, 0.5, 1].forEach((v) => { x.beginPath(); x.moveTo(l, Math.round(Y(v)) + 0.5); x.lineTo(w - r, Math.round(Y(v)) + 0.5); x.stroke(); x.fillText(`${v * 100}%`, 2, Y(v) + 4); });
-    x.fillText(`${Math.round(t0)} s`, l, H - 6); x.fillText(`${Math.round(t1)} s`, w - r - 36, H - 6);
-    x.setLineDash([4, 4]); x.strokeStyle = C.muted; x.beginPath(); x.moveTo(l, Y(0.5)); x.lineTo(w - r, Y(0.5)); x.stroke();
-    BA.marks.forEach((m) => { if (m.t <= t0 || m.t > t1) return; x.beginPath(); x.moveTo(X(m.t), t); x.lineTo(X(m.t), H - b); x.stroke(); x.fillText(cmdLabel(m.cmd).split(' ')[0], X(m.t) + 3, t + 10); });
-    x.setLineDash([]);
-    const vis = pts.filter((p) => p.t >= t0); if (vis.length > 1) { x.strokeStyle = C.left; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); vis.forEach((p, i) => { if (i) x.lineTo(X(p.t), Y(p.a)); else x.moveTo(X(p.t), Y(p.a)); }); x.stroke(); }
-    const last = vis[vis.length - 1]; if (last) { x.fillStyle = C.left; x.beginPath(); x.arc(X(last.t), Y(last.a), 4, 0, 7); x.fill(); }
-    BA.curveX = { l, r, t, b, w, H, t0, t1 };
-  }
-
-  /* ── tooltips: SVG charts by data-tip, canvases by position ── */
-  function onMove(ev) {
-    const plot = ev.target.closest && ev.target.closest('.bx-plot'); if (!plot || !plot.closest('.ba')) return;
-    const tip = plot.querySelector('.bx-tip'), box = plot.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
-    if (plot.dataset.kind === 'raster') {
-      const R = BA.rasterX; if (!R) return; const row = Math.floor((py - R.top) / R.rh); if (px < R.lab || row < 0) { tip.hidden = true; return; }
-      const reg = Object.entries(R.rows).find(([, [a, b]]) => row >= a && row < b); if (!reg) { tip.hidden = true; return; }
-      const name = { sensory: 'Sensory', command: 'Command', association: 'Association', motor: 'Motor', dopamine: 'Dopamine' }[reg[0]], n = reg[1][1] - reg[1][0];
-      tip.innerHTML = `<b>${name}</b><span>${n} neurons</span><em>${((R.now - (R.now - 2000 + ((px - R.lab) / (R.w - R.lab - 4)) * 2000)) / 1000).toFixed(1)} s ago</em>`;
-    } else if (plot.dataset.kind === 'curve') {
-      const K = BA.curveX; if (!K || !BA.curve.length || px < K.l) { tip.hidden = true; return; }
-      const s = K.t0 + ((px - K.l) / (K.w - K.l - K.r)) * (K.t1 - K.t0); let best = null; BA.curve.forEach((p) => { if (!best || Math.abs(p.t - s) < Math.abs(best.t - s)) best = p; });
-      tip.innerHTML = `<b>${Math.round(best.t)} s</b><span>${pct(best.a)} the right way</span><em>${esc(cmdLabel(best.cmd))}, last 10 s</em>`;
-    } else {
-      const el = ev.target.closest('[data-tip]'); if (!el) { tip.hidden = true; return; } tip.innerHTML = el.dataset.tip;
-    }
-    tip.hidden = false; const tw = tip.offsetWidth, x = px + 14; tip.style.left = `${Math.max(0, x + tw > box.width ? x - tw - 28 : x)}px`; tip.style.top = `${Math.max(0, py - 10)}px`;
-  }
-  function onLeave(ev) { const plot = ev.target.closest && ev.target.closest('.bx-plot'); if (!plot || plot.contains(ev.relatedTarget)) return; const tip = plot.querySelector('.bx-tip'); if (tip) tip.hidden = true; }
-
-  /* ── register ── */
-  OS.register('brainai', {
-    title: 'Brain-inspired AI', icon: 'neural',
-    render() {
-      if (!E || !OS.brain) return `${OS.ui.head('Brain-inspired AI', 'Brain-inspired AI', '')}<section class="card"><p>The spiking brain engine did not load. Reload the page.</p></section>`;
-      const body = BA.tab === 'lab' ? labTab() : BA.tab === 'exp' ? expTab() : BA.tab === 'api' ? apiTab() : BA.tab === 'rhythm' ? rhythmTab() : BA.tab === 'limits' ? limitsTab() : aboutTab();
-      return `${OS.ui.head('Science · spiking neural networks', 'Brain-inspired AI', 'How AI built from spiking neurons learns the way synapses do, a small brain you can teach live, and the Myo Brain API.')}
-        <div class="ba bx"><div class="seg kt-tabs" role="tablist" aria-label="Brain-inspired AI">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${BA.tab === k}" data-act="ba-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}
-        <p class="fine">Simulation and education. Myo is not affiliated with any company named here, and nothing here drives anything on a person.</p></div>`;
-    },
-    mount(root) {
-      if (!E || !OS.brain) return;
-      ensureSession();
-      if (!BA.raf) BA.raf = requestAnimationFrame(draw);
-      root.addEventListener('pointermove', onMove); root.addEventListener('pointerout', onLeave);
-      if (BA.stats) setTimeout(paintStats, 0);
-      rhStop(); rhStart();
-      return () => {
-        rhStop();
-        root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerout', onLeave);
-        if (location.hash.slice(1) !== 'brainai') { cancelAnimationFrame(BA.raf); BA.raf = 0; if (BA.run && BA.run.ac) BA.run.ac.abort(); closeSession(); }
-      };
-    }
-  });
-
-  OS.act('ba-tab', (el) => { BA.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'about'; OS.render(); window.scrollTo(0, 0); const m = document.getElementById('main'); if (m) m.scrollTop = 0; });
-  OS.act('ba-body', (el) => { const b = el.dataset.b === 'tracker' ? 'tracker' : 'forager'; if (b === BA.body || BA.run) return; BA.body = b; BA.con = []; BA.tries = []; closeSession(); OS.render(); });
-  OS.act('ba-cmd', (el) => { if (!BA.sess) return; try { BA.sess.command(el.dataset.c); BA.marks.push({ t: BA.sess.info().t_ms / 1000, cmd: el.dataset.c }); OS.render(); } catch (e) { OS.toast(e.message); } });
-  OS.change('ba-rule', (el) => { if (BA.sess) BA.sess.set({ rules: { [el.dataset.r]: el.checked } }); });
-  OS.change('ba-gate', (el) => { if (BA.sess) BA.sess.set({ gating: el.checked }); });
-  OS.change('ba-plastic', (el) => { if (BA.sess) BA.sess.set({ plasticity: el.checked }); });
-  OS.change('ba-speed', (el) => { BA.speed = +el.value || 1; if (BA.sess) BA.sess.set({ speed: BA.speed }); });
-  OS.act('ba-pause', () => { if (!BA.sess) return; BA.sess.set({ paused: !BA.sess.info().paused }); OS.render(); });
-  OS.act('ba-reset', () => { if (!BA.sess) return; BA.sess.set({ reset_learning: true }); BA.curve = []; BA.marks = [{ t: BA.sess.info().t_ms / 1000, cmd: BA.sess.info().command }]; OS.toast('Learning reset: synapses are back to where they started'); OS.render(); });
-  OS.act('ba-run', async (el) => {
-    const p = el.dataset.p; if (!BA.sess || BA.run || !['rules', 'forgetting', 'development'].includes(p)) return;
-    const ac = new AbortController(), body = BA.body, R = load(), ck = `${p}:${body}`, cnt = ((R.count || {})[ck]) || 0, seed = { rules: 31, forgetting: 11, development: 21 }[p] + cnt * (p === 'rules' ? 3 : 1);
-    BA.run = { p, f: 0, ac };
-    const off = BA.sess.on('progress', (m) => { if (!BA.run) return; BA.run.f = m.fraction; const bar = document.getElementById(`ba-prog-${p}`); if (bar) { bar.style.width = `${Math.round(m.fraction * 100)}%`; bar.parentElement.setAttribute('aria-valuenow', Math.round(m.fraction * 100)); } });
-    OS.render();
-    try {
-      const res = await BA.sess.run(p, { seed, signal: ac.signal });
-      store((d) => { d.count = d.count || {}; d.count[ck] = cnt + 1; d[p] = d[p] || {}; if (p === 'development') d[p][body] = res; else d[p][body] = (d[p][body] || []).concat([res]).slice(-30); });
-      OS.toast(p === 'rules' ? 'Comparison finished' : p === 'forgetting' ? 'Twin run finished' : 'The brain has grown up');
-    } catch (e) { if (e.code !== 'aborted') OS.toast(e.message); } finally { off(); BA.run = null; if (location.hash.slice(1) === 'brainai') OS.render(); }
-  });
-  OS.act('ba-abort', () => { if (BA.run) BA.run.ac.abort(); });
-  OS.act('ba-try', (el) => {
-    const S = BA.sess; if (!S) return; const k = el.dataset.k;
-    const call = { info: 's.info()', stats: 's.stats()', cmd: "s.command('flee')", policy: 's.policy()', noreward: 's.set({ rules: { reward: false } })', person: "OS.brain.registerBody({ id: 'my-suit', kind: 'wearable', … })" }[k];
-    let out;
-    try {
-      const r = k === 'info' ? S.info() : k === 'stats' ? S.stats() : k === 'cmd' ? S.command(S.info().manifest.commands[1]) : k === 'policy' ? S.policy() : k === 'noreward' ? S.set({ rules: { reward: false } }) : OS.brain.registerBody({ id: 'my-suit', kind: 'wearable', manifest: {}, create() { return {}; } });
-      const show = k === 'info' || k === 'noreward' ? { ...r, manifest: `{ ${r.manifest.sensors.length} sensors, ${r.manifest.motors.length} motor, commands: ${r.manifest.commands.join(', ')} }` } : k === 'policy' ? { ...r, pull: r.pull.map((a) => `[${a.map((v) => v.toFixed(2)).join(', ')}]`) } : r;
-      out = `> ${call}\n${JSON.stringify(show, null, 1)}`;
-      if (k === 'noreward') out += '\n// reward is off now: the brain stops improving. Tick "Reward (dopamine)" in the lab to turn it back on.';
-      if (k === 'cmd') BA.marks.push({ t: S.info().t_ms / 1000, cmd: S.info().command });
-    } catch (e) { out = `> ${call}\n${e.name} (${e.code}): ${e.message}`; }
-    BA.tries.unshift(out); BA.tries = BA.tries.slice(0, 4);
-    const pre = document.getElementById('ba-out'); if (pre) pre.textContent = BA.tries.join('\n\n');
-  });
-
-  OS.brainaiPage = { status() { const R = load(); let n = 0; ['rules', 'forgetting'].forEach((p) => Object.values(R[p] || {}).forEach((a) => { n += a.length; })); n += Object.keys(R.development || {}).length; return n ? [`${n} simulated experiment${n > 1 ? 's' : ''} run`, 'good'] : null; } };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — INSIGHTS: one daily table from every Myo log, what moves with what, and experiments on yourself ═══
-   Week        · this week against last week for every tracked measure, with 4-week sparklines
-   Patterns    · Spearman correlations between measures, same day and next day, from at least 14 shared days;
-                 only moderate or stronger links (|ρ| ≥ 0.3, p < 0.05) are shown, with scatter plots
-   Experiments · n-of-1 tests: a baseline block and a change block, compared by mean difference, Cohen's d and a
-                 bootstrap 90% interval; any daily measure, or a 1–10 rating you enter each day
-   Everything is computed on this device from data already in Myo. Patterns are leads to test, not proof of cause. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, clamp, dayKey, addDays, fmtDate, spark, uid } = OS;
-  const TABS = [['week', 'This week'], ['pat', 'Patterns'], ['exp', 'Experiments'], ['proof', 'Does it work?']];
-  const IN = { tab: 'week', example: false };
-  // key, label, unit, better direction, decimals
-  const M = [['ready', 'Readiness', '', 'up', 0], ['hrv', 'HRV', 'ms', 'up', 0], ['rhr', 'Resting heart rate', 'bpm', 'down', 0], ['sleepH', 'Sleep', 'h', 'up', 1], ['sleepQ', 'Sleep quality', '/5', 'up', 1],
-    ['steps', 'Steps', '', 'up', 0], ['strain', 'Strain', '', null, 1], ['vol', 'Training volume', 'kg', null, 0], ['kcal', 'Calories', 'kcal', null, 0], ['prot', 'Protein', 'g', null, 0],
-    ['heat', 'Heat exposure', 'min', null, 0], ['cold', 'Cold exposure', 'min', null, 0], ['mood', 'Mood', '/5', 'up', 1], ['energy', 'Energy', '/5', 'up', 1], ['stress', 'Stress', '/5', 'down', 1],
-    ['sym', 'Symptoms logged', '', 'down', 0], ['score', 'Myo Score', '', 'up', 0], ['upf', 'Ultra-processed items', '', 'down', 0],
-    ['pulse', 'Spot pulse (camera or strap)', 'bpm', 'down', 0], ['jump', 'Jump height', 'cm', 'up', 1], ['barv', 'Bar speed', 'm/s', 'up', 2], ['pain', 'Pain', '/10', 'down', 1], ['form', 'Form check score', '/100', 'up', 0], ['lrsym', 'Symmetry score', '/100', 'up', 0], ['practice', 'Mind-body practice', 'min', null, 0], ['mindset', 'Mindset reps', '', null, 0], ['gut', 'Gut symptoms', '/9', 'down', 1],
-    ['avoidAdd', 'Foods with avoid-list additives', '', 'down', 0], ['aqi', 'US AQI (air pollution, daily peak)', '', null, 0], ['hiC', 'Outdoor heat index (daily peak)', '°C', null, 1],
-    ['pollen', 'Pollen (daily peak)', 'grains/m³', null, 0]];
-  // exposures from the place, not from the member: never paired with each other, and never as next-day outcomes
-  const ENVK = new Set(['aqi', 'hiC', 'pollen']);
-  const lc = (t) => (/^Myo|^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
-  const meta = (k) => M.find((m) => m[0] === k) || [k, k, '', null, 1];
-
-  /* ── one row per day ── */
-  function daily(s) {
-    if (IN.example) return exampleDays();
-    const D = {}, put = (d, k, v, add) => { if (!d || v == null || v === '' || !Number.isFinite(+v)) return; const r = (D[String(d).slice(0, 10)] = D[String(d).slice(0, 10)] || {}); r[k] = add && r[k] != null ? r[k] + +v : +v; };
-    const W = s.wear || {};
-    ((OS.wear && OS.wear.KEYS) || ['oura', 'whoop']).forEach((p) => ((W[p] && W[p].days) || []).forEach((x) => { put(x.d, 'hrv', x.hrv); put(x.d, 'rhr', x.rhr); put(x.d, 'sleepH', x.sleepH); put(x.d, 'ready', x.score); put(x.d, 'strain', x.strain); put(x.d, 'steps', x.steps); }));
-    ((s.sleep && s.sleep.diary) || []).forEach((r) => { if (r.tst) put(r.d, 'sleepH', r.tst / 60); put(r.d, 'sleepQ', r.q); });
-    Object.entries((s.life && s.life.mood) || {}).forEach(([d, m]) => { if (m) { put(d, 'mood', m.mood); put(d, 'energy', m.energy); put(d, 'stress', m.stress); } });
-    Object.entries((s.nutrition && s.nutrition.meals) || {}).forEach(([d, ms]) => { (ms || []).forEach((m) => { put(d, 'kcal', m.kcal, true); put(d, 'prot', m.p, true); if (m.nova === 4) put(d, 'upf', 1, true); }); });
-    ((s.training && s.training.log) || []).forEach((r) => put(r.date, 'vol', r.volume, true));
-    const kinds = {}; ((OS.recovery && OS.recovery.MODS) || []).forEach((m) => { kinds[m.k] = m.kind; });
-    ((s.recovery && s.recovery.logs) || []).forEach((r) => { const k = kinds[r.k] || (/sauna|bath|heat|infrared|hot/.test(r.k) ? 'heat' : /cold|plunge|cryo|shower|ice/.test(r.k) ? 'cold' : null); if (k === 'heat' || k === 'cold') put(r.d, k, r.min, true); });
-    (s.symptoms || []).forEach((r) => put(r.at, 'sym', 1, true));
-    (s.scoreLog || []).forEach((r) => put(r[0], 'score', r[1]));
-    // spot readings averaged within a day: camera pulse (good-quality face scans only) and live-sensor pulse, pain
-    // from the surgery recovery and rehab logs
-    const sums = {}, avg = (d, k, v) => { if (!d || v == null || !Number.isFinite(+v)) return; const key = `${String(d).slice(0, 10)}|${k}`, x = (sums[key] = sums[key] || [0, 0]); x[0] += +v; x[1] += 1; put(d, k, x[0] / x[1]); };
-    if (OS.face && OS.face.pulses) OS.face.pulses(s).forEach((x) => avg(x.d, 'pulse', x.hr));
-    ((s.sensors && s.sensors.log) || []).forEach((r) => { if (r && !r.demo) avg(r.at, 'pulse', r.hr); });
-    ((s.procedure && s.procedure.pain) || []).forEach((r) => { if (r) avg(r.d, 'pain', r.v); });
-    ((s.pt && s.pt.logs) || []).forEach((r) => { if (r) avg(r.d, 'pain', r.pain); });
-    if (OS.neuromotor && OS.neuromotor.jumps) OS.neuromotor.jumps(s).forEach((x) => avg(x.d, 'jump', x.v));
-    Object.values((s.training && s.training.form) || {}).forEach((L) => (L || []).forEach((x) => { if (x && x.d && Number.isFinite(+x.score)) avg(x.d, 'form', +x.score); }));
-    if (OS.symmetry && OS.symmetry.history) OS.symmetry.history(s).forEach((x) => avg(x.d, 'lrsym', x.v));
-    if (OS.practice && OS.practice.days) OS.practice.days().forEach((x) => put(x.d, 'practice', x.min));
-    if (OS.mindset && OS.mindset.days) OS.mindset.days().forEach((x) => put(x.d, 'mindset', x.reps));
-    if (OS.gut && OS.gut.days) OS.gut.days().forEach((x) => put(x.d, 'gut', x.v));
-    const bar = OS.neuromotor && OS.neuromotor.barSpeeds ? OS.neuromotor.barSpeeds(s) : null; if (bar) bar.list.forEach((x) => avg(x.d, 'barv', x.v));
-    if (OS.food && OS.food.avoidHits) Object.entries(OS.food.avoidHits(s)).forEach(([d, n]) => put(d, 'avoidAdd', n));
-    if (OS.env && OS.env.days) OS.env.days(s).forEach((x) => { put(x.d, 'aqi', x.aqi); put(x.d, 'hiC', x.hi); put(x.d, 'pollen', x.pol); });
-    return D;
-  }
-  // 60 example days with known links: hard training lowers next-day HRV, more sleep lifts mood, stress costs sleep quality
-  function exampleDays() {
-    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, g = () => (rnd() + rnd() + rnd() - 1.5) / 0.5;
-    const D = {}; let vPrev = 0;
-    for (let i = 59; i >= 0; i--) {
-      const d = dayKey(addDays(new Date(), -i)), vol = rnd() < 0.55 ? Math.round(6000 + 5000 * rnd()) : 0, stress = clamp(Math.round(2.6 + g() * 0.9), 1, 5), sleepH = +clamp(7.1 - 0.25 * (stress - 3) + g() * 0.45, 5, 9.2).toFixed(1);
-      const hrv = Math.round(64 - vPrev / 900 + 3 * (sleepH - 7) + g() * 3), r = { vol, stress, sleepH, hrv, rhr: Math.round(55 + vPrev / 3000 - 0.08 * (hrv - 60) + g()), sleepQ: clamp(Math.round(3.6 - 0.45 * (stress - 3) + g() * 0.6), 1, 5), mood: clamp(Math.round(3.4 + 0.7 * (sleepH - 7) - 0.3 * (stress - 3) + g() * 0.6), 1, 5), kcal: Math.round(2500 + vol / 25 + g() * 180), prot: Math.round(150 + g() * 18) };
-      r.energy = clamp(Math.round(r.mood + g() * 0.5), 1, 5); r.ready = clamp(Math.round(70 + (hrv - 62) * 1.2 - (r.rhr - 55) * 1.5), 30, 99);
-      D[d] = r; vPrev = vol;
-    }
-    return D;
-  }
-
-  /* ── statistics ── */
-  const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
-  const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
-  function ranks(a) { const o = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]), r = new Array(a.length); for (let i = 0; i < o.length;) { let j = i; while (j + 1 < o.length && o[j + 1][0] === o[i][0]) j++; const avg = (i + j) / 2 + 1; for (let k = i; k <= j; k++) r[o[k][1]] = avg; i = j + 1; } return r; }
-  function pearson(x, y) { const mx = mean(x), my = mean(y); let a = 0, b = 0, c = 0; for (let i = 0; i < x.length; i++) { const dx = x[i] - mx, dy = y[i] - my; a += dx * dy; b += dx * dx; c += dy * dy; } return b && c ? a / Math.sqrt(b * c) : 0; }
-  const spearman = (x, y) => pearson(ranks(x), ranks(y));
-  // two-sided p for a correlation, from the t distribution (normal approximation of t with a df correction)
-  function pval(r, n) { if (n < 4 || Math.abs(r) >= 1) return 0; const t = Math.abs(r) * Math.sqrt((n - 2) / (1 - r * r)), z = t * (1 - 1 / (4 * (n - 2))) / Math.sqrt(1 + (t * t) / (2 * (n - 2))); return 2 * (1 - ncdf(z)); }
-  function ncdf(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp((-z * z) / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
-  function pairs(D) {
-    const days = Object.keys(D).sort(), keys = M.map((m) => m[0]).filter((k) => days.filter((d) => D[d][k] != null).length >= 14), out = [];
-    keys.forEach((a, i) => keys.forEach((b, j) => {
-      if (a === b) return;
-      [0, 1].forEach((lag) => {
-        if (lag === 0 && j <= i) return;
-        if ((ENVK.has(a) && ENVK.has(b)) || (lag && ENVK.has(b))) return;
-        const xs = [], ys = [];
-        days.forEach((d) => { const d2 = lag ? dayKey(addDays(new Date(`${d}T12:00:00`), 1)) : d; if (D[d][a] != null && D[d2] && D[d2][b] != null) { xs.push(D[d][a]); ys.push(D[d2][b]); } });
-        if (xs.length < 14 || sd(xs) === 0 || sd(ys) === 0) return;
-        const r = spearman(xs, ys), p = pval(r, xs.length);
-        // an exposure reads first: "when the air is worse, HRV is lower"
-        if (Math.abs(r) >= 0.3 && p < 0.05) out.push(!lag && ENVK.has(b) && !ENVK.has(a) ? { a: b, b: a, lag, r, p, n: xs.length, xs: ys, ys: xs } : { a, b, lag, r, p, n: xs.length, xs, ys });
-      });
-    }));
-    // keep the stronger of same-day or next-day for the same ordered pair
-    const best = {}; out.forEach((x) => { const k = [x.a, x.b].sort().join('|'); if (!best[k] || Math.abs(x.r) > Math.abs(best[k].r)) best[k] = x; });
-    return Object.values(best).sort((p, q) => Math.abs(q.r) - Math.abs(p.r)).slice(0, 8);
-  }
-  const strength = (r) => (Math.abs(r) >= 0.7 ? 'Strong' : Math.abs(r) >= 0.5 ? 'Moderate to strong' : 'Moderate');
-  function bootCI(a, b, n = 2000) {
-    let seed = 99; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, out = [];
-    for (let i = 0; i < n; i++) { let sa = 0, sb = 0; for (let k = 0; k < a.length; k++) sa += a[Math.floor(rnd() * a.length)]; for (let k = 0; k < b.length; k++) sb += b[Math.floor(rnd() * b.length)]; out.push(sb / b.length - sa / a.length); }
-    out.sort((p, q) => p - q); return [out[Math.floor(n * 0.05)], out[Math.floor(n * 0.95)]];
-  }
-  function analyse(e, D) {
-    const t0 = new Date(`${e.start}T12:00:00`), A = [], B = [];
-    for (let i = 0; i < e.base + e.len; i++) { const d = dayKey(addDays(t0, i)), v = e.metric === 'rating' ? (e.ratings || {})[d] : D[d] && D[d][e.metric]; if (v == null) continue; (i < e.base ? A : B).push(+v); }
-    const end = dayKey(addDays(t0, e.base + e.len - 1)), phase = dayKey(new Date()) < e.start ? 'Not started' : dayKey(new Date()) < dayKey(addDays(t0, e.base)) ? 'Baseline' : dayKey(new Date()) <= end ? 'Change' : 'Finished';
-    if (A.length < 5 || B.length < 5) return { A, B, phase, end, ready: false };
-    const diff = mean(B) - mean(A), pooled = Math.sqrt(((A.length - 1) * sd(A) ** 2 + (B.length - 1) * sd(B) ** 2) / (A.length + B.length - 2)) || 1, d = diff / pooled, ci = bootCI(A, B);
-    return { A, B, phase, end, ready: true, diff, d, ci, clear: (ci[0] > 0 || ci[1] < 0) && Math.abs(d) >= 0.5 };
-  }
-
-  /* ── views ── */
-  const fmtv = (k, v) => (v == null ? '—' : (Math.round(v * 10 ** meta(k)[4]) / 10 ** meta(k)[4]).toLocaleString());
-  function weekTab(s) {
-    const D = daily(s), wk = (o) => Array.from({ length: 7 }, (_, i) => dayKey(addDays(new Date(), -i - o))), cur = wk(0), prev = wk(7), last28 = Array.from({ length: 28 }, (_, i) => dayKey(addDays(new Date(), -27 + i)));
-    const rows = M.map(([k]) => { const a = cur.map((d) => D[d] && D[d][k]).filter((v) => v != null), b = prev.map((d) => D[d] && D[d][k]).filter((v) => v != null), sp = last28.map((d) => D[d] && D[d][k]).filter((v) => v != null); return { k, a: a.length ? mean(a) : null, b: b.length ? mean(b) : null, n: a.length, sp }; }).filter((r) => r.a != null || r.b != null);
-    if (!rows.length) return empty();
-    return `<section class="card"><div class="card-h"><h2>This week against last week</h2><span class="muted small">Daily averages</span></div>
-        <div class="tbl-wrap"><table class="tbl compact in-week"><caption class="sr">This week against last week</caption><thead><tr><th scope="col">Measure</th><th scope="col">This week</th><th scope="col">Last week</th><th scope="col">Change</th><th scope="col">4 weeks</th></tr></thead><tbody>
-        ${rows.map((r) => { const m = meta(r.k), ch = r.a != null && r.b != null ? r.a - r.b : null, rel = ch != null && r.b ? Math.abs(ch / r.b) : 0, good = ch == null || !m[3] || rel < 0.03 ? null : (ch > 0) === (m[3] === 'up');
-          return `<tr><th scope="row">${esc(m[1])}</th><td class="num">${fmtv(r.k, r.a)}${m[2] ? ` <span class="muted small">${esc(m[2])}</span>` : ''}</td><td class="num">${fmtv(r.k, r.b)}</td>
-            <td>${ch == null ? '—' : `<span class="num">${ch > 0 ? '+' : ch < 0 ? '−' : ''}${fmtv(r.k, Math.abs(ch))}</span> ${good == null ? '' : pill(good ? 'good' : 'warn', good ? 'Better' : 'Worse')}`}</td><td>${r.sp.length > 1 ? spark(r.sp, 96, 24) : ''}</td></tr>`; }).join('')}</tbody></table></div>
-        <p class="fine">"Better" and "Worse" appear only for measures with a clear direction and changes over 3%. Training, calories and exposure minutes have no good direction on their own.</p></section>`;
-  }
-  function empty() {
-    return `<section class="card"><p class="small">Insights need a few weeks of daily data: connect a wearable, keep the sleep diary, check in your mood, or log meals and training.</p>
-      <button class="btn ghost sm" data-act="in-example">${IN.example ? 'Close the example' : 'See an example with 60 days of data'}</button></section>`;
-  }
-  function scatter(p, W = 260) {
-    const H = 170, L = 38, R = 8, T = 8, B = 30, xs = p.xs, ys = p.ys, x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const X = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R), Y = (v) => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B), ma = meta(p.a), mb = meta(p.b);
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${ma[1]} against ${mb[1]}${p.lag ? ' the next day' : ''}`)}">
-      <line class="bc-grid" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/><line class="bc-grid" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
-      <text class="bc-ax" x="${L - 4}" y="${T + 8}" text-anchor="end">${fmtv(p.b, y1)}</text><text class="bc-ax" x="${L - 4}" y="${H - B}" text-anchor="end">${fmtv(p.b, y0)}</text>
-      <text class="bc-ax" x="${L}" y="${H - B + 13}">${fmtv(p.a, x0)}</text><text class="bc-ax" x="${W - R}" y="${H - B + 13}" text-anchor="end">${fmtv(p.a, x1)}</text>
-      <text class="bc-ax" x="${(L + W - R) / 2}" y="${H - 3}" text-anchor="middle">${esc(ma[1])}${ma[2] ? ` (${esc(ma[2])})` : ''}</text>
-      ${xs.map((v, i) => `<circle class="in-dot" cx="${X(v).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="4"><title>${esc(ma[1])} ${fmtv(p.a, v)} · ${esc(mb[1])} ${fmtv(p.b, ys[i])}</title></circle>`).join('')}</svg>`;
-  }
-  function patTab(s) {
-    const D = daily(s), P = pairs(D), n = Object.keys(D).length;
-    if (n < 14) return empty();
-    return `<section class="card"><div class="card-h"><h2>What moves together</h2><span class="muted small">${n} days of data</span></div>
-        ${P.length ? `<div class="in-grid">${P.map((p) => { const ma = meta(p.a), mb = meta(p.b); return `<figure class="in-pair"><figcaption>When <b>${esc(lc(ma[1]))}</b> is higher, <b>${esc(lc(mb[1]))}</b> is ${p.r > 0 ? 'higher' : 'lower'}${p.lag ? ' <b>the next day</b>' : ''}
-          <span class="small muted">${strength(p.r)} · ρ ${p.r.toFixed(2)} · ${p.n} days</span></figcaption>${scatter(p)}
-          <button class="link small" data-act="in-try" data-a="${p.a}" data-b="${p.b}">Test it with an experiment</button></figure>`; }).join('')}</div>` : '<p class="small">No moderate or stronger links yet. That is useful too: what you track varies independently, or there isn\'t enough variation to see a link.</p>'}
-        <p class="fine">Spearman rank correlation, same day or with the first measure one day earlier; only links with |ρ| ≥ 0.3 and p &lt; 0.05 are shown. Checking many pairs will turn up some chance links, and a link can come from a third factor. Test anything that matters with an experiment.</p></section>
-      ${IN.example ? '<p class="small muted">Example data, not saved. <button class="link" data-act="in-example">Close the example</button></p>' : ''}`;
-  }
-  function expTab(s) {
-    const D = daily(s), E = ((s.insights && s.insights.exps) || []).slice().reverse(), today = dayKey(new Date()), pre = IN.prefill || {};
-    return `<section class="card"><div class="card-h"><h2>Start an experiment</h2></div>
-        <form class="lb-grid" data-submit="in-new"><label class="lb-wide">What will you change?<input name="name" maxlength="80" required value="${esc(pre.name || '')}" placeholder="No caffeine after noon"></label>
-          <label>Measure the effect on<select name="metric">${M.map((m) => `<option value="${m[0]}" ${pre.metric === m[0] ? 'selected' : ''}>${esc(m[1])}</option>`).join('')}<option value="rating">A 1–10 rating I enter</option></select></label>
-          <label>Rating name (if you rate)<input name="rname" maxlength="30" placeholder="Focus"></label>
-          <label>Start<input type="date" name="start" value="${today}" required></label><label>Baseline days<input type="number" name="base" min="5" max="60" value="14"></label><label>Change days<input type="number" name="len" min="5" max="60" value="14"></label>
-          <div class="lb-wide"><button class="btn sm">${icon('plus', 14)} Start</button></div></form>
-        <p class="fine">Live as normal during the baseline, then make the one change and keep everything else steady. Two weeks of each is a good minimum; longer is better for noisy measures such as HRV.</p></section>
-      ${E.map((e) => { const R = analyse(e, D), m = e.metric === 'rating' ? ['rating', e.rname || 'Rating', '/10', 'up', 1] : meta(e.metric);
-        return `<section class="card"><div class="card-h"><h2>${esc(e.name)}</h2>${pill(R.phase === 'Finished' ? 'good' : R.phase === 'Change' ? 'warn' : 'muted', R.phase)}</div>
-          <p class="small muted">${esc(m[1])} · baseline from ${esc(fmtDate(e.start))} for ${e.base} days, then ${e.len} days of the change, ending ${esc(fmtDate(R.end))}</p>
-          ${e.metric === 'rating' && R.phase !== 'Finished' && R.phase !== 'Not started' ? `<form class="row" data-submit="in-rate" data-id="${e.id}"><label>Today's ${esc(m[1].toLowerCase())}, 1–10 <input type="number" name="v" min="1" max="10" required value="${(e.ratings || {})[today] || ''}"></label><button class="btn sm">Save</button></form>` : ''}
-          <div class="lb-tiles"><div><span>Baseline</span><b>${R.A.length ? fmtv(e.metric, mean(R.A)) : '—'}</b><em>${R.A.length} day${R.A.length === 1 ? '' : 's'} with data</em></div><div><span>With the change</span><b>${R.B.length ? fmtv(e.metric, mean(R.B)) : '—'}</b><em>${R.B.length} day${R.B.length === 1 ? '' : 's'} with data</em></div>
-            <div><span>Difference</span><b>${R.ready ? `${R.diff > 0 ? '+' : R.diff < 0 ? '−' : ''}${fmtv(e.metric, Math.abs(R.diff))}` : '—'}</b><em>${R.ready ? `90% interval ${fmtv(e.metric, R.ci[0])} to ${fmtv(e.metric, R.ci[1])} · d ${R.d.toFixed(2)}` : 'Needs 5 days in each block'}</em></div></div>
-          ${R.ready ? `<p class="small">${R.clear ? `<b>A clear change.</b> ${esc(m[1])} was ${R.diff > 0 ? 'higher' : 'lower'} during the change, by more than day-to-day noise.` : '<b>No clear change.</b> The difference is within day-to-day variation so far.'} One person's experiment can't rule out other things that changed at the same time.</p>` : ''}
-          <button class="link small" data-act="in-del" data-id="${e.id}">Delete experiment</button></section>`; }).join('')}`;
-  }
-
-  OS.register('insights', {
-    title: 'Insights', icon: 'insights',
-    render(s) {
-      const body = IN.tab === 'proof' ? (OS.proof ? `<div class="pf">${OS.proof.render(s)}</div>` : '') : { week: weekTab, pat: patTab, exp: expTab }[IN.tab](s);
-      return `${OS.ui.head('Every log, one table · on-device', 'Insights', 'See how your week compares, which of your measures move together, run experiments on yourself, and check whether a protocol you run is actually working for you.')}
-        <div class="in bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Insights">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${IN.tab === k}" data-act="in-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}
-        ${IN.example && IN.tab === 'week' ? '<p class="small muted">Example data, not saved. <button class="link" data-act="in-example">Close the example</button></p>' : ''}</div>`;
-    }
-  });
-  const save = (fn) => OS.update((s) => { s.insights = s.insights || {}; s.insights.exps = s.insights.exps || []; fn(s.insights); });
-  OS.act('in-tab', (el) => { IN.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'week'; OS.render(); });
-  OS.act('in-example', () => { IN.example = !IN.example; OS.render(); });
-  OS.act('in-try', (el) => { IN.prefill = { metric: el.dataset.b, name: `Change my ${meta(el.dataset.a)[1].toLowerCase()}` }; IN.tab = 'exp'; OS.render(); });
-  OS.act('in-new', (f) => {
-    const E = f.elements, e = { id: uid(), name: E.name.value.trim(), metric: E.metric.value, rname: E.rname.value.trim(), start: E.start.value, base: clamp(+E.base.value || 14, 5, 60), len: clamp(+E.len.value || 14, 5, 60), ratings: {} };
-    if (!e.name || !e.start) return; save((X) => { X.exps.push(e); }); IN.prefill = null;
-    OS.logEvent('note', `Experiment started: ${e.name}`, `${e.base} baseline days, then ${e.len} days of the change`, { go: 'insights', src: 'manual' });
-  });
-  OS.act('in-rate', (f) => { const v = clamp(+f.elements.v.value, 1, 10), id = f.dataset.id; save((X) => { const e = X.exps.find((x) => x.id === id); if (e) { e.ratings = e.ratings || {}; e.ratings[dayKey(new Date())] = v; } }); OS.toast('Saved'); });
-  OS.act('in-del', (el) => { if (!confirm('Delete this experiment and its ratings?')) return; save((X) => { X.exps = X.exps.filter((e) => e.id !== el.dataset.id); }); });
-  OS.insights = { daily, pairs, spearman, pval, analyse, bootCI, M, state: IN, exampleDays,
-    status(s) { const E = (s.insights && s.insights.exps) || [], live = E.filter((e) => analyse(e, {}).phase !== 'Finished').length; return live ? [`${live} experiment${live > 1 ? 's' : ''} running`, 'good'] : OS.proof ? OS.proof.status(s) : null; } };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.a025184f06.js.map
+//# sourceMappingURL=myo-2.91d2bfebff.js.map

@@ -38,7 +38,9 @@
   const PARTNER = { hrv: 'sleepH', rhr: 'sleepH', ready: 'sleepH', mood: 'sleepH', stress: 'sleepH', sleepH: 'stress', steps: 'ready' };
   const EXPERTS = [['pop', 'Population guess'], ['you', 'Your average'], ['last', 'Yesterday'], ['week', 'Last 7 days'], ['dow', 'Same weekday'], ['trend', 'Your trend'], ['link', 'Linked signal']];
   const RANGE = { mood: [1, 5], stress: [1, 5], ready: [0, 100], sleepH: [0, 14], steps: [0, 60000], hrv: [5, 250], rhr: [30, 120] };
-  const ETA = 1, GAMMA = 0.95;
+  const ETA = 1, GAMMA = 0.95, NEED = 3;
+  // the Control room (js/control.js) can stop a part, set its inputs inside fixed limits, and hold new studies for a person
+  const isOn = (id) => !OS.control || OS.control.on(id), input = (id, k, def) => (OS.control ? OS.control.param(id, k) : def), note = (id) => (OS.control ? OS.control.note(id) : '');
   function days(s) {
     if (EN.example && OS.insights) return OS.insights.exampleDays();
     if (!OS.insights) return {};
@@ -59,7 +61,8 @@
     return [P.mu0, you, v[v.length - 1], mean(w7), same.length >= 2 ? mean(same) : you, trend, link].map(c);
   }
   function forecast(s, k, D, opt) {
-    D = D || days(s); const eta = (opt && opt.eta) || ETA, gam = (opt && opt.gamma) || GAMMA;
+    if (!isOn('forecast') && !(opt && opt.force)) return null;
+    D = D || days(s); const eta = (opt && opt.eta) || input('forecast', 'eta', ETA), gam = (opt && opt.gamma) || input('forecast', 'gamma', GAMMA), need = (opt && opt.need) || input('forecast', 'need', NEED);
     const S = OS.learning && OS.learning.SIG.find((x) => x[0] === k); if (!S) return null;
     const age = +(s.profile && s.profile.age) || 40, w = +(s.profile && s.profile.weightKg) || 75, sex = s.profile && s.profile.sex;
     const P = { k, label: S[1], unit: S[2], mu0: S[3](age, w, sex), s0: S[4], sw: S[5], dp: S[6] };
@@ -87,7 +90,7 @@
       out.skill = out.recent.pop ? 1 - out.recent.ens / out.recent.pop : 0;
       out.curve = rows.map((r, i) => (i < 13 ? null : { d: r.d, ens: mae('ens', rows.slice(i - 13, i + 1)), pop: mae('pop', rows.slice(i - 13, i + 1)) })).filter(Boolean);
     }
-    if (H.length >= 3) {
+    if (H.length >= need) {
       const last = H[H.length - 1].d, tmr = dayKey(addDays(new Date(`${last}T12:00:00`), 1)), dow = new Date(`${tmr}T12:00:00`).getDay();
       const p = predict(H, pairs, P, val(last, PARTNER[k]), dow), ens = p.reduce((a, pi, i) => a + pi * weights[i], 0);
       const rmse = recent.length ? Math.sqrt(mean(recent.map((r) => (r.ens - r.x) ** 2))) : P.sw;
@@ -95,7 +98,7 @@
     }
     return out;
   }
-  function forecasts(s) { const D = days(s); return SIGS.map((k) => forecast(s, k, D)).filter(Boolean); }
+  function forecasts(s) { if (!isOn('forecast')) return []; const D = days(s); return SIGS.map((k) => forecast(s, k, D)).filter(Boolean); }
 
   /* ── next test: Thompson sampling over Optimize's levers ── */
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -107,7 +110,8 @@
   }
   const betaDraw = (a, b, r) => { const x = gamma(a, r), y = gamma(b, r); return x / (x + y); };
   const PRIOR = { A: [4, 2], B: [3, 2], C: [2, 2] };
-  function beliefs(s) {
+  function beliefs(s, opt) {
+    const least = (opt && opt.grade) || input('levers', 'grade', 1), gn = { A: 3, B: 2 };
     const L = OS.optimize ? OS.optimize.L : [], O = s.optimize || {}, goals = O.goals || [], added = O.added || {}, M = OS.insights ? OS.insights.M : [];
     let resp = []; try { resp = OS.learning.model(s).responses || []; } catch { resp = []; }
     const dirOf = (label) => (M.find((m) => m[1] === label) || [])[3];
@@ -116,16 +120,18 @@
     // with no goals set, Myo ranks for healthspan; when a red flag needs medical attention, it suggests nothing
     const GT = OS.optimize && OS.optimize.gates ? OS.optimize.gates(s) : null, use = goals.length ? goals : ['longevity'];
     if (GT && GT.paused.length) return [];
-    return L.filter((x) => !['Clinical', 'Supplement'].includes(x[1]) && !(recovering && ['Training', 'Movement'].includes(x[1])) && !(GT && GT.L[x[0]] && GT.L[x[0]].blocked) && use.some((g) => +((x[5] || {})[g]) > 0)).map((x) => {
+    return L.filter((x) => (gn[x[4]] || 1) >= least && !['Clinical', 'Supplement'].includes(x[1]) && !(recovering && ['Training', 'Movement'].includes(x[1])) && !(GT && GT.L[x[0]] && GT.L[x[0]].blocked) && use.some((g) => +((x[5] || {})[g]) > 0)).map((x) => {
       const [a0, b0] = PRIOR[x[4]] || [1.5, 1.5]; let a = a0, b = b0, n = 0, helped = 0;
       resp.filter((r) => r.name === x[2]).forEach((r) => { const dir = dirOf(r.metric); if (!dir || r.d == null || !Number.isFinite(r.d)) return; const good = dir === 'up' ? r.d >= 0.2 : r.d <= -0.2; if (good) { a += 2; helped++; } else b += 2; n++; });
       const W = x[5] || {}, fit = use.reduce((t, g) => t + (+W[g] || 0), 0) / (3 * use.length);
       return { id: x[0], area: x[1], t: x[2], desc: x[3], g: x[4], a, b, n, helped, mean: a / (a + b), fit, since: added[x[0]] || null };
     });
   }
-  function rank(s, day) {
-    const B = beliefs(s), r = rng(hash(`${day || dayKey(new Date())}·engine`));
-    B.forEach((x) => { x.draw = betaDraw(x.a, x.b, r); x.score = x.draw * (0.5 + x.fit); x.explore = x.draw > x.mean + 0.08 && x.n < 2; });
+  function rank(s, day, opt) {
+    if (!isOn('levers') && !(opt && opt.force)) return [];
+    const bold = opt && opt.explore != null ? opt.explore : input('levers', 'explore', 1);
+    const B = beliefs(s, opt), r = rng(hash(`${day || dayKey(new Date())}·engine`));
+    B.forEach((x) => { x.draw = bold ? betaDraw(x.a, x.b, r) : x.mean; x.score = x.draw * (0.5 + x.fit); x.explore = x.draw > x.mean + 0.08 && x.n < 2; });
     return B.sort((p, q) => q.score - p.score);
   }
 
@@ -195,8 +201,9 @@
     return out.sort((a, b) => b.q - a.q);
   }
   // new studies from Live learning (js/watch.js): remove duplicates, re-compose, keep the library's size
-  function absorb(items) {
-    const d = data(), old = new Set(d.kb.map((x) => x.id)), add = (items || []).filter((x) => x && x.id && x.t && !old.has(x.id));
+  function absorb(items, approved) {
+    if (!isOn('library')) return { kept: [] };
+    const d = data(), old = new Set(d.kb.map((x) => x.id)), add = (OS.control && !approved ? OS.control.gate((items || []).filter((x) => x && !old.has(x.id))) : items || []).filter((x) => x && x.id && x.t && !old.has(x.id));
     if (!add.length) return { kept: [] };
     const pool = add.concat(d.kb).sort((a, b) => b.q - a.q), uniq = [];
     pool.forEach((x) => { if (!uniq.some((u) => (u.id && u.id === x.id) || jac(u.t, x.t) >= 0.8)) uniq.push(x); });
@@ -218,7 +225,8 @@
     return '';
   }
   async function learn(s, quiet) {
-    if (EN.busy) return; const d = data(), T = topics(s, d), t0 = Date.now(), run = { at: new Date().toISOString(), topics: T.length, fetched: 0, clean: 0, unique: 0, kept: 0, why: {} };
+    if (EN.busy) return; if (!isOn('library')) { if (!quiet) OS.toast('The research library is stopped in the Control room.'); return; }
+    const d = data(), T = topics(s, d), t0 = Date.now(), run = { at: new Date().toISOString(), topics: T.length, fetched: 0, clean: 0, unique: 0, kept: 0, why: {} };
     EN.err = ''; EN.busy = 'Starting'; if (!quiet) OS.render();
     const fresh = [];
     try {
@@ -237,7 +245,9 @@
       EN.busy = `0 of ${T.length} topics`; if (!quiet && OS.current === 'engine') OS.render();
       await Promise.all([worker(), worker(), worker()]);
       // remove duplicates (same id, or titles that share most words), keeping the better-scored copy
-      const old = new Set(d.kb.map((x) => x.id)), pool = fresh.concat(d.kb).sort((a, b) => b.q - a.q), uniq = [];
+      const old = new Set(d.kb.map((x) => x.id));
+      if (OS.control) { const may = new Set(OS.control.gate(fresh.filter((x) => !old.has(x.id))).map((x) => x.id)), n = fresh.length; for (let i = fresh.length - 1; i >= 0; i--) if (!old.has(fresh[i].id) && !may.has(fresh[i].id)) fresh.splice(i, 1); if (n > fresh.length) run.why['held or outside the Control room limits'] = n - fresh.length; }
+      const pool = fresh.concat(d.kb).sort((a, b) => b.q - a.q), uniq = [];
       pool.forEach((x) => { if (!uniq.some((u) => (u.id && u.id === x.id) || jac(u.t, x.t) >= 0.8)) uniq.push(x); });
       run.unique = uniq.filter((x) => fresh.includes(x) && !old.has(x.id)).length;
       // compose: per topic the 9 strongest plus the 3 newest, then the best 240 overall
@@ -314,9 +324,9 @@
   }
   function forecastTab(s) {
     const F = forecasts(s), f = F.find((x) => x.k === EN.sig) || F[0];
-    if (!f) return '<section class="card"><p class="small muted">The learning model isn’t loaded.</p></section>';
+    if (!f) return note('forecast') || '<section class="card"><p class="small muted">The learning model isn’t loaded.</p></section>';
     return `<section class="card"><div class="card-h"><h2>Tomorrow</h2><span class="muted small">Each forecast with the range it is usually right within (95%)</span></div>
-        <ul class="en-fc">${F.map((x) => `<li class="${x.k === f.k ? 'on' : ''}"><button data-act="en-sig" data-k="${x.k}"><span class="small muted">${esc(x.label)}</span><b class="num">${x.next ? `${fmt(x.next.v, x.dp)}${x.unit ? ` <small>${esc(x.unit)}</small>` : ''}` : '—'}</b><span class="small muted">${x.next ? `${fmt(x.next.lo, x.dp)} to ${fmt(x.next.hi, x.dp)}` : 'Needs 3 days'}</span></button></li>`).join('')}</ul></section>
+        <ul class="en-fc">${F.map((x) => `<li class="${x.k === f.k ? 'on' : ''}"><button data-act="en-sig" data-k="${x.k}"><span class="small muted">${esc(x.label)}</span><b class="num">${x.next ? `${fmt(x.next.v, x.dp)}${x.unit ? ` <small>${esc(x.unit)}</small>` : ''}` : '—'}</b><span class="small muted">${x.next ? `${fmt(x.next.lo, x.dp)} to ${fmt(x.next.hi, x.dp)}` : `Needs ${input('forecast', 'need', NEED)} days`}</span></button></li>`).join('')}</ul></section>
       <div class="grid g-2">
         <section class="card"><div class="card-h"><h2>${esc(f.label)}: what Myo trusts now</h2></div>
           <ul class="en-w">${EXPERTS.map(([, t], i) => `<li><span class="small">${t}</span><span class="en-wb"><i style="width:${Math.round(f.weights[i] * 100)}%"></i></span><span class="num small">${Math.round(f.weights[i] * 100)}%</span></li>`).join('')}</ul>
@@ -402,7 +412,7 @@
       ['How it improves', 'Forecasters that miss lose weight; beliefs move with each finished test; new studies join the library every day and it is fully re-read every week, with weak, retracted and duplicate studies thrown out; strong new evidence flags the rules it touches for a person to review. Advice never changes by itself.'],
       ['Limits', 'Associations in your data are not proof of cause. Check-ins and wearables are noisy. Abstracts are not full papers. Estimates and screening only, never a diagnosis.'],
       ['What it never does', 'Suggest, start, stop or dose a medicine or hormone. Sell or share your data. Read private or paywalled sites, or crawl sites against their rules. Train a shared model on your record without your yes.'],
-      ['Who decides', 'You. Coaches and clinicians review cases; Myo drafts inside fixed limits.']
+      ['Who decides', 'You. Coaches and clinicians review cases; Myo drafts inside fixed limits. The Control room can stop any part, change its inputs inside fixed limits, and hold new studies until a person approves them.']
     ];
     return `<section class="card"><div class="card-h"><h2>Open model card</h2><span class="muted small">Engine v1 · Myo ${esc(OS.VERSION)} (build ${OS.BUILD})</span></div>
         <dl class="en-card">${ROWS.map(([t, x]) => `<dt>${t}</dt><dd class="small">${esc(x)}</dd>`).join('')}</dl>
@@ -423,7 +433,7 @@
         <div class="en bc fl"><div class="row en-top"><div class="seg kt-tabs" role="tablist" aria-label="Self-learning engine">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${EN.tab === k}" data-act="en-tab" data-t="${k}">${l}</button>`).join('')}</div>
           ${['loop', 'forecast', 'next'].includes(EN.tab) ? `<button class="btn ghost sm" data-act="en-example">${EN.example ? 'Back to your data' : 'See a member with 60 days'}</button>` : ''}</div>
           ${EN.example && ['loop', 'forecast', 'next'].includes(EN.tab) ? '<p class="small muted">Example daily data, not saved and not yours.</p>' : ''}
-          ${body}</div>`;
+          ${{ loop: note('forecast'), next: note('levers'), lib: note('library') }[EN.tab] || ''}${body}</div>`;
     },
     mount(root) {
       const d = data();
@@ -456,6 +466,7 @@
   OS.act('en-keep', (el) => {
     const x = EN.res && EN.res.list && EN.res.list[+el.dataset.i]; if (!x) return; const d = data();
     if (d.kb.some((u) => u.id === x.id)) { OS.toast('Already in the library'); return; }
+    if (!isOn('library')) { OS.toast('The research library is stopped in the Control room.'); return; }
     const { score, share, ...keep } = x; d.kb.unshift({ ...keep, topic: 'search' }); d.kb = d.kb.slice(0, 260); write(d); OS.toast('Added to the library');
   });
   OS.act('en-download', () => {

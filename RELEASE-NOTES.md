@@ -1,4 +1,4 @@
-# Myo 2.21.2 (build 123) — release notes · Beta 1 · Product scan
+# Myo 2.22.0 (build 124) — release notes · Beta 1 · Product scan
 
 Released 29 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-134 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+135 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,16 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.22.0 (build 124): Control room
+
+- **One place to steer or stop every model.** Four modes: Normal, Careful, Inspection and Stop. A scroll wheel shows each core with what it takes in, gives out and never does, and an on and off switch.
+- **Model inputs inside fixed limits.** A change is tested on made-up example days, needs a reason, is recorded and can be undone.
+- **A person can decide what Myo learns.** New studies can wait for approval, with limits on evidence, size and age.
+- **Safety checks every day.** Myo asks itself what a reviewer would ask. A core that fails stops by itself. Emergency, crisis answers, the surgery pause and recall checks can't be switched off here.
+- **Official notices.** New FDA, FTC and HHS notices from the US Federal Register that could affect Myo, for a person to decide on.
+- **A record and a report.** Every change is chained so an edited entry shows, and the report holds no health data. It supports a review; it isn't proof of compliance.
+- **A policy for everyone.** Merakinetics can stop a core on every device by publishing one file. It can only make Myo stricter.
 
 ## New in 2.21.2 (build 123): beta feedback has an inbox
 

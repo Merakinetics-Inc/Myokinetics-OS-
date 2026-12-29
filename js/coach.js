@@ -191,6 +191,7 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
     const s = OS.state, sc = OS.scores(s), ql = q.toLowerCase();
     const u = OS.twinsec && OS.twinsec.urgent ? OS.twinsec.urgent(q) : null;
     if (u) { if (u.now && u.go) setTimeout(() => OS.go(u.go), 0); return `${u.say}\n\nThe red **SOS** button at the top opens Emergency.`; }
+    if (OS.control && !OS.control.on('coach')) return `Coach is stopped. ${OS.control.why('coach')} You can turn it back on in the **Control room**.`;
     if (MEDS.test(q) || (HORMONES.test(q) && !namedMarker(q, sc))) return 'I can\'t advise on medicines, supplements or doses, or add them from here. Your prescriber or pharmacist can help. **Medicines** keeps your own log.';
     const added = addToPlan(q, s); if (added) return added;
 
@@ -243,7 +244,7 @@ Mind: if the member mentions suicide, self-harm or a crisis, respond with care, 
     // inside Claude: Claude's sample capability; on Myo's own web address: the myo-ai function, for signed-in members
     const sample = (OS.caps && OS.caps.sample) || (OS.myoAi && OS.myoAi.ready() ? OS.myoAi.sample : null);
     let answer = '', err = null;
-    if (!sample) { await new Promise((r) => setTimeout(r, 500)); answer = offlineAnswer(text) + `\n\n*${offlineNote()}*`; }
+    if (!sample || (OS.control && !OS.control.on('coach'))) { await new Promise((r) => setTimeout(r, 500)); answer = offlineAnswer(text) + `\n\n*${offlineNote()}*`; }
     else {
       const hist = OS.state.chat.filter((m) => !m.err).slice(-12);
       const msgs = []; hist.forEach((m) => { const last = msgs[msgs.length - 1]; if (last && last.role === m.role) last.content += '\n' + m.content; else msgs.push({ role: m.role, content: m.content }); });

@@ -71,6 +71,7 @@
         <section class="card"><div class="card-h"><h2>Accountability</h2></div>
           <ul class="aft-list small"><li>This is Myo ${esc(OS.VERSION)} (build ${esc(OS.BUILD)}). Every release is described in public release notes.</li>
             <li>Before every release, an automated test run checks every page, the safety rules, privacy, and the website and app-store builds; a daily check confirms the live site still works.</li>
+            <li>The ${a('control', 'Control room')} can stop or limit any model, holds new studies until a person approves them, and keeps a record a reviewer can follow.</li>
             <li>Staff role changes and facility staff changes are recorded with who made them and when.</li>
             <li>How Myo is built, part by part: ${a('system', 'System')}. The rules in full: <a href="privacy.html">privacy policy</a> and <a href="terms.html">terms</a>.</li></ul>
           <p class="fine">${esc(OS.SAFETY)}</p></section>`;
