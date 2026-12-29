@@ -66,7 +66,7 @@
       </section>
       <section class="card"><div class="card-h"><h2>Add food</h2><span class="muted small">Search, barcode or by hand</span></div>
         <form data-submit="kit-search" class="row kt-search"><label class="sr" for="kt-q">Search foods</label><input id="kt-q" name="q" type="search" placeholder="Search foods, e.g. Greek yogurt" value="${esc(K.q)}" autocomplete="off"><button class="btn" ${K.busy ? 'disabled' : ''}>${K.busy ? 'Searching…' : 'Search'}</button></form>
-        <form data-submit="kit-code" class="row kt-search"><label class="sr" for="kt-code">Barcode</label><input id="kt-code" name="code" inputmode="numeric" placeholder="Barcode number" autocomplete="off">${'BarcodeDetector' in window ? `<button type="button" class="btn ghost" data-act="kit-scan">${K.scan ? 'Stop camera' : 'Scan'}</button>` : ''}<button class="btn ghost">Look up</button></form>
+        <form data-submit="kit-code" class="row kt-search"><label class="sr" for="kt-code">Barcode</label><input id="kt-code" name="code" inputmode="numeric" placeholder="Barcode number" autocomplete="off">${navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? `<button type="button" class="btn ghost" data-act="kit-scan">${K.scan ? 'Stop camera' : 'Scan'}</button>` : ''}<button class="btn ghost">Look up</button></form>
         ${K.scan ? '<video id="kt-video" class="kt-video" playsinline muted aria-label="Camera view for barcode scanning"></video>' : ''}
         ${K.err ? `<p class="acct-err small" role="alert">${esc(K.err)}</p>` : ''}${pick}${hits}
         <details class="kt-manual"><summary>Add by hand</summary>
@@ -169,16 +169,16 @@
         ${body}`;
     },
     mount(root) {
-      let stream = null, t = null;
+      let stream = null, t = null, off = false;
       if (K.scan) {
         const v = root.querySelector('#kt-video');
         navigator.mediaDevices && navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then((st) => {
+          if (off) { st.getTracks().forEach((x) => x.stop()); return; }
           stream = st; v.srcObject = st; v.play();
-          const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-          t = setInterval(async () => { try { const r = await det.detect(v); if (r.length) { K.scan = null; lookup(r[0].rawValue); } } catch { /* keep trying */ } }, 350);
+          t = OS.barcode.watch(v, (code) => { K.scan = null; lookup(code); });
         }).catch(() => { K.scan = null; K.err = "The camera couldn't start here. Type the barcode number instead."; OS.render(); });
       }
-      return () => { if (t) clearInterval(t); if (stream) stream.getTracks().forEach((x) => x.stop()); };
+      return () => { off = true; if (t) t(); if (stream) stream.getTracks().forEach((x) => x.stop()); };
     }
   });
 

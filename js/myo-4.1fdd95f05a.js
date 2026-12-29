@@ -1,5 +1,5 @@
-/* Myo page scripts, bundle 4: 31 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"symmetry.js"],[592,"doctor.js"],[1037,"practice.js"],[1798,"beta.js"],[1954,"brainrec.js"],[2658,"moveanat.js"],[3135,"mindset.js"],[3479,"ephem.js"],[3603,"design.js"],[3797,"afterdeath.js"],[3947,"facility.js"],[4502,"ptbiz.js"],[4814,"ptcoach.js"],[4989,"ptyear.js"],[5136,"pemf.js"],[5319,"evstats.js"],[5389,"evlab.js"],[5712,"efficacy.js"],[5925,"education.js"],[6057,"governance.js"],[6139,"biomech.js"],[6281,"emotions.js"],[6397,"engine.js"],[6883,"gut.js"],[7135,"eatout.js"],[7269,"glp.js"],[7385,"wbscan.js"],[7583,"citations.js"],[7588,"watch.js"],[8006,"adopt.js"],[8319,"livescan.js"]];
+/* Myo page scripts, bundle 4: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"symmetry.js"],[592,"doctor.js"],[1037,"practice.js"],[1798,"beta.js"],[1955,"brainrec.js"],[2659,"moveanat.js"],[3136,"mindset.js"],[3480,"ephem.js"],[3604,"design.js"],[3798,"afterdeath.js"],[3948,"facility.js"],[4503,"ptbiz.js"],[4815,"ptcoach.js"],[4990,"ptyear.js"],[5137,"pemf.js"],[5320,"evstats.js"],[5390,"evlab.js"],[5713,"efficacy.js"],[5926,"barcode.js"],[5988,"prodscan.js"],[6135,"waitlist.js"],[6187,"tdcs.js"],[6281,"education.js"],[6413,"governance.js"],[6495,"biomech.js"],[6637,"emotions.js"],[6753,"engine.js"],[7239,"gut.js"],[7491,"eatout.js"],[7625,"glp.js"],[7741,"wbscan.js"],[7939,"citations.js"],[7944,"watch.js"]];
 try {
 /* ═══ MYO — SYMMETRY LAB: left-right imbalances, dominant and non-dominant sides, and neural retraining ═══
    Your sides · which hand, foot and eye lead (Edinburgh Handedness Inventory short form), every left-right measure
@@ -1889,6 +1889,7 @@ try {
             <p class="fine">You see the whole report before you send it.${to ? ' Add a screenshot in your email app if it helps.' : ''} Please don't include anyone else's health details.</p></form>`}
         </section>
         <div class="stack">
+          ${OS.STORE ? '' : `<section class="card"><div class="card-h"><h2>Know someone who’d like Myo?</h2></div><p class="small">We’re inviting people in small groups through 2027. <a href="waitlist.html?src=friend">Send them the waitlist</a>.</p></section>`}
           <section class="card"><div class="card-h"><h2>How the beta works</h2></div>
             <ul class="small bt-how"><li>A round runs about three weeks, four missions a week.</li><li>The team reads every report each week and fixes what blocks people first.</li>
               <li>Choose <b>Blocks me</b> if you can't sign in, data is lost, the app freezes, or a health number or warning looks wrong.</li>
@@ -5846,7 +5847,7 @@ try {
       ${card('How to read this', '<p class="small">On each bar, the line in the middle means no difference and right means better. The dot is the best estimate and the bar is the range it could be. <b>Every bar has its own scale</b>, so don’t compare lengths between products.</p><p class="small">Figures come from each study’s published summary, so “Not stated” means the summary didn’t say. One study per line isn’t the whole story, and an average doesn’t predict what will happen to you. Talk to a clinician or pharmacist before starting or stopping anything.</p>')}`;
   }
   function meaTab() {
-    const L = U.lab; return `${card('What to measure', `${sel('Kind', 'how', KINDS, U.how).replace('<select', '<select data-change="eff-how"')}<dl class="cel-facts wide">${HOW[U.how].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}.</dd></div>`).join('')}</dl><p class="small">How to take each reading, and how much it wobbles, is in <a href="#evlab">Evidence lab</a>, under Measures.</p>`)}
+    const L = U.lab; return `${card('What to measure', `${sel('Kind', 'how', KINDS, U.how).replace('<select', '<select data-change="eff-how"')}<dl class="cel-facts wide">${HOW[U.how].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}.</dd></div>`).join('')}</dl>${OS.evlab ? '<p class="small">How to take each reading, and how much it wobbles, is in <a href="#evlab">Evidence lab</a>, under Measures.</p>' : ''}`)}
       ${card('Does the pack match the label?', `<form data-submit="eff-lab" class="ptb-form" autocomplete="off"><div class="ptb-two">${fld('Amount on the label', 'label', L ? L.label : '', 'required inputmode="decimal"')}${sel('The nutrient was', 'nat', [['0', 'Added to the product'], ['1', 'Naturally in the food']], L && L.nat ? '1' : '0')}</div>${fld('Lab results, one for each batch, in the same unit', 'lots', L ? L.raw : '', 'required placeholder="24.1, 25.3, 23.8"')}<button class="btn">Check</button></form>${L ? (L.r ? `<div class="ptb-tiles">${tile('Average', `${Math.round(L.r.mean)}%`, 'of the label')}${tile('Lowest batch', `${Math.round(L.r.lo)}%`)}${tile('Highest batch', `${Math.round(L.r.hi)}%`)}</div><p><b>${L.r.ok ? 'Meets the label.' : `Below the ${L.r.need}% it needs.`}</b>${L.r.high ? ' It’s well over the label, which can be a safety problem for some vitamins, minerals and stimulants.' : ''}${L.r.n < 3 ? ' Test at least three batches before you rely on this.' : ''}</p>` : '<p class="small">Type the results as numbers, with a comma between them.</p>') : ''}<p class="fine">US food label rules expect added nutrients to reach the amount declared, and natural ones to reach 80% of it. This is a quick check, not the official sampling method. ${ext(R.lab[1], R.lab[0])}</p>`)}`;
   }
   function listTab(d) {
@@ -5885,14 +5886,14 @@ try {
     title: 'Efficacy standard', icon: 'efficacy',
     render() {
       const d = read(), p = d.items.find((x) => x.id === U.id);
-      return `<div class="ptb-np">${OS.ui.head('Water, food, nutrients, supplements and medicines', 'Efficacy standard', 'See what works in one format, measure it the same way, and prove a product before you make a claim.')}</div><div class="cel ptb eff">${DEMO ? `<div class="banner ptb-np"><strong>Example product.</strong> Everything here is made up and nothing is saved. ${btn('undemo', 'Leave the example')}</div>` : ''}${p ? `<div class="row ptb-np">${btn('go', '← All products', { id: '' })}<b>${esc(p.name || 'New product')}</b></div><div class="ptb-np">${seg([['steps', 'Steps'], ['sheet', 'Fact sheet']], U.sub, 'sub', 'Product file')}</div>${U.sub === 'sheet' ? sheetView(p) : stepsView(p)}` : `${seg([['cmp', 'Compare'], ['mea', 'Measure'], ['prv', 'Prove it']], U.tab, 'tab', 'Efficacy standard')}${{ cmp: cmpTab, mea: meaTab, prv: () => listTab(d) }[U.tab]()}`}</div>`;
+      return `<div class="ptb-np">${OS.ui.head('Water, food, nutrients, supplements and medicines', 'Efficacy standard', 'See what works in one format, measure it the same way, and prove a product before you make a claim.')}${OS.views.prodscan ? '<p class="small pf-link"><a href="#prodscan">Have a product in your hand? Scan it</a></p>' : ''}</div><div class="cel ptb eff">${DEMO ? `<div class="banner ptb-np"><strong>Example product.</strong> Everything here is made up and nothing is saved. ${btn('undemo', 'Leave the example')}</div>` : ''}${p ? `<div class="row ptb-np">${btn('go', '← All products', { id: '' })}<b>${esc(p.name || 'New product')}</b></div><div class="ptb-np">${seg([['steps', 'Steps'], ['sheet', 'Fact sheet']], U.sub, 'sub', 'Product file')}</div>${U.sub === 'sheet' ? sheetView(p) : stepsView(p)}` : `${seg([['cmp', 'Compare'], ['mea', 'Measure']].concat(OS.evlab ? [['prv', 'Prove it']] : []), U.tab, 'tab', 'Efficacy standard')}${{ cmp: cmpTab, mea: meaTab, prv: () => listTab(d) }[U.tab]()}`}</div>`;
     }
   });
 
   /* ── actions ── */
   const act = (n, f) => OS.act(`eff-${n}`, f), val = (f, k) => (f.elements[k] ? f.elements[k].value : ''), on = (f, k) => f.elements[k].checked, top = () => { const m = document.getElementById('main'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); };
   const mine = (fn, msg = 'Saved') => edit((d) => { const p = d.items.find((x) => x.id === U.id); return p ? fn(p) : false; }, msg), nums = (t) => String(t).split(/\s*[;\n]\s*|\s*,\s+|\s+|,/).filter(Boolean).map(num);
-  act('tab', (el) => { U.id = null; U.tab = ['cmp', 'mea', 'prv'].includes(el.dataset.t) ? el.dataset.t : 'cmp'; OS.render(); top(); });
+  act('tab', (el) => { U.id = null; U.tab = ['cmp', 'mea'].concat(OS.evlab ? ['prv'] : []).includes(el.dataset.t) ? el.dataset.t : 'cmp'; OS.render(); top(); });
   act('sub', (el) => { U.sub = el.dataset.t === 'sheet' ? 'sheet' : 'steps'; OS.render(); top(); });
   act('kind', (el) => { U.kind = el.dataset.k; OS.render(); });
   OS.change('eff-how', (el) => { U.how = HOW[el.value] ? el.value : 'water'; OS.render(); });
@@ -5919,6 +5920,361 @@ try {
   act('print', () => { document.body.classList.add('ptb-print'); const off = () => { document.body.classList.remove('ptb-print'); window.removeEventListener('afterprint', off); }; window.addEventListener('afterprint', off); window.print(); });
 
   OS.efficacy = { read, shape, shapeP, EV, KINDS, benefit, verdict, score, assay, steps, ready, sheet, blocks, plain, sample, DISEASE, demoOn: () => !!DEMO, status() { const n = DEMO ? 0 : read().items.length; return [n ? n1(n, 'product file') : 'What works, in one format', 'muted']; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — BARCODE READER: reads the barcodes on food, drinks, supplements and medicines from a camera or a photo ═══
+   Reads EAN-13, UPC-A, EAN-8 and UPC-E with Myo's own code, so it works on iPhone and Android, where the browser's own
+   reader is often missing, and with no connection. Pictures stay in memory and are never stored or sent.
+   How: takes lines across the picture (and down it, for sideways codes), finds the light and dark bars against their
+   surroundings, measures them between pixels, and matches each group of bars to a digit. A code counts only when its
+   check digit is right and more than one line agrees.
+   OS.barcode: decode(gray, w, h) → { code, type, votes } or null · fromImage(source) · watch(video, found) → stop() */
+(function () {
+  'use strict';
+  const L = ['3211', '2221', '2122', '1411', '1132', '1231', '1114', '1312', '1213', '3112'].map((p) => [...p].map(Number)), G = L.map((p) => p.slice().reverse());
+  const PAR = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'], EPAR = ['GGGLLL', 'GGLGLL', 'GGLLGL', 'GGLLLG', 'GLGGLL', 'GLLGGL', 'GLLLGG', 'GLGLGL', 'GLGLLG', 'GLLGLG'];
+  function valid(c) { if (!/^(\d{8}|\d{12,14})$/.test(c)) return false; let s = 0; for (let i = c.length - 2, w = 3; i >= 0; i--, w = 4 - w) s += +c[i] * w; return (10 - (s % 10)) % 10 === +c[c.length - 1]; }
+  // a short UPC-E code written out in full
+  function fromE(d, sys, chk) { const l = +d[5], m = l < 3 ? `${d.slice(0, 2)}${l}0000${d.slice(2, 5)}` : l === 3 ? `${d.slice(0, 3)}00000${d.slice(3, 5)}` : l === 4 ? `${d.slice(0, 4)}00000${d[4]}` : `${d.slice(0, 5)}0000${l}`; return `${sys}${m}${chk}`; }
+
+  // one line of brightness → the widths of its bars and gaps, first one light
+  function runs(a, n, win, bias) {
+    const S = new Float64Array(n + 1); for (let i = 0; i < n; i++) S[i + 1] = S[i] + a[i]; const E = [0]; let dark = false, pd = 0;
+    for (let i = 0; i < n; i++) { const lo = Math.max(0, i - win), hi = Math.min(n, i + win + 1), d = (S[hi] - S[lo]) / (hi - lo) - bias - a[i]; if (i && (d > 0) !== dark) { E.push(i - 1 + Math.min(1, Math.abs(pd) / (Math.abs(pd) + Math.abs(d) || 1)) + 0.5); dark = !dark; } else if (!i && d > 0) { E.push(0); dark = true; } pd = d; }
+    E.push(n); const W = []; for (let i = 1; i < E.length; i++) W.push(E[i] - E[i - 1]); return W;
+  }
+  function digit(W, i, two) {
+    const t = W[i] + W[i + 1] + W[i + 2] + W[i + 3]; let b = null, e1 = 9, e2 = 9; for (let s = 0; s < (two ? 2 : 1); s++) for (let d = 0; d < 10; d++) { const p = (s ? G : L)[d]; let e = 0; for (let k = 0; k < 4; k++) { const x = (W[i + k] / t) * 7 - p[k]; e += x * x; } if (e < e1) { e2 = e1; e1 = e; b = [d, s]; } else if (e < e2) e2 = e; }
+    return e1 < 0.9 && e2 - e1 > 0.2 ? b : null;
+  }
+  const even = (W, i, n, m, tol) => { for (let k = 0; k < n; k++) if (Math.abs(W[i + k] - m) > m * tol) return false; return true; };
+  function side(W, i, n, two) { let c = '', p = ''; for (let k = 0; k < n; k++) { const d = digit(W, i + k * 4, two); if (!d) return null; c += d[0]; p += d[1] ? 'G' : 'L'; } return [c, p]; }
+  const sum = (W, i, n) => { let s = 0; for (let k = 0; k < n; k++) s += W[i + k]; return s; };
+  function line(W) {
+    for (let i = 1; i < W.length - 26; i += 2) {
+      const m = (W[i] + W[i + 1] + W[i + 2]) / 3; if (W[i - 1] < m * 4 || !even(W, i, 3, m, 0.6)) continue;
+      if (i + 59 < W.length) { const u = sum(W, i, 59) / 95; if (Math.abs(u - m) < m * 0.45 && even(W, i + 27, 5, u, 0.75) && even(W, i + 56, 3, u, 0.75) && W[i + 59] > u * 3) { const a = side(W, i + 3, 6, true), b = a && side(W, i + 32, 6, false), f = a ? PAR.indexOf(a[1]) : -1; if (b && f >= 0) { const c = `${f}${a[0]}${b[0]}`; if (valid(c)) return [c, f ? 'EAN-13' : 'UPC-A']; } } }
+      if (i + 43 < W.length) { const u = sum(W, i, 43) / 67; if (Math.abs(u - m) < m * 0.45 && even(W, i + 19, 5, u, 0.7) && even(W, i + 40, 3, u, 0.7) && W[i + 43] > u * 4) { const a = side(W, i + 3, 4, false), b = a && side(W, i + 24, 4, false); if (b && valid(a[0] + b[0])) return [a[0] + b[0], 'EAN-8']; } }
+      if (i + 33 < W.length) { const u = sum(W, i, 33) / 51; if (Math.abs(u - m) < m * 0.4 && even(W, i + 27, 6, u, 0.6) && W[i + 33] > u * 5) { const a = side(W, i + 3, 6, true); if (a) { const k = EPAR.indexOf(a[1]), inv = EPAR.indexOf([...a[1]].map((q) => (q === 'G' ? 'L' : 'G')).join('')), c = k >= 0 ? fromE(a[0], 0, k) : inv >= 0 ? fromE(a[0], 1, inv) : ''; if (c && valid(c)) return [`0${c}`, 'UPC-E']; } } }
+    } return null;
+  }
+  // undoes some blur along the line
+  function sharp(a, n, r) { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = a[i] * 2.2 - 0.6 * (a[Math.max(0, i - r)] + a[Math.min(n - 1, i + r)]); return o; }
+  function decode(g, w, h, opt = {}) {
+    const V = {}, N = opt.lines || 48; let best = null; const need = opt.votes || 2, vote = (r) => { if (!r) return; const q = V[r[0]] = V[r[0]] || { code: r[0], type: r[1], votes: 0 }; q.votes++; if (!best || q.votes > best.votes) best = q; };
+    for (const turn of [0, 1]) {
+      const n = turn ? h : w, m = turn ? w : h, a = new Float32Array(n); if (n < 60) continue;
+      for (let k = 0; k < N; k++) {
+        const o = (k % 2 ? -1 : 1) * Math.ceil(k / 2), y = Math.round(m / 2 + (o * m) / (N + 2)); if (y < 3 || y >= m - 3) continue;
+        for (let i = 0; i < n; i++) a[i] = turn ? (g[i * w + y - 1] + 2 * g[i * w + y] + g[i * w + y + 1]) / 4 : (g[(y - 1) * w + i] + 2 * g[y * w + i] + g[(y + 1) * w + i]) / 4;
+        const b1 = sharp(a, n, 1), b2 = sharp(a, n, 2); if (!k || k % 3 === 0) { for (let i = 0; i < n; i++) { let q = 0; for (let z = -3; z <= 3; z++) q += turn ? g[i * w + y + z] : g[(y + z) * w + i]; b2[i] = q / 7; } }
+        for (const [src, win, bias] of [[a, n / 24, 4], [a, n / 12, 6], [b1, n / 24, 4], [b2, n / 24, 3], [a, n / 48, 3], [b1, n / 60, 2]]) { const W = runs(src, n, Math.max(6, Math.round(win)), bias); if (W.length < 34) continue; const r = line(W) || line(W.length % 2 ? W.slice().reverse() : [n, ...W.slice().reverse()]); if (r) { vote(r); break; } }
+        if (best && best.votes >= need + 1) return best;
+      }
+    }
+    const O = Object.values(V).sort((p, q) => q.votes - p.votes); return O[0] && O[0].votes >= need && (!O[1] || O[0].votes >= O[1].votes * 2) ? O[0] : null;
+  }
+  function gray(src, sw, sh, max) { const k = Math.min(1, max / Math.max(sw, sh)), w = Math.round(sw * k), h = Math.round(sh * k), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h); for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8; return [g, w, h]; }
+  function fromImage(img) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height; for (const m of [1200, 700, 2000]) { if (m > 1200 && Math.max(w, h) <= 1200) break; const r = decode(...gray(img, w, h, m)); if (r) return r; } return null; }
+  // looks at a playing video about six times a second until it finds a code twice in a row
+  function watch(video, found) {
+    let on = true, last = ''; const see = () => { if (!on) return; if (video.videoWidth) { let r = null; try { r = decode(...gray(video, video.videoWidth, video.videoHeight, 960), { lines: 28 }); } catch { /* frame not ready */ } if (r) { if (r.code === last) { on = false; found(r.code, r.type); return; } last = r.code; } } setTimeout(see, 160); }; see(); return () => { on = false; };
+  }
+  OS.barcode = { decode, fromImage, watch, valid };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — PRODUCT SCAN: point the camera at food, drinks, supplements, medicines, water strips or cleaners ═══
+   Barcode · Myo's own reader (js/barcode.js), then Open Food Facts for what's in it. Only the barcode is sent
+   Label   · a photo is read into words on this device (Tesseract, loaded the first time), and the member can fix them.
+             Myo picks out ingredients and amounts, marketing claims, hidden blends, quality seals and batch details
+   Water   · a photo of a dipped test strip beside its color chart. The member taps the pad and the chart squares; Myo
+             compares the colors in the same light and reads a value, beside the US limit where there is one
+   Cleaner · the same label reader for signal words, hazard codes, EPA registration and how long to leave it wet, with
+             what must never be mixed
+   What it says: whether there is good evidence for what's in a product (js/efficacy.js, js/enhance.js), what the label
+   gets wrong, and what only a lab or a fair test can show. A picture can't measure what is inside a pill, a bottle or
+   clear water, so nothing here is called tested, pure, safe or proven. Loose pills are never identified.
+   Privacy: pictures stay in memory and are never stored or sent. A short list of past scans stays on this device
+   (localStorage "myo-prodscan"), is in "Download my data" and goes with "Delete my data". Never sent to Myo AI. */
+(function () {
+  'use strict';
+  const { esc, dayKey, uid } = OS;
+  const KEY = 'myo-prodscan', TJ = 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/', TC = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.1.2', TL = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int', SRI = 'sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED';
+  const clean = (v, n = 80) => String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n), n1 = (n, w, p) => `${n} ${n === 1 ? w : p || `${w}s`}`;
+  const read = () => { let d = {}; try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* first visit */ } return { log: (Array.isArray(d.log) ? d.log : []).filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).map((x) => ({ id: clean(x.id, 40) || uid(), d: x.d, m: MODES.some(([k]) => k === x.m) ? x.m : 'bar', n: clean(x.n, 90), t: clean(x.t, 160) })).slice(-60) }; };
+  const save = (fn, msg) => { const d = read(); fn(d); try { localStorage.setItem(KEY, JSON.stringify(d)); if (msg) OS.toast(msg); } catch { OS.toast('This device is out of room, so that wasn’t saved.'); } OS.render(); };
+  const MODES = [['bar', 'Barcode'], ['label', 'Label'], ['water', 'Water strip'], ['chem', 'Cleaner or chemical']];
+
+  /* ── what's in it → what's known about it. pattern, evidence entry (PubMed id in Efficacy standard) or Stack id ── */
+  const KNOW = [
+    [/\bcaffein|\bguarana|green tea extract|coffee extract/i, 'Caffeine', 29876876, 'caffeine', 'Trials used 3 to 6 mg for each kg of body weight.'], [/\bcreatine/i, 'Creatine', 35986981, 'creatine'], [/\b(whey|casein|protein (isolate|concentrate|blend)|soy protein|pea protein|\bprotein\b)/i, 'Protein', 28698222, 'protein', 'Extra protein helped people who train, and only up to a daily total.'],
+    [/\bvitamin d\b|\bvitamin d3\b|cholecalciferol/i, 'Vitamin D', 35939577, 'vitd', 'The trial gave 2,000 IU a day to people not chosen for low vitamin D.'], [/\bfolic acid|\bfolate|methylfolate/i, 'Folic acid', 26662928], [/\biron\b(?! man)|ferrous|ferric/i, 'Iron', 29626044, 'iron'], [/\b(sodium|salt)\b/i, 'Salt', 23558162, 'sodium', 'That trial was about eating less of it.'], [/\bfib(er|re)\b|psyllium|inulin/i, 'Fiber', 30638909],
+    [/\bacetaminophen|\bparacetamol/i, 'Acetaminophen', 30801133], [/semaglutide/i, 'Semaglutide', 33567185], [/\b\w+vastatin\b/i, 'Statin', 21067804], [/testosterone|androst\w+|\bsarms?\b|ostarine|ligandrol|\brad-?140\b|trenbolone|nandrolone|stanozolol|oxandrolone/i, 'Anabolic drug', 8637535],
+    [/beta[- ]?alanine/i, 'Beta-alanine', null, 'betaala'], [/sodium bicarbonate/i, 'Sodium bicarbonate', null, 'bicarb'], [/beet ?root|\bnitrate/i, 'Nitrate from beetroot', null, 'nitrate'], [/omega[- ]?3|fish oil|\bepa\b|\bdha\b/i, 'Omega-3', null, 'omega3'], [/collagen/i, 'Collagen', null, 'collagen'], [/magnesium/i, 'Magnesium', null, 'mg'], [/tart cherry/i, 'Tart cherry', null, 'cherry'], [/citrulline/i, 'Citrulline', null, 'citrulline'], [/ashwagandha/i, 'Ashwagandha', null, 'ashwa'], [/\bbcaas?\b|branched[- ]chain/i, 'BCAAs', null, 'bcaa'], [/olive oil/i, 'Olive oil, as part of a Mediterranean diet', 29897866]
+  ];
+  const GR = { A: 'Strong evidence', B: 'Good evidence', C: 'Mixed evidence', D: 'Not worth it' };
+  function known(text) {
+    const out = []; KNOW.forEach(([re, n, id, st, note]) => { if (!re.test(text)) return; const e = id && OS.efficacy ? OS.efficacy.EV.find((x) => x.id === id) : null, s = st && OS.stack ? OS.stack.SUPPS.find((x) => x.id === st) : null; if (!e && !s) return; out.push({ n, v: e ? OS.efficacy.verdict(e)[0] : GR[s.grade], what: e ? `${e.o}: ${e.s.charAt(0).toLowerCase()}${e.s.slice(1)}.` : s.does, note: note || (e ? e.h : ''), url: e ? `https://pubmed.ncbi.nlm.nih.gov/${e.id}/` : '', src: e ? e.src : '' }); }); return out;
+  }
+
+  /* ── reading a label ── */
+  const casOk = (c) => { const m = /^(\d{2,7})-(\d{2})-(\d)$/.exec(c); if (!m) return false; const s = [...(m[1] + m[2])].reverse().reduce((a, x, i) => a + x * (i + 1), 0); return s % 10 === +m[3]; };
+  const SEAL = [[/nsf[\s-]*(certified)?/i, 'NSF', 'https://www.nsfsport.com/certified-products/'], [/\busp\b[\s-]*(verified)?/i, 'USP', 'https://www.quality-supplements.org/usp_verified_products'], [/informed[\s-]*(sport|choice)/i, 'Informed Sport', 'https://sport.wetestyoutrust.com/supplement-search']];
+  const HC = { H224: 'Extremely flammable', H225: 'Highly flammable', H226: 'Flammable', H290: 'Can corrode metal', H301: 'Toxic if swallowed', H302: 'Harmful if swallowed', H304: 'Can be fatal if swallowed and enters the airways', H311: 'Toxic on skin', H314: 'Causes severe skin burns and eye damage', H315: 'Irritates skin', H317: 'Can cause a skin allergy', H318: 'Causes serious eye damage', H319: 'Irritates eyes', H331: 'Toxic if breathed in', H332: 'Harmful if breathed in', H334: 'Can cause asthma or breathing trouble', H335: 'Irritates the airways', H336: 'Can cause drowsiness', H340: 'Can cause genetic defects', H350: 'Can cause cancer', H351: 'Suspected of causing cancer', H360: 'Can harm fertility or an unborn child', H372: 'Damages organs with long use', H400: 'Very toxic to water life', H410: 'Very toxic to water life, for a long time' };
+  const HYPE = /\b(clinically (proven|tested)|doctor (recommended|approved)|guaranteed|miracle|detox\w*|cleanse|boosts? (your )?(metabolism|immun\w+)|burns? fat|fat burner|anti-?aging|no side effects|100% (safe|natural)|instant results)\b/ig;
+  function parse(raw) {
+    const t = String(raw || '').replace(/[|]/g, 'l').replace(/\u00b5/g, 'µ'), L = t.split(/\r?\n/).map((x) => x.trim()).filter(Boolean), one = L.join(' ');
+    const kind = /drug facts|\brx only\b|\bndc\b|active ingredient/i.test(one) && !/disinfect|epa reg/i.test(one) ? 'med' : /supplement facts/i.test(one) ? 'supp' : /nutrition facts/i.test(one) ? 'food' : /epa reg|disinfect|\bdanger\b|\bwarning\b|keep out of reach|\bcas\b/i.test(one) ? 'chem' : '';
+    const amt = []; L.forEach((l) => { for (const m of l.matchAll(/([A-Za-z][A-Za-z0-9 ,()'’&+\-/]{2,48}?)[\s.:]*?(\d[\d,]*(?:\.\d+)?)\s*(mcg|µg|ug|mg|g|iu|ml|cfu)\b(?:[^%\d]{0,14}(\d{1,5})\s*%)?/gi)) { const n = clean(m[1].replace(/^(and|with|contains|from)\s+/i, '').replace(/[\s,(\-]+$/, ''), 50), v = +m[2].replace(/,/g, ''); if ((n.match(/[A-Za-z]/g) || []).length > 2 && v > 0 && !/^(serving|servings?|per|net|size|about|total calories|weighs?|contents?)\b/i.test(n) && !/net wt|serving size/i.test(n)) amt.push({ n, v, u: m[3].toLowerCase().replace('µg', 'mcg').replace('ug', 'mcg'), dv: m[4] ? +m[4] : null }); } });
+    const dis = OS.efficacy ? [...new Set(L.filter((l) => !/not intended to|not been evaluated|consult|ask a doctor|do not use|if you have|warning/i.test(l)).flatMap((l) => { const m = /\b(cures?|treats?|prevents?|heals?|reverses?)\b[^.]{0,40}/i.exec(l); return m && OS.efficacy.DISEASE.test(m[0].replace(/^(\w+)/, '')) ? [clean(m[0], 60)] : []; }))] : [];
+    const reg = /epa\s*reg(?:istration)?\.?\s*(?:no|number|#)?\.?\s*:?\s*(\d{1,6}-\d{1,5}(?:-\d{1,6})?)/i.exec(one), time = /(?:remain|stay|keep|leave|contact time|let stand)[^.]{0,40}?(\d{1,2})\s*(seconds?|minutes?|mins?)\b/i.exec(one), lot = /\b(?:lot|batch)\s*(?:no|#)?\.?\s*:?\s*([A-Z0-9-]{3,16})/i.exec(one), exp = /\b(?:exp(?:iry|ires|\.)?|best (?:by|before)|use by)\s*(?:date)?\s*:?\s*([0-9A-Z][0-9A-Z /.\-]{3,14})/i.exec(one), ndc = /\bndc\s*:?\s*(\d{4,5}-\d{3,4}-\d{1,2})/i.exec(one);
+    return { kind, lines: L.length, amt: amt.slice(0, 40), hype: [...new Set((one.match(HYPE) || []).map((x) => x.toLowerCase()))].slice(0, 8), dis: dis.slice(0, 5), blend: /proprietary|matrix|complex blend|\bblend\b/i.test(one) && !/protein blend\b(?!.*proprietary)/i.test(one), seals: SEAL.filter(([re]) => re.test(one)).map(([, n, u]) => [n, u]), disc: /not been evaluated by the food/i.test(one), signal: /\bdanger\b/i.test(one) ? 'Danger' : /\bwarning\b/i.test(one) ? 'Warning' : /\bcaution\b/i.test(one) ? 'Caution' : '', h: [...new Set((one.match(/\bH[234]\d{2}\b/g) || []))].filter((x) => HC[x]).map((x) => [x, HC[x]]), cas: [...new Set((one.match(/\b\d{2,7}-\d{2}-\d\b/g) || []).filter(casOk))], reg: reg ? reg[1] : '', time: time ? `${time[1]} ${/^s/i.test(time[2]) ? 'seconds' : 'minutes'}` : '', lot: lot ? lot[1] : '', exp: exp ? clean(exp[1], 16) : '', ndc: ndc ? ndc[1] : '',
+      bleach: /hypochlorite|\bbleach\b|chlorine/i.test(one), amm: /ammonia|ammonium hydroxide/i.test(one), acid: /hydrochloric|muriatic|phosphoric|sulfamic|citric acid|acetic acid|vinegar|lactic acid|oxalic|sulfuric/i.test(one), perox: /hydrogen peroxide|peracetic|peroxyacetic/i.test(one), quat: /ammonium chlorides?/i.test(one), lye: /sodium hydroxide|potassium hydroxide|\blye\b/i.test(one), alc: /isopropyl|ethanol|ethyl alcohol/i.test(one) };
+  }
+
+  /* ── colors: how different two look (CIE Lab), and where a pad falls between chart squares ── */
+  function lab([r, g, b]) { const f = (v) => { v /= 255; return v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92; }, R = f(r), G = f(g), B = f(b), h = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), x = h((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047), y = h(0.2126 * R + 0.7152 * G + 0.0722 * B), z = h((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; }
+  // chart: [[value, [r,g,b]], …] in order. → { v, off, lo, hi }: off is how far the pad is from the chart's own colors
+  function place(pad, chart) { const P = lab(pad), C = chart.map(([v, c]) => [v, lab(c)]); let b = null; for (let i = 0; i < C.length - 1; i++) { const [v1, a] = C[i], [v2, c] = C[i + 1], d = c.map((x, k) => x - a[k]), len = d.reduce((s, x) => s + x * x, 0) || 1, t = Math.max(0, Math.min(1, d.reduce((s, x, k) => s + x * (P[k] - a[k]), 0) / len)), off = Math.sqrt(P.reduce((s, x, k) => s + (x - a[k] - t * d[k]) ** 2, 0)); if (!b || off < b.off) b = { v: v1 + t * (v2 - v1), off, lo: Math.min(v1, v2), hi: Math.max(v1, v2), step: Math.sqrt(len) }; } return b; }
+  const TEST = {
+    ph: ['pH', '', [6.2, 6.8, 7.2, 7.8, 8.4], [6.5, 8.5], 'US guideline for taste and pipes, 6.5 to 8.5'], cl: ['Free chlorine', 'mg/L', [0, 0.5, 1, 3, 5, 10], [0, 4], 'US limit in tap water, 4 mg/L'], no3: ['Nitrate, as nitrogen', 'mg/L', [0, 2, 5, 10, 20, 50], [0, 10], 'US limit, 10 mg/L as nitrogen. Dangerous for babies under six months above that'], no2: ['Nitrite, as nitrogen', 'mg/L', [0, 0.15, 0.3, 1, 1.5, 3], [0, 1], 'US limit, 1 mg/L as nitrogen'], fe: ['Iron', 'mg/L', [0, 0.3, 0.5, 1, 3, 5], [0, 0.3], 'US guideline for taste and stains, 0.3 mg/L'], hard: ['Hardness', 'mg/L', [0, 25, 50, 120, 250, 425], null, 'No US limit. It affects taste, soap and pipes'], other: ['Something else', '', [0, 1, 2, 3, 4], null, '']
+  };
+
+  /* ── state ── */
+  const U = { m: 'bar', cam: false, err: '', busy: '', prod: null, code: '', txt: '', res: null, img: null, tk: 'ph', vals: '', pts: [] };
+  let stopCam = null, worker = null;
+  const end = () => { if (stopCam) stopCam(); stopCam = null; U.cam = false; }, redraw = () => { if (OS.current === 'prodscan') OS.render(); };
+  const reset = () => { end(); U.err = ''; U.busy = ''; U.prod = null; U.res = null; U.txt = ''; U.pts = []; if (U.img && U.img.url) URL.revokeObjectURL(U.img.url); U.img = null; };
+  async function lookup(code) {
+    const c = String(code || '').replace(/\D/g, ''); U.prod = null; U.err = ''; U.code = c; if (!OS.barcode.valid(c)) { U.err = 'That number doesn’t check out. Look at the digits under the bars.'; redraw(); return; } U.busy = 'Looking it up…'; redraw();
+    try { const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,brands,ingredients_text_en,ingredients_text,additives_tags,nova_group,labels,quantity`), j = await r.json(); if (!j || j.status !== 1 || !j.product) throw new Error('none'); const p = j.product; U.prod = { code: c, name: clean(p.product_name, 90) || 'Unnamed product', brand: clean(Array.isArray(p.brands) ? p.brands.join(', ') : p.brands, 60), ing: clean(p.ingredients_text_en || p.ingredients_text, 2500), add: (p.additives_tags || []).map((x) => String(x).replace(/^en:/, '').toUpperCase()).filter((x) => /^E\d/.test(x)).slice(0, 24), nova: p.nova_group === 4 }; } catch (e) { U.err = e.message === 'none' ? `Read ${c}, but it isn’t in Open Food Facts. Photograph the label instead.` : 'Couldn’t reach Open Food Facts. Check your connection, or photograph the label instead.'; }
+    U.busy = ''; redraw();
+  }
+  const script = () => new Promise((ok, no) => { if (window.Tesseract) return ok(); const s = document.createElement('script'); s.src = `${TJ}tesseract.min.js`; s.integrity = SRI; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('net')); document.head.append(s); });
+  // gray, stretched so print stands out, at a size the reader likes
+  function prep(img) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.min(2.5, 1900 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height); const D = x.getImageData(0, 0, c.width, c.height), d = D.data, H = new Uint32Array(256); for (let i = 0; i < d.length; i += 4) { const v = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; d[i] = v; H[v]++; } const n = d.length / 4; let lo = 0, hi = 255, s = 0; while (s < n * 0.02) s += H[lo++]; s = 0; while (s < n * 0.02) s += H[hi--]; const q = 255 / Math.max(30, hi - lo); for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, (d[i] - lo) * q)); x.putImageData(D, 0, 0); return c; }
+  async function words(img) { await script(); if (!worker) worker = await window.Tesseract.createWorker('eng', 1, { workerPath: `${TJ}worker.min.js`, corePath: TC, langPath: TL }); const r = await worker.recognize(prep(img)); return { t: r.data.text, c: r.data.confidence }; }
+  const load = (file) => new Promise((ok, no) => { if (!file || !/^image\//.test(file.type) || file.size > 4e7) return no(new Error('That isn’t a picture Myo can open.')); const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('That picture wouldn’t open. Try another one.')); i.src = URL.createObjectURL(file); });
+
+  /* ── screens ── */
+  const btn = (a, l, d = '', c = 'ghost sm') => `<button type="button" class="btn ${c}" data-act="psc-${a}" ${d}>${l}</button>`, card = (h, b) => `<section class="card"><div class="card-h"><h2>${h}</h2></div>${b}</section>`, ext = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}<span class="sr"> (opens a new tab)</span></a>`;
+  const pic = (l, cls = 'btn') => `<label class="${cls}">${l}<input class="sr" type="file" accept="image/*" capture="environment" data-change="psc-photo"></label><label class="btn ghost sm">Choose a picture<input class="sr" type="file" accept="image/*" data-change="psc-photo"></label>`;
+
+  const status = () => `${U.busy ? `<p class="small" role="status">${esc(U.busy)}</p>` : ''}${U.err ? `<p class="small" role="alert">${esc(U.err)}</p>` : ''}`;
+  const LIMIT = `<div class="psc-3"><div><b>Is there evidence for what’s in it?</b><p class="small">Yes, Myo can check that. See below.</p></div><div><b>Does it hold what the label says?</b><p class="small">A picture can’t show that. A lab test can.</p></div><div><b>Is this product proven to work?</b><p class="small">Only if this exact product won a fair test. Ask the maker for it.</p></div></div>`;
+  function evidence(text) { const K = known(text); return card('What’s known about what’s in it', `${K.length ? `<ul class="ptb-todo">${K.map((k) => `<li><span><b>${esc(k.n)}</b> <span class="chip">${esc(k.v)}</span><small>${esc(k.what)}${k.note ? ` ${esc(k.note)}` : ''}</small>${k.url ? `<small>${ext(k.url, k.src)}</small>` : ''}</span></li>`).join('')}</ul><p class="fine">This is about the ingredient, in the amounts the studies used. It says nothing about this brand.${OS.views.efficacy ? ' <a href="#efficacy">See every result in one format</a>.' : ''}</p>` : '<p>None of the ingredients Myo recognizes has an entry yet. That doesn’t mean it works or doesn’t.</p>'}`); }
+  function barView() {
+    const p = U.prod; return `${card('Scan a barcode', `${U.cam ? '<video id="psc-v" class="fd-video" muted playsinline aria-label="Camera view"></video><p class="small">Hold the bars steady and fill most of the picture.</p>' : ''}<div class="row">${U.cam ? btn('cam', 'Stop the camera') : btn('cam', 'Use the camera', '', '')}${pic('Take a photo', 'btn ghost sm')}</div>${status()}<form data-submit="psc-code" class="ptb-form row"><label class="field"><span>Or type the number under the bars</span><input name="c" inputmode="numeric" maxlength="14" value="${esc(U.code)}"></label><button class="btn ghost sm">Look up</button></form><p class="fine">Only the barcode is sent, to ${ext('https://world.openfoodfacts.org', 'Open Food Facts')}, an open database people fill in. Pictures never leave your device.</p>`)}
+      ${p ? `${card(esc(p.name), `<p class="small">${esc([p.brand, `barcode ${p.code}`].filter(Boolean).join(' · '))}. Check this matches what’s in your hand.</p>${LIMIT}${p.nova ? '<p class="small">Listed as ultra-processed.</p>' : ''}${p.add.length ? `<p class="small"><b>Additives listed:</b> ${p.add.map(esc).join(', ')}</p>` : ''}${p.ing ? `<details><summary>Ingredients</summary><p class="small">${esc(p.ing)}</p></details>` : '<p class="small">No ingredients are listed. Photograph the label for a fuller answer.</p>'}<div class="row">${btn('keep', 'Save to my scans')}${btn('tolabel', 'Scan the label')}</div>`)}${p.ing ? evidence(`${p.name} ${p.ing}`) : ''}` : ''}`;
+  }
+  function labelView(chem) {
+    const r = U.res; return `${card(chem ? 'Scan a cleaner or chemical' : 'Scan a label', `<p class="small">${chem ? 'Photograph the front, then the back label with the small print.' : 'Photograph the facts panel: flat, well lit, filling the picture. Not for loose pills, which Myo never identifies.'}</p><div class="row">${pic('Take a photo')}</div>${status()}<form data-submit="psc-text" class="ptb-form"><label class="field"><span>What Myo read. Fix anything that’s wrong, or type it in</span><textarea name="t" rows="7" maxlength="8000">${esc(U.txt)}</textarea></label><button class="btn ${U.txt ? '' : 'ghost'}">Check it</button></form><p class="fine">The words are read on your device. The first time, Myo downloads the reader, about 7 MB.</p>`)}${r ? (chem || r.kind === 'chem' ? chemOut(r) : labelOut(r)) : ''}`;
+  }
+  function labelOut(r) {
+    const bad = [r.dis.length && ['It makes a disease claim', `${r.dis.map((x) => `“${x}”`).join(', ')}. Foods and supplements can’t legally claim that in the US.`], r.hype.length && ['It uses marketing words', `${r.hype.map((x) => `“${x}”`).join(', ')}. Ask which study shows it.`], r.blend && ['Amounts may be hidden', 'A “blend” or “complex” can hide how much of each ingredient you get.'], r.amt.some((a) => a.dv > 300 && !/b-?12|cobalamin|b-?6|thiamin|riboflavin|biotin|vitamin c|ascorb/i.test(a.n)) && ['A large amount', `${r.amt.filter((a) => a.dv > 300).map((a) => `${a.n}, ${a.dv}% of the daily value`).join('; ')}. Ask a pharmacist whether that suits you.`]].filter(Boolean);
+    return `${card('What this scan can tell you', LIMIT)}${r.kind === 'med' ? `<p class="banner"><strong>This looks like a medicine.</strong> Follow its label and your pharmacist, not this page. ${ext('https://dailymed.nlm.nih.gov/dailymed/', 'Official medicine labels')} are free to look up.</p>` : ''}
+      ${evidence(U.txt)}${card('What’s on the label', `${bad.length ? `<ul class="ptb-todo">${bad.map(([a, b]) => `<li><span><b>${a}</b><small>${esc(b)}</small></span></li>`).join('')}</ul>` : '<p class="small">No disease claims, hype words or hidden blends found in the words Myo read.</p>'}${r.amt.length ? `<h3 class="ptb-day">Amounts</h3><p class="small">Compare these with the label. A smudge can turn 34 into 4.</p><ul class="eff-c">${r.amt.map((a) => `<li><span>${esc(a.n)}</span><span>${a.v.toLocaleString('en-US')} ${a.u === 'iu' ? 'IU' : a.u}${a.dv != null ? `, ${a.dv}%` : ''}</span></li>`).join('')}</ul>` : '<p class="small">No amounts found.</p>'}${r.seals.length ? `<h3 class="ptb-day">Seals</h3><p class="small">A printed seal isn’t proof. Check the product is really listed: ${r.seals.map(([n, u]) => ext(u, n)).join(' · ')}</p>` : ''}${r.lot || r.exp ? `<p class="small">${[r.lot && `Batch ${esc(r.lot)}`, r.exp && `date ${esc(r.exp)}`].filter(Boolean).join(', ')}. Keep these if you report a problem.</p>` : ''}${btn('keep', 'Save to my scans')}`)}
+      ${card('To find out more', `<ul class="evl-w"><li>Ask the maker for a recent lab report for your batch.</li>${OS.views.efficacy ? '<li>Got lab results? <a href="#efficacy">Check them against the label</a>, under Measure.</li>' : ''}<li>Ask for the study of this exact product, in this amount.</li></ul>`)}`;
+  }
+  function chemOut(r) {
+    const mix = [(r.bleach) && 'Bleach with ammonia, vinegar, toilet or drain cleaner, or any other cleaner. It can make a poisonous gas.', r.amm && 'Ammonia with bleach. It makes a poisonous gas.', r.acid && 'Acids with bleach. It makes poisonous chlorine gas.', r.perox && 'Hydrogen peroxide with bleach, or with vinegar in the same bottle.', r.lye && 'Lye with acids, or with aluminum. It can boil or give off flammable gas.', r.alc && 'Alcohol with bleach, and keep it away from flames.'].filter(Boolean);
+    return `${card('Before you use it', `${r.signal ? `<p><b>Signal word: ${r.signal}.</b>${r.signal === 'Danger' ? ' That’s the most serious level.' : ''}</p>` : '<p class="small">No signal word found. Look for Danger, Warning or Caution.</p>'}${r.h.length ? `<ul class="evl-w">${r.h.map(([c, t]) => `<li>${t} <span class="muted">(${c})</span></li>`).join('')}</ul>` : ''}<h3 class="ptb-day">Never mix</h3><ul class="evl-w">${(mix.length ? mix : ['Any two cleaners. Myo didn’t recognize the ingredients, so treat it as unsafe to mix.']).map((x) => `<li>${x}</li>`).join('')}</ul><p class="small">Swallowed, splashed or breathed in? In the US, call Poison Help at <a href="tel:18002221222">1-800-222-1222</a>. If someone collapses, has a seizure or can’t breathe, call emergency services.</p>`)}
+      ${card('Does it kill germs?', `${r.reg ? `<p><b>EPA registration ${esc(r.reg)}.</b> US disinfectants must show EPA test results for each germ they name. ${ext('https://ordspub.epa.gov/ords/pesticides/f?p=PPLS:1', 'Look up that number')} to see the approved label.</p>` : '<p>No EPA registration number found. In the US, a product sold to kill germs on surfaces should have one. A plain cleaner removes dirt, and isn’t tested to kill germs.</p>'}<p class="small">${r.time ? `The label seems to say <b>${esc(r.time)}</b> wet. Check it’s for the germ you care about.` : 'Look for how long the surface must stay wet. Wiping it dry too soon is the usual reason a disinfectant fails.'}</p>${r.cas.length ? `<p class="small">CAS numbers read: ${r.cas.map(esc).join(', ')}</p>` : ''}<p class="fine">Myo read the label. It can’t tell what’s really in the bottle, so never scan, smell or test an unlabeled one.</p>${btn('keep', 'Save to my scans')}`)}`;
+  }
+  const vals = () => (U.vals ? U.vals.split(/[\s,;]+/).map(Number).filter((x) => Number.isFinite(x)) : TEST[U.tk][2]).slice(0, 8);
+  function waterView() {
+    const T = TEST[U.tk], V = vals(), n = U.pts.length, done = U.img && n >= V.length + 1, r = done ? place(U.pts[0].c, V.map((v, i) => [v, U.pts[i + 1].c])) : null, u = T[1] ? ` ${T[1]}` : ''; let out = '';
+    if (r) { const bad = r.off > 14, low = r.step < 6, dp = U.tk === 'ph' ? 1 : r.v < 1 ? 2 : r.v < 10 ? 1 : 0, over = T[3] && (r.v < T[3][0] || r.v > T[3][1]); U.last = `${T[0]} about ${r.v.toFixed(dp)}${u}`; out = card('Result', bad ? '<p><b>No good match.</b> The pad’s color isn’t close to any square. Check you tapped the right ones, avoid shadows and shine, and read it at the time on the box.</p>' : `<p class="psc-v num">About ${r.v.toFixed(dp)}${esc(u)}</p><p class="small">Between the ${r.lo} and ${r.hi} squares.${low ? ' Those two squares look nearly alike, so this is a rough reading.' : ''}</p>${T[4] ? `<p>${T[4]}.${over ? ' <b>This reading is outside that.</b> Strips are rough, so confirm it with a certified lab before you act.' : T[3] ? ' This reading is within that.' : ''}</p>` : ''}${btn('keep', 'Save to my scans')}`); }
+    return `${card('Scan a water test strip', `<p class="small">Dip the strip as the box says, lay it beside its color chart in daylight, and photograph both together.</p><div class="ptb-two"><label class="field"><span>What are you testing?</span><select data-change="psc-test">${Object.entries(TEST).map(([k, t]) => `<option value="${k}" ${k === U.tk ? 'selected' : ''}>${t[0]}</option>`).join('')}</select></label><label class="field"><span>Values on your chart, in order</span><input data-change="psc-vals" value="${esc(V.join(', '))}"></label></div><p class="small">Copy the values and units from your own box. Some charts give nitrate as NO₃, which is 4.4 times higher than “as nitrogen”.</p><div class="row">${pic('Take a photo')}</div>${status()}${U.img ? `<p role="status"><b>${n === 0 ? 'Tap the wet pad on your strip.' : done ? 'All tapped.' : `Tap the chart square for ${V[n - 1]}.`}</b></p><div class="psc-i"><canvas id="psc-c" aria-label="Your photo. Tap the pad, then each chart square in order"></canvas></div><div class="row">${n ? btn('undo', 'Undo the last tap') : ''}${btn('again', 'Start again')}</div>` : ''}`)}${out}
+      ${card('What a strip can’t tell you', `<p class="small">Clear water can still hold lead, arsenic, PFAS or germs, and a picture of water shows none of them. Strips are a first look. For drinking water, use a ${ext('https://www.epa.gov/dwlabcert', 'state-certified lab')}, above all for a private well, an old house or a baby’s bottle.</p><p class="fine">Limits: ${ext('https://www.epa.gov/ground-water-and-drinking-water/national-primary-drinking-water-regulations', 'EPA drinking water rules')}.</p>`)}`;
+  }
+
+  OS.register('prodscan', {
+    title: 'Product scan', icon: 'prodscan',
+    render() { const L = read().log.slice().reverse(); return `${OS.ui.head('Food, drinks, supplements, medicines, water and cleaners', 'Product scan', 'Point your camera at a product to see what’s known about what’s in it, and what a picture can’t tell you.')}<div class="cel ptb"><div class="seg kt-tabs" role="tablist" aria-label="Product scan">${MODES.map(([k, l]) => `<button role="tab" aria-selected="${U.m === k}" data-act="psc-m" data-t="${k}">${l}</button>`).join('')}</div>${U.m === 'bar' ? barView() : U.m === 'water' ? waterView() : labelView(U.m === 'chem')}${L.length ? card('My scans', `<ul class="ptb-todo">${L.slice(0, 15).map((x) => `<li><span><b>${esc(x.n)}</b><small>${esc(x.t)} · ${esc(OS.fmtDate ? OS.fmtDate(x.d) : x.d)}</small></span>${btn('del', 'Remove', `data-id="${esc(x.id)}" aria-label="Remove ${esc(x.n)}"`)}</li>`).join('')}</ul>`) : ''}</div>`; },
+    mount(root) {
+      const v = root.querySelector('#psc-v'); let st = null, stop = null, off = false;
+      if (v && U.cam) navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }).then((s) => { if (off) { s.getTracks().forEach((t) => t.stop()); return; } st = s; v.srcObject = s; v.play().catch(() => {}); stop = OS.barcode.watch(v, (c) => { U.cam = false; if (navigator.vibrate) navigator.vibrate(60); lookup(c); }); }).catch(() => { U.cam = false; U.err = 'The camera couldn’t start. Allow it in your settings, or take a photo instead.'; redraw(); });
+      const c = root.querySelector('#psc-c'); if (c && U.img) {
+        const I = U.img, k = Math.min(1, 1100 / Math.max(I.naturalWidth, I.naturalHeight)); c.width = Math.round(I.naturalWidth * k); c.height = Math.round(I.naturalHeight * k); const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(I, 0, 0, c.width, c.height); const D = x.getImageData(0, 0, c.width, c.height); const V = vals();
+        const ring = () => U.pts.forEach((p, i) => { x.lineWidth = Math.max(2, c.width / 250); x.strokeStyle = '#fff'; x.beginPath(); x.arc(p.x * c.width, p.y * c.height, c.width / 45, 0, 7); x.stroke(); x.strokeStyle = '#000'; x.beginPath(); x.arc(p.x * c.width, p.y * c.height, c.width / 45 + x.lineWidth, 0, 7); x.stroke(); x.font = `600 ${Math.max(12, c.width / 40)}px sans-serif`; x.lineWidth = 3; x.strokeText(i ? String(V[i - 1]) : 'Pad', p.x * c.width + c.width / 34, p.y * c.height); x.fillStyle = '#fff'; x.fillText(i ? String(V[i - 1]) : 'Pad', p.x * c.width + c.width / 34, p.y * c.height); }); ring();
+        c.addEventListener('click', (e) => { if (U.pts.length >= V.length + 1) return; const b = c.getBoundingClientRect(), X = (e.clientX - b.left) / b.width, Y = (e.clientY - b.top) / b.height; U.pts.push({ x: X, y: Y, c: sample(D, Math.round(X * c.width), Math.round(Y * c.height), Math.max(3, Math.round(c.width / 90))) }); const m = document.getElementById('main'), y = m ? m.scrollTop : 0, wy = window.scrollY; OS.render(); if (m) m.scrollTop = y; window.scrollTo(0, wy); });
+      }
+      return () => { off = true; if (stop) stop(); if (st) st.getTracks().forEach((t) => t.stop()); if (location.hash.slice(1) !== 'prodscan') reset(); };
+    }
+  });
+  // the middle color of a small patch, so a speck of glare or dirt doesn't count
+  function sample(D, cx, cy, r) { const A = [[], [], []]; for (let y = Math.max(0, cy - r); y <= Math.min(D.height - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(D.width - 1, cx + r); x++) { const i = (y * D.width + x) * 4; for (let k = 0; k < 3; k++) A[k].push(D.data[i + k]); } return A.map((a) => a.sort((p, q) => p - q)[a.length >> 1]); }
+
+  /* ── actions ── */
+  const act = (n, f) => OS.act(`psc-${n}`, f), val = (f, k) => (f.elements[k] ? f.elements[k].value : '');
+  act('m', (el) => { const m = MODES.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'bar'; reset(); U.m = m; OS.render(); });
+  act('cam', () => { if (U.cam) { end(); OS.render(); return; } if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { U.err = 'This view can’t open a camera. Take a photo instead.'; OS.render(); return; } U.err = ''; U.prod = null; U.cam = true; OS.render(); });
+  act('code', (f) => lookup(val(f, 'c')));
+  OS.change('psc-photo', async (el) => {
+    const f = el.files && el.files[0]; el.value = ''; if (!f) return; const m = U.m; end(); U.err = ''; U.res = null; let i; try { i = await load(f); } catch (e) { U.err = e.message; redraw(); return; } if (U.m !== m) { URL.revokeObjectURL(i.src); return; }
+    if (m === 'water') { if (U.img) URL.revokeObjectURL(U.img.src); U.img = i; U.pts = []; redraw(); return; }
+    if (m === 'bar') { const r = OS.barcode.fromImage(i); URL.revokeObjectURL(i.src); if (r) lookup(r.code); else { U.err = 'No barcode found. Get closer, hold it flat and avoid shine, or type the number.'; redraw(); } return; }
+    U.busy = 'Reading the words. The first time takes longer…'; redraw(); try { const r = await words(i); if (U.m !== m) return; U.txt = clean2(r.t); const ok = r.c >= 65; U.res = U.txt && ok ? parse(U.txt) : null; U.err = !U.txt ? 'No words found. Try a closer, brighter photo.' : !ok ? 'That was hard to read, so Myo hasn’t checked it. Take a closer, flatter photo without shine, or fix the words below and press Check it.' : ''; } catch { U.err = 'The word reader couldn’t load. Check your connection, or type the label in.'; worker = null; } finally { URL.revokeObjectURL(i.src); U.busy = ''; redraw(); }
+  });
+  const clean2 = (t) => String(t || '').replace(/[<>]/g, '').split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => /[A-Za-z0-9]{2}/.test(x)).join('\n').slice(0, 8000);
+  act('text', (f) => { U.txt = clean2(val(f, 't')); U.err = U.txt ? '' : 'Type or photograph the label first.'; U.res = U.txt ? parse(U.txt) : null; OS.render(); });
+  act('tolabel', () => { const p = U.prod; reset(); U.m = 'label'; if (p && p.ing) U.txt = `${p.name}\n${p.ing}`; OS.render(); });
+  OS.change('psc-test', (el) => { U.tk = TEST[el.value] ? el.value : 'ph'; U.vals = ''; U.pts = []; OS.render(); });
+  OS.change('psc-vals', (el) => { const v = el.value.split(/[\s,;]+/).filter(Boolean).map(Number); if (v.length < 2 || v.some((x) => !Number.isFinite(x)) || v.some((x, i) => i && x <= v[i - 1])) { OS.toast('Type two or more numbers, from lowest to highest.'); OS.render(); return; } U.vals = v.slice(0, 8).join(', '); U.pts = []; OS.render(); });
+  act('undo', () => { U.pts.pop(); OS.render(); }); act('again', () => { U.pts = []; OS.render(); });
+  act('keep', () => { const r = U.res, K = U.m === 'bar' && U.prod ? [U.prod.name, [U.prod.brand, U.prod.code].filter(Boolean).join(', ')] : U.m === 'water' ? ['Water strip', U.last || ''] : r ? [U.txt.split('\n')[0].slice(0, 80) || 'Label', U.m === 'chem' || r.kind === 'chem' ? [r.signal, r.reg && `EPA ${r.reg}`].filter(Boolean).join(', ') || 'Cleaner or chemical' : known(U.txt).map((k) => `${k.n}: ${k.v.toLowerCase()}`).slice(0, 3).join('; ') || 'Label'] : null; if (K) save((d) => { d.log.push({ id: uid(), d: dayKey(), m: U.m, n: clean(K[0], 90), t: clean(K[1], 160) }); }, 'Saved'); });
+  act('del', (el) => save((d) => { d.log = d.log.filter((x) => x.id !== el.dataset.id); }, 'Removed'));
+
+  OS.prodscan = { read, parse, known, place, lab, casOk, sample, words, TEST, state: U, status() { const n = read().log.length; return [n ? n1(n, 'scan') + ' saved' : 'Barcode, label, water strip or cleaner', 'muted']; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — BETA WAITLIST (admins only): who is waiting, and inviting them in groups through 2027 ═══
+   Reads the list through waitlist_list, which the database answers only for an admin account. Pick the next group, copy
+   the addresses and the message into your own email, then mark them invited. Myo never sends email itself. Nothing is
+   stored on this device. Web only. On a local copy with no account it shows made-up people so the page can be checked. */
+(function () {
+  'use strict';
+  const { esc, dayKey } = OS;
+  const DEV = { iphone: 'iPhone', android: 'Android', computer: 'Computer' }, WHO = { me: 'Themselves', coach: 'Coach or trainer', facility: 'Gym, clinic or studio', other: 'Something else' }, ST = { waiting: 'Waiting', invited: 'Invited', joined: 'Taking part' };
+  // a suggested year: small groups first, larger once each one has gone well
+  const PLAN = [[1, 'January to March', 40], [2, 'April to June', 100], [3, 'July to September', 250], [4, 'October to December', 500]];
+  const U = { L: null, err: '', busy: false, demo: false, wave: 1, n: 40, dev: '', who: '', pick: [], q: '' };
+  const HOME = 'https://merakinetics-inc.github.io/Myokinetics-OS-/', n1 = (n, w, p) => `${n.toLocaleString('en-US')} ${n === 1 ? w : p || `${w}s`}`, fd = (t) => (OS.fmtDate && t ? OS.fmtDate(String(t).slice(0, 10)) : '');
+  const DEMO = () => Array.from({ length: 64 }, (_, i) => ({ id: `d${i}`, email: `person${i + 1}@example.com`, first_name: i % 3 ? `Person ${i + 1}` : null, device: ['iphone', 'android', 'iphone', 'computer'][i % 4], who: ['me', 'me', 'coach', 'me', 'facility'][i % 5], src: ['instagram', 'friend', null, 'website'][i % 4], status: i < 6 ? 'invited' : 'waiting', wave: i < 6 ? 1 : null, consent_at: new Date(Date.now() - (64 - i) * 36e5 * 7).toISOString(), leave_code: '00000000-0000-4000-8000-000000000000' }));
+  async function load() { if (U.busy) return; U.busy = true; U.err = ''; if (!OS.auth || !OS.auth.user) { U.demo = true; U.L = DEMO(); } else { U.demo = false; const { data, error } = await OS.auth.rpc('waitlist_list'); if (error) { U.err = /switched on/.test(error) ? 'The waitlist isn’t switched on in the database yet.' : error; U.L = U.L || []; } else U.L = data || []; } U.busy = false; if (OS.current === 'waitlist') OS.render(); }
+  // first come, first served, keeping the mix of devices the whole list has
+  function choose(L, n, dev, who) {
+    const W = L.filter((x) => x.status === 'waiting' && (!dev || x.device === dev) && (!who || x.who === who)).sort((a, b) => String(a.consent_at).localeCompare(String(b.consent_at))); if (n >= W.length) return W; if (dev) return W.slice(0, n);
+    const ks = Object.keys(DEV), out = []; const quota = Object.fromEntries(ks.map((k) => [k, Math.floor((W.filter((x) => x.device === k).length / W.length) * n)])); W.forEach((x) => { if (quota[x.device] > 0) { quota[x.device]--; out.push(x); } }); W.forEach((x) => { if (out.length < n && !out.includes(x)) out.push(x); }); return out.sort((a, b) => String(a.consent_at).localeCompare(String(b.consent_at)));
+  }
+  const message = (w) => `Subject: Your Myo beta group is starting\n\nHi,\n\nYou joined the waitlist for Myo, and your group is next.\n\nStart here: ${HOME}\nOn a phone, add it to your home screen so it opens like an app.\n\nTap the Beta label beside the Myo logo. You'll find short missions, about 15 minutes a week for three weeks. Use Send feedback on the same page to tell us what's confusing, broken or useful. We read every report.\n\nMyo is a wellness tool. It doesn't diagnose or treat disease. In an emergency, call your local emergency number.\n\nDon't want this anymore? Reply LEAVE and we'll delete your details.\n\n[Your name]\nMerakinetics Inc\n[Business mailing address]\n(Beta group ${w})`;
+  const btn = (a, l, x = '', c = 'ghost sm') => `<button type="button" class="btn ${c}" data-act="wtl-${a}" ${x}>${l}</button>`, card = (h, b, s = '') => `<section class="card"><div class="card-h"><h2>${h}</h2>${s}</div>${b}</section>`, tile = (l, v, s = '') => `<div><span>${l}</span><b class="num">${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+  const sel = (l, n, o, v) => `<label class="field"><span>${l}</span><select name="${n}">${o.map(([k, t]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  OS.register('waitlist', {
+    title: 'Beta waitlist', icon: 'beta',
+    render() {
+      const head = OS.ui.head('Admins', 'Beta waitlist', 'See who’s waiting and invite them in groups through 2027.'); if (!U.L) return `${head}<section class="card"><p class="muted">Loading the list…</p></section>`;
+      const L = U.L, W = L.filter((x) => x.status === 'waiting'), pc = (k, v) => (W.length ? Math.round((W.filter((x) => x[k] === v).length / W.length) * 100) : 0), P = U.pick.map((id) => L.find((x) => x.id === id)).filter(Boolean), by = {}; L.forEach((x) => { const s = x.src || 'direct'; by[s] = (by[s] || 0) + 1; }); const F = U.q ? L.filter((x) => x.email.includes(U.q.toLowerCase())) : L.slice().reverse();
+      return `${head}<div class="cel ptb">${U.demo ? '<div class="banner"><strong>Made-up people.</strong> Sign in with an admin account on the live site to see the real list.</div>' : ''}${U.err ? `<div class="banner" role="alert">${esc(U.err)}</div>` : ''}
+        ${card('Right now', `<div class="ptb-tiles">${tile('Waiting', W.length.toLocaleString('en-US'))}${tile('Invited', L.filter((x) => x.status === 'invited').length)}${tile('Taking part', L.filter((x) => x.status === 'joined').length)}</div><p class="small">Of those waiting: ${Object.entries(DEV).map(([k, l]) => `${l} ${pc('device', k)}%`).join(', ')}. ${Object.entries(WHO).filter(([k]) => pc('who', k)).map(([k, l]) => `${l} ${pc('who', k)}%`).join(', ')}.</p><p class="small">Where they came from: ${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} ${n}`).join(', ') || 'nobody yet'}.</p><div class="row">${btn('load', U.busy ? 'Loading…' : 'Refresh')}${btn('link', 'Copy the waitlist link')}${L.length ? btn('csv', 'Download CSV') : ''}</div>`)}
+        ${card('The year', `<ol class="pty-s">${PLAN.map(([w, t, n]) => { const g = L.filter((x) => x.wave === w); return `<li ${w === U.wave ? 'aria-current="step"' : ''}><small>Group ${w}</small><b>${t}</b><small>Up to ${n} people</small><p class="small">${g.length ? `${g.length} invited, ${g.filter((x) => x.status === 'joined').length} taking part` : 'Not started'}</p></li>`; }).join('')}</ol><p class="small">These sizes are a suggestion. Start the next group only when no serious problem is open and people from the last one are still coming back.</p>`)}
+        ${card('Invite the next people', `<form data-submit="wtl-pick" class="ptb-form row">${sel('Group', 'wave', PLAN.map(([w, t]) => [w, `Group ${w}, ${t}`]), U.wave)}<label class="field"><span>How many</span><input name="n" type="number" min="1" max="500" value="${U.n}"></label>${sel('Device', 'dev', [['', 'Any, in proportion']].concat(Object.entries(DEV)), U.dev)}${sel('Who for', 'who', [['', 'Anyone']].concat(Object.entries(WHO)), U.who)}<button class="btn sm">Pick them</button></form>
+          ${P.length ? `<p><b>${n1(P.length, 'person', 'people')} picked</b>, longest waiting first: ${Object.entries(DEV).map(([k, l]) => `${l} ${P.filter((x) => x.device === k).length}`).join(', ')}.</p><ol class="small"><li>${btn('bcc', 'Copy their addresses')} and paste them into <b>BCC</b>, so nobody sees anyone else’s.</li><li>${btn('msg', 'Copy the message')} into the email. Add your name and business address, then send it yourself.</li><li>${btn('mark', `Mark all ${P.length} as invited`, '', 'sm')} once it’s sent.</li></ol><p class="fine">Most email accounts limit how many people you can write to in a day, so send larger groups over several days.</p>` : ''}`)}
+        ${card('Everyone', `<form data-submit="wtl-find" class="ptb-form row"><label class="field"><span>Find an email</span><input name="q" value="${esc(U.q)}" maxlength="80"></label><button class="btn ghost sm">Find</button></form>${F.length ? `<ul class="ptb-todo">${F.slice(0, 40).map((x) => `<li><span><b>${esc(x.first_name || x.email)}</b><small>${x.first_name ? `${esc(x.email)} · ` : ''}${DEV[x.device] || ''} · ${WHO[x.who] || ''} · ${ST[x.status] || ''}${x.wave ? `, group ${x.wave}` : ''} · joined the list ${esc(fd(x.consent_at))}</small></span><span class="row">${x.status === 'invited' ? btn('joined', 'Taking part', `data-id="${esc(x.id)}"`) : ''}${btn('remove', 'Remove', `data-id="${esc(x.id)}" aria-label="Remove ${esc(x.email)}"`)}</span></li>`).join('')}</ul>${F.length > 40 ? `<p class="small muted">Showing 40 of ${F.length}. Use Find or the CSV for the rest.</p>` : ''}` : '<p class="small">Nobody here yet.</p>'}`)}</div>`;
+    },
+    mount() { if (!U.L) load(); }
+  });
+  const act = (n, f) => OS.act(`wtl-${n}`, f), copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); OS.toast(ok); } catch { OS.toast('Couldn’t copy here.'); } }, val = (f, k) => f.elements[k].value;
+  async function change(fn, args, local, msg) { if (U.demo) { local(); OS.toast(`${msg} (made-up list)`); OS.render(); return; } const { error } = await OS.auth.rpc(fn, args); if (error) { OS.toast(error); return; } OS.toast(msg); U.L = null; OS.render(); load(); }
+  act('load', () => { U.pick = []; load(); }); act('link', () => copy(`${HOME}waitlist.html`, 'Link copied'));
+  act('pick', (f) => { U.wave = +val(f, 'wave') || 1; U.n = Math.min(500, Math.max(1, Math.round(+val(f, 'n')) || 40)); U.dev = val(f, 'dev'); U.who = val(f, 'who'); U.pick = choose(U.L || [], U.n, U.dev, U.who).map((x) => x.id); if (!U.pick.length) OS.toast('Nobody waiting matches that.'); OS.render(); });
+  const picked = () => U.pick.map((id) => (U.L || []).find((x) => x.id === id)).filter(Boolean);
+  act('bcc', () => copy(picked().map((x) => x.email).join(', '), 'Addresses copied. Paste them into BCC.')); act('msg', () => copy(message(U.wave), 'Message copied'));
+  act('mark', () => { const ids = U.pick.slice(), w = U.wave; if (!ids.length || !window.confirm(`Mark ${n1(ids.length, 'person', 'people')} as invited to group ${w}? Do this after you’ve sent the email.`)) return; U.pick = []; change('waitlist_set', { p_ids: ids, p_status: 'invited', p_wave: w }, () => U.L.forEach((x) => { if (ids.includes(x.id)) { x.status = 'invited'; x.wave = w; } }), 'Marked as invited'); });
+  act('joined', (el) => { const id = el.dataset.id; change('waitlist_set', { p_ids: [id], p_status: 'joined' }, () => { const x = U.L.find((q) => q.id === id); if (x) x.status = 'joined'; }, 'Marked as taking part'); });
+  act('remove', (el) => { const id = el.dataset.id; if (window.confirm('Delete this person’s details from the waitlist? This can’t be undone.')) change('waitlist_remove', { p_id: id }, () => { U.L = U.L.filter((x) => x.id !== id); }, 'Deleted'); });
+  act('find', (f) => { U.q = val(f, 'q').trim(); OS.render(); });
+  const cell = (v) => { let t = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(t)) t = `'${t}`; return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }, rows = (L) => [['email', 'first_name', 'device', 'for', 'came_from', 'status', 'group', 'joined_list', 'leave_link']].concat(L.map((x) => [x.email, x.first_name, DEV[x.device], WHO[x.who], x.src, ST[x.status], x.wave, String(x.consent_at).slice(0, 10), `${HOME}waitlist.html#leave=${x.leave_code}`]));
+  act('csv', () => { if (!window.confirm('This file holds people’s emails. Keep it somewhere private and delete it when you’re done. Download it?')) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`\uFEFF${rows(U.L).map((r) => r.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv' })); a.download = `myo-waitlist-${dayKey()}.csv`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); });
+  OS.waitlist = { choose, message, rows, state: U, DEMO, load };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — BRAIN STIMULATION COMPANION: for a tDCS headset the member already owns ═══
+   tDCS headsets pass a weak electric current through the forehead. They are other companies' products and run from their
+   own apps. Myo never controls, starts or sets one, holds no protocol and gives no settings: the "never writes to the
+   brain" rule on Reach the body stays as it is.
+   Is it safe   · the reasons makers and studies give for not using one. Some stop sessions here for good, the rest need a
+                  clinician's OK. Thoughts of self-harm go straight to crisis help
+   Sessions     · how the member felt before and after, with side effects, and when to stop. One a day at most is logged
+                  without a reminder to check the device's limit
+   Your weeks   · mood, stress, sleep and HRV on days with a session beside days without, from what Myo already has.
+                  A link at best, and said so. Not a trial: some makers' terms, Mave's among them, forbid using the
+                  device for studies or testing without written consent
+   Evidence     · what trials found, in one place, and which devices FDA has approved for what
+   No partnership with any maker is claimed. Names appear only so members can find their own device.
+   Privacy: this device only (localStorage "myo-tdcs"), in "Download my data", removed by "Delete my data". Never sent to
+   Myo AI. Web only. */
+(function () {
+  'use strict';
+  const { esc, dayKey, addDays, uid } = OS;
+  const KEY = 'myo-tdcs', FRESH = 90, today = () => dayKey();
+  const txt = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n), isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')), gap = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 864e5), plus = (d, n) => dayKey(addDays(new Date(`${d}T12:00`), n));
+  const score = (v) => { if (v === '' || v == null) return null; const n = Math.round(+v); return n >= 0 && n <= 10 ? n : null; }, n1 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, fd = (d) => (OS.fmtDate ? OS.fmtDate(d) : d), pm = (id) => `https://pubmed.ncbi.nlm.nih.gov/${id}/`;
+  // [key, text, why, level]: stop = don't use it, ask = a clinician has to agree first
+  const ASK = [
+    ['implant', 'A pacemaker, or any electronic, metal or medical implant in or near your head or chest', 'Current could disturb it, or heat metal. Makers say not to use a headset at all.', 'stop'],
+    ['young', 'You are under 18', 'Your brain is still developing, and these headsets are sold for adults.', 'stop'],
+    ['told', 'A health professional told you not to use one', 'Follow their advice.', 'stop'],
+    ['skin', 'Broken, sore or irritated skin where the pads go', 'Current gathers in broken skin and can burn it. Wait until it has healed.', 'stop'],
+    ['seiz', 'You have had a seizure or have epilepsy', 'Changing how easily brain cells fire needs a specialist’s say.', 'ask'], ['bipolar', 'Bipolar disorder, or times of unusually high mood', 'Stimulation has been linked with switches into mania.', 'ask'],
+    ['injury', 'A stroke, a brain injury, or surgery on your head or neck', 'Current can take a different path through changed tissue or bone.', 'ask'], ['preg', 'You are pregnant or might be', 'There isn’t enough research to know it’s safe.', 'ask'],
+    ['care', 'You are being treated for depression, anxiety or another mental or brain condition', 'It can interact with treatment, so the person treating you should know.', 'ask']
+  ];
+  const FEEL = [['focus', 'Focus'], ['calm', 'Calm'], ['mood', 'Mood']], SIDE = [['tingle', 'Tingling or itching'], ['red', 'Redness that faded'], ['head', 'Headache'], ['tired', 'Tiredness'], ['dizzy', 'Dizziness or nausea'], ['burn', 'A burn, blister or lasting mark'], ['high', 'Feeling wired, sped up or needing little sleep'], ['low', 'Lower or more anxious than before']], HARD = ['burn', 'high', 'low', 'dizzy'];
+  const DEV = [['', 'Choose one'], ['mave', 'Mave'], ['flow', 'Flow'], ['halo', 'Halo by Flow'], ['other', 'Another headset']];
+  const EV = [
+    ['Focus and thinking in healthy adults', 'Not shown', 'A 2026 review of 33 randomised trials found the effect of one session on thinking was small and could be chance. Results varied widely.', [['Yi 2026', pm(41922517)]]],
+    ['Strength and power, one session', 'Early', 'The same review found gains in strength and power, though studies disagreed a lot. Where the pads go matters, and a focus headset may not be placed the same way.', [['Yi 2026', pm(41922517)]]],
+    ['Depression, as a treatment', 'Small effect', 'Pooling 1,246 people from 18 trials gave a small benefit over a fake version, and larger trials found less. One 174-person trial at home found a benefit. A 2026 trial of 111 people, with brain training added, found no clear difference.', [['Razza 2026', pm(41498282)], ['Woodham 2025', pm(39433921)], ['Dechantsreiter 2026', pm(42895746)]]],
+    ['Everyday stress, calm and sleep', 'Unclear', 'Small studies exist. We didn’t find a large, independent trial of a consumer headset in healthy people.', []]
+  ];
+
+  /* ── store ── */
+  const blank = () => ({ v: 1, dev: '', ans: null, ansAt: null, okAt: null, log: [], pause: null });
+  function shape(d) {
+    const b = blank(); if (!d || typeof d !== 'object') return b; b.dev = DEV.some(([k]) => k === d.dev) ? d.dev : ''; if (d.ans && typeof d.ans === 'object' && isDay(d.ansAt)) { b.ans = Object.fromEntries(ASK.map(([k]) => [k, !!d.ans[k]])); b.ansAt = d.ansAt; b.okAt = isDay(d.okAt) ? d.okAt : null; } b.pause = d.pause && isDay(d.pause.d) ? { d: d.pause.d, k: (Array.isArray(d.pause.k) ? d.pause.k : []).filter((x) => HARD.includes(x)) } : null;
+    b.log = (Array.isArray(d.log) ? d.log : []).filter((x) => x && isDay(x.d)).map((x) => ({ id: txt(x.id, 40) || uid(), d: x.d, min: Math.min(60, Math.max(1, Math.round(+x.min) || 20)), b: Object.fromEntries(FEEL.map(([k]) => [k, score(x.b && x.b[k])])), a: Object.fromEntries(FEEL.map(([k]) => [k, score(x.a && x.a[k])])), side: (Array.isArray(x.side) ? x.side : []).filter((s) => SIDE.some(([k]) => k === s)), note: txt(x.note, 160) })).slice(-1500); return b;
+  }
+  const read = () => { try { return shape(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return blank(); } };
+  const edit = (fn, msg) => { const d = read(); if (fn(d) === false) return; try { localStorage.setItem(KEY, JSON.stringify(d)); if (msg) OS.toast(msg); } catch { OS.toast('This device is out of room, so that wasn’t saved.'); } OS.render(); };
+  function gate(d, on = today()) {
+    const R = OS.procedure && OS.procedure.recovery ? OS.procedure.recovery(OS.state) : null; if (R && R.phase === 'recovering') return { ok: false, k: 'surgery', hit: [], t: `You’re recovering from ${R.name}. Ask your surgical team first.` };
+    if (!d.ans) return { ok: false, k: 'ask', hit: [], t: 'Answer the safety questions first.' }; const hit = ASK.filter(([k]) => d.ans[k]);
+    if (hit.some((h) => h[3] === 'stop')) return { ok: false, k: 'stop', hit, t: 'Don’t use a brain stimulation headset.' }; if (gap(d.ansAt, on) > FRESH) return { ok: false, k: 'old', hit, t: 'It’s been three months. Answer the safety questions again.' };
+    if (d.pause) return { ok: false, k: 'pause', hit, t: `You reported ${d.pause.k.map((k) => SIDE.find((s) => s[0] === k)[1].toLowerCase()).join(' and ')} on ${fd(d.pause.d)}. Stop using the headset and talk to a clinician.` };
+    if (hit.length && !d.okAt) return { ok: false, k: 'hold', hit, t: 'Check with a clinician before you use it.' }; return { ok: true, k: 'ok', hit, t: hit.length ? 'A clinician has said it’s OK for you.' : 'Nothing you ticked rules it out. Your headset’s manual has the last word.' };
+  }
+  // days with a session beside days without, over the last eight weeks, from the member's own daily table
+  const WK = [['mood', 'Mood', '/5'], ['stress', 'Stress', '/5'], ['sleepH', 'Sleep', ' h'], ['hrv', 'HRV', ' ms']];
+  function compare(d, D, on = today()) { const S = new Set(d.log.map((x) => x.d)), from = d.log.length ? d.log.reduce((a, x) => (x.d < a ? x.d : a), on) : on, st = from > plus(on, -56) ? from : plus(on, -56); return WK.map(([k, n, u]) => { const w = [], o = []; for (let t = st; t <= on; t = plus(t, 1)) { const v = D[t] && D[t][k]; if (Number.isFinite(v)) (S.has(t) ? w : o).push(v); } const m = (a) => a.reduce((x, y) => x + y, 0) / a.length; return { k, n, u, nw: w.length, no: o.length, w: w.length ? m(w) : null, o: o.length ? m(o) : null, ok: w.length >= 7 && o.length >= 7 }; }); }
+
+  /* ── screens ── */
+  const U = { tab: 'go' }, TABS = [['go', 'Sessions'], ['safe', 'Is it safe for me?'], ['weeks', 'Your weeks'], ['how', 'Evidence and rules']];
+  const btn = (a, l, x = '', c = 'ghost sm') => `<button type="button" class="btn ${c}" data-act="tdc-${a}" ${x}>${l}</button>`, card = (h, b) => `<section class="card"><div class="card-h"><h2>${h}</h2></div>${b}</section>`, ext = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}<span class="sr"> (opens a new tab)</span></a>`;
+  const sel = (l, n, o, v) => `<label class="field"><span>${l}</span><select name="${n}">${o.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`, rate = (l, n) => sel(l, n, [['', 'Skip']].concat(Array.from({ length: 11 }, (_, i) => [String(i), i === 0 ? '0, very low' : i === 10 ? '10, very high' : String(i)])), '');
+  const HELP = '<p class="banner"><strong>Thinking about harming yourself?</strong> A headset isn’t the answer to that. In the US, call or text <a href="tel:988">988</a> any time. Elsewhere, call your local emergency number. <a href="#emergency">Emergency help</a></p>';
+  function goTab(d) {
+    const G = gate(d), L = d.log.slice().sort((a, b) => b.d.localeCompare(a.d)), t = L.filter((x) => x.d === today()).length;
+    const main = G.ok ? card('Log a session', `<p class="small">${esc(G.t)} Run the session from the headset’s own app, then fill this in.</p>${t ? '<p class="small"><b>You’ve already logged one today.</b> Check your headset’s daily limit before doing more. More isn’t shown to be better.</p>' : ''}<form data-submit="tdc-log" class="ptb-form"><div class="ptb-two"><label class="field"><span>Date</span><input name="d" type="date" value="${today()}" max="${today()}" required></label><label class="field"><span>Minutes</span><input name="min" type="number" min="1" max="60" value="20" required></label></div><fieldset class="ptb-set"><legend>Before</legend><div class="ptb-two">${FEEL.map(([k, l]) => rate(l, `b_${k}`)).join('')}</div></fieldset><fieldset class="ptb-set"><legend>After</legend><div class="ptb-two">${FEEL.map(([k, l]) => rate(l, `a_${k}`)).join('')}</div></fieldset><fieldset class="ptb-set"><legend>Did you notice any of these?</legend><div class="ptb-pick">${SIDE.map(([k, l]) => `<label class="ptb-ck"><input type="checkbox" name="s_${k}"> ${l}</label>`).join('')}</div></fieldset><button class="btn">Save session</button></form>`) : card('Before you log a session', `<p>${esc(G.t)}</p>${G.k === 'pause' ? `<p class="small">For a burn, keep it clean and get it looked at. If you feel sped up, aren’t sleeping or feel much lower, contact your clinician today.</p>${btn('clear', 'A clinician said I can start again')}` : G.k === 'surgery' ? '' : btn('tab', G.k === 'stop' || G.k === 'hold' ? 'See why' : 'Answer the questions', 'data-t="safe"', 'sm')}`);
+    return `${main}${L.length ? card('Your sessions', `<ul class="ptb-todo">${L.slice(0, 20).map((x) => `<li><span><b>${esc(fd(x.d))}</b><small>${[n1(x.min, 'minute'), ...FEEL.filter(([k]) => x.b[k] != null && x.a[k] != null).map(([k, l]) => `${l.toLowerCase()} ${x.b[k]} → ${x.a[k]}`), ...x.side.map((s) => SIDE.find((q) => q[0] === s)[1].toLowerCase())].join(' · ')}</small></span>${btn('del', 'Remove', `data-id="${esc(x.id)}" aria-label="Remove the session on ${esc(fd(x.d))}"`)}</li>`).join('')}</ul><p class="fine">Feeling better straight after can come from sitting quietly for 20 minutes, or from expecting it to work.</p>`) : ''}${HELP}`;
+  }
+  function safeTab(d) {
+    const G = gate(d), A = d.ans || {}; return `${HELP}${card('Tick anything that’s true for you', `<form data-submit="tdc-ans" class="ptb-form">${sel('Your headset', 'dev', DEV, d.dev)}${ASK.map(([k, t]) => `<label class="ptb-ck"><input type="checkbox" name="${k}" ${A[k] ? 'checked' : ''}> <span>${t}</span></label>`).join('')}<button class="btn">${d.ans ? 'Save my answers' : 'Check'}</button></form><p class="fine">Myo asks again every three months. This list follows what makers and safety reviews say, but your own headset’s manual comes first.</p>`)}
+      ${d.ans && G.hit.length ? card(G.k === 'stop' ? 'Don’t use a brain stimulation headset' : d.okAt ? 'Cleared by a clinician' : 'Check with a clinician first', `<ul class="ptb-todo">${G.hit.map(([, t, w]) => `<li><span><b>${t}</b><small>${w}</small></span></li>`).join('')}</ul>${G.k === 'stop' ? '' : d.okAt ? `<p class="small">You recorded their OK on ${esc(fd(d.okAt))}.</p>${btn('unok', 'Undo')}` : btn('ok', 'A clinician who knows about this said it’s OK', '', 'sm')}`) : d.ans ? card('Nothing you ticked rules it out', `<p class="small">Use clean skin and a fresh pad each time, never while driving, and never sharing settings meant for someone else.</p>${btn('tab', 'Go to sessions', 'data-t="go"', 'sm')}`) : ''}`;
+  }
+  function weeksTab(d) {
+    const T = d.log.length && OS.insights ? compare(d, OS.insights.daily(OS.state)) : [], ok = T.filter((x) => x.ok), f = (v, x) => `${v.toFixed(x.k === 'hrv' ? 0 : 1)}${x.u}`;
+    return `${card('Days with a session, and days without', !d.log.length ? '<p>Log some sessions first.</p>' : `${ok.length ? `<div class="tbl-wrap" tabindex="0" role="region" aria-label="Days with and without a session"><table class="tbl compact"><thead><tr><th scope="col">Measure</th><th scope="col">With a session</th><th scope="col">Without</th></tr></thead><tbody>${ok.map((x) => `<tr><th scope="row">${x.n}</th><td class="num">${f(x.w, x)} <span class="muted small">${n1(x.nw, 'day')}</span></td><td class="num">${f(x.o, x)} <span class="muted small">${n1(x.no, 'day')}</span></td></tr>`).join('')}</tbody></table></div>` : '<p>Myo needs at least seven days of each kind, with mood, stress, sleep or HRV recorded.</p>'}<p class="small">This can’t show that the headset caused a difference. You may choose it on good days, or on bad ones. Rested, unhurried days look better whatever you do.</p>`)}${card('Why there’s no four-week test here', `<p class="small">A fair test needs a fake version you can’t tell apart, which you don’t have at home. Some makers’ terms, including Mave’s, also don’t allow their device to be used for studies or testing without written permission.</p>`)}`;
+  }
+  function howTab() {
+    return `${card('What it is', '<p>tDCS stands for transcranial direct current stimulation. Pads on your forehead pass a weak current, about 1 to 2 milliamps, for around 20 minutes. It can make brain cells slightly more or less likely to fire. It usually tingles.</p><p class="small">Myo keeps your notes. It doesn’t connect to, control or set the headset, and it doesn’t recommend buying one.</p>')}${card('What trials found', `<ul class="ptb-todo pmf-ev">${EV.map(([n, g, t, S]) => `<li><span><b>${n}</b> <span class="chip">${g}</span><small>${t}</small>${S.length ? `<small>${S.map(([l, u]) => ext(u, l)).join(' · ')}</small>` : ''}</span></li>`).join('')}</ul><p class="fine">Sleep, exercise and talking therapy have stronger evidence for mood and stress.${OS.views.practice ? ' <a href="#practice">Try a free practice session</a>.' : ''}</p>`)}
+      ${card('Safety', `<p class="small">A 2016 review of more than 33,200 sessions found no serious harm at the usual strengths (${ext(pm(27372845), 'Bikson 2016')}). Tingling, itching, redness and headache are common. Skin burns happen, mostly from dry or reused pads. Long-term daily use by healthy people hasn’t been studied well.</p>`)}
+      ${card('Which ones are approved?', `<p class="small"><b>Flow:</b> approved by FDA in December 2025 for adults with moderate to severe major depression. FDA noted a moderate level of uncertainty about the benefit (${ext('https://www.accessdata.fda.gov/cdrh_docs/pdf23/P230024B.pdf', 'FDA summary')}).</p><p class="small"><b>Mave:</b> sold for general wellness. Its maker says it isn’t cleared or approved by FDA and isn’t meant to treat any condition. Its results come from its own users’ reports, with no comparison group (${ext('https://www.mavehealth.com/', 'mavehealth.com')}, read December 28, 2026).</p><p class="fine">Myo isn’t connected with either company. If a headset helps your mood, tell your clinician, and don’t stop a medicine because of it.</p>`)}`;
+  }
+  OS.register('tdcs', { title: 'Brain stimulation companion', icon: 'tdcs', render() { const d = read(); return `${OS.ui.head('tDCS headsets', 'Brain stimulation companion', 'If you own a brain stimulation headset such as Mave: check it’s safe for you, note how each session goes, and see what the evidence says.')}<div class="cel ptb"><div class="seg kt-tabs" role="tablist" aria-label="Brain stimulation companion">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${U.tab === k}" data-act="tdc-tab" data-t="${k}">${l}</button>`).join('')}</div>${{ go: goTab, safe: safeTab, weeks: weeksTab, how: howTab }[U.tab](d)}</div>`; } });
+  const act = (n, f) => OS.act(`tdc-${n}`, f), val = (f, k) => (f.elements[k] ? f.elements[k].value : '');
+  act('tab', (el) => { U.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'go'; OS.render(); });
+  act('ans', (f) => { const a = Object.fromEntries(ASK.map(([k]) => [k, f.elements[k].checked])); edit((d) => { const same = d.ans && ASK.every(([k]) => !a[k] || d.ans[k]); d.ans = a; d.ansAt = today(); d.dev = val(f, 'dev'); if (!same) d.okAt = null; }, 'Saved'); });
+  act('ok', () => { if (window.confirm('Has a clinician who knows about this told you it’s OK to use your headset?')) edit((d) => { d.okAt = today(); }, 'Recorded'); }); act('unok', () => edit((d) => { d.okAt = null; }, 'Removed'));
+  act('clear', () => { if (window.confirm('Has a clinician looked at this and told you it’s OK to start again?')) edit((d) => { d.pause = null; }, 'Recorded'); });
+  act('log', (f) => { const day = val(f, 'd'); if (!isDay(day) || day > today() || !gate(read()).ok) return; const g = (p) => Object.fromEntries(FEEL.map(([k]) => [k, score(val(f, `${p}_${k}`))])), side = SIDE.filter(([k]) => f.elements[`s_${k}`].checked).map(([k]) => k), hard = side.filter((k) => HARD.includes(k)); edit((d) => { d.log.push({ id: uid(), d: day, min: Math.min(60, Math.max(1, Math.round(+val(f, 'min')) || 20)), b: g('b'), a: g('a'), side, note: '' }); if (hard.length) d.pause = { d: day, k: hard }; }, hard.length ? 'Saved. Please read the advice above.' : 'Session saved'); });
+  act('del', (el) => { if (window.confirm('Remove this session?')) edit((d) => { d.log = d.log.filter((x) => x.id !== el.dataset.id); }, 'Removed'); });
+  OS.tdcs = { read, shape, gate, compare, ASK, EV, SIDE, status() { const d = read(), G = gate(d); return [d.log.length ? `${n1(d.log.length, 'session')} logged` : G.ok ? 'Ready' : 'Safety questions first', 'muted']; } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
@@ -7580,9 +7936,9 @@ try {
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
-/* generated by tools/build-citations.js: the PubMed id of each study cited on Myo's pages (284 studies on 21 pages),
+/* generated by tools/build-citations.js: the PubMed id of each study cited on Myo's pages (295 studies on 22 pages),
    checked weekly for retractions by Live learning (js/watch.js). Do not edit by hand. */
-OS.CITED = {"total":284,"pages":{"aibio":["14638501","16675037"],"biomech":["18018689","37856442"],"brainrec":["10209231","18548064","25349909","28230841","28314445","28344546","28416048","28444626","29120438","29507407","30085354","30643322","33666944","33859353","34248521","35320788","37127759","37612500"],"breathlab":["25101026","28890890","29209423","35623448","36624160"],"consult":["10000000","11150111","12551878","15273333","18489614","21030466","21205966","25982160","26415143","26681314","28726084","28816346","30467245","30646252","30879355","30932247","31127824","31642874","33528542","33847711","34427594","36036785","36277076","36378202","37657418","38490803","39808425"],"dashboard":["15586779","26039963","26758673","29162583","31127824","31177185","32502973","33378539"],"doctor":["15932096","24760709","27541692","29262154","29262215","29763038","29763182","29763208","30521296","30571059","30725817","30725824","30725982","30844170","30860700","30860728","30860733","30969563","30969623","30969723","31082036","31082073","31334962","32587364","33432173","37131020","37821233","37871201"],"eatout":["22106948","23700076","24499144","26368271","26803805","29482264"],"emotions":["12916575","17576282","22582737","28874542"],"evlab":["15705040","17872937","18436948","24609605","24979285","25976398","26978244","2868172","32369511","33267819","40228833","40294953"],"glp":["33567185","35441470","35658024","37796527","37952131","38078870","38937282","40450457"],"digest":["24076059","28323273","31427404","32023228","33315591","33903147","34376515","34431172","35838272","36602836","37375587","39127844","40258374","40622403","9299672"],"liftcoach":["20180176","21311352","27038416"],"metab":["11782653","15394301","1645211","30646252","3087938","34809986"],"mindset":["14737157","17073523","17201571","19493324","22582737","23459093","24405362","25133846","27697851","29029675","29276344","29451967","29505339","31391586","31545815","34054628","35939827","36227318","9572006"],"moveanat":["11138576","11194098","11210948","11747879","15047009","18018689","19897168","21873902","22797000","36828324","3988782","5921536","7775488","9535592","9660906"],"pemf":["32251502","35077249","42075549"],"practice":["11958969","12119224","18329323","21071660","21654968","22114193","23740695","23781266","23922209","24395196","24979314","25293689","25783612","25818837","26116216","26698309","26707903","27119968","27225071","27694559","28863392","29050510","29697885","30073406","30098791","30245619","32135090","32217980","32385728","32820538","33176590","35623448","36398843","36630953","40307561"],"symmetry":["11676731","12123620","14998709","17193868","18230848","18448578","19150859","19589822","1962720","19839175","21924681","22973462","23529145","23659650","24100287","25455510","25549774","26200193","27140680","2750859","27582260","28698222","28767317","28936703","29541965","29668382","29704637","29993119","31354103","33770741","5146491","8337069"],"techlab":["15784787","19250003","19681059","22124524","22765281","23740695","24125857","25705824","26329399","27001189","27647157","28478782","28803030","29034226","29755363","29849692","30073406","30142802","30547232","30703272","33206062","34125411","34639599","36853902","37640530","38903627","39661381","41401441","42391776","42477971","42742930","42757739","42909756"],"wbscan":["15273333","17978290","19687093","22911290","25430861","28572266","30467245","30932247","33904776","34996801","39075300","40072304","40884613"]}};
+OS.CITED = {"total":295,"pages":{"aibio":["14638501","16675037"],"biomech":["18018689","37856442"],"brainrec":["10209231","18548064","25349909","28230841","28314445","28344546","28416048","28444626","29120438","29507407","30085354","30643322","33666944","33859353","34248521","35320788","37127759","37612500"],"breathlab":["25101026","28890890","29209423","35623448","36624160"],"consult":["10000000","11150111","12551878","15273333","18489614","21030466","21205966","25982160","26415143","26681314","28726084","28816346","30467245","30646252","30879355","30932247","31127824","31642874","33528542","33847711","34427594","36036785","36277076","36378202","37657418","38490803","39808425"],"dashboard":["15586779","26039963","26758673","29162583","31127824","31177185","32502973","33378539"],"doctor":["15932096","24760709","27541692","29262154","29262215","29763038","29763182","29763208","30521296","30571059","30725817","30725824","30725982","30844170","30860700","30860728","30860733","30969563","30969623","30969723","31082036","31082073","31334962","32587364","33432173","37131020","37821233","37871201"],"eatout":["22106948","23700076","24499144","26368271","26803805","29482264"],"emotions":["12916575","17576282","22582737","28874542"],"evlab":["15705040","17872937","18436948","24609605","24979285","25976398","26978244","2868172","32369511","33267819","40228833","40294953"],"glp":["33567185","35441470","35658024","37796527","37952131","38078870","38937282","40450457"],"digest":["24076059","28323273","31427404","32023228","33315591","33903147","34376515","34431172","35838272","36602836","37375587","39127844","40258374","40622403","9299672"],"liftcoach":["20180176","21311352","27038416"],"metab":["11782653","15394301","1645211","30646252","3087938","34809986"],"mindset":["14737157","17073523","17201571","19493324","22582737","23459093","24405362","25133846","27697851","29029675","29276344","29451967","29505339","31391586","31545815","34054628","35939827","36227318","9572006"],"moveanat":["11138576","11194098","11210948","11747879","15047009","18018689","19897168","21873902","22797000","36828324","3988782","5921536","7775488","9535592","9660906"],"pemf":["32251502","35077249","42075549"],"practice":["11958969","12119224","18329323","21071660","21654968","22114193","23740695","23781266","23922209","24395196","24979314","25293689","25783612","25818837","26116216","26698309","26707903","27119968","27225071","27694559","28863392","29050510","29697885","30073406","30098791","30245619","32135090","32217980","32385728","32820538","33176590","35623448","36398843","36630953","40307561"],"prodscan":["21067804","23558162","26662928","28698222","29626044","29876876","29897866","30638909","30801133","33567185","35939577","35986981","8637535"],"symmetry":["11676731","12123620","14998709","17193868","18230848","18448578","19150859","19589822","1962720","19839175","21924681","22973462","23529145","23659650","24100287","25455510","25549774","26200193","27140680","2750859","27582260","28698222","28767317","28936703","29541965","29668382","29704637","29993119","31354103","33770741","5146491","8337069"],"techlab":["15784787","19250003","19681059","22124524","22765281","23740695","24125857","25705824","26329399","27001189","27647157","28478782","28803030","29034226","29755363","29849692","30073406","30142802","30547232","30703272","33206062","34125411","34639599","36853902","37640530","38903627","39661381","41401441","42391776","42477971","42742930","42757739","42909756"],"wbscan":["15273333","17978290","19687093","22911290","25430861","28572266","30467245","30932247","33904776","34996801","39075300","40072304","40884613"]}};
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
 /* ═══ MYO — LIVE LEARNING: the self-learning engine keeps reading the world, every day, while Myo is open ═══
@@ -8002,720 +8358,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — FOR ORGANIZATIONS: where Myo can be adopted, the standards each market asks for, and the member's own health-record link ═══
-   Markets   · 11 markets (app stores, clinics, EHR app galleries, health plans, employers, gyms and coaches, teams, elder care,
-               research, device makers, labs and pharmacies): what Myo gives each one today (linked pages), the gate to get in,
-               status and the next step. Nothing is sold to organizations yet and no partnership is claimed.
-   Standards · readiness computed from this build: FHIR R4 in and out, SMART on FHIR, HL7 v2, the Ingest API, phone health,
-               and what isn't done yet (US Core validation, clinician launch, Bulk FHIR, CDS Hooks, BAA, security pack)
-   Connect   · SMART on FHIR standalone patient launch (public client, PKCE S256). The member signs in at the health system;
-               results come straight to this device; the access token lives in memory only and is dropped after reading;
-               names, addresses and identifiers (the Patient resource) are never requested. Works with the public SMART
-               test server today; each real health system needs Myo's client ID registered first.
-   Export    · the member's record as a FHIR R4 Bundle (labs and vitals with LOINC codes, conditions, medicines, allergies,
-               vaccines, procedures) with no name or identifiers, for any clinic or app that reads FHIR
-   Pilot     · what an organization gets in a pilot and how member data is handled */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey } = OS;
-  const KEY = 'myo-fhirlink', SS = 'myo-smart-pending';
-  const NATIVE = document.documentElement.dataset.shell === 'native';
-  const A = { tab: 'markets', server: 'test', base: '', client: '', busy: '', err: '', found: null, pick: {} };
-  const read = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode */ } };
-  const data = () => { const d = read(); d.links = Array.isArray(d.links) ? d.links.slice(-50) : []; return d; };
-  const rerender = () => { if (OS.current === 'adopt') OS.render(); };
-  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const rand = (n) => b64url(crypto.getRandomValues(new Uint8Array(n)));
-  const host = (u) => { try { return new URL(u).host; } catch { return 'a health system'; } };
-
-  /* ── markets ── */
-  const ST = { live: ['good', 'Live'], pilot: ['good', 'Ready to pilot'], reg: ['warn', 'Needs registration'], design: ['muted', 'In design'] };
-  // [key, market, who adopts it, what Myo gives them today [[route, label]], the gate to get in, status, next step]
-  const MARKETS = [
-    ['stores', 'Public app stores', 'Anyone with a phone', [['today', 'Today'], ['beta', 'Beta program']], 'Apple and Google developer accounts, store review, privacy labels. The phone apps already build and pass checks.', 'reg', 'Open the two store accounts and submit the first build.'],
-    ['clinics', 'Physical therapy, sports medicine and longevity clinics', 'Clinic owners and clinicians', [['doctor', 'Doctor mode chart'], ['surgery', 'Procedure care'], ['cases', 'Case assessment'], ['record', 'Health record'], ['consult', 'Longevity consulting']], 'A decision on holding protected health information (a business associate agreement per clinic) and a clinical lead who signs off the safety rules.', 'pilot', 'One clinic or coach running a supervised pilot (launch plan m3b).'],
-    ['ehr', 'Hospital and EHR app galleries', 'Health systems on Epic, Oracle Health, athenahealth and others', [['adopt:connect', 'Health-record connect'], ['adopt:export', 'FHIR export']], 'Register Myo\'s app with each EHR vendor (free and self-service for Epic on FHIR). Epic\'s Connection Hub listing needs a live connection at one Epic customer first and costs $500 a year per product. Every health system runs its own security review.', 'reg', 'Register Myo on Epic on FHIR and with Oracle Health, then find a first health system.'],
-    ['plans', 'Health plans and insurers', 'Medicare Advantage, Medicaid and marketplace plans', [['cancer', 'Cancer screening plan'], ['scorecard', 'Biomarker scorecard'], ['adopt:connect', 'Health-record connect']], 'US rules require these plans to offer a FHIR Patient Access API that members can connect apps to. Each plan, and Medicare\'s Blue Button 2.0, registers apps first (sandbox, then a production review).', 'design', 'Register on the Blue Button 2.0 sandbox and test claims import.'],
-    ['employers', 'Employers and benefits platforms', 'HR and benefits teams', [['whole', 'Whole you'], ['mind', 'Mind'], ['secretary', 'Life manager']], 'Employers would only ever see group totals, never a person\'s data, and only for groups big enough that no one can be picked out. That reporting isn\'t built.', 'design', 'Design group-level reporting with a minimum group size.'],
-    ['gyms', 'Gyms, coaches and trainers', 'Facility owners, coaches and personal trainers', [['training', 'Training and form check'], ['exercises', 'Exercise directory'], ['logbook', 'Log book']], 'A facility licence (planned from May 2027) and staff accounts. A member\'s data stays theirs; a coach sees only what the member shares.', 'pilot', 'List target gyms and run the first facility pilots (launch plan g4, m7).'],
-    ['teams', 'Sports teams and performance programs', 'Strength coaches and sports scientists', [['neuromotor', 'Neuromotor lab'], ['symmetry', 'Symmetry lab'], ['bodycheck', 'Full body check']], 'Athlete consent for anything shared with staff, and a clear line between wellness numbers and medical decisions.', 'pilot', 'Offer a team pilot alongside the gym pilots.'],
-    ['elder', 'Elder care and home health', 'Families, home-care agencies and senior living', [['emergency', 'Emergency and SOS'], ['meds', 'Medicines'], ['bodycheck', 'Sit-to-stand and walk tests']], 'Caregiver sharing (in design). Myo doesn\'t detect falls and isn\'t a medical alert service.', 'design', 'Design caregiver sharing with the member\'s consent.'],
-    ['research', 'Research and clinical trials', 'Universities, hospitals and trial sponsors', [['watch', 'Trials feed'], ['profile', 'Data export'], ['bci', 'EEG files']], 'An ethics-approved study, consent for each study, and nothing shared by default. Myo shows trials but never enrolls anyone.', 'design', 'Write a study data-sharing consent and an export for researchers.'],
-    ['devices', 'Device and wearable makers', 'Makers of sensors, scales, cuffs and therapy devices', [['connect', 'Integrations and Ingest API'], ['wearables', 'Wearables']], 'API keys issued per maker for the Ingest API; standard Bluetooth health devices already connect without any deal.', 'pilot', 'Issue the first maker keys for the Ingest API.'],
-    ['labs', 'Labs and pharmacies', 'Lab networks and pharmacy chains', [['record', 'Lab import'], ['watch', 'Recall checks']], 'Result feeds need an agreement per lab. Today members import their own lab files (PDF, CSV, FHIR or HL7).', 'reg', 'Ask one lab network about a FHIR results feed.']
-  ];
-  const linkTo = ([r, l]) => { const [route, tab] = r.split(':'); return OS.views[route] ? `<button class="chip-btn" data-act="ad-go" data-r="${route}" data-t="${tab || ''}">${esc(l)}</button>` : ''; };
-  function marketsTab() {
-    const n = (k) => MARKETS.filter((m) => m[5] === k).length;
-    return `<section class="card"><div class="ad-tiles">${[['live', 'Live'], ['pilot', 'Ready to pilot'], ['reg', 'Need registration'], ['design', 'In design']].filter(([k]) => n(k)).map(([k, l]) => `<div class="ad-tile"><b>${n(k)}</b><span>${l}</span></div>`).join('')}</div>
-      <p class="small muted">Where Myo can be adopted beyond single members, what each market needs before it can buy, and where Myo stands. Nothing is sold to organizations yet and no partnership is claimed.</p></section>
-      <div class="ad-list">${MARKETS.map(([k, name, who, gives, gate, st, next]) => `<section class="card ad-mk" id="ad-${k}">
-        <div class="row ad-mk-top"><h3>${esc(name)}</h3>${pill(ST[st][0], ST[st][1])}</div>
-        <p class="small muted">${esc(who)}</p>
-        <p class="small"><b>Myo today:</b></p><div class="chips">${gives.map(linkTo).join('')}</div>
-        <p class="small"><b>To get in:</b> ${esc(gate)}</p>
-        <p class="small"><b>Next step:</b> ${esc(next)}</p></section>`).join('')}</div>`;
-  }
-
-  /* ── standards ── */
-  function standards() {
-    const has = (x) => !!x;
-    return [
-      ['FHIR R4 import (labs and vitals with LOINC codes)', has(OS.connect && OS.connect.parseInput) ? 'live' : 'design', 'Paste or upload a Bundle in Integrations, or connect a health record here.'],
-      ['FHIR R4 export of the member\'s record', 'live', 'Labs, vitals, conditions, medicines, allergies, vaccines and procedures, with no name or identifiers.'],
-      ['SMART on FHIR patient sign-in (standalone launch, PKCE)', 'live', 'Works with the public SMART test server. Each real health system needs Myo\'s client ID registered.'],
-      ['SMART on FHIR clinician launch (Myo opened inside the EHR)', 'design', 'Needed for EHR app galleries; follows the clinic pilots.'],
-      ['US Core profile validation', 'design', 'The export uses LOINC codes and US Core categories but hasn\'t been run through a validator yet.'],
-      ['HL7 v2 lab results (ORU)', has(OS.connect) ? 'live' : 'design', 'Imported in the Integrations console; patient-identifying segments are never read.'],
-      ['Myo Ingest API for device makers', has(OS.connect) ? 'live' : 'design', 'Documented endpoints, scopes and webhooks in Integrations.'],
-      ['Apple Health and Health Connect (read-only)', 'live', 'In the phone apps.'],
-      ['Bulk FHIR and backend services', 'design', 'For organization-wide data, only with consent; not built.'],
-      ['CDS Hooks (suggestions inside the EHR)', 'design', 'Not built; would need the clinical decision support assessment first (launch plan m7b).'],
-      ['Business associate agreement for clinics', 'reg', 'Decision pending (launch plan c5). Until then Myo doesn\'t hold clinic patient data.'],
-      ['Security questionnaire pack and audit', 'design', 'Not started; health systems and employers ask for it before buying.']
-    ];
-  }
-  function standardsTab() {
-    const L = standards(), live = L.filter((x) => x[1] === 'live').length;
-    return `<section class="card"><h3>Standards readiness</h3><p class="small muted">${live} of ${L.length} ready in this build. Each market above asks for some of these.</p>
-      <table class="ad-std"><thead><tr><th>Standard</th><th>Status</th><th>Notes</th></tr></thead><tbody>${L.map(([n, st, note]) => `<tr><td>${esc(n)}</td><td>${pill(ST[st][0], ST[st][1].replace('Ready to pilot', 'Ready'))}</td><td class="small">${esc(note)}</td></tr>`).join('')}</tbody></table></section>`;
-  }
-
-  /* ── SMART on FHIR: connect a health record ── */
-  const TEST_BASE = 'https://launch.smarthealthit.org/v/r4/sim/' + btoa(JSON.stringify({ e: '1', f: '1' })).replace(/=+$/, '') + '/fhir';
-  const SCOPE = 'launch/patient patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/AllergyIntolerance.read patient/Immunization.read patient/Procedure.read';
-  async function start(base, clientId) {
-    base = String(base || '').trim().replace(/\/+$/, '');
-    if (!/^https:\/\//.test(base)) throw new Error('The address must start with https://');
-    const r = await fetch(base + '/.well-known/smart-configuration', { headers: { Accept: 'application/json' } });
-    if (!r.ok) throw new Error("That server doesn't offer SMART sign-in.");
-    const conf = await r.json();
-    if (!/^https:\/\//.test(conf.authorization_endpoint || '') || !/^https:\/\//.test(conf.token_endpoint || '')) throw new Error("That server doesn't offer SMART sign-in.");
-    if (Array.isArray(conf.code_challenge_methods_supported) && !conf.code_challenge_methods_supported.includes('S256')) throw new Error("That server doesn't support secure sign-in for apps like Myo (PKCE).");
-    const verifier = rand(48), state = rand(18), redirect = location.origin + location.pathname.replace(/\/$/, '/index.html'); // one exact address to register with each health system
-    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-    sessionStorage.setItem(SS, JSON.stringify({ base, clientId, verifier, state, token: conf.token_endpoint, redirect, at: Date.now() }));
-    const q = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: redirect, scope: SCOPE, state, aud: base, code_challenge: challenge, code_challenge_method: 'S256' });
-    location.assign(conf.authorization_endpoint + '?' + q.toString());
-  }
-  const txt = (c) => (c && (c.text || ((c.coding || []).find((x) => x.display) || {}).display)) || '';
-  const day = (v) => String(v || '').slice(0, 10);
-  function mapRecord(res) {
-    const out = { conditions: [], meds: [], allergies: [], vaccines: [], procedures: [], skipped: 0 };
-    const bad = (s) => ['entered-in-error', 'not-done', 'cancelled', 'refuted'].includes(s);
-    (res.Condition || []).forEach((c) => {
-      const v = ((c.verificationStatus || {}).coding || [{}])[0].code, cs = ((c.clinicalStatus || {}).coding || [{}])[0].code, name = txt(c.code);
-      if (!name || bad(v)) return void out.skipped++;
-      out.conditions.push({ name, status: ['resolved', 'inactive', 'remission'].includes(cs) ? 'resolved' : 'active', since: +(c.onsetDateTime || '').slice(0, 4) || '' });
-    });
-    (res.MedicationRequest || []).forEach((m) => {
-      const name = txt(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || '';
-      if (!name || !['active', 'on-hold'].includes(m.status)) return void out.skipped++;
-      out.meds.push({ name, dose: ((m.dosageInstruction || [])[0] || {}).text || '', why: txt((m.reasonCode || [])[0]) });
-    });
-    (res.AllergyIntolerance || []).forEach((a) => {
-      const what = txt(a.code), vs = ((a.verificationStatus || {}).coding || [{}])[0].code;
-      if (!what || bad(vs)) return void out.skipped++;
-      out.allergies.push({ what, reaction: txt(((a.reaction || [])[0] || {}).manifestation && a.reaction[0].manifestation[0]) });
-    });
-    (res.Immunization || []).forEach((i) => { const what = txt(i.vaccineCode); if (!what || bad(i.status)) return void out.skipped++; out.vaccines.push({ what, d: day(i.occurrenceDateTime) }); });
-    (res.Procedure || []).forEach((p) => {
-      const what = txt(p.code); if (!what || bad(p.status)) return void out.skipped++;
-      out.procedures.push({ what, year: +(p.performedDateTime || (p.performedPeriod && p.performedPeriod.start) || '').slice(0, 4) || '' });
-    });
-    // the same item often appears many times (refills, repeat diagnoses): keep one of each
-    const uniq = (L, f) => { const seen = new Set(); return L.filter((x) => { const k = f(x).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); };
-    out.conditions = uniq(out.conditions, (x) => x.name); out.meds = uniq(out.meds, (x) => x.name); out.allergies = uniq(out.allergies, (x) => x.what);
-    out.vaccines = uniq(out.vaccines, (x) => x.what + x.d); out.procedures = uniq(out.procedures, (x) => x.what + x.year);
-    return out;
-  }
-  async function finish(st, code) {
-    A.busy = 'Signing in at ' + host(st.base); A.err = ''; rerender();
-    try {
-      const body = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: st.redirect, client_id: st.clientId, code_verifier: st.verifier });
-      const r = await fetch(st.token, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body });
-      let tk = await r.json().catch(() => ({}));
-      if (!r.ok || !tk.access_token) throw new Error(tk.error_description || tk.error || 'Sign-in failed');
-      const pid = tk.patient; if (!pid) throw new Error("The health system didn't say which record to read.");
-      const auth = 'Bearer ' + tk.access_token; tk = null;
-      const get = async (path) => {
-        let url = st.base + '/' + path, out = [], pages = 0;
-        while (url && pages < 5) {
-          const res = await fetch(url, { headers: { Authorization: auth, Accept: 'application/fhir+json' } });
-          if (!res.ok) { if ([401, 403, 404].includes(res.status)) break; throw new Error(`${path.split('?')[0]}: ${res.status}`); }
-          const b = await res.json(); (b.entry || []).forEach((e) => { if (e.resource && e.resource.resourceType !== 'OperationOutcome') out.push(e.resource); });
-          const nx = (b.link || []).find((l) => l.relation === 'next'); url = nx && /^https:\/\//.test(nx.url) ? nx.url : null; pages++;
-        }
-        return out;
-      };
-      const P = encodeURIComponent(pid), Q = [['Lab', `Observation?patient=${P}&category=laboratory&_count=100`], ['Vital', `Observation?patient=${P}&category=vital-signs&_count=100`], ['Condition', `Condition?patient=${P}&_count=100`], ['MedicationRequest', `MedicationRequest?patient=${P}&_count=100`], ['AllergyIntolerance', `AllergyIntolerance?patient=${P}&_count=100`], ['Immunization', `Immunization?patient=${P}&_count=100`], ['Procedure', `Procedure?patient=${P}&_count=100`]];
-      const res = {};
-      for (const [k, q] of Q) { A.busy = 'Reading ' + ({ Lab: 'lab results', Vital: 'vital signs', MedicationRequest: 'medicines', AllergyIntolerance: 'allergies', Immunization: 'vaccines' }[k] || k.toLowerCase() + 's'); rerender(); res[k] = await get(q).catch(() => []); }
-      // results: through the same LOINC mapping as the Integrations console; vital signs only from the last 30 days
-      const src = 'Health record · ' + host(st.base), cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-      const parse = (L) => (L.length ? OS.connect.parseInput(JSON.stringify({ resourceType: 'Bundle', entry: L.map((resource) => ({ resource })) }), 'json', src) : []);
-      const labs = parse(res.Lab).filter((it) => !it.err && it.marker), vitals = parse(res.Vital).filter((it) => !it.err && it.vital), oldV = vitals.filter((it) => (it.d || '') < cut).length;
-      A.found = { host: host(st.base), at: new Date().toISOString(), labs, vitals: vitals.filter((it) => (it.d || '') >= cut), labTotal: res.Lab.length, vitalTotal: res.Vital.length, oldV, ...mapRecord(res) };
-      A.pick = { labs: true, vitals: true, conditions: true, meds: true, allergies: true, vaccines: true, procedures: true };
-      A.busy = ''; A.tab = 'connect'; rerender();
-    } catch (e) { A.busy = ''; A.err = String(e.message || e); rerender(); }
-  }
-  // back from the health system's sign-in page: ?code=…&state=… (checked against what this tab started)
-  (function back() {
-    const p = new URLSearchParams(location.search); if (!p.has('state') || !(p.has('code') || p.has('error'))) return;
-    let st = null; try { st = JSON.parse(sessionStorage.getItem(SS) || 'null'); } catch { /* none */ }
-    history.replaceState(null, '', location.pathname + '#adopt'); A.tab = 'connect';
-    if (!st || st.state !== p.get('state') || Date.now() - st.at > 15 * 60e3) { A.err = "That sign-in didn't start in this tab, so Myo ignored it."; return; }
-    sessionStorage.removeItem(SS);
-    if (p.get('error')) { A.err = 'The health system said: ' + (p.get('error_description') || p.get('error')); return; }
-    setTimeout(() => finish(st, p.get('code')), 0);
-  })();
-  function importFound() {
-    const f = A.found; if (!f) return;
-    const pick = A.pick, items = [...(pick.labs ? f.labs : []), ...(pick.vitals ? f.vitals : [])].sort((a, b) => String(a.at || a.d || '').localeCompare(String(b.at || b.d || '')));
-    const touched = new Set(items.filter((it) => it.marker).map((it) => it.marker));
-    const n = items.length ? OS.connect.applyItems(items, 'Health record · ' + f.host) : 0;
-    let added = 0;
-    OS.update((s) => {
-      const h = OS.record.R(s).hist, has = (L, k, v) => L.some((x) => String(x[k] || '').toLowerCase() === String(v).toLowerCase());
-      const uid = () => 'fh' + Math.random().toString(36).slice(2, 9);
-      if (pick.conditions) f.conditions.forEach((c) => { if (!has(h.conditions, 'name', c.name)) { h.conditions.push({ id: uid(), ...c }); added++; } });
-      if (pick.meds) f.meds.forEach((m) => { if (!has(h.meds, 'name', m.name)) { h.meds.push({ id: uid(), ...m }); added++; } });
-      if (pick.allergies) f.allergies.forEach((a) => { if (!has(h.allergies, 'what', a.what)) { h.allergies.push({ id: uid(), ...a }); added++; } });
-      if (pick.vaccines) f.vaccines.forEach((v) => { if (!h.vaccines.some((x) => x.what === v.what && x.d === v.d)) { h.vaccines.push({ id: uid(), ...v }); added++; } });
-      if (pick.procedures) f.procedures.forEach((p) => { if (!h.procedures.some((x) => x.what === p.what && String(x.year) === String(p.year))) { h.procedures.push({ id: uid(), ...p }); added++; } });
-      // an older imported result never replaces a newer value already in the record
-      s.markers.forEach((m) => { if (touched.has(m.id) && m.history && m.history.length) m.value = m.history[m.history.length - 1][1]; });
-      if (OS.record.syncHistory) OS.record.syncHistory(s);
-    }, { keepSample: true, render: false });
-    const d = data(); d.links.push({ at: f.at, host: f.host, results: n, items: added }); write(d);
-    A.found = null; OS.toast(`Added ${n} results and ${added} record items`); OS.render();
-  }
-  function connectTab() {
-    const d = data(), f = A.found;
-    if (A.busy) return `<section class="card"><p>${esc(A.busy)}…</p><p class="small muted">Your health record is read straight into this device.</p></section>`;
-    if (f) {
-      const rows = [['labs', 'Lab results Myo tracks', f.labs.length, `${f.labTotal - f.labs.length} other lab results aren't tracked by Myo yet and were left out`], ['vitals', 'Vital signs from the last 30 days', f.vitals.length, [f.oldV ? `${f.oldV} older readings` : '', f.vitalTotal - f.vitals.length - f.oldV > 0 ? `${f.vitalTotal - f.vitals.length - f.oldV} that Myo doesn't track yet` : ''].filter(Boolean).join(' and ') + (f.vitalTotal > f.vitals.length ? ' were left out' : '')], ['conditions', 'Conditions', f.conditions.length, ''], ['meds', 'Current medicines', f.meds.length, 'Only active prescriptions'], ['allergies', 'Allergies', f.allergies.length, ''], ['vaccines', 'Vaccines', f.vaccines.length, ''], ['procedures', 'Surgery and procedures', f.procedures.length, '']];
-      return `<section class="card"><h3>Found in your record at ${esc(f.host)}</h3><p class="small muted">Nothing is added until you choose. Items already in your Health record are skipped.</p>
-        <ul class="ad-found">${rows.map(([k, l, n, note]) => `<li><label><input type="checkbox" data-change="ad-pick" data-k="${k}" ${A.pick[k] && n ? 'checked' : ''} ${n ? '' : 'disabled'}> <b>${n}</b> ${esc(l)}</label>${note ? `<span class="small muted"> · ${esc(note)}</span>` : ''}</li>`).join('')}</ul>
-        ${f.meds.length ? `<p class="small">Medicines: ${f.meds.slice(0, 6).map((m) => esc(m.name)).join(', ')}${f.meds.length > 6 ? '…' : ''}</p>` : ''}
-        <div class="row"><button class="btn primary" data-act="ad-import">${icon('check')} Add to my Health record</button><button class="btn ghost" data-act="ad-discard">Discard</button></div></section>`;
-    }
-    if (NATIVE) return `<section class="card"><h3>Connect a health record</h3><p class="small">In the phone app this isn't ready yet: the health system's sign-in page needs a way back into the app, which comes with the store release. For now, connect from Myo on the web; your results then come to that browser. The FHIR export works here.</p></section>`;
-    const test = A.server === 'test';
-    return `${A.err ? `<section class="card ad-err"><p>${esc(A.err)}</p></section>` : ''}
-      <section class="card"><h3>Connect a health record</h3>
-        <p class="small">Sign in at your health system and Myo reads your lab results, vital signs, conditions, medicines, allergies, vaccines and procedures straight into this device. It uses SMART on FHIR, the standard that patient apps use with hospital records.</p>
-        <div class="seg ad-srv" role="radiogroup" aria-label="Server"><button role="radio" aria-checked="${test}" data-act="ad-srv" data-v="test">Test server (made-up patients)</button><button role="radio" aria-checked="${!test}" data-act="ad-srv" data-v="own">My health system</button></div>
-        ${test ? `<p class="small muted">The public SMART test server holds made-up patients. You'll pick one on its page, then come back here. Use it to see how a connection works.</p>`
-        : `<form class="ad-own" data-submit="ad-own"><label class="field">Your health system's FHIR address<input name="base" type="url" placeholder="https://…/api/FHIR/R4" value="${esc(A.base)}" required></label>
-            <label class="field">Myo's client ID for that system<input name="client" type="text" value="${esc(A.client)}" required></label>
-            <p class="small muted">Myo isn't registered with health systems yet, so this needs a client ID from a clinic or health system piloting Myo. Your health system's app or patient portal help pages list its FHIR address.</p>
-            <button class="btn primary" type="submit">${icon('link')} Connect</button></form>`}
-        ${test ? `<button class="btn primary" data-act="ad-test">${icon('link')} Connect to the test server</button>` : ''}
-      </section>
-      <section class="card"><h3>What Myo asks for and keeps</h3><ul class="small">
-        <li>Read-only access to results, conditions, medicines, allergies, vaccines and procedures. Myo never asks for your name, address or ID numbers, and never writes to your health record.</li>
-        <li>The sign-in key lives only in this tab's memory and is thrown away once the reading is done. Nothing passes through Merakinetics.</li>
-        <li>You choose what to add. Results Myo doesn't track yet are left out.</li></ul>
-        ${d.links.length ? `<p class="small muted">Earlier connections: ${d.links.slice(-5).reverse().map((l) => `${esc(l.host)} on ${esc(day(l.at))} (${l.results} results, ${l.items} items)`).join('; ')}</p>` : ''}</section>`;
-  }
-
-  /* ── FHIR R4 export ── */
-  function exportBundle(s) {
-    const C = OS.connect || {}, LO = {}, VLO = {}, entries = [], ref = { reference: 'Patient/member' }, uuid = () => (crypto.randomUUID ? crypto.randomUUID() : rand(16));
-    Object.entries(C.LOINC || {}).forEach(([code, id]) => { if (!LO[id]) LO[id] = code; });
-    Object.entries(C.VITAL_LOINC || {}).forEach(([code, id]) => { if (!VLO[id]) VLO[id] = code; });
-    const cat = (c) => [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: c }] }];
-    const obs = (category, code, name, at, value, unit) => ({ resourceType: 'Observation', status: 'final', category: cat(category), code: { coding: code ? [{ system: 'http://loinc.org', code, display: name }] : [], text: name }, subject: ref, effectiveDateTime: at, valueQuantity: { value: Number(value), unit: unit || '' } });
-    entries.push({ resourceType: 'Patient', id: 'member', meta: { tag: [{ code: 'no-identifiers', display: 'Exported from Myo without name or identifiers' }] } });
-    (s.markers || []).forEach((m) => {
-      const H = (m.history || []).filter((x) => x && x[1] != null && Number.isFinite(Number(x[1])));
-      if (!H.length && m.value != null && Number.isFinite(Number(m.value)) && s.labsDate) H.push([s.labsDate, m.value]);
-      H.forEach(([d, v]) => entries.push(obs('laboratory', LO[m.id], m.name, d, v, m.unit)));
-    });
-    ((s.medtech || {}).readings || []).forEach((r) => { const V = (C.VITALS || {})[r.k]; if (VLO[r.k] && Number.isFinite(Number(r.v))) entries.push(obs(r.k === 'steps' ? 'activity' : 'vital-signs', VLO[r.k], V ? V[0] : r.k, r.at, r.v, r.u)); });
-    const h = OS.record && OS.record.R ? OS.record.R(s).hist : {};
-    (h.conditions || []).forEach((c) => entries.push({ resourceType: 'Condition', subject: ref, code: { text: c.name }, clinicalStatus: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-clinical', code: c.status === 'resolved' ? 'resolved' : 'active' }] }, ...(c.since ? { onsetDateTime: String(c.since) } : {}) }));
-    (h.meds || []).forEach((m) => entries.push({ resourceType: 'MedicationStatement', status: m.stopped ? 'stopped' : 'active', subject: ref, medicationCodeableConcept: { text: m.name }, ...(m.dose ? { dosage: [{ text: m.dose }] } : {}), ...(m.why ? { reasonCode: [{ text: m.why }] } : {}) }));
-    (h.allergies || []).forEach((a) => entries.push({ resourceType: 'AllergyIntolerance', patient: ref, code: { text: a.what }, ...(a.reaction ? { reaction: [{ manifestation: [{ text: a.reaction }] }] } : {}) }));
-    (h.vaccines || []).forEach((v) => entries.push({ resourceType: 'Immunization', status: 'completed', patient: ref, vaccineCode: { text: v.what }, occurrenceDateTime: v.d || dayKey() }));
-    (h.procedures || []).forEach((p) => entries.push({ resourceType: 'Procedure', status: 'completed', subject: ref, code: { text: p.what }, ...(p.year ? { performedDateTime: String(p.year) } : {}) }));
-    return { resourceType: 'Bundle', type: 'collection', timestamp: new Date().toISOString(), entry: entries.map((resource) => ({ fullUrl: 'urn:uuid:' + uuid(), resource })) };
-  }
-  function counts(b) { const c = {}; b.entry.forEach((e) => { const t = e.resource.resourceType; c[t] = (c[t] || 0) + 1; }); return c; }
-  async function downloadBundle() {
-    const json = JSON.stringify(exportBundle(OS.state), null, 1), name = `myo-health-record-${dayKey()}.fhir.json`, dl = OS.caps && OS.caps.downloads;
-    if (dl) { try { await dl.save({ filename: name, data: json }); OS.toast('Saved your FHIR file'); } catch { /* declined */ } return; }
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/fhir+json' }));
-    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000); OS.toast('Downloaded your FHIR file');
-  }
-  function exportTab(s) {
-    const c = counts(exportBundle(s)), L = [['Observation', 'Lab results and vital signs'], ['Condition', 'Conditions'], ['MedicationStatement', 'Medicines'], ['AllergyIntolerance', 'Allergies'], ['Immunization', 'Vaccines'], ['Procedure', 'Procedures']];
-    return `<section class="card"><h3>Take your record anywhere</h3>
-      <p class="small">Download your Health record as a FHIR R4 file, the format clinics, hospitals and health apps use to exchange records. Lab results and vital signs carry LOINC codes where Myo knows them.</p>
-      <div class="ad-tiles">${L.map(([k, l]) => `<div class="ad-tile"><b>${c[k] || 0}</b><span>${l}</span></div>`).join('')}</div>
-      <p class="small muted">The file has no name, birth date, address or ID numbers. Mind data, genetic data and brain recordings are never included. Anyone you give the file to can read it, so share it only with people you trust.</p>
-      <button class="btn primary" data-act="ad-export">${icon('download')} Download FHIR file</button>
-      ${OS.views.doctor ? `<button class="btn ghost" data-act="ad-go" data-r="doctor" data-t="">Printable chart for a clinician</button>` : ''}</section>`;
-  }
-
-  /* ── pilot kit ── */
-  function pilotTab() {
-    return `<section class="card"><h3>What an organization gets in a pilot</h3><ul class="small">
-        <li>Myo for each member on the web and in the phone apps, with the start page and a first-week plan.</li>
-        <li>Staff accounts with roles, so a coach or clinician can work alongside members.</li>
-        <li>Beta missions, an in-app feedback form and a weekly review of what members report.</li>
-        <li>Standard data exchange: FHIR in and out, HL7 lab results, Bluetooth health devices and the Ingest API.</li></ul></section>
-      <section class="card"><h3>How member data is handled</h3><ul class="small">
-        <li>Each member owns their data. An organization sees only what a member chooses to share, such as a printed chart or a FHIR file.</li>
-        <li>Mind data, mental-health answers, genetic data and brain recordings stay on the member's device.</li>
-        <li>Member data is never sold. Myo gives wellness guidance and screening estimates, not diagnoses.</li>
-        <li>Clinic patient data isn't held until the business associate agreement decision is made.</li></ul></section>
-      <section class="card"><h3>What a pilot asks of the organization</h3><ul class="small">
-        <li>A named lead, 20 to 50 members and eight weeks.</li>
-        <li>Feedback every week through the in-app form.</li></ul>
-        <p class="small muted">Pricing for organizations isn't set yet. Facility and clinic licences are planned after the first pilots.</p>
-        <button class="btn primary" data-act="ad-pilot">${icon('send')} Ask about a pilot</button></section>`;
-  }
-  const PILOT_TXT = 'Pilot request for Myo\nOrganization:\nType (clinic, gym, team, employer, other):\nNamed lead and role:\nNumber of members:\nPreferred start:\nWhat you hope to learn:';
-  async function askPilot() {
-    const to = (window.MYO_CONFIG || {}).feedbackEmail;
-    if (to) { location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Myo pilot request')}&body=${encodeURIComponent(PILOT_TXT)}`; return; }
-    try { await navigator.clipboard.writeText(PILOT_TXT); OS.toast('Copied a pilot request to paste into an email to Merakinetics'); } catch { OS.toast("Couldn't copy. Contact Merakinetics through the website."); }
-  }
-
-  /* ── page ── */
-  OS.register('adopt', {
-    title: 'Myo for organizations', icon: 'work',
-    render(s) {
-      const TABS = [['markets', 'Markets'], ['standards', 'Standards'], ['connect', 'Connect a record'], ['export', 'Export'], ['pilot', 'Pilot kit']];
-      const body = { markets: marketsTab, standards: standardsTab, connect: connectTab, export: exportTab, pilot: pilotTab }[A.tab](s);
-      return `${OS.ui.head('Where Myo fits', 'Myo for organizations', 'The markets that can adopt Myo, the health-data standards each one asks for, and the tools that let a member bring their record in and take it anywhere.')}
-        <div class="ad"><div class="seg kt-tabs" role="tablist" aria-label="Myo for organizations">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${A.tab === k}" data-act="ad-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
-    }
-  });
-  OS.act('ad-tab', (el) => { A.tab = ['markets', 'standards', 'connect', 'export', 'pilot'].includes(el.dataset.t) ? el.dataset.t : 'markets'; OS.render(); });
-  OS.act('ad-go', (el) => { const r = el.dataset.r; if (r === 'adopt') { A.tab = el.dataset.t || 'markets'; OS.render(); } else if (OS.views[r]) OS.go(r); });
-  OS.act('ad-srv', (el) => { A.server = el.dataset.v === 'own' ? 'own' : 'test'; A.err = ''; OS.render(); });
-  OS.act('ad-test', async () => { try { A.err = ''; await start(TEST_BASE, 'myo-test'); } catch (e) { A.err = String(e.message || e); OS.render(); } });
-  OS.act('ad-own', async (form) => { A.base = form.base.value.trim(); A.client = form.client.value.trim(); try { A.err = ''; await start(A.base, A.client); } catch (e) { A.err = String(e.message || e); OS.render(); } });
-  OS.change('ad-pick', (el) => { A.pick[el.dataset.k] = el.checked; });
-  OS.act('ad-import', importFound);
-  OS.act('ad-discard', () => { A.found = null; OS.render(); });
-  OS.act('ad-export', downloadBundle);
-  OS.act('ad-pilot', askPilot);
-
-  OS.adopt = {
-    KEY, SCOPE, read, data, MARKETS, standards, exportBundle, mapRecord, start, finish, state: A,
-    summary() { const d = data(), last = d.links[d.links.length - 1]; return { recordConnections: d.links.length, lastConnected: last ? day(last.at) : null, marketsReadyToPilot: MARKETS.filter((m) => m[5] === 'pilot').length }; }
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — LIVE BODY SCAN: every input this device has, read live and mapped onto the body's systems ═══
-   Inputs    · detected when the page opens: camera, microphone, motion sensors, Bluetooth, touch screen and the
-               member's own record (labs, vitals, wearables). Each input lights up the readings it can make.
-   Scan      · a guided scan of about eight minutes, one station at a time, all computed on the device:
-               Face (camera): heart rate from the colour changes the pulse makes in facial skin (POS method,
-                 Wang et al. 2017, via OS.face) and breathing rate from the slow rise and fall of the same signal
-               Stand still (motion sensors): body sway        Hand out (motion sensors): hand steadiness and tremor rhythm
-               Taps and reaction (touch): tapping speed and reaction time
-               Voice (microphone): how long a steady "ahh" lasts (maximum phonation time) and how steady it is
-               Devices (Bluetooth): blood pressure, oxygen, weight, temperature, heart rate and HRV from standard
-                 health devices (the GATT parsers in OS.connect)
-               Skin (camera): photos of skin spots by body region with an ABCDE self-check, kept to compare over time
-   Systems   · a live panel of eight body systems fills in as readings arrive: what was measured now, what comes
-               from the record, and what only a clinic can check (ECG rhythm, spirometry, blood tests, skin exam)
-   Limits    · no phone can read every function of the body. Camera and motion readings are wellness estimates,
-               not diagnoses; Myo never judges a skin spot. Video and audio are processed in memory and never stored
-               or sent; skin photos stay on this device (IndexedDB); a scan's numbers are saved only when the member
-               chooses. Demo mode runs the same pipeline on a synthetic signal and is never saved. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, clamp, dayKey } = OS;
-  const r1 = (x) => Math.round(x * 10) / 10, mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
-  const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
-  const now = () => performance.now() / 1000;
-
-  /* ── stations and readings ── */
-  // [id, name, input, seconds (0 = untimed), what it reads, how to do it]
-  const STEPS = [
-    ['face', 'Face', 'camera', 45, 'Heart rate and breathing rate', 'Sit still in even light, fit your face inside the oval and breathe normally.'],
-    ['still', 'Stand still', 'motion', 30, 'Balance (body sway)', 'Stand with your feet together, holding the phone flat against your chest with both hands, eyes open.'],
-    ['tremor', 'Hand out', 'motion', 15, 'Hand steadiness', 'Sit down and hold the phone in one hand with your arm straight out in front of you.'],
-    ['taps', 'Taps and reaction', 'touch', 0, 'Tapping speed and reaction time', 'Tap the two circles in turn as fast as you can for 10 seconds, then tap when the light turns green, five times.'],
-    ['voice', 'Voice', 'mic', 0, 'Breath support and voice steadiness', 'Take a deep breath, then say "ahh" at a comfortable loudness for as long as you can.'],
-    ['devices', 'Devices', 'bluetooth', 0, 'Blood pressure, oxygen, weight, temperature, HRV', 'Connect any standard Bluetooth health device you have. Skip if you have none.'],
-    ['skin', 'Skin', 'camera', 0, 'Skin spots to track over time', 'Photograph a mole or spot with the back camera and answer five questions about it. Skip if you like.']
-  ];
-  // key: [name, unit, decimals]
-  const R = { hr: ['Heart rate', 'bpm', 0], br: ['Breathing rate', '/min', 0], hrv: ['HRV (RMSSD)', 'ms', 0], sys: ['Blood pressure (top)', 'mmHg', 0], dia: ['Blood pressure (bottom)', 'mmHg', 0], spo2: ['Blood oxygen', '%', 0], temp: ['Temperature', '°C', 1], weight: ['Weight', 'kg', 1], sway: ['Body sway', 'cm/s²', 0], tremor: ['Hand tremor', 'mg', 0], tremorHz: ['Tremor rhythm', 'Hz', 1], taps: ['Finger taps in 10 s', 'taps', 0], rt: ['Reaction time', 'ms', 0], mpt: ['Steady "ahh"', 's', 1], voicecv: ['Voice steadiness (variation)', '%', 0] };
-  // published adult resting ranges; readings without solid norms are compared with the member's own earlier scans
-  function band(k, v) {
-    if (v == null || !Number.isFinite(v)) return null;
-    const B = { hr: [[50, 100], [40, 120]], br: [[12, 20], [10, 24]], spo2: [[95, 101], [92, 101]], sys: [[90, 120], [85, 140]], dia: [[60, 80], [55, 90]], temp: [[36.1, 37.3], [35.5, 38]], mpt: [[15, 99], [10, 99]] }[k];
-    if (!B) return null;
-    return v >= B[0][0] && v < B[0][1] ? 'good' : v >= B[1][0] && v < B[1][1] ? 'warn' : 'bad';
-  }
-  const REF = { hr: 'Resting adults usually 60–100 bpm; fit people can be lower.', br: '12–20 breaths a minute at rest.', spo2: '95% or more at sea level.', sys: 'Under 120/80 mmHg is the healthy range (ACC/AHA 2017).', dia: 'Under 80 mmHg.', temp: '36.1–37.2 °C.', mpt: 'Adults usually hold a steady "ahh" 15–25 seconds; under 10 seconds is short.', hrv: 'Compared with your own earlier readings.', sway: 'Lower is steadier; compared with your own earlier scans.', tremor: 'Everyone has a small, fast tremor; compared with your own earlier scans.', taps: 'Compared with your own earlier scans.', rt: 'Includes this screen\'s delay; compare with your own earlier scans.' };
-  // [id, name, readings, what only a clinic can check, a Myo page for more]
-  const SYSTEMS = [
-    ['heart', 'Heart and circulation', ['hr', 'hrv', 'sys', 'dia', 'spo2'], 'Heart rhythm (ECG) and heart imaging need a clinic.', 'heart'],
-    ['breath', 'Breathing', ['br', 'mpt', 'spo2'], 'Lung function (spirometry) needs a clinic.', 'lungs'],
-    ['nerves', 'Brain and nerves', ['rt', 'taps', 'tremor', 'sway'], 'A neurological exam needs a clinician.', 'neuromotor'],
-    ['muscle', 'Muscles and balance', ['sway', 'taps'], 'Strength tests are in Full body check.', 'bodycheck'],
-    ['skin', 'Skin', ['spots'], 'A full skin check needs a dermatologist.', 'looks'],
-    ['blood', 'Blood and metabolism', ['labs'], 'Needs a blood test.', 'record'],
-    ['comp', 'Body composition', ['weight'], 'Body fat and muscle need a scale with body composition or a DEXA scan.', 'bodycomp'],
-    ['temp', 'Temperature', ['temp'], '', null]
-  ];
-  const SRC = { camera: 'Camera', motion: 'Motion sensors', touch: 'Touch', mic: 'Microphone', bluetooth: 'Bluetooth', record: 'Your record', demo: 'Demo' };
-
-  /* ── state ── */
-  const LS = { tab: 'scan', step: 0, run: null, t0: 0, demo: false, got: {}, inputs: null, msg: '', spots: null, region: 'back', devBusy: '', saved: false };
-  const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.setAttribute('playsinline', ''); video.setAttribute('aria-hidden', 'true');
-  video.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none'; // kept in the page so browsers keep decoding frames; drawn onto the stage canvas
-  const work = document.createElement('canvas'); work.width = 160; work.height = 120; const wg = work.getContext('2d', { willReadFrequently: true });
-  let camStream = null, micStream = null, audio = null, demoTimer = null, rafId = 0, paintTimer = 0, motionOn = false, bleDevs = [];
-  const F = { t: [], rgb: [], g: [], pos: [], lastCalc: 0, lastT: -1 }, M = { a: [] }, V = { rms: [], floor: null }, T = { taps: 0, last: '', t0: 0, rts: [], rtState: '', rtAt: 0 };
-  const put = (k, v, src) => { if (v == null || !Number.isFinite(v)) return; LS.got[k] = { v: R[k] ? +v.toFixed(R[k][2]) : v, src: LS.demo ? 'demo' : src, at: Date.now() }; };
-
-  /* ── inputs ── */
-  async function detect() {
-    const I = { camera: 'no', mic: 'no', motion: 'no', bluetooth: 'no', touch: 'no', record: 'no' };
-    try { const ds = await navigator.mediaDevices.enumerateDevices(); if (ds.some((d) => d.kind === 'videoinput')) I.camera = 'yes'; if (ds.some((d) => d.kind === 'audioinput')) I.mic = 'yes'; } catch { /* none */ }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { I.camera = 'no'; I.mic = 'no'; }
-    if (typeof DeviceMotionEvent !== 'undefined') I.motion = (typeof DeviceMotionEvent.requestPermission === 'function' || matchMedia('(pointer: coarse)').matches) ? 'yes' : 'maybe';
-    if (navigator.bluetooth && navigator.bluetooth.requestDevice) I.bluetooth = 'yes';
-    if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) I.touch = 'yes'; else I.touch = 'mouse';
-    const s = OS.state; if ((s.markers || []).some((m) => m.value != null) || (s.vitals && (s.vitals.rhr || s.vitals.bp))) I.record = 'yes';
-    LS.inputs = I; if (OS.current === 'livescan' && !LS.run) OS.render();
-  }
-  function inputsStrip() {
-    const I = LS.inputs || {}, L = [['camera', 'Camera'], ['mic', 'Microphone'], ['motion', 'Motion sensors'], ['bluetooth', 'Bluetooth'], ['touch', 'Touch'], ['record', 'Your record']];
-    const lab = (k, v) => v === 'yes' ? pill('good', 'Found') : v === 'mouse' ? pill('muted', 'Mouse') : v === 'maybe' ? pill('muted', 'Needs a phone') : v ? pill('muted', 'Not here') : pill('muted', 'Checking');
-    return `<div class="lsc-inputs">${L.map(([k, n]) => `<div class="lsc-in"><span>${n}</span>${lab(k, I[k])}</div>`).join('')}</div>`;
-  }
-
-  /* ── camera ── */
-  async function openCam(facing) {
-    stopCam();
-    if (LS.demo) { camStream = demoStream(); } else camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-    if (!video.isConnected) document.body.appendChild(video);
-    video.srcObject = camStream; await video.play().catch(() => {});
-  }
-  function stopCam() { if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; video.srcObject = null; if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
-  // demo: a synthetic face whose skin colour carries a 66 bpm pulse and 14 breaths a minute, run through the real pipeline
-  function demoStream() {
-    const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'), t0 = now();
-    demoTimer = setInterval(() => {
-      const t = now() - t0, p = Math.sin(2 * Math.PI * 1.1 * t) + 0.3 * Math.sin(4 * Math.PI * 1.1 * t + 0.7), b = Math.sin(2 * Math.PI * (14 / 60) * t), n = () => (Math.random() - 0.5) * 2;
-      g.fillStyle = '#20262e'; g.fillRect(0, 0, 320, 240);
-      g.fillStyle = `rgb(${Math.round(196 + 1.4 * p + 3 * b + n())},${Math.round(150 + 2.2 * p + 3 * b + n())},${Math.round(128 + 0.6 * p + 3 * b + n())})`;
-      g.beginPath(); g.ellipse(160, 115, 62, 86, 0, 0, Math.PI * 2); g.fill();
-    }, 1000 / 30);
-    return c.captureStream(30);
-  }
-  const OV = { cx: 0.5, cy: 0.48, rx: 0.2, ry: 0.36 };
-  const ROIS = [[-0.35, -0.62, 0.7, 0.2], [-0.6, 0.0, 0.35, 0.25], [0.25, 0.0, 0.35, 0.25]]; // forehead, cheeks: [dx, dy, w, h] in oval radii
-  function faceFrame() {
-    if (!video.videoWidth) return;
-    const ct = video.currentTime; if (ct === F.lastT) return; F.lastT = ct;
-    wg.drawImage(video, 0, 0, 160, 120);
-    let r = 0, g = 0, b = 0, n = 0;
-    ROIS.forEach(([dx, dy, w, h]) => { const x = (OV.cx + dx * OV.rx) * 160, y = (OV.cy + dy * OV.ry) * 120, d = wg.getImageData(x | 0, y | 0, Math.max(1, (w * OV.rx * 160) | 0), Math.max(1, (h * OV.ry * 120) | 0)).data; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } });
-    if (!n) return; const t = now() - LS.t0, c = [r / n, g / n, b / n];
-    F.t.push(t); F.rgb.push(c); F.g.push([t, c[1]]);
-    while (F.t.length && F.t[0] < t - 30) { F.t.shift(); F.rgb.shift(); } while (F.g.length && F.g[0][0] < t - 40) F.g.shift();
-    if (t - F.lastCalc > 1 && t - F.t[0] > 8 && OS.face) {
-      F.lastCalc = t; const i0 = F.t.findIndex((x) => x >= t - 15), u = OS.face.resample(F.t.slice(i0), F.rgb.slice(i0), 30);
-      if (u.length > 150) { const H = OS.face.pos(u, 30), p = OS.face.pulseRate(H, 30); F.pos = Array.from(H.slice(-240)); F.q = p.q; if (p.q >= 0.3) put('hr', p.bpm, 'camera'); }
-      if (OS.stream && t > 20) { const brt = OS.stream.period(F.g, t, 20, 8, 2.4, 10); if (brt && brt.conf > 0.35) put('br', 60 / brt.sec, 'camera'); }
-    }
-  }
-
-  /* ── motion sensors ── */
-  function onMotion(e) {
-    const a = e.acceleration && e.acceleration.x != null ? e.acceleration : e.accelerationIncludingGravity; if (!a || a.x == null) return;
-    M.a.push([now() - LS.t0, a.x, a.y, a.z]); if (M.a.length > 6000) M.a.shift();
-  }
-  async function startMotion() {
-    if (LS.demo) { const t0 = now(), tremor = LS.run === 'tremor'; demoTimer = setInterval(() => { const t = now() - t0, n = () => (Math.random() - 0.5); M.a.push([now() - LS.t0, 0.15 * Math.sin(2 * Math.PI * 0.4 * t) + 0.05 * n() + (tremor ? 0.06 * Math.sin(2 * Math.PI * 8.5 * t) : 0), 0.1 * Math.sin(2 * Math.PI * 0.3 * t) + 0.05 * n(), 0.04 * n()]); }, 20); return true; }
-    if (typeof DeviceMotionEvent === 'undefined') return false;
-    if (typeof DeviceMotionEvent.requestPermission === 'function') { try { if ((await DeviceMotionEvent.requestPermission()) !== 'granted') return false; } catch { return false; } }
-    if (!motionOn) { window.addEventListener('devicemotion', onMotion); motionOn = true; } return true;
-  }
-  function stopMotion() { if (motionOn) { window.removeEventListener('devicemotion', onMotion); motionOn = false; } if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
-  function hp(sig, t, win) { return sig.map((v, i) => { let s = 0, n = 0; for (let j = i; j >= 0 && t[i] - t[j] <= win; j--) { s += sig[j]; n++; } return v - s / n; }); }
-  function finishMotion(kind) {
-    const A = M.a.filter((x) => x[0] > 2); if (A.length < 100) { LS.msg = 'No motion readings arrived. This station needs a phone with motion sensors.'; return; }
-    const t = A.map((x) => x[0]), ax = [1, 2, 3].map((k) => A.map((x) => x[k]));
-    if (kind === 'still') { const h = ax.map((s) => hp(s, t, 1)), mag = h[0].map((_, i) => Math.hypot(h[0][i], h[1][i], h[2][i])); put('sway', Math.sqrt(mean(mag.map((x) => x * x))) * 100, 'motion'); }
-    else {
-      const h = ax.map((s) => hp(s, t, 0.25)), mag = h[0].map((_, i) => Math.hypot(h[0][i], h[1][i], h[2][i])); put('tremor', Math.sqrt(mean(mag.map((x) => x * x))) / 0.00981, 'motion');
-      const dom = h.map((s) => sd(s)).indexOf(Math.max(...h.map((s) => sd(s)))), arr = t.map((x, i) => [x, h[dom][i]]);
-      const p = OS.stream ? OS.stream.period(arr, t[t.length - 1], Math.min(10, t[t.length - 1] - t[0] - 1), 60, 1 / 13, 1 / 3) : null; if (p && p.conf > 0.3) put('tremorHz', 1 / p.sec, 'motion');
-    }
-  }
-
-  /* ── microphone ── */
-  async function startMic() {
-    V.rms = []; V.floor = null;
-    if (LS.demo) { const t0 = now(); demoTimer = setInterval(() => { const t = now() - t0, on = t > 1.5 && t < 18.5; V.rms.push([t, on ? 0.12 + 0.012 * Math.sin(t * 9) + 0.004 * Math.random() : 0.004 + 0.002 * Math.random()]); if (t > 20) stopStep(true); }, 50); return true; }
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(micStream), an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an);
-    const buf = new Float32Array(an.fftSize), t0 = now();
-    audio = { ctx, timer: setInterval(() => { an.getFloatTimeDomainData(buf); let q = 0; for (let i = 0; i < buf.length; i++) q += buf[i] * buf[i]; V.rms.push([now() - t0, Math.sqrt(q / buf.length)]); if (now() - t0 > 45) stopStep(true); }, 50) };
-    return true;
-  }
-  function stopMic() { if (audio) { clearInterval(audio.timer); audio.ctx.close().catch(() => {}); audio = null; } if (micStream) micStream.getTracks().forEach((t) => t.stop()); micStream = null; if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
-  function finishVoice() {
-    const X = V.rms; if (X.length < 30) return;
-    const floor = mean(X.filter((x) => x[0] < 1).map((x) => x[1])) || 0.003, thr = Math.max(floor * 4, 0.01);
-    let best = [0, 0, 0], st = null, lastOn = null;
-    X.forEach(([t, v], i) => { if (v > thr) { if (st == null) st = i; lastOn = i; } else if (st != null && t - X[lastOn][0] > 0.15) { const d = X[lastOn][0] - X[st][0]; if (d > best[0]) best = [d, st, lastOn]; st = null; } });
-    if (st != null) { const d = X[lastOn][0] - X[st][0]; if (d > best[0]) best = [d, st, lastOn]; }
-    if (best[0] < 1) { LS.msg = 'Myo didn\'t hear a steady "ahh". Try again a little louder, or somewhere quieter.'; return; }
-    put('mpt', best[0], 'mic'); const run = X.slice(best[1], best[2] + 1).map((x) => x[1]); put('voicecv', (sd(run) / (mean(run) || 1)) * 100, 'mic');
-  }
-
-  /* ── taps and reaction ── */
-  function tap(side) {
-    if (T.rtState) return reactTap();
-    if (!T.t0) { T.t0 = now(); T.taps = 0; setTimeout(() => { if (LS.run !== 'taps') return; put('taps', T.taps, 'touch'); T.t0 = 0; T.rtState = 'wait'; T.rts = []; armReact(); paint(); }, 10000); }
-    if (side !== T.last) { T.taps++; T.last = side; } paint();
-  }
-  function armReact() { T.rtState = 'wait'; const d = 1500 + Math.random() * 2500; T.rtTimer = setTimeout(() => { T.rtState = 'go'; T.rtAt = performance.now(); paint(); if (LS.demo) setTimeout(reactTap, 260 + Math.random() * 60); }, d); }
-  function reactTap() {
-    if (T.rtState === 'wait') { clearTimeout(T.rtTimer); LS.msg = 'Too early: wait for green.'; armReact(); paint(); return; }
-    if (T.rtState !== 'go') return;
-    T.rts.push(performance.now() - T.rtAt); LS.msg = '';
-    if (T.rts.length >= 5) { const s = T.rts.slice().sort((a, b) => a - b); put('rt', s[2], 'touch'); T.rtState = ''; stopStep(true); return; }
-    armReact(); paint();
-  }
-
-  /* ── Bluetooth devices ── */
-  const DEV = { hr: ['Heart-rate strap', 'heart_rate', 'heart_rate_measurement'], bp: ['Blood-pressure cuff', 'blood_pressure', 'blood_pressure_measurement'], plx: ['Pulse oximeter', 0x1822, 0x2a5f], scale: ['Scale', 'weight_scale', 'weight_measurement'], temp: ['Thermometer', 'health_thermometer', 'temperature_measurement'] };
-  const RR = [];
-  function onValue(k, dv) {
-    const C = OS.connect;
-    if (k === 'hr') { const x = C.parseHR(dv); put('hr', x.hr, 'bluetooth'); RR.push(...x.rr); if (RR.length > 30) put('hrv', C.rmssd(RR.slice(-120)), 'bluetooth'); }
-    if (k === 'bp') { const x = C.parseBP(dv); put('sys', x.sys, 'bluetooth'); put('dia', x.dia, 'bluetooth'); if (x.pulse) put('hr', x.pulse, 'bluetooth'); }
-    if (k === 'plx') { const x = C.parsePLX(dv); put('spo2', x.spo2, 'bluetooth'); if (x.pulse) put('hr', x.pulse, 'bluetooth'); }
-    if (k === 'scale') { const x = C.parseWeight(dv); put('weight', x.kg, 'bluetooth'); }
-    if (k === 'temp') { const x = C.parseTemp(dv); put('temp', x.c, 'bluetooth'); }
-    paint();
-  }
-  async function connectDev(k) {
-    const [name, svc, chr] = DEV[k]; LS.devBusy = name; paint();
-    try {
-      if (LS.demo) { const fake = { hr: () => { put('hr', 64, 'bluetooth'); put('hrv', 48, 'bluetooth'); }, bp: () => { put('sys', 118, 'bluetooth'); put('dia', 76, 'bluetooth'); }, plx: () => put('spo2', 98, 'bluetooth'), scale: () => put('weight', 72.4, 'bluetooth'), temp: () => put('temp', 36.7, 'bluetooth') }; fake[k](); }
-      else {
-        const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }] }), gatt = await dev.gatt.connect(), s = await gatt.getPrimaryService(svc);
-        let c; try { c = await s.getCharacteristic(chr); } catch { if (k === 'plx') c = await s.getCharacteristic(0x2a5e); else throw new Error('That device doesn\'t send this reading.'); }
-        c.addEventListener('characteristicvaluechanged', (e) => onValue(k, e.target.value)); await c.startNotifications(); bleDevs.push(dev);
-        LS.msg = `${name} connected. Take a reading on the device.`;
-      }
-    } catch (e) { if (!/cancel/i.test(String(e && e.message))) LS.msg = `Couldn't connect: ${String((e && e.message) || e)}`; }
-    LS.devBusy = ''; paint();
-  }
-  function dropDevs() { bleDevs.forEach((d) => { try { d.gatt.disconnect(); } catch { /* gone */ } }); bleDevs = []; }
-
-  /* ── skin spots (photos stay on this device) ── */
-  const REGIONS = [['face', 'Face and scalp'], ['neck', 'Neck'], ['chest', 'Chest and belly'], ['back', 'Back'], ['arms', 'Arms and hands'], ['legs', 'Legs and feet']];
-  const ABCDE = [['a', 'One half looks different from the other'], ['b', 'The edge is ragged or blurred'], ['c', 'It has more than one colour'], ['d', 'It is wider than 6 mm (a pencil eraser)'], ['e', 'It has changed in size, shape, colour, or itches or bleeds']];
-  function db() { return new Promise((res, rej) => { let r; try { r = indexedDB.open('myo-skin', 1); } catch (e) { return rej(e); } r.onupgradeneeded = () => r.result.createObjectStore('spots', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-  async function spots() { try { const d = await db(); return await new Promise((res) => { const q = d.transaction('spots').objectStore('spots').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); } catch { return []; } }
-  async function saveSpot(rec) { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('spots', 'readwrite'); tx.objectStore('spots').put(rec); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
-  async function delSpot(id) { const d = await db(); await new Promise((res) => { const tx = d.transaction('spots', 'readwrite'); tx.objectStore('spots').delete(id); tx.oncomplete = res; tx.onerror = res; }); }
-  async function refreshSpots() { LS.spots = await spots(); if (OS.current === 'livescan' && !LS.run) OS.render(); else paint(); }
-
-  /* ── running a station ── */
-  async function startStep() {
-    const [id, , input, secs] = STEPS[LS.step]; LS.msg = ''; LS.saved = false;
-    try {
-      if (input === 'camera' && id === 'face') { F.t = []; F.rgb = []; F.g = []; F.pos = []; F.lastCalc = 0; F.q = 0; await openCam('user'); }
-      if (id === 'skin') await openCam('environment');
-      if (input === 'motion') { M.a = []; if (!(await startMotion())) { LS.msg = 'Motion sensors aren\'t available here. Open Myo on a phone for this station, or skip it.'; OS.render(); return; } }
-      if (input === 'mic') await startMic();
-      if (id === 'taps') { T.t0 = 0; T.taps = 0; T.last = ''; T.rtState = ''; T.rts = []; if (LS.demo) { put('taps', 61, 'touch'); T.rtState = 'wait'; armReact(); } }
-    } catch (e) { LS.msg = /denied|NotAllowed/i.test(String(e && (e.name + e.message))) ? 'Myo needs permission for this input. Allow it in your browser, or skip this station.' : `This input didn't start: ${String((e && e.message) || e)}`; stopAll(); OS.render(); return; }
-    LS.run = id; LS.t0 = now(); OS.render();
-    if (secs) LS.timer = setTimeout(() => stopStep(true), secs * 1000);
-  }
-  function stopStep(done) {
-    const id = LS.run; if (!id) return; clearTimeout(LS.timer);
-    if (id === 'still' || id === 'tremor') { stopMotion(); if (done) finishMotion(id); }
-    if (id === 'voice') { stopMic(); finishVoice(); }
-    if (id === 'face' || id === 'skin') stopCam();
-    if (id === 'taps') { clearTimeout(T.rtTimer); T.rtState = ''; }
-    LS.run = null; if (done && LS.step < STEPS.length - 1 && id !== 'skin' && id !== 'devices') LS.step++;
-    if (OS.current === 'livescan') OS.render();
-  }
-  function stopAll() { clearTimeout(LS.timer); stopCam(); stopMotion(); stopMic(); clearTimeout(T.rtTimer); LS.run = null; }
-  window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== 'livescan') { stopAll(); dropDevs(); cancelAnimationFrame(rafId); clearInterval(paintTimer); } });
-
-  /* ── safety: one plain note on every scan, never triggered by a value (launch plan item r0c) ── */
-
-  /* ── values for the systems panel: this scan first, then the record ── */
-  function valueOf(s, k) {
-    if (LS.got[k]) return { ...LS.got[k], now: true };
-    const v = s.vitals || {}, bp = v.bp || {};
-    const rec = { hr: v.rhr, hrv: v.hrv, sys: bp.sys, dia: bp.dia, weight: s.profile && !s.profile.unset ? s.profile.weightKg : null }[k];
-    if (rec != null) return { v: rec, src: 'record' };
-    const last = (s.livescan && s.livescan.scans || []).slice(-1)[0]; if (last && last.r[k]) return { v: last.r[k].v, src: 'record', d: last.d };
-    return null;
-  }
-  function labsLine(s) { const L = (s.markers || []).filter((m) => m.value != null && Number.isFinite(+m.value)); if (!L.length) return null; const out = L.filter((m) => m.normal && ((m.normal[0] != null && m.value < m.normal[0]) || (m.normal[1] != null && m.value > m.normal[1]))).length; return { n: L.length, out, date: s.labsDate }; }
-  function systemsPanel(s) {
-    return `<div class="lsc-sys">${SYSTEMS.map(([id, name, keys, clinic, page]) => {
-      const rows = keys.map((k) => {
-        if (k === 'labs') { const L = labsLine(s); return L ? `<li><span>Blood results on file</span><b>${L.n - L.out} of ${L.n} in range</b><i class="lsc-dot ${L.out ? 'warn' : 'good'}"></i><em>${SRC.record}</em></li>` : `<li class="muted"><span>Blood results</span><b>None yet</b><i class="lsc-dot"></i><em>Needs a test</em></li>`; }
-        if (k === 'spots') { const n = LS.spots ? LS.spots.length : 0, ch = LS.spots ? LS.spots.filter((x) => x.abcde && x.abcde.e).length : 0; return `<li class="${n ? '' : 'muted'}"><span>Skin spots tracked</span><b>${n}</b><i class="lsc-dot ${ch ? 'warn' : n ? 'good' : ''}"></i><em>${ch ? `${ch} changed` : SRC.camera}</em></li>`; }
-        const x = valueOf(s, k), st = x ? band(k, +x.v) : null;
-        return `<li class="${x ? '' : 'muted'}"><span>${esc(R[k][0])}</span><b>${x ? `${esc(String(x.v))} ${esc(R[k][1])}` : '—'}</b><i class="lsc-dot ${st || ''}"></i><em>${x ? esc(x.now ? SRC[x.src] + ' · now' : SRC.record) : 'Not measured'}</em></li>`;
-      });
-      const have = keys.filter((k) => k === 'labs' ? labsLine(s) : k === 'spots' ? LS.spots && LS.spots.length : valueOf(s, k)).length;
-      return `<section class="lsc-sys-c"><div class="row lsc-sys-h"><h4>${esc(name)}</h4><span class="small muted">${have} of ${keys.length}</span></div><ul>${rows.join('')}</ul>${clinic ? `<p class="small muted">${esc(clinic)}${page && OS.views[page] ? ` <a href="#${page}">More</a>` : ''}</p>` : ''}</section>`;
-    }).join('')}</div>`;
-  }
-
-  /* ── live painting (the page isn't re-rendered while a station runs) ── */
-  function paint() {
-    const root = document.getElementById('lsc-live'); if (!root) return;
-    const id = LS.run, el = (q) => root.querySelector(q), t = id ? now() - LS.t0 : 0, secs = id ? STEPS.find((x) => x[0] === id)[3] : 0;
-    const hud = el('#lsc-hud'); if (hud) {
-      const g = (k) => LS.got[k] ? `${LS.got[k].v}` : '—';
-      hud.innerHTML = id === 'face' ? `<div><b>${g('hr')}</b><span>bpm</span></div><div><b>${g('br')}</b><span>breaths/min</span></div><div><b>${F.q ? Math.round(clamp(F.q / 0.6, 0, 1) * 100) : 0}%</b><span>signal</span></div>`
-        : id === 'taps' ? (T.rtState ? `<div><b>${T.rts.length}/5</b><span>reactions</span></div>` : `<div><b>${T.taps}</b><span>taps</span></div><div><b>${T.t0 ? Math.max(0, 10 - (now() - T.t0)).toFixed(0) : 10}</b><span>seconds</span></div>`)
-        : id === 'voice' ? `<div><b>${V.rms.length ? (V.rms[V.rms.length - 1][1] * 100).toFixed(0) : 0}</b><span>loudness</span></div><div><b>${t.toFixed(0)}</b><span>seconds</span></div>`
-        : (id === 'still' || id === 'tremor') ? `<div><b>${M.a.length}</b><span>readings</span></div><div><b>${Math.max(0, secs - t).toFixed(0)}</b><span>seconds left</span></div>` : '';
-    }
-    const bar = el('#lsc-bar'); if (bar) bar.style.width = secs ? `${clamp((t / secs) * 100, 0, 100)}%` : '0%';
-    const sys = document.getElementById('lsc-systems'); if (sys) sys.innerHTML = systemsPanel(OS.state);
-    const m = el('#lsc-msg'); if (m) m.textContent = LS.msg || LS.devBusy;
-    const tp = root.querySelector('.lsc-react'); if (tp) { tp.className = `lsc-react ${T.rtState || 'idle'}`; tp.textContent = T.rtState === 'go' ? 'Tap now' : T.rtState === 'wait' ? 'Wait for green…' : 'Reaction test starts after the taps'; }
-  }
-  function draw() {
-    const cv = document.getElementById('lsc-stage'), wv = document.getElementById('lsc-wave'); if (!cv) return;
-    const g = cv.getContext('2d'), W = cv.width, H = cv.height, id = LS.run;
-    if (id === 'face') faceFrame();
-    g.fillStyle = '#0d1117'; g.fillRect(0, 0, W, H);
-    if ((id === 'face' || id === 'skin') && video.videoWidth) { g.save(); if (id === 'face') { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(video, 0, 0, W, H); g.restore(); }
-    if (id === 'face') {
-      g.strokeStyle = F.q >= 0.3 ? 'rgba(52,211,153,.95)' : 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.beginPath(); g.ellipse(OV.cx * W, OV.cy * H, OV.rx * W, OV.ry * H, 0, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = 'rgba(96,165,250,.8)'; g.lineWidth = 1.5; ROIS.forEach(([dx, dy, w, h]) => g.strokeRect((OV.cx + dx * OV.rx) * W, (OV.cy + dy * OV.ry) * H, w * OV.rx * W, h * OV.ry * H));
-    } else if (id === 'skin') { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.beginPath(); g.arc(W / 2, H / 2, Math.min(W, H) * 0.18, 0, Math.PI * 2); g.stroke(); }
-    else if (!id) { g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '15px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(LS.step < STEPS.length ? `Next: ${STEPS[LS.step][1]}` : 'Scan complete', W / 2, H / 2); }
-    else { g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '15px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(STEPS.find((x) => x[0] === id)[1], W / 2, 28); }
-    if (wv) {
-      const w = wv.getContext('2d'), WW = wv.width, HH = wv.height; w.clearRect(0, 0, WW, HH); w.strokeStyle = getComputedStyle(wv).color || '#3b82f6'; w.lineWidth = 2; w.beginPath();
-      let ys = id === 'face' ? F.pos : (id === 'still' || id === 'tremor') ? M.a.slice(-300).map((x) => Math.hypot(x[1], x[2], x[3])) : id === 'voice' ? V.rms.slice(-160).map((x) => x[1]) : [];
-      if (ys.length > 2) { const lo = Math.min(...ys), hi = Math.max(...ys), sp = hi - lo || 1; ys.forEach((y, i) => { const X = (i / (ys.length - 1)) * WW, Y = HH - 4 - ((y - lo) / sp) * (HH - 8); if (i) w.lineTo(X, Y); else w.moveTo(X, Y); }); w.stroke(); }
-    }
-    rafId = requestAnimationFrame(draw);
-  }
-
-  /* ── save ── */
-  function saveScan() {
-    if (LS.demo) { OS.toast('Demo readings are never saved'); return; }
-    const r = {}; Object.entries(LS.got).forEach(([k, x]) => { if (x.src !== 'demo') r[k] = { v: x.v, src: x.src }; });
-    if (!Object.keys(r).length) { OS.toast('Nothing measured yet'); return; }
-    OS.update((s) => { s.livescan = s.livescan || { scans: [] }; s.livescan.scans = (s.livescan.scans || []).concat([{ d: dayKey(), at: new Date().toISOString(), r }]).slice(-100); }, { keepSample: true, render: false });
-    // readings from real health devices also go into vitals, like any Bluetooth reading
-    const VMAP = { sys: ['sys', 'mmHg'], dia: ['dia', 'mmHg'], spo2: ['spo2', '%'], weight: ['weight', 'kg'], temp: ['temp', '°C'] }, at = new Date().toISOString();
-    const items = Object.entries(r).filter(([k, x]) => VMAP[k] && x.src === 'bluetooth').map(([k, x]) => ({ kind: 'observation', vital: VMAP[k][0], value: x.v, unit: VMAP[k][1], at, d: dayKey(), src: 'Live body scan' }));
-    if (items.length && OS.connect) OS.connect.applyItems(items, 'Live body scan');
-    LS.saved = true; OS.toast('Saved this scan\'s numbers'); OS.render();
-  }
-
-  /* ── page ── */
-  const alertsHtml = () => OS.safetyNote('lsc-safety');
-  function stationBody() {
-    const [id, name, input, secs, reads, how] = STEPS[LS.step] || [], run = LS.run;
-    if (!id) return '';
-    const need = { camera: 'camera', motion: 'motion', touch: 'touch', mic: 'mic', bluetooth: 'bluetooth' }[input], has = LS.demo || !LS.inputs || LS.inputs[need] === 'yes' || (need === 'touch' && LS.inputs.touch === 'mouse') || (need === 'motion' && LS.inputs.motion === 'maybe');
-    let extra = '';
-    if (id === 'taps' && run) extra = `<div class="lsc-taps"><button class="lsc-tap" data-act="lsc-tap" data-s="l">Left</button><button class="lsc-tap" data-act="lsc-tap" data-s="r">Right</button></div><button class="lsc-react idle" data-act="lsc-react">Reaction test starts after the taps</button>`;
-    if (id === 'devices') extra = `<div class="lsc-devs">${Object.entries(DEV).map(([k, [n]]) => `<button class="btn ghost" data-act="lsc-dev" data-k="${k}" ${!LS.demo && !(LS.inputs && LS.inputs.bluetooth === 'yes') ? 'disabled' : ''}>${icon('link')} ${esc(n)}</button>`).join('')}</div>${!LS.demo && !(LS.inputs && LS.inputs.bluetooth === 'yes') ? '<p class="small muted">This browser has no Bluetooth. Chrome on Android, Windows or Mac supports it.</p>' : ''}`;
-    if (id === 'skin' && run) extra = `<form class="lsc-skin" data-submit="lsc-shot"><label class="field">Where on your body<select name="region">${REGIONS.map(([k, l]) => `<option value="${k}" ${LS.region === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field">Label (optional)<input name="label" maxlength="40" placeholder="e.g. left shoulder blade"></label><label class="field">Width in mm (optional)<input name="mm" type="number" min="0" max="100" step="0.5"></label><fieldset class="lsc-abcde"><legend class="small">Tick what's true (Myo doesn't judge the photo):</legend>${ABCDE.map(([k, l]) => `<label><input type="checkbox" name="${k}"> ${esc(l)}</label>`).join('')}</fieldset><button class="btn primary" type="submit">${icon('check')} Take photo and save</button></form>`;
-    const btns = run ? `<button class="btn" data-act="lsc-stop">${id === 'skin' ? 'Close camera' : id === 'voice' ? 'Stop' : 'Stop'}</button>`
-      : `${id === 'devices' ? '' : `<button class="btn primary" data-act="lsc-start" ${has ? '' : 'disabled'}>${icon('play')} ${id === 'skin' ? 'Open camera' : 'Start'}</button>`}<button class="btn ghost" data-act="lsc-skip">${LS.step >= STEPS.length - 1 ? 'Finish' : id === 'devices' ? 'Next' : 'Skip'}</button>`;
-    return `<div class="lsc-step"><div class="row lsc-step-h"><b>${LS.step + 1}. ${esc(name)}</b><span class="small muted">${esc(SRC[input])}${secs ? ` · ${secs} s` : ''}</span></div>
-      <p class="small"><b>Reads:</b> ${esc(reads)}</p><p class="small">${esc(how)}</p>${has ? '' : `<p class="small muted">${esc(SRC[input])} isn't available on this device. Skip this station, or open Myo on a phone.</p>`}
-      ${extra}<div class="lsc-prog"><div id="lsc-bar"></div></div><div class="row">${btns}</div><p class="small lsc-msg" id="lsc-msg">${esc(LS.msg)}</p></div>`;
-  }
-  function scanTab(s) {
-    const done = Object.keys(LS.got).length;
-    return `${inputsStrip()}<div id="lsc-alerts">${alertsHtml()}</div>
-      <div class="lsc-grid" id="lsc-live">
-        <section class="card lsc-main"><div class="lsc-stagewrap"><canvas id="lsc-stage" width="480" height="360" aria-label="Live camera and signal view"></canvas><div class="lsc-hud" id="lsc-hud"></div></div>
-          <canvas id="lsc-wave" class="lsc-wave" width="480" height="70" aria-label="Live signal trace"></canvas>
-          <ol class="lsc-steps">${STEPS.map(([id, n], i) => `<li class="${i === LS.step ? 'on' : ''}"><button data-act="lsc-goto" data-i="${i}" ${LS.run ? 'disabled' : ''}>${esc(n)}</button></li>`).join('')}</ol>
-          ${stationBody()}
-          <div class="row lsc-foot"><label class="small"><input type="checkbox" data-change="lsc-demo" ${LS.demo ? 'checked' : ''} ${LS.run ? 'disabled' : ''}> Demo signal (never saved)</label>
-            <button class="btn primary" data-act="lsc-save" ${done && !LS.run && !LS.demo ? '' : 'disabled'}>${icon('check')} Save this scan</button>${LS.saved ? pill('good', 'Saved') : ''}</div></section>
-        <section class="card lsc-side"><h3>Body systems</h3><p class="small muted">Fills in live. Green, amber and red compare with published adult ranges; other readings are compared with your earlier scans.</p><div id="lsc-systems">${systemsPanel(s)}</div></section>
-      </div>
-      <section class="card"><h3>What this scan can't do</h3><ul class="small"><li>No phone can read every function of the body. The panel shows what this device can read, what comes from your record, and what only a clinic can check.</li><li>Camera and motion readings are wellness estimates, not diagnoses. Myo doesn't detect heart rhythm problems and never judges a skin spot: see a doctor about anything new or changing.</li><li>Video and sound are processed in memory and never stored or sent. Skin photos stay on this device. Numbers are saved only when you press Save.</li></ul></section>`;
-  }
-  function historyTab(s) {
-    const S = (s.livescan && s.livescan.scans) || [];
-    if (!S.length) return `<section class="card"><p>No saved scans yet. Run a scan and press Save to start your history.</p></section>`;
-    const keys = Object.keys(R).filter((k) => S.some((x) => x.r[k]));
-    const spark = (k) => { const pts = S.filter((x) => x.r[k]).map((x) => +x.r[k].v); if (pts.length < 2) return ''; const lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1; return `<svg class="lsc-spark" viewBox="0 0 100 24" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" points="${pts.map((v, i) => `${(i / (pts.length - 1)) * 100},${22 - ((v - lo) / sp) * 20}`).join(' ')}"/></svg>`; };
-    return `<section class="card"><h3>Your scans</h3><p class="small muted">${S.length} saved, last on ${esc(S[S.length - 1].d)}. Change over time says more than any single reading.</p>
-      <table class="lsc-hist"><thead><tr><th>Reading</th><th>Last</th><th>Before</th><th>Trend</th><th>Reference</th></tr></thead><tbody>${keys.map((k) => { const L = S.filter((x) => x.r[k]), a = L[L.length - 1], b = L[L.length - 2]; return `<tr><td>${esc(R[k][0])}</td><td>${esc(String(a.r[k].v))} ${esc(R[k][1])}</td><td>${b ? `${esc(String(b.r[k].v))}` : '—'}</td><td>${spark(k)}</td><td class="small">${esc(REF[k] || '')}</td></tr>`; }).join('')}</tbody></table></section>`;
-  }
-  function skinTab() {
-    const L = LS.spots; if (L == null) { refreshSpots(); return '<section class="card"><p>Loading your skin spots…</p></section>'; }
-    const byKey = {}; L.forEach((x) => { const k = x.region + '|' + (x.label || ''); (byKey[k] = byKey[k] || []).push(x); });
-    const groups = Object.values(byKey).map((g) => g.sort((a, b) => a.at - b.at));
-    return `<section class="card"><h3>Skin spots</h3><p class="small">Photos are kept only on this device so you can compare the same spot over time. Myo doesn't assess them. See a dermatologist about any spot that is new after 30, changing, bleeding, itchy, or different from your other moles.</p>
-      ${groups.length ? `<div class="lsc-spots">${groups.map((g) => { const a = g[g.length - 1], b = g.length > 1 ? g[g.length - 2] : null, reg = (REGIONS.find((r) => r[0] === a.region) || [0, a.region])[1], yes = ABCDE.filter(([k]) => a.abcde && a.abcde[k]).map(([k]) => k.toUpperCase()); return `<div class="lsc-spot"><div class="lsc-pair">${b ? `<figure><img src="${esc(b.img)}" alt="Earlier photo"><figcaption>${esc(b.d)}</figcaption></figure>` : ''}<figure><img src="${esc(a.img)}" alt="Latest photo"><figcaption>${esc(a.d)}</figcaption></figure></div><p class="small"><b>${esc(reg)}${a.label ? ` · ${esc(a.label)}` : ''}</b>${a.mm ? ` · ${esc(String(a.mm))} mm` : ''} · ${g.length} photo${g.length > 1 ? 's' : ''}</p>${yes.length ? `<p class="small">${pill(a.abcde.e ? 'warn' : 'muted', 'You ticked ' + yes.join(', '))}${a.abcde.e ? ' A changing spot is worth showing a dermatologist soon.' : ''}</p>` : ''}<button class="btn ghost small" data-act="lsc-del" data-id="${esc(a.id)}">Delete latest photo</button></div>`; }).join('')}</div>` : '<p class="small muted">No spots yet. Use the Skin station on the Scan tab.</p>'}</section>`;
-  }
-  OS.register('livescan', {
-    title: 'Live body scan', icon: 'bodyscan',
-    render(s) {
-      if (!LS.inputs) setTimeout(detect, 0);
-      if (LS.spots == null) setTimeout(refreshSpots, 0);
-      const TABS = [['scan', 'Scan'], ['history', 'History'], ['skin', 'Skin spots']];
-      const body = { scan: scanTab, history: historyTab, skin: skinTab }[LS.tab](s);
-      return `${OS.ui.head('Every input, read live', 'Live body scan', 'Myo opens every input this device has (camera, microphone, motion sensors, Bluetooth health devices, touch and your record) and reads your body\'s systems live, one station at a time.')}
-        <div class="lsc"><div class="seg kt-tabs" role="tablist" aria-label="Live body scan">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${LS.tab === k}" data-act="lsc-tab" data-t="${k}" ${LS.run ? 'disabled' : ''}>${l}</button>`).join('')}</div>${body}</div>`;
-    },
-    mount() { cancelAnimationFrame(rafId); clearInterval(paintTimer); if (LS.tab === 'scan') { rafId = requestAnimationFrame(draw); paintTimer = setInterval(paint, 250); paint(); } }
-  });
-  OS.act('lsc-tab', (el) => { if (LS.run) return; LS.tab = ['scan', 'history', 'skin'].includes(el.dataset.t) ? el.dataset.t : 'scan'; OS.render(); });
-  OS.act('lsc-start', () => startStep());
-  OS.act('lsc-stop', () => stopStep(LS.run === 'voice' || LS.run === 'taps'));
-  OS.act('lsc-skip', () => { if (LS.run) return; if (LS.step < STEPS.length - 1) LS.step++; else LS.step = STEPS.length - 1; LS.msg = ''; OS.render(); });
-  OS.act('lsc-goto', (el) => { if (LS.run) return; LS.step = clamp(+el.dataset.i || 0, 0, STEPS.length - 1); LS.msg = ''; OS.render(); });
-  OS.act('lsc-tap', (el) => tap(el.dataset.s));
-  OS.act('lsc-react', () => reactTap());
-  OS.act('lsc-dev', (el) => connectDev(el.dataset.k));
-  OS.change('lsc-demo', (el) => { LS.demo = el.checked; LS.got = {}; LS.saved = false; OS.render(); });
-  OS.act('lsc-save', saveScan);
-  OS.act('lsc-del', async (el) => { await delSpot(el.dataset.id); refreshSpots(); });
-  OS.act('lsc-shot', async (form) => {
-    if (!video.videoWidth) { LS.msg = 'The camera isn\'t ready yet.'; paint(); return; }
-    const c = document.createElement('canvas'), k = Math.min(1, 640 / video.videoWidth); c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k); c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
-    const abcde = Object.fromEntries(ABCDE.map(([q]) => [q, !!(form[q] && form[q].checked)])), mm = parseFloat(form.mm.value);
-    LS.region = form.region.value;
-    try { await saveSpot({ id: 'sp' + Date.now().toString(36), at: Date.now(), d: dayKey(), region: form.region.value, label: form.label.value.trim().slice(0, 40), mm: Number.isFinite(mm) ? mm : null, abcde, img: c.toDataURL('image/jpeg', 0.85), demo: LS.demo }); LS.msg = abcde.e ? 'Saved. A changing spot is worth showing a dermatologist soon.' : 'Saved on this device.'; await refreshSpots(); }
-    catch (e) { LS.msg = 'Couldn\'t save the photo on this device.'; paint(); }
-  });
-
-  OS.livescan = {
-    STEPS, R, SYSTEMS, band, valueOf, put, state: LS, finishVoice, finishMotion, V, M, F, T,
-    // numbers only, for Myo AI and the engines: the last saved scan and how many skin spots are tracked (never photos)
-    summary(s) { const S = (s.livescan && s.livescan.scans) || [], L = S[S.length - 1]; return L ? { lastScan: L.d, scans: S.length, readings: Object.fromEntries(Object.entries(L.r).map(([k, x]) => [k, x.v])), skinSpotsTracked: LS.spots ? LS.spots.filter((x) => !x.demo).length : null } : null; },
-    status(s) { const S = (s.livescan && s.livescan.scans) || [], L = S[S.length - 1]; return L ? [`Last scan ${L.d}`, 'good'] : ['Camera, sensors and devices, live', 'muted']; }
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.2390b520a7.js.map
+//# sourceMappingURL=myo-4.1fdd95f05a.js.map

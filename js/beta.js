@@ -92,6 +92,7 @@
             <p class="fine">You see the whole report before you send it.${to ? ' Add a screenshot in your email app if it helps.' : ''} Please don't include anyone else's health details.</p></form>`}
         </section>
         <div class="stack">
+          ${OS.STORE ? '' : `<section class="card"><div class="card-h"><h2>Know someone who’d like Myo?</h2></div><p class="small">We’re inviting people in small groups through 2027. <a href="waitlist.html?src=friend">Send them the waitlist</a>.</p></section>`}
           <section class="card"><div class="card-h"><h2>How the beta works</h2></div>
             <ul class="small bt-how"><li>A round runs about three weeks, four missions a week.</li><li>The team reads every report each week and fixes what blocks people first.</li>
               <li>Choose <b>Blocks me</b> if you can't sign in, data is lost, the app freezes, or a health number or warning looks wrong.</li>

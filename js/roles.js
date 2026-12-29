@@ -17,10 +17,10 @@
     member: 'Everything for your own health and training.',
     coach: 'Adds case assessment and Myo Academy for the members you coach.',
     clinician: 'A coach, plus clinical sign-off on case assessments.',
-    admin: 'Everything, plus staff roles and the lesson attention test.'
+    admin: 'Everything, plus staff roles, the beta waitlist and the lesson attention test.'
   };
   // route → lowest role that may open it
-  const NEED = { cases: 'coach', academy: 'coach' };
+  const NEED = { cases: 'coach', academy: 'coach', waitlist: 'admin' };
   // feature → lowest role
   const PERM = { 'case-assess': 'coach', 'academy': 'coach', 'case-signoff': 'clinician', 'lesson-attention': 'admin', 'staff-manage': 'admin' };
   const PREVIEW_KEY = 'myo-role-preview';

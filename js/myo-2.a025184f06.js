@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 2: 34 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"hub.js"],[274,"report.js"],[315,"rights.js"],[471,"backup.js"],[551,"palette.js"],[744,"myoai.js"],[844,"kitchen.js"],[1111,"motion.js"],[1397,"biochem.js"],[1500,"research.js"],[1604,"score.js"],[1734,"mind.js"],[1886,"mode.js"],[2035,"lifespan.js"],[2233,"pace.js"],[2431,"heart.js"],[2951,"stream.js"],[3310,"logbook.js"],[3439,"bodycomp.js"],[4334,"bci.js"],[4962,"twin.js"],[5465,"surgery.js"],[5730,"atlas.js"],[6001,"flow.js"],[6285,"pregnancy.js"],[6521,"wave.js"],[6629,"food.js"],[6999,"emergency.js"],[7461,"chip.js"],[7786,"organoid.js"],[8194,"biocompute.js"],[8583,"spikebrain.js"],[9048,"brainai.js"],[9653,"insights.js"]];
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"hub.js"],[274,"report.js"],[315,"rights.js"],[473,"backup.js"],[553,"palette.js"],[749,"myoai.js"],[849,"kitchen.js"],[1116,"motion.js"],[1402,"biochem.js"],[1505,"research.js"],[1609,"score.js"],[1739,"mind.js"],[1891,"mode.js"],[2040,"lifespan.js"],[2238,"pace.js"],[2436,"heart.js"],[2956,"stream.js"],[3315,"logbook.js"],[3444,"bodycomp.js"],[4339,"bci.js"],[4967,"twin.js"],[5470,"surgery.js"],[5735,"atlas.js"],[6006,"flow.js"],[6290,"pregnancy.js"],[6526,"wave.js"],[6634,"food.js"],[7004,"emergency.js"],[7466,"chip.js"],[7791,"organoid.js"],[8199,"biocompute.js"],[8588,"spikebrain.js"],[9053,"brainai.js"],[9658,"insights.js"]];
 try {
 /* ═══ MYO — HUB: Myo's living cell at the centre, wired to every function of the app ═══
    The cell is the real avatar (js/avatar.js). The ring around it shows the five Myo Score systems.
@@ -369,6 +369,8 @@ try {
       liftcoach: OS.liftcoach ? OS.liftcoach.read() : null,
       cnslab: OS.cns ? OS.cns.read() : null,
       pemf: OS.pemf ? OS.pemf.read() : null,
+      tdcs: OS.tdcs ? OS.tdcs.read() : null,
+      prodscan: OS.prodscan ? OS.prodscan.read() : null,
       efficacy: OS.efficacy && !OS.efficacy.demoOn() && OS.efficacy.read().items.length ? OS.efficacy.read() : null,
       more: Object.fromEntries(MORE.map((k) => [k, rawStore(k)]).filter(([, v]) => v != null))
     }, null, 2);
@@ -388,7 +390,7 @@ try {
     const ok = st && st.v === 4 && Array.isArray(st.markers) && st.profile && st.training && st.nutrition && st.life;
     if (!ok) throw new Error("That file isn't a Myo data file.");
     const part = (k) => (j && j.format === 'myo-export' && j[k] && typeof j[k] === 'object' ? j[k] : null);
-    return { design: part('design'), afterdeath: part('afterdeath'), biomech: part('biomech'), emotions: part('emotions'), more: part('more'), state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null, practice: j && j.format === 'myo-export' && j.practice && typeof j.practice === 'object' ? j.practice : null, beta: j && j.format === 'myo-export' && j.beta && typeof j.beta === 'object' ? j.beta : null, brainrec: j && j.format === 'myo-export' && j.brainrec && typeof j.brainrec === 'object' ? j.brainrec : null, moveanat: j && j.format === 'myo-export' && j.moveanat && typeof j.moveanat === 'object' ? j.moveanat : null, mindset: j && j.format === 'myo-export' && j.mindset && typeof j.mindset === 'object' ? j.mindset : null, engine: j && j.format === 'myo-export' && j.engine && typeof j.engine === 'object' ? j.engine : null, gut: j && j.format === 'myo-export' && j.gut && typeof j.gut === 'object' ? j.gut : null, eatout: j && j.format === 'myo-export' && j.eatout && typeof j.eatout === 'object' ? j.eatout : null, glp: j && j.format === 'myo-export' && j.glp && typeof j.glp === 'object' ? j.glp : null, wbscan: j && j.format === 'myo-export' && j.wbscan && typeof j.wbscan === 'object' ? j.wbscan : null, watch: j && j.format === 'myo-export' && j.watch && typeof j.watch === 'object' ? j.watch : null, fhirlink: j && j.format === 'myo-export' && j.fhirlink && typeof j.fhirlink === 'object' ? j.fhirlink : null, office: j && j.format === 'myo-export' && j.office && typeof j.office === 'object' ? j.office : null, partners: j && j.format === 'myo-export' && j.partners && typeof j.partners === 'object' ? j.partners : null, consult: j && j.format === 'myo-export' && j.consult && typeof j.consult === 'object' ? j.consult : null, techlab: j && j.format === 'myo-export' && j.techlab && typeof j.techlab === 'object' ? j.techlab : null, twinsec: j && j.format === 'myo-export' && j.twinsec && typeof j.twinsec === 'object' ? j.twinsec : null, metab: j && j.format === 'myo-export' && j.metab && typeof j.metab === 'object' ? j.metab : null, breathlab: j && j.format === 'myo-export' && j.breathlab && typeof j.breathlab === 'object' ? j.breathlab : null, twinlive: j && j.format === 'myo-export' && j.twinlive && typeof j.twinlive === 'object' ? j.twinlive : null, liftcoach: j && j.format === 'myo-export' && j.liftcoach && typeof j.liftcoach === 'object' ? j.liftcoach : null, cnslab: j && j.format === 'myo-export' && j.cnslab && typeof j.cnslab === 'object' ? j.cnslab : null, pemf: j && j.format === 'myo-export' && j.pemf && typeof j.pemf === 'object' ? j.pemf : null, efficacy: j && j.format === 'myo-export' && j.efficacy && typeof j.efficacy === 'object' ? j.efficacy : null, dna: j && j.format === 'myo-export' && j.dna && typeof j.dna === 'object' && j.dna.g ? j.dna : null };
+    return { design: part('design'), afterdeath: part('afterdeath'), biomech: part('biomech'), emotions: part('emotions'), more: part('more'), state: st, at: j.exportedAt || st._savedAt || null, mind: j && j.format === 'myo-export' && j.mind && typeof j.mind === 'object' ? j.mind : null, areas: j && j.format === 'myo-export' && j.areas && typeof j.areas === 'object' ? j.areas : null, start: j && j.format === 'myo-export' && j.start && typeof j.start === 'object' ? j.start : null, neuro: j && j.format === 'myo-export' && j.neuro && typeof j.neuro === 'object' ? j.neuro : null, market: j && j.format === 'myo-export' && j.market && typeof j.market === 'object' ? j.market : null, compass: j && j.format === 'myo-export' && j.compass && typeof j.compass === 'object' ? j.compass : null, secretary: j && j.format === 'myo-export' && j.secretary && typeof j.secretary === 'object' ? j.secretary : null, practice: j && j.format === 'myo-export' && j.practice && typeof j.practice === 'object' ? j.practice : null, beta: j && j.format === 'myo-export' && j.beta && typeof j.beta === 'object' ? j.beta : null, brainrec: j && j.format === 'myo-export' && j.brainrec && typeof j.brainrec === 'object' ? j.brainrec : null, moveanat: j && j.format === 'myo-export' && j.moveanat && typeof j.moveanat === 'object' ? j.moveanat : null, mindset: j && j.format === 'myo-export' && j.mindset && typeof j.mindset === 'object' ? j.mindset : null, engine: j && j.format === 'myo-export' && j.engine && typeof j.engine === 'object' ? j.engine : null, gut: j && j.format === 'myo-export' && j.gut && typeof j.gut === 'object' ? j.gut : null, eatout: j && j.format === 'myo-export' && j.eatout && typeof j.eatout === 'object' ? j.eatout : null, glp: j && j.format === 'myo-export' && j.glp && typeof j.glp === 'object' ? j.glp : null, wbscan: j && j.format === 'myo-export' && j.wbscan && typeof j.wbscan === 'object' ? j.wbscan : null, watch: j && j.format === 'myo-export' && j.watch && typeof j.watch === 'object' ? j.watch : null, fhirlink: j && j.format === 'myo-export' && j.fhirlink && typeof j.fhirlink === 'object' ? j.fhirlink : null, office: j && j.format === 'myo-export' && j.office && typeof j.office === 'object' ? j.office : null, partners: j && j.format === 'myo-export' && j.partners && typeof j.partners === 'object' ? j.partners : null, consult: j && j.format === 'myo-export' && j.consult && typeof j.consult === 'object' ? j.consult : null, techlab: j && j.format === 'myo-export' && j.techlab && typeof j.techlab === 'object' ? j.techlab : null, twinsec: j && j.format === 'myo-export' && j.twinsec && typeof j.twinsec === 'object' ? j.twinsec : null, metab: j && j.format === 'myo-export' && j.metab && typeof j.metab === 'object' ? j.metab : null, breathlab: j && j.format === 'myo-export' && j.breathlab && typeof j.breathlab === 'object' ? j.breathlab : null, twinlive: j && j.format === 'myo-export' && j.twinlive && typeof j.twinlive === 'object' ? j.twinlive : null, liftcoach: j && j.format === 'myo-export' && j.liftcoach && typeof j.liftcoach === 'object' ? j.liftcoach : null, cnslab: j && j.format === 'myo-export' && j.cnslab && typeof j.cnslab === 'object' ? j.cnslab : null, pemf: j && j.format === 'myo-export' && j.pemf && typeof j.pemf === 'object' ? j.pemf : null, efficacy: j && j.format === 'myo-export' && j.efficacy && typeof j.efficacy === 'object' ? j.efficacy : null, prodscan: j && j.format === 'myo-export' && j.prodscan && typeof j.prodscan === 'object' ? j.prodscan : null, tdcs: j && j.format === 'myo-export' && j.tdcs && typeof j.tdcs === 'object' ? j.tdcs : null, dna: j && j.format === 'myo-export' && j.dna && typeof j.dna === 'object' && j.dna.g ? j.dna : null };
   }
 
   function card(s) {
@@ -445,7 +447,7 @@ try {
     if (pending.secretary) { try { localStorage.setItem('myo-secretary', JSON.stringify(pending.secretary)); } catch { /* private mode */ } }
     if (pending.practice) { try { localStorage.setItem('myo-practice', JSON.stringify(pending.practice)); } catch { /* private mode */ } }
     if (pending.beta) { try { localStorage.setItem('myo-beta', JSON.stringify(pending.beta)); } catch { /* private mode */ } }
-    ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive', 'liftcoach', 'cnslab', 'pemf', 'efficacy', 'design', 'afterdeath', 'biomech', 'emotions'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
+    ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive', 'liftcoach', 'cnslab', 'pemf', 'efficacy', 'prodscan', 'tdcs', 'design', 'afterdeath', 'biomech', 'emotions'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
     if (pending.more) MORE.forEach((k) => { if (pending.more[k] != null) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending.more[k])); } catch { /* private mode */ } } });
     if (pending.start && window.MyoOnboard) { const c = window.MyoOnboard.clean(pending.start); if (c.goals.length) window.MyoOnboard.write(Object.assign({}, pending.start, c)); }
     OS.state = st; step = null; pending = null;
@@ -634,6 +636,9 @@ try {
     aibio: 'ai in biology alphafold protein structure folding drug discovery drug design medicine molecules isomorphic labs cellgemma cell model gene expression cell sentence crispr cytokine car t cancer research deepmind',
     explorer: 'human body explorer h01 brain tissue cortex connectome neurons glia synapses myelin cortical layers blood vessels 3d electron microscopy neuroglancer harvard google gallery explore',
     pemf: 'pemf pulsed electromagnetic field magnetic field therapy magnet mat coil magnetotherapy recovery device session timer gauss tesla knee back pain',
+    waitlist: 'beta waitlist admin invite group waiting list early access',
+    tdcs: 'tdcs brain stimulation headset mave mave health flow halo transcranial direct current neurostimulation neuromodulation focus calm',
+    prodscan: 'product scan scanner camera barcode label ingredients supplement facts nutrition facts drug facts medicine water test strip ph nitrate chlorine cleaner chemical disinfectant hazard bleach epa scan food scan supplement',
     efficacy: 'efficacy standard does it work water hydration food macros protein carbs fats micros vitamins minerals supplements drugs medicine medicines peds steroids epo product claims label lab assay certificate of analysis placebo proof fact sheet',
     evlab: 'evidence lab study trial research prove efficacy effectiveness outcomes quantitative qualitative interviews themes methodology measurement reliability repeat test icc sample size randomise control group consort protocol data quality pilot claims',
     ptbiz: 'coaching year annual plan yearly plan seasons season review retest periodization purpose check in check-in checkin client check-ins coaching reminders messages recommendations trainer business personal training personal trainer coach clients client list bookings schedule appointments session log packages credits payments invoice invoices expenses income revenue no show cancellation price calculator pt business crm',
@@ -909,7 +914,7 @@ try {
       </section>
       <section class="card"><div class="card-h"><h2>Add food</h2><span class="muted small">Search, barcode or by hand</span></div>
         <form data-submit="kit-search" class="row kt-search"><label class="sr" for="kt-q">Search foods</label><input id="kt-q" name="q" type="search" placeholder="Search foods, e.g. Greek yogurt" value="${esc(K.q)}" autocomplete="off"><button class="btn" ${K.busy ? 'disabled' : ''}>${K.busy ? 'Searching…' : 'Search'}</button></form>
-        <form data-submit="kit-code" class="row kt-search"><label class="sr" for="kt-code">Barcode</label><input id="kt-code" name="code" inputmode="numeric" placeholder="Barcode number" autocomplete="off">${'BarcodeDetector' in window ? `<button type="button" class="btn ghost" data-act="kit-scan">${K.scan ? 'Stop camera' : 'Scan'}</button>` : ''}<button class="btn ghost">Look up</button></form>
+        <form data-submit="kit-code" class="row kt-search"><label class="sr" for="kt-code">Barcode</label><input id="kt-code" name="code" inputmode="numeric" placeholder="Barcode number" autocomplete="off">${navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? `<button type="button" class="btn ghost" data-act="kit-scan">${K.scan ? 'Stop camera' : 'Scan'}</button>` : ''}<button class="btn ghost">Look up</button></form>
         ${K.scan ? '<video id="kt-video" class="kt-video" playsinline muted aria-label="Camera view for barcode scanning"></video>' : ''}
         ${K.err ? `<p class="acct-err small" role="alert">${esc(K.err)}</p>` : ''}${pick}${hits}
         <details class="kt-manual"><summary>Add by hand</summary>
@@ -1012,16 +1017,16 @@ try {
         ${body}`;
     },
     mount(root) {
-      let stream = null, t = null;
+      let stream = null, t = null, off = false;
       if (K.scan) {
         const v = root.querySelector('#kt-video');
         navigator.mediaDevices && navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then((st) => {
+          if (off) { st.getTracks().forEach((x) => x.stop()); return; }
           stream = st; v.srcObject = st; v.play();
-          const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-          t = setInterval(async () => { try { const r = await det.detect(v); if (r.length) { K.scan = null; lookup(r[0].rawValue); } } catch { /* keep trying */ } }, 350);
+          t = OS.barcode.watch(v, (code) => { K.scan = null; lookup(code); });
         }).catch(() => { K.scan = null; K.err = "The camera couldn't start here. Type the barcode number instead."; OS.render(); });
       }
-      return () => { if (t) clearInterval(t); if (stream) stream.getTracks().forEach((x) => x.stop()); };
+      return () => { off = true; if (t) t(); if (stream) stream.getTracks().forEach((x) => x.stop()); };
     }
   });
 
@@ -6828,7 +6833,7 @@ try {
     const ai = OS.caps && OS.caps.sample;
     return `<section class="card"><div class="card-h"><h2>Scan a barcode</h2></div>
         <form data-submit="fd-code" class="row kt-search"><label class="sr" for="fd-code">Barcode</label><input id="fd-code" name="code" inputmode="numeric" placeholder="Barcode number" autocomplete="off">
-          ${'BarcodeDetector' in window ? `<button type="button" class="btn ghost" data-act="fd-cam">${FD.scan ? 'Stop camera' : 'Use camera'}</button>` : ''}<button class="btn">Look up</button></form>
+          ${navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? `<button type="button" class="btn ghost" data-act="fd-cam">${FD.scan ? 'Stop camera' : 'Use camera'}</button>` : ''}<button class="btn">Look up</button></form>
         ${FD.scan ? '<video id="fd-video" class="fd-video" muted playsinline aria-label="Camera view for barcode scanning"></video>' : ''}
         ${FD.busy ? '<p class="small muted">Looking it up…</p>' : ''}${FD.err ? `<p class="small" role="alert">${esc(FD.err)}</p>` : ''}
         ${P ? `<div class="fd-prod"><h3>${esc(P.name)}${P.brand ? ` <span class="muted small">${esc(P.brand)}</span>` : ''}</h3>
@@ -6913,16 +6918,16 @@ try {
     },
     mount(root) {
       const cal = root.querySelector('.fd-cal'); if (cal) { const w = Math.round(cal.clientWidth); if (w && Math.abs(w - 720) > 8) cal.innerHTML = calendar(OS.state, clamp(w, 300, 1100)); }
-      let stream = null, t = null;
+      let stream = null, t = null, off = false;
       if (FD.scan) {
         const v = root.querySelector('#fd-video');
         navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then((st) => {
+          if (off) { st.getTracks().forEach((x) => x.stop()); return; }
           stream = st; v.srcObject = st; v.play();
-          const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-          t = setInterval(async () => { try { const r = await det.detect(v); if (r.length) { FD.scan = false; clearInterval(t); lookup(r[0].rawValue); } } catch { /* keep trying */ } }, 350);
+          t = OS.barcode.watch(v, (code) => { FD.scan = false; lookup(code); });
         }).catch(() => { FD.scan = false; FD.err = "The camera couldn't start here. Type the barcode number instead."; OS.render(); });
       }
-      return () => { if (t) clearInterval(t); if (stream) stream.getTracks().forEach((x) => x.stop()); };
+      return () => { off = true; if (t) t(); if (stream) stream.getTracks().forEach((x) => x.stop()); };
     }
   });
 
@@ -9843,4 +9848,4 @@ try {
     status(s) { const E = (s.insights && s.insights.exps) || [], live = E.filter((e) => analyse(e, {}).phase !== 'Finished').length; return live ? [`${live} experiment${live > 1 ? 's' : ''} running`, 'good'] : OS.proof ? OS.proof.status(s) : null; } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.5a3b951408.js.map
+//# sourceMappingURL=myo-2.a025184f06.js.map

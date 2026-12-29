@@ -200,7 +200,7 @@
     const ai = OS.caps && OS.caps.sample;
     return `<section class="card"><div class="card-h"><h2>Scan a barcode</h2></div>
         <form data-submit="fd-code" class="row kt-search"><label class="sr" for="fd-code">Barcode</label><input id="fd-code" name="code" inputmode="numeric" placeholder="Barcode number" autocomplete="off">
-          ${'BarcodeDetector' in window ? `<button type="button" class="btn ghost" data-act="fd-cam">${FD.scan ? 'Stop camera' : 'Use camera'}</button>` : ''}<button class="btn">Look up</button></form>
+          ${navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? `<button type="button" class="btn ghost" data-act="fd-cam">${FD.scan ? 'Stop camera' : 'Use camera'}</button>` : ''}<button class="btn">Look up</button></form>
         ${FD.scan ? '<video id="fd-video" class="fd-video" muted playsinline aria-label="Camera view for barcode scanning"></video>' : ''}
         ${FD.busy ? '<p class="small muted">Looking it up…</p>' : ''}${FD.err ? `<p class="small" role="alert">${esc(FD.err)}</p>` : ''}
         ${P ? `<div class="fd-prod"><h3>${esc(P.name)}${P.brand ? ` <span class="muted small">${esc(P.brand)}</span>` : ''}</h3>
@@ -285,16 +285,16 @@
     },
     mount(root) {
       const cal = root.querySelector('.fd-cal'); if (cal) { const w = Math.round(cal.clientWidth); if (w && Math.abs(w - 720) > 8) cal.innerHTML = calendar(OS.state, clamp(w, 300, 1100)); }
-      let stream = null, t = null;
+      let stream = null, t = null, off = false;
       if (FD.scan) {
         const v = root.querySelector('#fd-video');
         navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then((st) => {
+          if (off) { st.getTracks().forEach((x) => x.stop()); return; }
           stream = st; v.srcObject = st; v.play();
-          const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-          t = setInterval(async () => { try { const r = await det.detect(v); if (r.length) { FD.scan = false; clearInterval(t); lookup(r[0].rawValue); } } catch { /* keep trying */ } }, 350);
+          t = OS.barcode.watch(v, (code) => { FD.scan = false; lookup(code); });
         }).catch(() => { FD.scan = false; FD.err = "The camera couldn't start here. Type the barcode number instead."; OS.render(); });
       }
-      return () => { if (t) clearInterval(t); if (stream) stream.getTracks().forEach((x) => x.stop()); };
+      return () => { off = true; if (t) t(); if (stream) stream.getTracks().forEach((x) => x.stop()); };
     }
   });
 
