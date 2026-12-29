@@ -39,5 +39,6 @@
     document.getElementById('y').addEventListener('click', async (e) => { e.target.disabled = true; try { await call('waitlist_leave', { p_code: code }); box.innerHTML = '<h2 tabindex="-1" id="h">Done</h2><p>If that link was yours, you’ve been removed and your details are deleted.</p>'; document.getElementById('h').focus(); } catch (x) { say(TXT[x.message] || TXT.net); e.target.disabled = false; } });
     document.getElementById('n').addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', home); box.innerHTML = '<h2>You’re still on the list</h2>'; });
   }
-  const m = /^#leave=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(location.hash); if (m) leave(m[1]); else form();
+  const route = (first) => { const m = /^#leave=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(location.hash); if (m) leave(m[1]); else if (first) form(); };
+  route(true); addEventListener('hashchange', () => route(false));   // a private link opened while this page is already open
 })();

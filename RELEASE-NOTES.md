@@ -1,4 +1,4 @@
-# Myo 2.21.0 (build 121) — release notes · Beta 1 · Product scan
+# Myo 2.21.1 (build 122) — release notes · Beta 1 · Product scan
 
 Released 29 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,11 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.21.1 (build 122): a new look for the beta waitlist page
+
+- **Myo artwork.** The waitlist page shows the body inside Myo's dial, and pictures for the health record, sleep and mind, and training. It uses the navy Myokinetics OS look, and links shared to it show the Myo banner.
+- **Fixed:** opening a private leave link did nothing when the waitlist page was already open in the same tab.
 
 ## New in 2.21.0 (build 121): Product scan, on the web and in the phone apps, and the beta waitlist
 

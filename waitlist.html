@@ -9,44 +9,65 @@
 <meta name="description" content="Myo opens to its first members in small groups through 2027. Add your email to hear when your group starts.">
 <meta property="og:title" content="Join the Myo beta">
 <meta property="og:description" content="Myo opens to its first members in small groups through 2027.">
-<meta property="og:image" content="https://merakinetics-inc.github.io/Myokinetics-OS-/icons/icon-512.png">
+<meta property="og:image" content="https://merakinetics-inc.github.io/Myokinetics-OS-/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#050a1a">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <style>
-:root { --bg: #f2f5fb; --card: #fff; --fg: #0a1633; --muted: #4a5a80; --line: #c3cee3; --accent: #1d4ed8; --on: #fff; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg: #000203; --card: #071416; --fg: #eafcfa; --muted: #9dbdba; --line: #24494a; --accent: #3ee8dc; --on: #00201e; } }
+/* Myokinetics OS brand: navy first, dial colours, gender-neutral figure (art: MARKETING/Branding/Myokinetics OS) */
+:root { --bg: #050a1a; --card: #0b1736; --field: #071026; --fg: #eaf1ff; --muted: #a3b4d3; --line: #5a74ad; --soft: #1b2c58; --accent: #2563eb; --link: #8fc3ff; --on: #fff; color-scheme: dark; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1040px; margin: 0 auto; padding: 22px 20px 64px; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 44px; } header b { letter-spacing: .22em; } header a { color: var(--fg); }
+html { scroll-behavior: smooth; } @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg) linear-gradient(#040b22, #050a1a 900px) no-repeat; color: var(--fg); font: 17px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 22px 20px 64px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; } header b { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 800; }
+h1 { font-size: clamp(36px, 5.6vw, 60px); line-height: 1.05; letter-spacing: -.025em; font-weight: 800; margin: 0 0 18px; text-wrap: balance; } h2 { font-size: 21px; margin: 0 0 6px; outline: none; }
+.lead { font-size: 19px; max-width: 32em; margin: 0 0 28px; color: #c9d6f2; } ul { padding-left: 20px; margin: 0 0 26px; } li { margin: 6px 0; } a { color: var(--link); }
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px 40px; align-items: center; margin: 12px 0 44px; }
+.hero img { display: block; width: 100%; height: auto; max-height: 640px; object-fit: contain; -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent 100%); mask-image: radial-gradient(closest-side, #000 74%, transparent 100%); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 36px 56px; align-items: start; }
-h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 16px; } h2 { font-size: 21px; margin: 0 0 6px; outline: none; }
-.lead { font-size: 19px; max-width: 34em; margin: 0 0 26px; } ul { padding-left: 20px; margin: 0 0 22px; } li { margin: 6px 0; } a { color: var(--accent); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+.card { background: var(--card); border: 1px solid var(--soft); border-radius: 18px; padding: 24px; scroll-margin-top: 16px; }
+.reads { margin: 56px 0 0; } .reads ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; margin: 16px 0 0; padding: 0; } .reads li { margin: 0; background: var(--card); border: 1px solid var(--soft); border-radius: 18px; overflow: hidden; }
+.reads img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; } .reads p { margin: 0; padding: 14px 18px 18px; color: var(--muted); } .reads p b { display: block; color: var(--fg); }
 label, legend { font-weight: 600; } .f { display: block; margin: 16px 0 0; } .f small { font-weight: 400; color: var(--muted); }
-.f input, .f select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; font-weight: 400; }
-.ck { display: flex; gap: 11px; align-items: flex-start; margin: 16px 0 0; font-weight: 400; font-size: 16px; } .ck input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; accent-color: var(--accent); }
+.f input, .f select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--fg); font: inherit; font-weight: 400; }
+.ck { display: flex; gap: 11px; align-items: flex-start; margin: 16px 0 0; font-weight: 400; font-size: 16px; } .ck input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; accent-color: #8fc3ff; }
 button, .btn { display: inline-block; min-height: 50px; padding: 12px 24px; border: 1px solid var(--accent); border-radius: 99px; background: var(--accent); color: var(--on); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; } button[disabled] { opacity: .6; } .ghost { background: transparent; color: var(--fg); border-color: var(--line); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; } .small { font-size: 15px; color: var(--muted); } #err { min-height: 26px; margin: 12px 0 0; font-weight: 600; }
-.jump { display: none; } @media (max-width: 800px) { .jump { display: block; margin: 0 0 26px; } }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; } .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; } .small { font-size: 15px; color: var(--muted); } #err { min-height: 26px; margin: 12px 0 0; font-weight: 600; }
+.jump { margin: 0; }
+@media (max-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr); margin: 30px 0 28px; } .hero img { max-height: 400px; } .reads ul { grid-template-columns: minmax(0, 1fr); } .reads li { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; } .reads img { aspect-ratio: 1; height: 100%; } }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; } code { overflow-wrap: anywhere; font-size: 14px; }
 </style>
 </head>
 <body>
 <main>
-  <header><b>MYO</b><a href="start.html">About Myo</a></header>
-  <div class="two">
-    <section>
+  <header><b><img src="media/waitlist/myo-mark.webp" alt="" width="40" height="40">Myo</b><a href="start.html">About Myo</a></header>
+  <section class="hero">
+    <div>
       <h1>Be one of Myo’s first members.</h1>
       <p class="lead">Myo brings your sleep, training, food and health record into one place, and turns them into a plan for today. We’re opening it to small groups through 2027.</p>
       <p class="jump"><a class="btn" href="#box">Join the waitlist</a></p>
+    </div>
+    <img src="media/waitlist/body.webp" alt="Illustration of a human body with its brain, heart, lungs, nerves and blood vessels lit up inside Myo’s dial" width="1000" height="1144" fetchpriority="high">
+  </section>
+  <div class="two">
+    <section class="card" id="box" aria-live="polite"><noscript>Turn on JavaScript to join the waitlist.</noscript></section>
+    <section>
       <h2>What you get in a group</h2>
       <ul><li>A welcome email and three weeks of short things to try, about 15 minutes a week</li><li>A direct line for feedback, read every week</li><li>First access to the phone apps when they’re ready to test</li></ul>
       <h2>Good to know</h2>
       <ul><li>It’s free. There’s nothing to buy and no card to add.</li><li>Joining doesn’t promise a date. We invite in order, with a mix of phones.</li><li>Myo is for wellness. It doesn’t diagnose or treat anything.</li></ul>
       <p class="small">Can’t wait? The web version is open now. <a href="./">Try Myo</a></p>
     </section>
-    <section class="card" id="box" aria-live="polite"><noscript>Turn on JavaScript to join the waitlist.</noscript></section>
   </div>
+  <section class="reads">
+    <h2>What Myo brings together</h2>
+    <ul>
+      <li><img src="media/waitlist/cell.webp" alt="" width="640" height="640" loading="lazy"><p><b>Your health record</b>Blood results and history, explained in plain words.</p></li>
+      <li><img src="media/waitlist/brain.webp" alt="" width="640" height="640" loading="lazy"><p><b>Your sleep and mind</b>How you rest, feel and focus from day to day.</p></li>
+      <li><img src="media/waitlist/muscle-and-nerve.webp" alt="" width="640" height="640" loading="lazy"><p><b>Your training</b>What you did, how you recovered and what to do next.</p></li>
+    </ul>
+  </section>
 </main>
 <script src="js/config.js"></script>
 <script src="js/onboard.js"></script>
