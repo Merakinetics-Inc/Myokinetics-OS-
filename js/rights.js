@@ -10,7 +10,7 @@
   const LS_PREFIX = /^(myo|myokinetics)/, KEEP = new Set(['myo-look']);
   const IDB = ['mk-imaging', 'mk-scan', 'myo-skin', 'myo-backup'];
   // smaller stores with no reader of their own, copied as they are: the end-of-life plan, learning progress and page notes
-  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent', 'control', 'rig', 'unload'];
+  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent', 'control', 'rig', 'unload', 'world'];
   const rawStore = (k) => { try { return JSON.parse(localStorage.getItem(`myo-${k}`)); } catch { return null; } };
 
   function exportJSON() {

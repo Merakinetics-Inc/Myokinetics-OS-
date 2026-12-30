@@ -1,5 +1,5 @@
-/* Myo page scripts, bundle 4: 18 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"market.js"],[200,"compass.js"],[881,"secretary.js"],[1642,"unload.js"],[1766,"bodyscan.js"],[2560,"bodycheck.js"],[3172,"neuromotor.js"],[4147,"symmetry.js"],[4735,"doctor.js"],[5180,"practice.js"],[5941,"beta.js"],[6099,"brainrec.js"],[6803,"moveanat.js"],[7280,"mindset.js"],[7624,"ephem.js"],[7748,"design.js"],[7942,"afterdeath.js"],[8092,"facility.js"]];
+/* Myo page scripts, bundle 4: 16 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"market.js"],[200,"compass.js"],[881,"secretary.js"],[1642,"unload.js"],[1766,"worlddata.js"],[2065,"world.js"],[2204,"bodyscan.js"],[2998,"bodycheck.js"],[3610,"neuromotor.js"],[4585,"symmetry.js"],[5173,"doctor.js"],[5618,"practice.js"],[6379,"beta.js"],[6537,"brainrec.js"],[7241,"moveanat.js"],[7718,"mindset.js"]];
 try {
 /* ═══ MYO — MARKETPLACE: tests, supplements, devices and people, matched to your data and graded by evidence ═══
    Four shelves plus "For you", which matches listings to what Myo already knows (labs and their age, lab values
@@ -1760,6 +1760,444 @@ try {
   if (OS.on) OS.on('route', (n) => { if (n !== 'unload') { U.undo = null; U.got = ''; U.help = ''; U.small = null; } });
 
   OS.unload = { KEY, read, shape, split, isFeeling, put, choose, reason, room, dayOf, status(s) { const u = read(); if (u.day !== today() || !u.pick.length) return ['Put everything down', 'muted']; const D = dayOf(s); return [D.done === D.steps.length ? 'Enough for today' : `${D.done} of ${D.steps.length} done today`, 'good']; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — WORLD DATA: countries, languages and phrases for the World library (generated, do not edit) ═══
+   Written by tools/world/build-world.py. Languages, week and names: Unicode CLDR 49,
+   © Unicode, Inc., under the Unicode License V3 (https://www.unicode.org/license.txt). Religions and national days: the CIA
+   World Factbook archive, public domain and no longer updated since February 2026. Ambulance numbers (e): only those that
+   both Wikipedia and Google libphonenumber give. Phrases: Myo's own, not yet checked by native speakers.
+   n name · g region · l [language, % who use it, official] · r religions · h national day · f first day of the week · w weekend
+   · q % who can read. Phrase order: hello, thank you, yes, no, help, ambulance, doctor, hurts here, don't understand, interpreter */
+(function () {
+  'use strict';
+  OS.worldData = { c: {
+    AD: {"n":"Andorra","g":"Europe","l":[["ca",51,1],["es",43,0],["fr",7,0]],"r":"Christian (predominantly Roman Catholic) 89.5, other 8.8%, unaffiliated 1.7% (2020 est.)","h":"Our Lady of Meritxell Day, 8 September (1278)","e":["116"],"f":1,"w":[6,0],"q":100},
+    AE: {"n":"United Arab Emirates","g":"Asia","l":[["ar",78,1],["en",50,0],["ml",7,0],["ps",3,0],["bal",2,0],["fa",2,0]],"r":"Muslim 74.5% (official) (Sunni 63.3%, Shia 6.7%, other 4.4%), Christian 12.9%, Hindu 6.2%, Buddhist 3.2%, agnostic 1.3%, other 1.9% (2020 est.)","h":"Independence Day (National Day), 2 December (1971)","e":["998"],"f":1,"w":[6,0],"q":90},
+    AF: {"n":"Afghanistan","g":"Asia","l":[["fa",50,1],["ps",43,1],["haz",6,0],["uz_Arab",5,0],["tk",2,0],["prd",1,0]],"r":"Muslim 99.7% (Sunni 84.7 - 89.7%, Shia 10 - 15%), other <0.3% (2009 est.)","h":"previous: Independence Day, 19 August (1919); under the Taliban Government, 15 August (2022) is declared a national holiday and others","e":[],"f":6,"w":[4,5],"q":28},
+    AG: {"n":"Antigua & Barbuda","g":"Americas","l":[["en",86,1],["pt",2,0]],"r":"Protestant 68.3% (Anglican 17.6%, Seventh Day Adventist 12.4%, Pentecostal 12.2%, Moravian 8.3%, Methodist 5.6%, Wesleyan Holiness 4.5%, Church of God 4.1%, Baptist 3.6%), Roman Catholic 8.2%, other 12.2%, unspecified 5.5% and others (2011 est.)","h":"Independence Day, 1 November (1981)","e":["911","999"],"f":0,"w":[6,0],"q":99},
+    AL: {"n":"Albania","g":"Europe","l":[["sq",100,1],["el",2,0]],"r":"Muslim 56.7%, Roman Catholic 10%, Orthodox 6.8%, atheist 2.5%, Bektashi (a Sufi order) 2.1%, other 5.7%, unspecified 16.2% (2011 est.)","h":"Independence Day, 28 November (1912), also known as Flag Day","e":["127"],"f":1,"w":[6,0],"q":97},
+    AM: {"n":"Armenia","g":"Asia","l":[["hy",99,1],["ru",65,0],["ku",3,0]],"r":"Armenian Apostolic 95.2%, not stated 1.7%; less than 1%: Catholic, no religion, Evangelical, Shar-fadinian, other, Armenian Orthodox, Jehovah's Witness, Pagan, Molokan (2022 est.)","h":"Independence Day, 21 September (1991)","e":[],"f":1,"w":[6,0],"q":100},
+    AO: {"n":"Angola","g":"Africa","l":[["pt",67,1],["umb",29,0],["kmb",25,0]],"r":"Roman Catholic 41.1%, Protestant 38.1%, other 8.6%, none 12.3% (2014 est.)","h":"Independence Day, 11 November (1975)","e":["112"],"f":1,"w":[6,0],"q":70},
+    AR: {"n":"Argentina","g":"Americas","l":[["es",100,1],["en",7,0]],"r":"Roman Catholic 62.9%, Evangelical 15.3% (Pentecostal 13%, other Evangelical 2.3%), Jehovah's Witness and Church of Jesus Christ 1.4%, other 1.2% (includes Muslim, Jewish), none 18.9% (includes agnostic and atheist) and others (2019 est.)","h":"Revolution Day (May Revolution Day), 25 May (1810)","e":["911"],"f":1,"w":[6,0],"q":98},
+    AT: {"n":"Austria","g":"Europe","l":[["de",97,1],["bar",95,0],["en",73,0],["fr",13,0],["it",9,0],["hr",1,0]],"r":"Roman Catholic 55.2%, Muslim 8.3%, Orthodox 4.9%, Evangelical Christian 3.8%, Jewish 0.1%, other 5.4%, none 22.4% (2021 est.)","h":"National Day (commemorates passage of the law on permanent neutrality), 26 October (1955)","e":["144"],"f":1,"w":[6,0],"q":98},
+    AU: {"n":"Australia","g":"Oceania","l":[["en",96,1],["it",2,0],["zh_Hant",2,0]],"r":"Roman Catholic 20%, Protestant 18.1% (Anglican 9.8%, Uniting Church 2.6%, Presbyterian and Reformed 1.6%, Baptist 1.4%, Pentecostal 1%, other Protestant 1.7%), other Christian 3.5%, Muslim 3.2%, Hindu 2.7%, Buddhist 2.4% and others (2021 est.)","h":"Australia Day (commemorates the arrival of the First Fleet of Australian settlers), 26 January (1788) and others","e":["000"],"f":1,"w":[6,0],"q":99},
+    AZ: {"n":"Azerbaijan","g":"Asia","l":[["az",89,1],["tly",10,0]],"r":"Muslim 97.3% (predominantly Shia), Christian 2.6%, other <0.1, unaffiliated <0.1 (2020 est.)","h":"Republic Day (founding of the Democratic Republic of Azerbaijan), 28 May (1918)","e":["112","103"],"f":1,"w":[6,0],"q":100},
+    BA: {"n":"Bosnia & Herzegovina","g":"Europe","l":[["bs",99,1],["en",45,0],["hr",12,1],["sr",10,1]],"r":"Muslim 50.7%, Orthodox 30.7%, Roman Catholic 15.2%, atheist 0.8%, agnostic 0.3%, other 1.2%, undeclared/no answer 1.1% (2013 est.)","h":"Independence Day, 1 March (1992) and Statehood Day and others","e":["124"],"f":1,"w":[6,0],"q":98},
+    BB: {"n":"Barbados","g":"Americas","l":[["en",100,1]],"r":"Protestant 66.4% (includes Anglican 23.9%, other Pentecostal 19.5%, Adventist 5.9%, Methodist 4.2%, Wesleyan 3.4%, Nazarene 3.2%, Church of God 2.4%, Baptist 1.8%, Moravian 1.2%, other Protestant 0.9%), Roman Catholic 3.8% and others (2010 est.)","h":"Independence Day, 30 November (1966)","e":["511"],"f":1,"w":[6,0],"q":100},
+    BD: {"n":"Bangladesh","g":"Asia","l":[["bn",98,1],["en",18,0],["rkt",6,0],["syl",5,0]],"r":"Muslim 91%, Hindu 8%, other 1% (2022 est.)","h":"Independence Day, 26 March (1971); Victory Day, 16 December (1971)","e":["999"],"f":0,"w":[6,0],"q":58},
+    BE: {"n":"Belgium","g":"Europe","l":[["en",59,0],["nl",55,1],["fr",38,1],["de",22,1],["vls",10,0],["wa",6,0]],"r":"Roman Catholic 57.1%, Protestant 2.3%, other Christian, 2.8%, Muslim 6.8%, other 1.7%, atheist 9.1%, nonbeliever/agnostic 20.2% (2018 est.)","h":"Belgian National Day (ascension to the throne of King LEOPOLD I), 21 July (1831)","e":["112"],"f":1,"w":[6,0],"q":99},
+    BF: {"n":"Burkina Faso","g":"Africa","l":[["mos",40,0],["dyu",32,0],["fr",25,1]],"r":"Muslim 63.8%, Roman Catholic 20.1%, Animiste 9%, Protestant 6.2%, other 0.2%, none 0.7% (2019 est.)","h":"Republic Day, 11 December (1958)","e":[],"f":1,"w":[6,0],"q":29},
+    BG: {"n":"Bulgaria","g":"Europe","l":[["bg",100,1],["en",25,0],["ru",23,0],["tr",11,0],["de",8,0]],"r":"Christian 64.7%, Muslim 9.8%, other 0.1%, none 4.7%, unspecified 20.7% (2021 est.)","h":"Liberation Day, 3 March (1878)","e":["112","150"],"f":1,"w":[6,0],"q":98},
+    BH: {"n":"Bahrain","g":"Asia","l":[["ar",87,1],["ml",3,0]],"r":"Muslim 74.2%, other 25.9% (2020 est)","h":"National Day, 16 December (1971)","e":["999"],"f":6,"w":[5,6],"q":95},
+    BI: {"n":"Burundi","g":"Africa","l":[["rn",63,1],["fr",59,1],["en",0.0,1]],"r":"Christian 93.9% (Roman Catholic 58.6%, Protestant 35.3% [includes Adventist 2.7% and other Protestant religions 32.6%]), Muslim 3.4%, other 1.3%, none 1.3% (2016-17 est.)","h":"Independence Day, 1 July (1962)","e":["112"],"f":1,"w":[6,0],"q":67},
+    BJ: {"n":"Benin","g":"Africa","l":[["fr",34,1],["fon",25,0],["yo",7,0]],"r":"Muslim 27.7%, Roman Catholic 25.5%, Protestant 13.5% (Celestial 6.7%, Methodist 3.4%, other Protestant 3.4%), Vodoun 11.6%, other Christian 9.5%, other traditional religions 2.6%, other 2.6%, none 5.8% (2013 est.)","h":"Independence Day, 1 August (1960)","e":["112"],"f":1,"w":[6,0],"q":42},
+    BN: {"n":"Brunei","g":"Asia","l":[["ms",93,1],["zh_Hant",11,0],["en",2,0]],"r":"Muslim (official) 82.1%, Christian 6.7%, Buddhist 6.3%, other 4.9% (2021 est.)","h":"National Day, 23 February (1984)","e":["991"],"f":1,"w":[6,0],"q":95},
+    BO: {"n":"Bolivia","g":"Americas","l":[["es",61,1],["qu",32,1],["ay",20,1]],"r":"Roman Catholic 65%, Protestant 19.6% (Evangelical (non-specific) 11.9%, Evangelical Baptist 2.1%, Evangelical Pentecostal 1.8%, Evangelical Methodist 0.7%, Adventist 2.8%, Protestant (non-specific) 0.3%) and others (2023 est.)","h":"Independence Day, 6 August (1825)","e":[],"f":1,"w":[6,0],"q":91},
+    BR: {"n":"Brazil","g":"Americas","l":[["pt",91,1],["en",8,0]],"r":"Roman Catholic 56.8%, Evangelical 26.9%, none 9.3%, other 4%, Spirtism (Espírita) 1.8%, unspecified 1.4%, Umbanda and Candomblé 1.1%, Indigenous religions .06%, undeclared 0.2% (2022)","h":"Independence Day, 7 September (1822)","e":["192"],"f":0,"w":[6,0],"q":90},
+    BS: {"n":"Bahamas","g":"Americas","l":[["en",100,1]],"r":"Protestant 69.9% (includes Baptist 34.9%, Anglican 13.7%, Pentecostal 8.9% Seventh Day Adventist 4.4%, Methodist 3.6%, Church of God 1.9%, Plymouth Brethren 1.6%, other Protestant 0.9%), Roman Catholic 12% and others (2010 est.)","h":"Independence Day, 10 July (1973)","e":["911","919"],"f":0,"w":[6,0],"q":96},
+    BT: {"n":"Bhutan","g":"Asia","l":[["dz",47,1],["ne",17,0],["tsj",15,0],["en",11,0],["lep",4,0]],"r":"Lamaistic Buddhist 75.3%, Indian- and Nepali-influenced Hinduism 22.1%, other 2.6% (2005 est.)","h":"National Day (Ugyen WANGCHUCK became first hereditary king), 17 December (1907)","e":["112"],"f":0,"w":[6,0],"q":53},
+    BW: {"n":"Botswana","g":"Africa","l":[["en",81,1],["tn",62,1]],"r":"Christian 79.1%, Badimo 4.1%, other 1.4% (includes Baha'i, Hindu, Muslim, Rastafarian), none 15.2%, unspecified 0.3% (2011 est.)","h":"Independence Day (Botswana Day), 30 September (1966)","e":["997"],"f":0,"w":[6,0],"q":85},
+    BY: {"n":"Belarus","g":"Europe","l":[["ru",71,1],["be",26,1]],"r":"Orthodox 48.3%, Catholic 7.1%, other 3.5%, non-believers 41.1% (2011 est.)","h":"Independence Day, 3 July (1944)","e":["103"],"f":1,"w":[6,0],"q":100},
+    BZ: {"n":"Belize","g":"Americas","l":[["en",77,1],["es",55,0],["bzj",50,0],["kek",6,0],["mop",4,0],["cab",2,0]],"r":"Roman Catholic 40.1%, Protestant 31.5% (includes Pentecostal 8.4%, Seventh Day Adventist 5.4%, Anglican 4.7%, Mennonite 3.7%, Baptist 3.6%, Methodist 2.9%, Nazarene 2.8%), Jehovah's Witness 1.7%, other 10.5% and others (2010 est.)","h":"Battle of St. George's Caye Day (National Day), 10 September (1798); Independence Day, 21 September (1981)","e":["911"],"f":0,"w":[6,0],"q":77},
+    CA: {"n":"Canada","g":"Americas","l":[["en",87,1],["fr",29,1],["es",3,0],["pa",3,0],["zh",3,0],["ar",2,0],["fil",2,0],["hi",2,0],["it",2,0],["yue",2,0]],"r":"Christian 53.3%, Muslim 4.9%, Hindu 2.3%, Sikh 2.1%, Buddhist 1%, Jewish 0.9%, Traditional (North American Indigenous) 0.2%, other religions and traditional spirituality 0.6%, none 34.6% (2021 est.)","h":"Canada Day, 1 July (1867)","e":["911"],"f":0,"w":[6,0],"q":99},
+    CD: {"n":"DR Congo","g":"Africa","l":[["fr",51,1],["sw",50,0],["lua",10,0],["ln",3,0],["kg",2,0],["lu",2,0]],"r":"Christian 93/1% (Roman Catholic 29.9%, Protestant 26.7%, other Christian 36.5%), Kimbanguist 2.8%, Muslim 1.3%, other (includes syncretic sects and indigenous beliefs) 1.2%, none 1.3%, unspecified 0.2% (2014 est.)","h":"Independence Day, 30 June (1960)","e":[],"f":1,"w":[6,0],"q":67},
+    CF: {"n":"Central African Republic","g":"Africa","l":[["sg",49,1],["fr",29,1]],"r":"Roman Catholic 34.6%, Protestant 15.7%, other Christian 22.9%, Muslim 13.8%, ethnic religionist 12%, Baha'i 0.2%, agnostic/atheist 0.7% (2020 est.)","h":"Republic Day, 1 December (1958)","e":["1220"],"f":1,"w":[6,0],"q":57},
+    CG: {"n":"Republic of the Congo","g":"Africa","l":[["fr",61,1],["ln",2,0]],"r":"Roman Catholic 33.1%, Awakening Churches/Christian Revival 22.3%, Protestant 19.9%, Salutiste 2.2%, Muslim 1.6%, Kimbanguist 1.5%, other 8.1%, none 11.3% (2007 est.)","h":"Independence Day, 15 August (1960)","e":[],"f":1,"w":[6,0],"q":84},
+    CH: {"n":"Switzerland","g":"Europe","l":[["de",76,1],["gsw",66,1],["en",45,0],["fr",39,1],["it",15,1],["lmo",4,0],["pt",3,0],["rm",0.5,0]],"r":"Roman Catholic 34.4%, Protestant 22.5%, other Christian 5.7%, Muslim 5.4%, other 1.5%, none 29.4%, unspecified 1.1% (2020 est.)","h":"Founding of the Swiss Confederation in 1291","e":["144"],"f":1,"w":[6,0],"q":99},
+    CI: {"n":"Côte d’Ivoire","g":"Africa","l":[["fr",34,1],["bci",11,0],["dnj",4,0],["sef",4,0]],"r":"Muslim 42.9%, Catholic 17.2%, Evangelical 11.8%, Methodist 1.7%, other Christian 3.2%, animist 3.6%, other religion 0.5%, none 19.1% (2014 est.)","h":"Independence Day, 7 August (1960)","e":[],"f":1,"w":[6,0],"q":57},
+    CL: {"n":"Chile","g":"Americas","l":[["es",98,1],["en",10,0],["arn",2,0]],"r":"Catholic 57%, none 25.7%, Evangelical or Protestant 16.2%, other Christians and traditions related to Christ 1.3%; less than 1%: Buddhist, Catholic Orthodox, Church of Jesus Christ of Latter-Day Saints, Islam, Judaism and others","h":"Independence Day, 18 September (1810)","e":["131"],"f":1,"w":[6,0],"q":99},
+    CM: {"n":"Cameroon","g":"Africa","l":[["fr",68,1],["en",38,1],["bum",5,0],["ff",4,0],["ewo",3,0],["ybb",2,0],["bas",1,0],["bax",1,0],["bbj",1,0],["bkm",1,0]],"r":"Roman Catholic 33.1%, Muslim 30.6%, Protestant 27.1% other Christian 6.1%, animist 1.3%, other 0.7%, none 1.2% (2022 est.)","h":"State Unification Day (National Day), 20 May (1972)","e":[],"f":1,"w":[6,0],"q":71},
+    CN: {"n":"China","g":"Asia","l":[["zh",90,1],["wuu",6,0],["yue",5,0],["hsn",3,0],["gan",2,0],["hak",2,0],["nan",2,0],["ug",0.6,0]],"r":"folk religion 21.9%, Buddhist 18.2%, Christian 5.1%, Muslim 1.8%, Hindu < 0.1%, Jewish < 0.1%, other 0.7% (includes Daoist (Taoist)), unaffiliated 52.1% (2021 est.)","h":"National Day (anniversary of the founding of the People's Republic of China), 1 October (1949)","e":["120"],"f":1,"w":[6,0],"q":95},
+    CO: {"n":"Colombia","g":"Americas","l":[["es",93,1]],"r":"Roman Catholic 63.6%, Protestant 17.2% (Evangelical 16.7%, Adventist 0.3%, other Protestant 0.2%), Jehovah's Witness 0.6%, Church of Jesus Christ 0.1%, other 0.3%, believer, 0.2%. agnostic 1%, atheist 1%, none 14.2% and others (2023 est.)","h":"Independence Day, 20 July (1810)","e":[],"f":0,"w":[6,0],"q":94},
+    CR: {"n":"Costa Rica","g":"Americas","l":[["es",95,1]],"r":"Roman Catholic 47.5%, Evangelical and Pentecostal 19.8%, Jehovah's Witness 1.4%, other Protestant 1.2%, other 3.1%, none 27% (2021 est.)","h":"Independence Day, 15 September (1821)","e":["911"],"f":1,"w":[6,0],"q":96},
+    CU: {"n":"Cuba","g":"Americas","l":[["es",100,1]],"r":"Christian 58.9%, folk religion 17.6%, Buddhist <1%, Hindu <1%, Jewish <1%, Muslim <1%, other <1%, none 23.2% (2020 est.)","h":"Triumph of the Revolution (Liberation Day), 1 January (1959)","e":["104"],"f":1,"w":[6,0],"q":100},
+    CV: {"n":"Cape Verde","g":"Africa","l":[["kea",91,0],["pt",76,1]],"r":"Roman Catholic 72.5%, Protestant 4% (includes Adventist 1.9%, Nazarene 1.8%, Assembly of God 0.2%, God is Love 0.1%), Christian Rationalism 1.7%, Muslim 1.3%, Jehovah's Witness 1.2%, Church of Jesus Christ 1% and others (2021 est.)","h":"Independence Day, 5 July (1975)","e":["130"],"f":1,"w":[6,0],"q":85},
+    CY: {"n":"Cyprus","g":"Asia","l":[["el",95,1],["en",73,0],["tr",23,1],["fr",7,0]],"r":"Eastern Orthodox Christian 89.1%, Roman Catholic 2.9%, Protestant/Anglican 2%, Muslim 1.8%, Buddhist 1%, other (includes Maronite Catholic, Armenian Apostolic, Hindu) 1.4%, unknown 1.1%, none/atheist 0.6% (2011 est.)","h":"Independence Day, 1 October (1960)","e":["112","199"],"f":1,"w":[6,0],"q":99},
+    CZ: {"n":"Czechia","g":"Europe","l":[["cs",98,1],["en",27,0],["sk",16,0],["de",15,0]],"r":"Roman Catholic 7%, other believers belonging to a church or religious society 6% (includes Evangelical United Brethren Church and Czechoslovak Hussite Church), believers unaffiliated with a religious society 9.1%, none 47.8% and others (2021 est.)","h":"Czechoslovak Founding Day, 28 October (1918)","e":["112","155"],"f":1,"w":[6,0],"q":99},
+    DE: {"n":"Germany","g":"Europe","l":[["de",91,1],["en",64,0],["fr",18,0],["bar",17,0],["nds",12,0],["nl",9,0],["it",7,0],["es",6,0],["ru",6,0],["vmf",6,0]],"r":"Roman Catholic 24.8%, Protestant 22.6%, Muslim 3.7%, other 5.1%, none 43.8% (2022 est.)","h":"German Unity Day, 3 October (1990)","e":["112"],"f":1,"w":[6,0],"q":99},
+    DJ: {"n":"Djibouti","g":"Africa","l":[["fr",50,1],["aa",42,0],["so",41,0],["ar",7,1]],"r":"Sunni Muslim 94% (nearly all Djiboutians), other 6% (mainly foreign-born residents - Shia Muslim, Christian, Hindu, Jewish, Baha'i, and atheist)","h":"Independence Day, 27 June (1977)","e":[],"f":6,"w":[6,0],"q":68},
+    DK: {"n":"Denmark","g":"Europe","l":[["da",93,1],["en",86,0],["de",47,0],["sv",13,0]],"r":"Evangelical Lutheran (official) 71.4%, Muslim 4.3%, other/none/unspecified and others (2024 est.)","h":"Constitution Day, 5 June (1849)","e":["112"],"f":1,"w":[6,0],"q":99},
+    DM: {"n":"Dominica","g":"Americas","l":[["en",94,1]],"r":"Roman Catholic 52.7%, Protestant 29.7% (includes Seventh Day Adventist 6.7%, Pentecostal 6.1%, Baptist 5.2%, Christian Union Church 3.9%, Methodist 2.6%, Gospel Mission 2.1%, other Protestant 3.1%), Jehovah's Witness 1.3% and others (2011 est.)","h":"Independence Day, 3 November (1978)","e":["999"],"f":0,"w":[6,0],"q":94},
+    DO: {"n":"Dominican Republic","g":"Americas","l":[["es",78,1]],"r":"Evangelical 50.2%, Roman Catholic 30.1%, none 18.5%, unspecified 1.2% (2023 est.)","h":"Independence Day, 27 February (1844)","e":["911"],"f":0,"w":[6,0],"q":90},
+    DZ: {"n":"Algeria","g":"Africa","l":[["arq",83,0],["ar",74,1],["fr",33,1],["mey",11,0],["kab",8,0],["en",7,0]],"r":"Muslim (official; predominantly Sunni) 99%, other (includes Christian, Jewish, Ahmadi Muslim, Shia Muslim, Ibadi Muslim) <1% (2012 est.)","h":"Independence Day, 5 July (1962); Revolution Day, 1 November (1954)","e":["14"],"f":6,"w":[5,6],"q":73},
+    EC: {"n":"Ecuador","g":"Americas","l":[["es",96,1],["qu",17,1],["qug",6,0]],"r":"Roman Catholic 68.2%, Protestant 19% (Evangelical 18.3%, Adventist 0.6%, other Protestant 0.2%), Jehovah's Witness 1.4%, other 2.3%, none 8.2% don't know/no response 1% (2023 est.)","h":"Independence Day (independence of Quito), 10 August (1809)","e":["911"],"f":1,"w":[6,0],"q":92},
+    EE: {"n":"Estonia","g":"Europe","l":[["et",71,1],["ru",56,0],["en",50,0],["fi",21,0],["vro",6,0]],"r":"Orthodox 16.5%, Protestant 9.2% (Lutheran 7.7%, other Protestant 1.5%), other 3% (includes Roman Catholic, Muslim, Jehovah's Witness, Pentecostal, Buddhist, and Taara Believer), none 58.4%, unspecified 12.9% (2021 est.)","h":"Independence Day, 24 February (1918)","e":["112"],"f":1,"w":[6,0],"q":100},
+    EG: {"n":"Egypt","g":"Africa","l":[["ar",94,1],["arz",64,0],["en",35,0],["cop",6,0]],"r":"Muslim (predominantly Sunni) 90%, Christian (majority Coptic Orthodox, other Christians include Armenian Apostolic, Catholic, Maronite, Orthodox, and Anglican) 10%","h":"Revolution Day, 23 July (1952)","e":["123"],"f":6,"w":[5,6],"q":74},
+    ER: {"n":"Eritrea","g":"Africa","l":[["ti",60,1],["en",59,1],["tig",18,0],["ar",5,1],["aa",4,0],["ssy",4,0],["byn",1,0]],"r":"Eritrean Orthodox, Roman Catholic, Evangelical Lutheran, Sunni Muslim","h":"Independence Day, 24 May (1991)","e":["114"],"f":1,"w":[6,0],"q":69},
+    ES: {"n":"Spain","g":"Europe","l":[["es",99,1],["en",24,0],["ca",17,0],["gl",7,0],["eu",2,0],["ast",1,0]],"r":"Roman Catholic 58.2%, atheist 16.2%, agnostic 10.8%, other 2.7%, non-believer 10.5%, unspecified 1.7% (2021 est.)","h":"National Day (Hispanic Day), 12 October (1492)","e":["112"],"f":1,"w":[6,0],"q":98},
+    ET: {"n":"Ethiopia","g":"Africa","l":[["en",43,0],["am",33,1],["om",32,0],["so",6,0],["ti",6,0],["sid",4,0],["wal",2,0],["aa",1,0]],"r":"Ethiopian Orthodox 43.8%, Muslim 31.3%, Protestant 22.8%, Catholic 0.7%, traditional 0.6%, other 0.8% (2016 est.)","h":"Derg Downfall Day (defeat of MENGISTU regime), 28 May (1991)","e":["911"],"f":0,"w":[6,0],"q":39},
+    FI: {"n":"Finland","g":"Europe","l":[["fi",94,1],["en",70,0],["sv",44,1],["de",18,0]],"r":"Lutheran 66.6%, Greek Orthodox 1.1%, other 1.7%, none 30.6% (2022 est.)","h":"Independence Day, 6 December (1917)","e":["112"],"f":1,"w":[6,0],"q":100},
+    FJ: {"n":"Fiji","g":"Oceania","l":[["en",94,1],["hi",44,0],["hif",41,1],["fj",39,1]],"r":"Protestant 45% (Methodist 34.6%, Assembly of God 5.7%, Seventh Day Adventist 3.9%, and Anglican 0.8%), Hindu 27.9%, other Christian 10.4%, Roman Catholic 9.1%, Muslim 6.3%, Sikh 0.3%, other 0.3%, none 0.8% (2007 est.)","h":"Fiji (Independence) Day, 10 October (1970)","e":["911"],"f":1,"w":[6,0],"q":94},
+    FM: {"n":"Micronesia","g":"Oceania","l":[["en",57,1],["chk",30,0],["pon",23,0],["kos",8,0],["yap",7,0],["uli",3,0]],"r":"Roman Catholic 54.7%, Protestant 41.1% (includes Congregational 38.5%, Baptist 1.1%, Seventh Day Adventist 0.8%, Assembly of God 0.7%), Church of Jesus Christ 1.5%, other 1.9%, none 0.7%, unspecified 0.1% (2010 est.)","h":"Constitution Day, 10 May (1979)","e":["911"],"f":1,"w":[6,0],"q":89},
+    FR: {"n":"France","g":"Europe","l":[["fr",97,1],["en",39,0],["es",13,0],["de",5,0],["oc",3,0],["it",2,0],["pcd",1,0],["pt",1,0]],"r":"Roman Catholic 47%, Muslim 4%, Protestant 2%, Buddhist 2%, Orthodox 1%, Jewish 1%, other 1%, none 33%, unspecified 9% (2021 est.)","h":"Fête de la Fédération, 14 July (1790)","e":["112","15"],"f":1,"w":[6,0],"q":99},
+    GA: {"n":"Gabon","g":"Africa","l":[["fr",63,1],["puu",9,0]],"r":"Protestant 46.4% (Revival Church 37%, other Protestant 9.4%), Roman Catholic 29.8%, other Christian 4%, Muslim 10.8%, traditional/animist 1.1%, other 0.9%, none 7% (2019-21 est.)","h":"Independence Day, 17 August (1960)","e":["1300"],"f":1,"w":[6,0],"q":89},
+    GB: {"n":"United Kingdom","g":"Europe","l":[["en",98,1],["fr",17,0],["de",9,0],["es",8,0],["pa",4,0],["pl",4,0],["ur",4,0],["gu",3,0],["ta",3,0],["sco",2,0]],"r":"Christian (includes Anglican, Roman Catholic, Presbyterian, Methodist) 59.5%, Muslim 4.4%, Hindu 1.3%, other 2%, unspecified 7.2%, none 25.7% (2011 est.)","h":"the UK does not celebrate one particular national holiday","e":["999","112"],"f":1,"w":[6,0],"q":99},
+    GD: {"n":"Grenada","g":"Americas","l":[["en",96,1]],"r":"Protestant 49.2% (includes Pentecostal 17.2%, Seventh Day Adventist 13.2%, Anglican 8.5%, Baptist 3.2%, Church of God 2.4%, Evangelical 1.9%, Methodist 1.6%, other 1.2%), Roman Catholic 36%, Jehovah's Witness 1.2% and others (2011 est.)","h":"Independence Day, 7 February (1974)","e":["911"],"f":1,"w":[6,0],"q":96},
+    GE: {"n":"Georgia","g":"Asia","l":[["ka",86,1],["xmf",11,0],["ru",9,0],["hy",7,0],["ab",2,0],["os",2,0]],"r":"Eastern Orthodox Christian (official) 83.4%, Muslim 10.7%, Armenian Apostolic Christian 2.9%, other 1.2% (includes Roman Catholic Christian, Jehovah's Witness, Yazidi, Protestant Christian, Jewish), none 0.5% and others (2014 est.)","h":"Independence Day, 26 May (1918)","e":["112"],"f":1,"w":[6,0],"q":100},
+    GH: {"n":"Ghana","g":"Africa","l":[["ak",39,0],["en",21,1],["ee",11,0],["abr",5,0],["gur",4,0],["ada",3,0],["gaa",3,0],["nzi",1,0]],"r":"Christian 71.3% (Pentecostal/Charismatic 31.6%, Protestant 17.4%, Catholic 10%, other 12.3%), Muslim 19.9%, traditionalist 3.2%, other 4.5%, none 1.1% (2021 est.)","h":"Independence Day, 6 March (1957)","e":[],"f":1,"w":[6,0],"q":72},
+    GM: {"n":"Gambia","g":"Africa","l":[["en",40,1],["man",29,0]],"r":"Muslim 96.4%, Christian 3.5%, other or none 0.1% (2019-20 est.)","h":"Independence Day, 18 February (1965)","e":["116"],"f":1,"w":[6,0],"q":51},
+    GN: {"n":"Guinea","g":"Africa","l":[["fr",27,1],["ff",26,0],["sus",24,0],["man",23,0],["nqo",5,0],["kpe",4,0]],"r":"Muslim 85.2%, Christian 13.4%, animist 0.2%, none 1.2% (2018 est.)","h":"Independence Day, 2 October (1958)","e":[],"f":1,"w":[6,0],"q":41},
+    GQ: {"n":"Equatorial Guinea","g":"Africa","l":[["es",87,1],["fan",51,0],["fr",29,1],["bvb",8,0],["pt",0.0,1]],"r":"Roman Catholic 88%, Protestant 5%, Muslim 2%, other 5% (animist, Baha'i, Jewish) (2015 est.)","h":"Independence Day, 12 October (1968)","e":[],"f":1,"w":[6,0],"q":94},
+    GR: {"n":"Greece","g":"Europe","l":[["el",99,1],["en",51,0],["fr",7,0],["de",5,0],["pnt",4,0],["mk",2,0],["tr",1,0]],"r":"Greek Orthodox 81-90%, Muslim 2%, other 3%, none 4-15%, unspecified 1% (2015 est.)","h":"Independence Day, 25 March (1821)","e":["166","112"],"f":1,"w":[6,0],"q":97},
+    GT: {"n":"Guatemala","g":"Americas","l":[["es",88,1],["cak",9,0],["kek",9,0],["quc",9,0],["mam",5,0],["en",3,0],["acr",1,0],["kjb",1,0],["poh",1,0],["ixl",0.9,0]],"r":"Evangelical 45.7%, Roman Catholic 42.4%, none 11%, unspecified 0.9% (2023 est.)","h":"Independence Day, 15 September (1821)","e":["123"],"f":0,"w":[6,0],"q":76},
+    GW: {"n":"Guinea-Bissau","g":"Africa","l":[["pt",100,1],["fr",15,0],["knf",3,0]],"r":"Muslim 46.1%, folk religions 30.6%, Christian 18.9%, other or unaffiliated 4.4% (2020 est.)","h":"Independence Day, 24 September (1973)","e":[],"f":1,"w":[6,0],"q":55},
+    GY: {"n":"Guyana","g":"Americas","l":[["en",100,1]],"r":"Protestant 34.8% (Pentecostal 22.8%, Seventh Day Adventist 5.4%, Anglican 5.2%, Methodist 1.4%), Hindu 24.8%, other Christian 20.8%, Roman Catholic 7.1%, Muslim 6.8%, Jehovah's Witness 1.3%, Rastafarian 0.5%, other 0.9% and others (2012 est.)","h":"Republic Day, 23 February (1970)","e":["913"],"f":1,"w":[6,0],"q":92},
+    HN: {"n":"Honduras","g":"Americas","l":[["es",91,1]],"r":"Evangelical 55%, Roman Catholic 33.4%, none 10.1%, unspecified 1.5% (2023 est.)","h":"Independence Day, 15 September (1821)","e":[],"f":0,"w":[6,0],"q":85},
+    HR: {"n":"Croatia","g":"Europe","l":[["hr",99,1],["en",49,0],["it",2,0],["vec",0.7,0]],"r":"Roman Catholic 79%, Orthodox 3.3%, Protestant 0.3%, other Christian 4.8%, Muslim 1.3%, other 1.1%, agnostic 1.7%, none or atheist 4.7%, unspecified 3.9% (2021 est.)","h":"Statehood Day (National Day), 30 May (1990)","e":["112","194"],"f":1,"w":[6,0],"q":99},
+    HT: {"n":"Haiti","g":"Americas","l":[["ht",81,1],["fr",42,1]],"r":"Catholic 55%, Protestant 29%, Vodou 2.1%, other 4.6%, none 10% (2018 est.)","h":"Independence Day, 1 January (1804)","e":[],"f":1,"w":[6,0],"q":49},
+    HU: {"n":"Hungary","g":"Europe","l":[["hu",100,1],["en",20,0],["de",18,0],["fr",1,0]],"r":"Catholic 30.1% (Roman Catholic 27.5%, Greek Catholic 1.7%, other Catholic 0.9%), Calvinist 9.8%, Lutheran 1.8%, other Christian (includes Orthodox) 1.6%, other 0.4%, none 16.1%, no answer 40.1% (2022 est.)","h":"Saint Stephen's Day, 20 August (1083)","e":["112","104"],"f":1,"w":[6,0],"q":99},
+    ID: {"n":"Indonesia","g":"Asia","l":[["id",64,1],["jv",34,0],["su",12,0],["mad",6,0],["min",3,0],["ms",3,0],["ban",2,0],["bew",2,0],["bjn",2,0],["bug",2,0]],"r":"Muslim 87.4%, Protestant 7.5%, Roman Catholic 3.1%, Hindu 1.7%, other 0.8% (includes Buddhist and Confucian) (2022 est.)","h":"Independence Day, 17 August (1945)","e":["112"],"f":0,"w":[6,0],"q":93},
+    IE: {"n":"Ireland","g":"Europe","l":[["en",98,1],["ga",22,1],["fr",13,0]],"r":"Roman Catholic 69.2% (includes lapsed), Protestant 3.7% (Church of Ireland/England/Anglican/Episcopalian 2.5%, other Protestant 1.2%), Orthodox 2%, other Christian 0.9%, Muslim 1.6%, other 1.4%, agnostic/atheist 0.1%, none 14.5% and others (2022 est.)","h":"Saint Patrick's Day, 17 March","e":["112","999"],"f":1,"w":[6,0],"q":99},
+    IL: {"n":"Israel","g":"Asia","l":[["he",100,1],["en",85,0],["ar",20,1],["apc",17,0],["ru",11,0],["ro",4,0],["yi",3,0],["pl",2,0],["hu",1,0],["lad",1,0]],"r":"Jewish 73.5%, Muslim 18.1%, Christian 1.9%, Druze 1.6%, other 4.9% (2022 est.)","h":"Independence Day, 14 May (1948)","e":["101"],"f":0,"w":[5,6],"q":97},
+    IN: {"n":"India","g":"Asia","l":[["hi",41,1],["en",19,1],["bn",8,0],["mr",7,0],["te",7,0],["ta",6,0],["ur",5,0],["gu",4,0],["kn",4,0],["ml",3,0]],"r":"Hindu 79.8%, Muslim 14.2%, Christian 2.3%, Sikh 1.7%, other and unspecified 2% (2011 est.)","h":"Republic Day, 26 January (1950)","e":["112"],"f":0,"w":[0,0],"q":63},
+    IQ: {"n":"Iraq","g":"Asia","l":[["ar",68,1],["en",35,0],["ckb",12,0],["ku_Arab",10,0],["az_Arab",2,0]],"r":"Muslim (official) 95-98% (Shia 61-64%, Sunni 29-34%), Christian 1% (includes Catholic, Orthodox, Protestant, Assyrian Church of the East), other 1-4% (2015 est.)","h":"Independence Day, 3 October (1932); Republic Day, 14 July (1958)","e":[],"f":6,"w":[5,6],"q":78},
+    IR: {"n":"Iran","g":"Asia","l":[["fa",75,1],["az_Arab",24,0],["glk",5,0],["mzn",5,0],["sdh",4,0],["tk",3,0],["ar",2,0],["bal",2,0],["lrc",2,0],["rmt",2,0]],"r":"Muslim (official) 98.5%, Christian 0.7%, Baha'i 0.3%, agnostic 0.3%, other (includes Zoroastrian, Jewish, Hindu) 0.2% (2020 est.)","h":"Republic Day, 1 April (1979)","e":["115"],"f":6,"w":[5,5],"q":85},
+    IS: {"n":"Iceland","g":"Europe","l":[["is",100,1]],"r":"Evangelical Lutheran Church of Iceland (official) 58.6% Roman Catholic 3.8%, Independent Congregation of Reykjavik 2.6%, Independent Congregation of Hafnarfjordur 1.9%, pagan worship 1.5% and others (2024 est.)","h":"Independence Day, 17 June (1944)","e":["112"],"f":0,"w":[6,0],"q":99},
+    IT: {"n":"Italy","g":"Europe","l":[["it",95,1],["en",34,0],["fr",20,0],["lmo",6,0],["de",2,0],["sc",2,0],["pms",1,0],["vec",1,0]],"r":"Christian 80.8% (overwhelmingly Roman Catholic with very small groups of Jehovah's Witnesses and Protestants), Muslim 4.9%, unaffiliated 13.4%, other 0.9% (2020 est.)","h":"Republic Day, 2 June (1946)","e":["112"],"f":1,"w":[6,0],"q":99},
+    JM: {"n":"Jamaica","g":"Americas","l":[["en",98,1],["jam",95,0]],"r":"Protestant 64.8% and others (2011 est.)","h":"Independence Day, 6 August (1962)","e":["110"],"f":0,"w":[6,0],"q":87},
+    JO: {"n":"Jordan","g":"Asia","l":[["ar",100,1],["apc",66,0],["en",45,0],["ady",1,0]],"r":"Muslim 97.1% (official; predominantly Sunni), Christian 2.1% (majority Greek Orthodox, but some Greek and Roman Catholics, Syrian Orthodox, Coptic Orthodox, Armenian Orthodox, and Protestant denominations), Buddhist 0.4% and others (2020 est.)","h":"Independence Day, 25 May (1946)","e":["911"],"f":6,"w":[5,6],"q":96},
+    JP: {"n":"Japan","g":"Asia","l":[["ja",95,1]],"r":"Shintoism 48.6%, Buddhism 46.4%, Christianity 1.1%, other 4% (2021 est.)","h":"Birthday of Emperor NARUHITO, 23 February (1960)","e":["119"],"f":0,"w":[6,0],"q":99},
+    KE: {"n":"Kenya","g":"Africa","l":[["sw",66,1],["en",19,1],["ki",17,0],["luy",11,0],["luo",10,0],["kam",8,0],["kln",8,0],["guz",5,0],["mer",4,0],["ebu",2,0]],"r":"Christian 85.5% (Protestant 33.4%, Catholic 20.6%, Evangelical 20.4%, African Instituted Churches 7%, other Christian 4.1%), Muslim 10.9%, other 1.8%, none 1.6%, don't know/no answer 0.2% (2019 est.)","h":"Jamhuri Day (Independence Day), 12 December (1963)","e":["112","999"],"f":0,"w":[6,0],"q":87},
+    KG: {"n":"Kyrgyzstan","g":"Asia","l":[["ky",48,1],["ru",36,1]],"r":"Muslim 90% (majority Sunni), Christian 7% (Russian Orthodox 3%), other 3% (includes Jewish, Buddhist, Baha'i) (2017 est.)","h":"Independence Day, 31 August (1991)","e":[],"f":1,"w":[6,0],"q":99},
+    KH: {"n":"Cambodia","g":"Asia","l":[["km",89,1],["cja",2,0]],"r":"Buddhist (official) 97.1%, Muslim 2%, Christian 0.3%, other 0.5% (2019 est.)","h":"Independence Day, 9 November (1953)","e":["119"],"f":0,"w":[6,0],"q":74},
+    KI: {"n":"Kiribati","g":"Oceania","l":[["en",100,1],["gil",60,1]],"r":"Roman Catholic 58.9%, Kiribati Uniting Church 21.2%, Kiribati Protestant Church 8.4%, Church of Jesus Christ 5.6%, Seventh Day Adventist 2.1%, Baha'i 2.1%, other 1.7% (2020 est.)","h":"Independence Day, 12 July (1979)","e":[],"f":1,"w":[6,0],"q":97},
+    KM: {"n":"Comoros","g":"Africa","l":[["ar",66,1],["zdj",37,1],["wni",34,1],["fr",26,1]],"r":"Muslim 98.1% (overwhelmingly Sunni Muslim, small Shia Muslim and Ahmadiyya Muslim populations), ethnic religionist 1.1%, Christian 0.6%, other 0.3% (2020 est.)","h":"Independence Day, 6 July (1975)","e":[],"f":1,"w":[6,0],"q":76},
+    KN: {"n":"St. Kitts & Nevis","g":"Americas","l":[["en",98,1]],"r":"","h":"Independence Day, 19 September (1983)","e":["911"],"f":1,"w":[6,0],"q":98},
+    KP: {"n":"North Korea","g":"Asia","l":[["ko",88,1]],"r":"traditionally Buddhist and Confucian, some Christian and syncretic Chondogyo (Religion of the Heavenly Way)","h":"Founding of the Democratic People's Republic of Korea (DPRK), 9 September (1948)","e":[],"f":1,"w":[6,0],"q":100},
+    KR: {"n":"South Korea","g":"Asia","l":[["ko",100,1]],"r":"Protestant 17%, Buddhist 16%, Catholic 6%, none 60% (2021 est.)","h":"Liberation Day, 15 August (1945)","e":["119"],"f":0,"w":[6,0],"q":98},
+    KW: {"n":"Kuwait","g":"Asia","l":[["ar",100,1]],"r":"Muslim (official) 74.6%, Christian 18.2%, other and unspecified 7.2% (2013 est.)","h":"National Day, 25 February (1950)","e":["112"],"f":6,"w":[5,6],"q":94},
+    KZ: {"n":"Kazakhstan","g":"Asia","l":[["ru",72,1],["kk",64,1],["en",15,0],["de",6,0],["ug_Cyrl",2,0]],"r":"Muslim 69.3%, Christian 17.2% (Orthodox 17%, other 0.2%), Buddhism 0.1%, other 0.1%, non-believers 2.3%, unspecified 11% (2021 est.)","h":"Independence Day, 16 December (1991)","e":["112"],"f":1,"w":[6,0],"q":100},
+    LA: {"n":"Laos","g":"Asia","l":[["lo",69,1],["kjg",6,0],["hnj",3,0],["mww",2,0]],"r":"Buddhist 64.7%, Christian 1.7%, none 31.4%, other/not stated 2.1% (2015 est.)","h":"Republic Day (National Day), 2 December (1975)","e":["195"],"f":0,"w":[6,0],"q":73},
+    LB: {"n":"Lebanon","g":"Asia","l":[["apc",100,0],["ar",86,1],["en",40,0],["fr",38,0],["hy",5,0],["ku_Arab",2,0]],"r":"Muslim 67.8% (31.9% Sunni, 31.2% Shia, smaller percentages of Alawites and Ismailis), Christian 32.4% (Maronite Catholics are the largest Christian group), Druze 4.5%, very small numbers of Jews, Baha'is, Buddhists and others (2020 est.)","h":"Independence Day, 22 November (1943)","e":["140"],"f":1,"w":[6,0],"q":90},
+    LC: {"n":"St. Lucia","g":"Americas","l":[["en",90,1]],"r":"Roman Catholic 61.5%, Protestant 25.5% (includes Seventh Day Adventist 10.4%, Pentecostal 8.9%, Baptist 2.2%, Anglican 1.6%, Church of God 1.5%, other Protestant 0.9%) and others (2010 est.)","h":"Independence Day, 22 February (1979)","e":["911","999"],"f":1,"w":[6,0],"q":90},
+    LI: {"n":"Liechtenstein","g":"Europe","l":[["de",100,1],["gsw",85,1],["wae",3,0]],"r":"Roman Catholic (official) 73.4%, Protestant Reformed 6.3%, Muslim 5.9%, Christian Orthodox 1.3%, Lutheran 1.2%, other Protestant 0.7%, other Christian 0.3%, other 0.8%, none 7%, unspecified 3.3% (2015 est.)","h":"National Day, 15 August (1940)","e":["144"],"f":1,"w":[6,0],"q":100},
+    LK: {"n":"Sri Lanka","g":"Asia","l":[["si",68,1],["ta",15,1],["en",10,0]],"r":"Buddhist (official) 70.2%, Hindu 12.6%, Muslim 9.7%, Roman Catholic 6.1%, other Christian 1.3%, other 0.05% (2012 est.)","h":"Independence Day (National Day), 4 February (1948)","e":["110"],"f":1,"w":[6,0],"q":91},
+    LR: {"n":"Liberia","g":"Africa","l":[["en",83,1],["lir",74,0],["kpe",20,0],["bsq",14,0],["grb",10,0],["kro",10,0],["dnj",8,0],["mev",7,0],["kss",4,0],["vai",4,0]],"r":"Christian 84.9%, Muslim 12%, Traditional 0.5%, other 0.1%, none 2.6% (2022 est.)","h":"Independence Day, 26 July (1847)","e":["911"],"f":1,"w":[6,0],"q":61},
+    LS: {"n":"Lesotho","g":"Africa","l":[["st",98,1],["en",27,1],["zu",14,0],["ss",2,0]],"r":"Protestant 47.8% (Pentecostal 23.1%, Lesotho Evangelical 17.3%, Anglican 7.4%), Roman Catholic 39.3%, other Christian 9.1%, non-Christian 1.4%, none 2.3% (2014 est.)","h":"Independence Day, 4 October (1966)","e":[],"f":1,"w":[6,0],"q":90},
+    LT: {"n":"Lithuania","g":"Europe","l":[["lt",86,1],["ru",80,0],["en",38,0],["de",14,0]],"r":"Roman Catholic 74.2%, Russian Orthodox 3.7%, Old Believer 0.6%, Evangelical Lutheran 0.6%, Evangelical Reformist 0.2%, other (including Sunni Muslim, Jewish, Greek Catholic, and Karaite) 0.9%, none 6.1% and others (2021 est.)","h":"Independence Day (or National Day), 16 February (1918)","e":["112"],"f":1,"w":[6,0],"q":100},
+    LU: {"n":"Luxembourg","g":"Europe","l":[["fr",92,1],["lb",67,1],["de",63,1],["en",56,0],["pt",16,0]],"r":"Christian (predominantly Roman Catholic) 70.6%, Muslim 2.3%, other (includes Buddhist, folk religions, Hindu, Jewish) 0.4%, unaffiliated 26.7% (2020 est.)","h":"National Day (birthday of Grand Duke HENRI), 23 June","e":["112"],"f":1,"w":[6,0],"q":100},
+    LV: {"n":"Latvia","g":"Europe","l":[["lv",61,1],["en",46,0],["ru",38,0],["ltg",9,0]],"r":"Lutheran 36.2%, Roman Catholic 19.5%, Orthodox 19.1%, other Christian 1.6%, other 0.1%, unspecified/none 23.5% (2017 est.)","h":"Independence Day (Republic of Latvia Proclamation Day), 18 November (1918)","e":["112"],"f":1,"w":[6,0],"q":100},
+    LY: {"n":"Libya","g":"Africa","l":[["ar",74,1]],"r":"Muslim (official; virtually all Sunni) 96.6%, Christian 2.7%, Buddhist <1%, Hindu <1%, Jewish <1%, folk religion <1%, other <1%, unaffiliated <1% (2020 est.)","h":"Liberation Day, 23 October (2011)","e":[],"f":6,"w":[5,6],"q":90},
+    MA: {"n":"Morocco","g":"Africa","l":[["ary",87,0],["ar",62,1],["fr",36,1],["zgh",22,0],["en",14,0],["tzm",10,1],["shi",9,0],["rif",5,0]],"r":"Muslim 99% (official; virtually all Sunni, <0.1% Shia), other 1% (includes Christian, Jewish, and Baha'i); note - Jewish about 3,000-3,500 (2020 est.)","h":"Throne Day (accession of King MOHAMMED VI to the throne), 30 July (1999)","e":["15"],"f":1,"w":[6,0],"q":67},
+    MC: {"n":"Monaco","g":"Europe","l":[["fr",97,1]],"r":"Roman Catholic 90% (official), other 10%","h":"National Day (Saint Rainier's Day), 19 November (1857)","e":["112","18"],"f":1,"w":[6,0],"q":99},
+    MD: {"n":"Moldova","g":"Europe","l":[["ro",63,1],["uk",14,0],["bg",9,0],["gag",3,0],["ru",3,0]],"r":"Orthodox 90.1%, other Christian 2.6%, other 0.1%, agnostic <0.1%, atheist 0.2%, unspecified 6.9% (2014 est.)","h":"Independence Day, 27 August (1991)","e":["112"],"f":1,"w":[6,0],"q":99},
+    ME: {"n":"Montenegro","g":"Europe","l":[["sr_Latn",100,1],["sq",8,0]],"r":"Orthodox 72.1%, Muslim 19.1%, Catholic 3.4%, atheist 1.2%, other 1.5%, unspecified 2.6% (2011 est.)","h":"Statehood Day, 13 July (1878, 1941)","e":["124","112"],"f":1,"w":[6,0],"q":98},
+    MG: {"n":"Madagascar","g":"Africa","l":[["mg",90,1],["fr",27,1],["en",18,1]],"r":"Church of Jesus Christ in Madagascar/Malagasy Lutheran Church/Anglican Church 34%, Roman Catholic 32.3%, other Christian 8.1%, traditional/Animist 1.7%, Muslim 1.4%, other 0.6%, none 21.9% (2021 est.)","h":"Independence Day, 26 June (1960)","e":[],"f":1,"w":[6,0],"q":64},
+    MH: {"n":"Marshall Islands","g":"Oceania","l":[["en",93,1],["mh",73,1]],"r":"Protestant 79.3% and others (2021 est.)","h":"Constitution Day, 1 May (1979)","e":["911"],"f":0,"w":[6,0],"q":94},
+    MK: {"n":"North Macedonia","g":"Europe","l":[["mk",67,1],["sq",25,0],["tr",4,0]],"r":"Orthodox 46.1%, Islam 32.2%, Christian 13.2%, Other 7.2%; less than 1%: atheist, Catholic, other religions, not specified, Protestant (2021 est.)","h":"Independence Day, 8 September (1991), also known as National Day","e":["194","112"],"f":1,"w":[6,0],"q":97},
+    ML: {"n":"Mali","g":"Africa","l":[["bm",46,0],["fr",17,1],["ffm",8,0],["snk",6,0],["mwk",5,0],["ses",3,0],["khq",2,0],["tmh",2,0],["dtm",1,0],["kao",1,0]],"r":"Muslim 93.9%, Christian 2.8%, animist 0.7%, none 2.5% (2018 est.)","h":"Independence Day, 22 September (1960)","e":["15"],"f":1,"w":[6,0],"q":33},
+    MM: {"n":"Myanmar","g":"Asia","l":[["my",64,1],["shn",6,0],["kac",2,0],["mnw",2,0],["rhg",2,0]],"r":"Buddhist 87.9%, Christian 6.2%, Muslim 4.3%, Animist 0.8%, Hindu 0.5%, other 0.2%, none 0.1% (2014 est.)","h":"Independence Day, 4 January (1948); Union Day, 12 February (1947)","e":[],"f":0,"w":[6,0],"q":93},
+    MN: {"n":"Mongolia","g":"Asia","l":[["mn",93,1],["kk_Arab",7,0],["zh",1,0]],"r":"Buddhist 51.8%, no religion 40.6%, Muslim 3.2%, Shaman 2.5%, Christian 1.3%, Other 0.6% (2020 est.)","h":"Naadam (games) holiday, 11-15 July; Constitution Day, 26 November (1924)","e":["105"],"f":1,"w":[6,0],"q":97},
+    MR: {"n":"Mauritania","g":"Africa","l":[["mey",87,0],["ar",85,1],["fr",13,0],["ff",6,0]],"r":"Muslim (official) 100%","h":"Independence Day, 28 November (1960)","e":[],"f":1,"w":[6,0],"q":59},
+    MT: {"n":"Malta","g":"Europe","l":[["mt",100,1],["en",88,1],["it",56,0],["fr",13,0]],"r":"Roman Catholic (official) more than 90% (2006 est.)","h":"Independence Day, 21 September (1964); Republic Day, 13 December (1974)","e":["112"],"f":0,"w":[6,0],"q":92},
+    MU: {"n":"Mauritius","g":"Africa","l":[["mfe",90,0],["fr",73,1],["en",72,1],["bho",9,0],["ur",5,0],["ta",2,0]],"r":"Hindu 48.5%, Roman Catholic 26.3%, Muslim 17.3%, other Christian 6.4%, other 0.6%, none 0.7%, unspecified 0.1% (2011 est.)","h":"Independence and Republic Day, 12 March (1968, 1992)","e":["114"],"f":1,"w":[6,0],"q":89},
+    MV: {"n":"Maldives","g":"Asia","l":[["dv",98,1],["en",75,0]],"r":"Sunni Muslim (official)","h":"Independence Day, 26 July (1965)","e":[],"f":5,"w":[6,0],"q":98},
+    MW: {"n":"Malawi","g":"Africa","l":[["en",63,1],["ny",63,1],["tum",8,0]],"r":"Protestant 33.5% (includes Church of Central Africa Presbyterian 14.2%, Seventh Day Adventist/Baptist 9.4%, Pentecostal 7.6%, Anglican 2.3%), Roman Catholic 17.2%, other Christian 26.6%, Muslim 13.8%, traditionalist 1.1% and others (2018 est.)","h":"Independence Day, 6 July (1964)","e":["998"],"f":1,"w":[6,0],"q":75},
+    MX: {"n":"Mexico","g":"Americas","l":[["es",83,1],["en",13,0]],"r":"Catholic 77.7%, no religion 10.6%, other Evangelical Churches 7.5%, Jehovah Witness 1.2%; less than 1 percent: Pentecostal, Seventh Day Adventist, Historics, not specified, Latter Day Saints, other religions (2020 est.)","h":"Independence Day, 16 September (1810)","e":["911"],"f":0,"w":[6,0],"q":94},
+    MY: {"n":"Malaysia","g":"Asia","l":[["ms",75,1],["en",21,0],["zh",17,0],["ta",4,0],["iba",2,0],["jv",1,0],["zmi",1,0]],"r":"Muslim (official) 63.5%, Buddhist 18.7%, Christian 9.1%, Hindu 6.1%, other (Confucianism, Taoism, other traditional Chinese religions) 0.9%, none/unspecified 1.8% (2020 est.)","h":"Independence Day (or Merdeka Day), 31 August (1957) (independence of Malaya); Malaysia Day and others","e":["999"],"f":1,"w":[6,0],"q":93},
+    MZ: {"n":"Mozambique","g":"Africa","l":[["pt",27,1],["vmw",13,0],["ndc",10,0],["ts",8,0],["ngl",7,0],["seh",5,0],["mgh",4,0],["ny",3,0],["rng",3,0],["yao",2,0]],"r":"Catholic 27.3%, Islam 19.1%, Pentecostal 16.7%, Saio/Zione 16.3%, no religion 13.5%, other 4.3%, Anglican 1.7%, unknown 1.2% (2017 est.)","h":"Independence Day, 25 June (1975)","e":["117"],"f":0,"w":[6,0],"q":56},
+    NA: {"n":"Namibia","g":"Africa","l":[["af",75,0],["kj",35,0],["ng",21,0],["naq",11,0],["hz",9,0],["en",7,1]],"r":"Christian 97.5%, other 0.6% (includes Muslim, Baha'i, Jewish, Buddhist), unaffiliated 1.9% (2020 est.)","h":"Independence Day, 21 March (1990)","e":[],"f":1,"w":[6,0],"q":89},
+    NE: {"n":"Niger","g":"Africa","l":[["ha",41,0],["dje",17,0],["fr",13,1],["fuq",7,0],["tmh",6,0]],"r":"Muslim 95.5%, ethnic religionist 4.1%, Christian 0.3%, agnostics and other 0.1% (2020 est.)","h":"Republic Day, 18 December (1958)","e":["15"],"f":1,"w":[6,0],"q":29},
+    NG: {"n":"Nigeria","g":"Africa","l":[["en",53,1],["pcm",21,0],["ha",13,0],["ig",13,0],["yo",13,1],["fuv",7,0],["tiv",2,0],["efi",1,0],["ibb",1,0]],"r":"Muslim 53.5%, Roman Catholic 10.6%, other Christian 35.3%, other 0.6% (2018 est.)","h":"Independence Day (National Day), 1 October (1960)","e":[],"f":1,"w":[6,0],"q":61},
+    NI: {"n":"Nicaragua","g":"Americas","l":[["es",78,1]],"r":"Roman Catholic 44.9%, Protestant 38.7% (Evangelical 38.2, Adventist 0.5%), other 1.2%, (includes Jehovah's Witness and Church of Jesus Christ), believer but not belonging to a church 1%, agnostic or atheist 0.4%, none 13.7% and others (2020 est.)","h":"Independence Day, 15 September (1821)","e":["128"],"f":0,"w":[6,0],"q":78},
+    NL: {"n":"Netherlands","g":"Europe","l":[["nl",100,1],["en",90,0],["de",71,0],["fr",19,0],["nds",11,0],["li",6,0],["fy",4,0],["gos",4,0],["id",2,0],["rif",1,0]],"r":"Roman Catholic 20.1%, Protestant 14.8% (includes Dutch Reformed, Protestant Church of The Netherlands, Calvinist), Muslim 5%, other 5.9% (includes Hindu, Buddhist, Jewish), none 54.1% (2019 est.)","h":"King's Day (birthday of King WILLEM-ALEXANDER), 27 April (1967)","e":["112"],"f":1,"w":[6,0],"q":99},
+    NO: {"n":"Norway","g":"Europe","l":[["nb",100,1],["nn",25,1]],"r":"Church of Norway (Evangelical Lutheran - official) 67.5%, Muslim 3.1%, Roman Catholic 3.1%, other Christian 3.8%, other 2.6%, unspecified 19.9% (2021 est.)","h":"Constitution Day, 17 May (1814)","e":["113"],"f":1,"w":[6,0],"q":100},
+    NP: {"n":"Nepal","g":"Asia","l":[["ne",44,1],["mai",11,0],["bho",7,0],["en",3,0],["jml",3,0],["new",3,0],["awa",2,0],["bap",2,0],["dty",2,0],["thl",2,0]],"r":"Hindu 81.2%, Buddhist 8.2%, Muslim 5.1%, Kirat 3.2%, Christian 1.8%; less than 1%: Prakriti, Bon, Jains, Sikh (2021 est.)","h":"Constitution Day, 20 September (2015)","e":["102"],"f":0,"w":[6,0],"q":57},
+    NR: {"n":"Nauru","g":"Oceania","l":[["en",95,1],["na",70,1]],"r":"Protestant 60.4% (Nauruan Congregational 34.7%, Assemblies of God 11.6%, Pacific Light House 6.3%, Nauru Independent 3.6%, Baptist 1.5, Seventh Day Adventist 1.3%, other Protestant 1.4%), Roman Catholic 33.9%, other 4.2% and others (2021 est.)","h":"Independence Day, 31 January (1968)","e":["111"],"f":1,"w":[6,0],"q":99},
+    NZ: {"n":"New Zealand","g":"Oceania","l":[["en",98,1],["mi",3,1]],"r":"Christian 37.3% (Catholic 10.1%, Anglican 6.8%, Presbyterian and Congregational 5.2%, Pentecostal 1.8%, Methodist 1.6%, Church of Jesus Christ 1.2%, other 10.7%), Hindu 2.7%, Maori 1.3%, Muslim, 1.3%, Buddhist 1.1% and others (2018 est.)","h":"Waitangi Day, 6 February (1840); Anzac Day, 25 April (1915)","e":["111"],"f":1,"w":[6,0],"q":99},
+    OM: {"n":"Oman","g":"Asia","l":[["ar",81,1],["bal",5,0]],"r":"Muslim 85.9%, Christian 6.4%, Hindu 5.7%, other and unaffiliated 2% (2020 est.)","h":"National Day, 18 November","e":["9999"],"f":6,"w":[5,6],"q":87},
+    PA: {"n":"Panama","g":"Americas","l":[["es",69,1],["en",14,0]],"r":"Evangelical 55%, Roman Catholic 33.4%, none 10.1%, unspecified 1.5% (2023 est.)","h":"Independence Day (Separation Day), 3 November (1903)","e":["911"],"f":0,"w":[6,0],"q":94},
+    PE: {"n":"Peru","g":"Americas","l":[["es",73,1],["qu",15,1],["ay",2,0]],"r":"Catholic 76%, Evangelical Christian 15.7%, no religion 5.1%, other religions 3.2% (2017 est.)","h":"Independence Day, 28-29 July (1821)","e":[],"f":0,"w":[6,0],"q":90},
+    PG: {"n":"Papua New Guinea","g":"Oceania","l":[["tpi",71,1],["en",50,1],["ho",2,1]],"r":"Protestant 64.3% (Evangelical Lutheran 18.4%, Seventh Day Adventist 12.9%, Pentecostal 10.4%, United Church 10.3%, Evangelical Alliance 5.9%, Anglican 3.2%, Baptist 2.8%, Salvation Army 0.4%), Roman Catholic 26% and others (2011 est.)","h":"Independence Day, 16 September (1975)","e":["111"],"f":1,"w":[6,0],"q":62},
+    PH: {"n":"Philippines","g":"Asia","l":[["en",64,1],["fil",60,1],["es",31,0],["ceb",24,0],["ilo",10,0],["hil",8,0],["bik",3,0],["war",3,0],["fbl",2,0],["pam",2,0]],"r":"Roman Catholic 78.8%, Muslim 6.4%, Iglesia ni Cristo 2.6%, other Christian 3.9%, other 8.2%, none/unspecified <0.1 (2020 est.)","h":"Independence Day, 12 June (1898)","e":["911"],"f":0,"w":[6,0],"q":95},
+    PK: {"n":"Pakistan","g":"Asia","l":[["ur",95,1],["pa_Arab",70,0],["en",50,1],["lah",40,0],["ps",16,0],["sd",15,0],["skr",12,0],["bal",3,0],["hno",2,0],["brh",1,0]],"r":"Muslim 96.4%, Hindu 1.6%, Christian 1.4%; less than 1%: scheduled castes, Qadiani/Ahmadi, other, Sikh. (2020 est.)","h":"Pakistan Day, 23 March, also referred to as Pakistan Resolution Day (1940) or Republic Day (1956)","e":["115","1122"],"f":0,"w":[6,0],"q":55},
+    PL: {"n":"Poland","g":"Europe","l":[["pl",96,1],["en",33,0],["de",19,0],["ru",18,0],["szl",1,0]],"r":"Roman Catholic 70.7%, refused to answer 20.9%, no religion 6.9%; less than 1 percent: Orthodox, Jehovah Witness, Evangelic of Augsburg, Greek Catholic, Pentecostal, other Protestant, not stated, old Catholic Mariavite Church and others (2021 est.)","h":"Constitution Day, 3 May (1791)","e":["999","112"],"f":1,"w":[6,0],"q":100},
+    PS: {"n":"Palestine","g":"Asia","l":[["ar",100,1],["apc",87,0]],"r":"","h":"","e":["101"],"f":1,"w":[6,0],"q":95},
+    PT: {"n":"Portugal","g":"Europe","l":[["pt",96,1],["en",27,0],["fr",15,0],["es",10,0]],"r":"Catholic 68.1%, not applicable 12.9%, no religion 12.0%, no response 2.2%, Protestant 1.8%, other 1.0%; less than 1%: other Christians, Orthodox, Muslim (2021 est.)","h":"Portugal Day (Dia de Portugal), 10 June (1580)","e":["112"],"f":0,"w":[6,0],"q":95},
+    PW: {"n":"Palau","g":"Oceania","l":[["pau",74,1],["en",9,1]],"r":"Roman Catholic 46.9%, Protestant 30.9% (Evangelical 24.6%, Seventh Day Adventist 5%, other Protestant 1.4%), Modekngei 5.1% (indigenous to Palau), Muslim 4.9%, other 12.3% (2020 est.)","h":"Constitution Day, 9 July (1981); Independence Day, 1 October (1994)","e":["911"],"f":1,"w":[6,0],"q":92},
+    PY: {"n":"Paraguay","g":"Americas","l":[["gn",69,1],["es",67,1],["de",3,0]],"r":"Roman Catholic 80.4%, Protestant 7% (Evangelical (non-specific) 6.7%, Evangelical Pentecostal <0.1%, Adventist <0.1%, Protestant (non-specific) <0.1%), Believer (not belonging to the church) 5.7%, other 0.6%, agnostic <0.1% and others (2023 est.)","h":"Independence Day, 14-15 May (1811) (observed 15 May); 14 May is celebrated as Flag Day","e":["911"],"f":0,"w":[6,0],"q":94},
+    QA: {"n":"Qatar","g":"Asia","l":[["ar",89,1],["fa",11,0]],"r":"Muslim 65.2%, Christian 13.7%, Hindu 15.9%, Buddhist 3.8%, folk religion <0.1%, Jewish <0.1%, other <1%, unaffiliated <1% (2020 est.)","h":"National Day, 18 December (1878), anniversary of Al Thani family accession to the throne; Independence Day, 3 September (1971)","e":["999"],"f":6,"w":[5,6],"q":96},
+    RO: {"n":"Romania","g":"Europe","l":[["ro",90,1],["en",31,0],["fr",12,0],["es",10,0],["hu",7,0]],"r":"Romanian Orthodox 85.3%, Roman Catholic 4.5%, Reformed 3%, Pentecostal 2.5%, other 4.7% (2021 est.)","h":"Unification Day (unification of Romania and Transylvania), 1 December (1918)","e":["112"],"f":1,"w":[6,0],"q":98},
+    RS: {"n":"Serbia","g":"Europe","l":[["sr",99,1],["sq",19,0],["hu",5,0],["ro",2,0],["hr",0.9,0],["sk",0.8,0]],"r":"Serbian Orthodox 81.1%, unknown 5.3%, Islam 4.2%, Catholic 3.9%, no response 2.5%, atheist 1.1%; less than 1%: other Christians, Protestant, agnostic (2022)","h":"Statehood Day, 15 February (1835), the day the first constitution of the country was adopted","e":[],"f":1,"w":[6,0],"q":98},
+    RU: {"n":"Russia","g":"Europe","l":[["ru",99,1],["en",4,0],["tt",2,0],["ce",1,0],["cv",1,0],["ba",0.8,0]],"r":"Russian Orthodox 15-20%, Muslim 10-15%, other Christian 2% (2006 est.)","h":"Russia Day, 12 June (1990)","e":["103","112"],"f":1,"w":[6,0],"q":100},
+    RW: {"n":"Rwanda","g":"Africa","l":[["rw",77,1],["en",15,1],["fr",6,1]],"r":"Catholic 39.9%, Pentecostal 21.3%, Protestant 14.6%, Adventist 12.2%, other Christians 4.2%, no religion 3.0%, Muslim 2.0%, other religions 2.0%; less than 1%: Jehovah Witness, not specified, Animist (2022 est.)","h":"Independence Day, 1 July (1962)","e":[],"f":1,"w":[6,0],"q":71},
+    SA: {"n":"Saudi Arabia","g":"Asia","l":[["ar",100,1],["ars",3,0]],"r":"Muslim (official; citizens are 85-90% Sunni and 10-12% Shia), other (includes Eastern Orthodox, Protestant, Roman Catholic, Jewish, Hindu, Buddhist, and Sikh) (2020 est.)","h":"Saudi National Day (Unification of the Kingdom), 23 September (1932)","e":["911"],"f":0,"w":[5,6],"q":87},
+    SB: {"n":"Solomon Islands","g":"Oceania","l":[["en",100,1],["pis",82,0],["rug",1,0]],"r":"Protestant 73.4% (Church of Melanesia 31.9%, South Sea Evangelical 17.1%, Seventh Day Adventist 11.7%, United Church 10.1%, Christian Fellowship Church 2.5%), Roman Catholic 19.6%, other Christian 2.9%, other 4% and others (2009 est.)","h":"Independence Day, 7 July (1978)","e":["999"],"f":1,"w":[6,0],"q":84},
+    SC: {"n":"Seychelles","g":"Africa","l":[["crs",98,0],["fr",53,1],["en",38,1]],"r":"Roman Catholic 76.2%, Protestant 10.5% (Anglican 6.1%, Pentecostal Assembly 1.5%, Seventh Day Adventist 1.2%, other Protestant 1.7%), other Christian 2.4%, Hindu 2.4%, Muslim 1.6%, other non-Christian 1.1%, unspecified 4.8% and others (2010 est.)","h":"Constitution Day, 18 June (1993); Independence Day (National Day), 29 June (1976)","e":["999"],"f":1,"w":[6,0],"q":92},
+    SD: {"n":"Sudan","g":"Africa","l":[["apd",61,0],["ar",61,1],["en",61,1],["bej",5,0],["fvr",3,0],["ha_Arab",2,0]],"r":"Sunni Muslim, small Christian minority","h":"Independence Day, 1 January (1956)","e":["999"],"f":6,"w":[5,6],"q":72},
+    SE: {"n":"Sweden","g":"Europe","l":[["sv",95,1],["en",86,0],["fi",2,0]],"r":"Church of Sweden (Lutheran) 53.9%, other (includes Roman Catholic, Orthodox, Baptist, Muslim, Jewish, and Buddhist) 8.9%, none or unspecified 37.2% (2021 est.)","h":"National Day, 6 June (1983)","e":["112"],"f":1,"w":[6,0],"q":99},
+    SG: {"n":"Singapore","g":"Asia","l":[["en",80,1],["zh",62,1],["ms",19,1],["nan",6,0],["ta",5,1],["hak",4,0],["fil",3,0],["id",2,0],["jv",2,0],["yue",2,0]],"r":"Buddhist 31.1%, Christian 18.9%, Muslim 15.6%, Taoist 8.8%, Hindu 5%, other 0.6%, none 20% (2020 est.)","h":"National Day, 9 August (1965)","e":["995"],"f":0,"w":[6,0],"q":96},
+    SI: {"n":"Slovenia","g":"Europe","l":[["sl",87,1],["hr",61,0],["en",59,0],["de",42,0],["vec",1,0]],"r":"Catholic 69%, Orthodox 4%, Muslim 3%, Christian 1%, other 3%, atheist 14%, non-believer/agnostic 4%, refused to answer 2% (2019 est.)","h":"Independence Day/Statehood Day, 25 June (1991)","e":["112"],"f":1,"w":[6,0],"q":100},
+    SK: {"n":"Slovakia","g":"Europe","l":[["sk",90,1],["cs",47,0],["en",26,0],["de",22,0],["hu",11,0],["uk",2,0]],"r":"Roman Catholic 55.8%, Evangelical Church of the Augsburg Confession 5.3%, Greek Catholic 4%, Reformed Christian 1.6%, other 3%, none 23.8%, unspecified 6.5% (2021 est.)","h":"Constitution Day, 1 September (1992)","e":["112","155"],"f":1,"w":[6,0],"q":100},
+    SL: {"n":"Sierra Leone","g":"Africa","l":[["kri",95,0],["en",35,1],["men",27,0],["tem",26,0],["sus",3,0]],"r":"Muslim 77.1%, Christian 22.9% (2019 est.)","h":"Independence Day, 27 April (1961)","e":["999"],"f":1,"w":[6,0],"q":43},
+    SM: {"n":"San Marino","g":"Europe","l":[["it",89,1]],"r":"Roman Catholic","h":"Founding of the Republic (or Feast of Saint Marinus), 3 September (A.D. 301)","e":["118"],"f":1,"w":[6,0],"q":96},
+    SN: {"n":"Senegal","g":"Africa","l":[["wo",70,1],["fr",26,1],["ff",21,0],["srr",11,0],["dyo",3,0],["sav",2,0],["mfv",0.8,0],["bjt",0.6,0]],"r":"Muslim 97.2% (most adhere to one of the four main Sufi brotherhoods), Christian 2.7% (mostly Roman Catholic) (2019 est.)","h":"Independence Day, 4 April (1960)","e":[],"f":1,"w":[6,0],"q":50},
+    SO: {"n":"Somalia","g":"Africa","l":[["so",78,1],["ar",34,1],["sw",2,0]],"r":"Muslim 99.9% (Sunni Muslim 98.1%, Shia Muslim 1.2%, Islamic schismatic 0.6%), ethnic religionist 0.1% (2020 est.)","h":"Foundation of the Somali Republic, 1 July (1960); note - 26 June (1960) in Somaliland","e":["999"],"f":1,"w":[6,0],"q":38},
+    SR: {"n":"Suriname","g":"Americas","l":[["nl",90,1],["srn",68,0],["zh_Hant",1,0]],"r":"Protestant 23.6% (includes Evangelical 11.2%, Moravian 11.2%, Reformed 0.7%, Lutheran 0.5%), Hindu 22.3%, Roman Catholic 21.6%, Muslim 13.8%, other Christian 3.2%, Winti 1.8%, Jehovah's Witness 1.2%, other 1.7%, none 7.5% and others (2012 est.)","h":"Independence Day, 25 November (1975)","e":["115"],"f":1,"w":[6,0],"q":95},
+    SS: {"n":"South Sudan","g":"Africa","l":[["ar",27,0],["en",27,1],["nus",6,0]],"r":"Christian 60.5%, folk religion 32.9%, Muslim 6.2%, other <1%, unaffiliated <1% (2020 est.)","h":"Independence Day, 9 July (2011)","e":["999"],"f":1,"w":[6,0],"q":27},
+    ST: {"n":"São Tomé & Príncipe","g":"Africa","l":[["pt",85,1],["fr",20,0]],"r":"Catholic 55.7%, Adventist 4.1%, Assembly of God 3.4%, New Apostolic 2.9%, Mana 2.3%, Universal Kingdom of God 2%, Jehovah's Witness 1.2%, other 6.2%, none 21.2%, unspecified 1% (2012 est.)","h":"Independence Day, 12 July (1975)","e":["112"],"f":1,"w":[6,0],"q":70},
+    SV: {"n":"El Salvador","g":"Americas","l":[["es",89,1]],"r":"Roman Catholic 43.9%, Protestant 39.6% (Evangelical - unspecified 38.2%, Evangelical - Methodist 1.3%, Evangelical - Baptist 0.1%), none 16.3%, unspecified 0.2% (2023 est.)","h":"Independence Day, 15 September (1821)","e":[],"f":0,"w":[6,0],"q":84},
+    SY: {"n":"Syria","g":"Asia","l":[["apc",85,0],["ar",80,1],["ku",8,0],["fr",6,0],["hy",2,0]],"r":"Muslim 87% (official; includes Sunni 74% and Alawi, Ismaili, and Shia 13%), Christian 10% (includes Orthodox, Uniate, and Nestorian), Druze 3%","h":"Independence Day (Evacuation Day), 17 April (1946)","e":["110"],"f":6,"w":[5,6],"q":84},
+    SZ: {"n":"Eswatini","g":"Africa","l":[["en",80,1],["ss",58,1],["zu",7,0],["ts",2,0]],"r":"Christian 90% (Zionist - a blend of Christianity and traditional African religions - 40%, Roman Catholic 20%, other Christian 30% - includes Anglican, Methodist, Church of Jesus Christ, Jehovah's Witness), Muslim 2% and others (2015 est.)","h":"Independence Day (Somhlolo Day), 6 September (1968)","e":[],"f":1,"w":[6,0],"q":88},
+    TD: {"n":"Chad","g":"Africa","l":[["ar",17,1],["fr",13,1]],"r":"Muslim 52.1%, Protestant 23.9%, Roman Catholic 20%, animist 0.3%, other Christian 0.2%, none 2.8%, unspecified 0.7% (2014-15 est.)","h":"Independence Day, 11 August (1960)","e":[],"f":1,"w":[6,0],"q":35},
+    TG: {"n":"Togo","g":"Africa","l":[["fr",41,1],["ee",17,0],["ife",1,0]],"r":"Christian 42.3%, folk religion 36.9%, Muslim 14%, Hindu <1%, Buddhist <1%, Jewish <1%, other <1%, none 6.2% (2020 est.)","h":"Independence Day, 27 April (1960)","e":[],"f":1,"w":[6,0],"q":60},
+    TH: {"n":"Thailand","g":"Asia","l":[["th",80,1],["en",27,0],["tts",24,0],["nod",10,0],["sou",8,0],["mfa",5,0],["kxm",2,0],["zh_Hant",2,0]],"r":"Buddhist 92.5%, Muslim 5.4%, Christian 1.2%, other 0.9% (includes animist, Confucian, Hindu, Jewish, Sikh, and Taoist) (2021 est.)","h":"Birthday of King WACHIRALONGKON, 28 July (1952)","e":["1669"],"f":0,"w":[6,0],"q":94},
+    TJ: {"n":"Tajikistan","g":"Asia","l":[["tg",100,1],["ru",12,0]],"r":"Muslim 98% (Sunni 95%, Shia 3%) other 2% (2014 est.)","h":"Independence Day (or National Day), 9 September (1991)","e":["112"],"f":1,"w":[6,0],"q":100},
+    TL: {"n":"Timor-Leste","g":"Asia","l":[["pt",59,1],["tet",59,1]],"r":"Catholic 90.7%, other 7.1%, Protestant Evangelical 1.9%; less than 1%: Islam, Buddhist, Hindu (2022 est.)","h":"Restoration of Independence Day, 20 May (2002); Proclamation of Independence Day, 28 November (1975)","e":["112"],"f":1,"w":[6,0],"q":58},
+    TM: {"n":"Turkmenistan","g":"Asia","l":[["tk",70,1],["ru",12,0],["uz",9,0]],"r":"Muslim 93%, Christian 6.4%, Buddhist <1%, folk religion <1%, Jewish <1%, other <1%, unspecified <1% (2020 est.)","h":"Independence Day, 27 October (1991)","e":["03"],"f":1,"w":[6,0],"q":100},
+    TN: {"n":"Tunisia","g":"Africa","l":[["aeb",90,0],["ar",90,1],["fr",53,1]],"r":"Muslim (official; Sunni) 99%, other (includes Christian, Jewish, Shia Muslim, and Baha'i) <1%","h":"Independence Day, 20 March (1956); Revolution and Youth Day, 14 January (2011)","e":["190"],"f":1,"w":[6,0],"q":79},
+    TO: {"n":"Tonga","g":"Oceania","l":[["to",95,1],["en",28,1]],"r":"Protestant 63.9% and others (2021 est.)","h":"Official birthday of King TUPOU VI, 4 July (1959)","e":["911"],"f":1,"w":[6,0],"q":99},
+    TR: {"n":"Türkiye","g":"Asia","l":[["tr",93,1],["en",17,0],["ku",6,0],["apc",5,0],["zza",1,0]],"r":"Muslim 99.8% (mostly Sunni), other 0.2% (mostly Christians and Jews)","h":"Republic Day, 29 October (1923)","e":["112"],"f":1,"w":[6,0],"q":94},
+    TT: {"n":"Trinidad & Tobago","g":"Americas","l":[["en",88,1]],"r":"Protestant 32.1% (Pentecostal/Evangelical/Full Gospel 12%, Baptist 6.9%, Anglican 5.7%, Seventh Day Adventist 4.1%, Presbyterian/Congregational 2.5%, other Protestant 0.9%), Roman Catholic 21.6%, Hindu 18.2%, Muslim 5% and others (2011 est.)","h":"Independence Day, 31 August (1962)","e":[],"f":0,"w":[6,0],"q":99},
+    TV: {"n":"Tuvalu","g":"Oceania","l":[["tvl",85,1],["en",9,1]],"r":"Protestant 92.7% (Congregational Christian Church of Tuvalu 85.9%, Brethren 2.8%, Seventh Day Adventist 2.5%, Assemblies of God 1.5%), Baha'i 1.5%, Jehovah's Witness 1.5%, other 3.9%, none or refused 0.4% (2017 est.)","h":"Independence Day, 1 October (1978)","e":["911"],"f":1,"w":[6,0],"q":95},
+    TW: {"n":"Taiwan","g":"Asia","l":[["zh_Hant",95,1],["nan_Hant",57,1],["hak_Hant",11,1]],"r":"Buddhist 35.3%, Taoist 33.2%, Christian 3.9%, folk religion (includes Confucian) approximately 10%, none or unspecified 18.2% (2005 est.)","h":"Republic Day (National Day), 10 October (1911)","e":["119"],"f":0,"w":[6,0],"q":96},
+    TZ: {"n":"Tanzania","g":"Africa","l":[["sw",90,1],["en",69,1],["suk",9,0],["nym",3,0],["bez",2,0],["kde",2,0],["ksb",2,0],["mas",2,0],["asa",1,0],["mgy",1,0]],"r":"Christian 63.1%, Muslim 34.1%, folk religion 1.1%, Buddhist <1%, Hindu <1%, Jewish <1%, other <1%, unspecified 1.6% (2020 est.)","h":"Union Day (Tanganyika and Zanzibar), 26 April (1964)","e":["115"],"f":1,"w":[6,0],"q":68},
+    UA: {"n":"Ukraine","g":"Europe","l":[["uk",65,1],["ru",46,1],["pl",2,0],["rue",1,0],["yi",1,0]],"r":"Orthodox (includes the Orthodox Church of Ukraine (OCU), Ukrainian Autocephalous Orthodox Church (UAOC), and the Ukrainian Orthodox - Moscow Patriarchate (UOC-MP)), Ukrainian Greek Catholic, Roman Catholic, Protestant, Muslim and others (2013 est.)","h":"Independence Day, 24 August (1991)","e":["103"],"f":1,"w":[6,0],"q":100},
+    UG: {"n":"Uganda","g":"Africa","l":[["sw",75,1],["lg",13,0],["nyn",6,0],["cgg",5,0],["xog",5,0],["ach",4,0],["en",4,1],["laj",4,0],["teo",4,0],["myx",3,0]],"r":"Protestant 45.1% (Anglican 32.0%, Pentecostal/Born Again/Evangelical 11.1%, Seventh Day Adventist 1.7%, Baptist .3%), Roman Catholic 39.3%, Muslim 13.7%, other 1.6%, none 0.2% (2014 est.)","h":"Independence Day, 9 October (1962)","e":[],"f":1,"w":[0,0],"q":73},
+    US: {"n":"United States","g":"Americas","l":[["en",96,1],["es",10,0]],"r":"Protestant 46.5%, Roman Catholic 20.8%, Jewish 1.9%, Church of Jesus Christ 1.6%, other Christian 0.9%, Muslim 0.9%, Jehovah's Witness 0.8%, Buddhist 0.7%, Hindu 0.7%, other 1.8%, unaffiliated 22.8% and others (2014 est.)","h":"Independence Day, 4 July (1776)","e":["911"],"f":0,"w":[6,0],"q":99},
+    UY: {"n":"Uruguay","g":"Americas","l":[["es",88,1]],"r":"Roman Catholic 36.5%, Protestant 5% (Evangelical (non-specific) 4.6%, Adventist 0.2%, Protestant (non-specific) 0.3%), African American Cults/Umbanda 2.8%, Jehovah's Witness 0.6%, Church of Jesus Christ 0.2%, other 1% and others (2023 est.)","h":"Independence Day, 25 August (1825)","e":["911"],"f":1,"w":[6,0],"q":98},
+    UZ: {"n":"Uzbekistan","g":"Asia","l":[["uz",85,1],["ru",14,0],["kaa",2,0]],"r":"Muslim 88% (mostly Sunni), Eastern Orthodox 9%, other 3%","h":"Independence Day, 1 September (1991)","e":[],"f":1,"w":[6,0],"q":99},
+    VA: {"n":"Vatican City","g":"Europe","l":[["it",82,1],["la",82,0]],"r":"Roman Catholic","h":"","e":["112"],"f":1,"w":[6,0],"q":100},
+    VC: {"n":"St. Vincent & Grenadines","g":"Americas","l":[["en",96,1]],"r":"Protestant 75% (Pentecostal 27.6%, Anglican 13.9%, Seventh Day Adventist 11.6%, Baptist 8.9%, Methodist 8.7%, Evangelical 3.8%, Salvation Army 0.3%, Presbyterian/Congregational 0.3%), Roman Catholic 6.3%, Rastafarian 1.1% and others (2012 est.)","h":"Independence Day, 27 October (1979)","e":["999","911"],"f":1,"w":[6,0],"q":96},
+    VE: {"n":"Venezuela","g":"Americas","l":[["es",82,1]],"r":"Roman Catholic 48.1%, Protestant 31.6% (Evangelical 31.4%, Adventist 0.2%), Jehovah's Witness 1.4%, African American/umbanda 0.7%, other 0.1%, believer 3.5%, agnostic 0.1%, atheist, 0.4%, none 13.6%, unspecified 0.6% (2023 est.)","h":"Independence Day, 5 July (1811)","e":["911","171"],"f":0,"w":[6,0],"q":96},
+    VN: {"n":"Vietnam","g":"Asia","l":[["vi",86,1],["mww",1,0],["zh_Hant",1,0]],"r":"Catholic 6.1%, Buddhist 5.8%, Protestant 1%, other 0.8%, none 86.3% (2019 est.)","h":"Independence Day (National Day), 2 September (1945)","e":["115"],"f":1,"w":[6,0],"q":93},
+    VU: {"n":"Vanuatu","g":"Oceania","l":[["bi",90,1],["en",83,1],["fr",31,1]],"r":"Protestant 39.9% (Presbyterian 27.2%, Seventh Day Adventist 14.8%, Anglican 12%, Churches of Christ 5%, Assemblies of God 4.9%, Neil Thomas Ministry/Inner Life Ministry 3.2%), Roman Catholic 12.1%, Apostolic 2.3% and others (2020 est.)","h":"Independence Day, 30 July (1980)","e":["112"],"f":1,"w":[6,0],"q":83},
+    WS: {"n":"Samoa","g":"Oceania","l":[["sm",100,1],["en",2,1]],"r":"Protestant 54.9% (Congregationalist 29%, Methodist 12.4%, Assembly of God 6.8%, Seventh Day Adventist 4.4%, other Protestant 2.3%), Roman Catholic 18.8%, Church of Jesus Christ 16.9%, Worship Centre 2.8%, other Christian 3.6% and others (2016 est.)","h":"Independence Day Celebration, 1 June (1962)","e":["999"],"f":0,"w":[6,0],"q":99},
+    XK: {"n":"Kosovo","g":"Europe","l":[["sq",92,1],["aln",74,0],["sr",5,1]],"r":"Muslim 95.6%, Roman Catholic 2.2%, Orthodox 1.5%, other 0.1%, none 0.1%, unspecified 0.6% (2011 est.)","h":"Independence Day, 17 February (2008)","e":["194"],"f":1,"w":[6,0],"q":92},
+    YE: {"n":"Yemen","g":"Asia","l":[["ar",74,1],["en",9,0]],"r":"Muslim 99.1% (official; virtually all are citizens, an estimated 65% are Sunni and 35% are Shia), other 0.9% (includes Jewish, Baha'i, Hindu, and Christian; many are refugees or temporary foreign residents) (2020 est.)","h":"Unification Day, 22 May (1990)","e":["191"],"f":0,"w":[5,6],"q":65},
+    ZA: {"n":"South Africa","g":"Africa","l":[["en",31,1],["zu",24,0],["xh",18,0],["af",13,0],["nso",9,0],["st",8,0],["tn",8,0],["ts",4,0],["ss",3,0],["hi",2,0]],"r":"Christian 86%, ancestral, tribal, animist, or other traditional African religions 5.4%, Muslim 1.9%, other 1.5%, nothing in particular 5.2% (2015 est.)","h":"Freedom Day, 27 April (1994)","e":["10177"],"f":0,"w":[6,0],"q":93},
+    ZM: {"n":"Zambia","g":"Africa","l":[["bem",34,0],["ny",19,0],["en",16,1],["toi",11,0],["loz",6,0],["leb",3,0],["nse",3,0],["tum",3,0],["kqn",2,0],["lue",2,0]],"r":"Protestant 75.3%, Roman Catholic 20.2%, other 2.7% (includes Muslim, Buddhist, Hindu, and Baha'i), none 1.8% (2010 est.)","h":"Independence Day, 24 October (1964)","e":["999"],"f":1,"w":[6,0],"q":61},
+    ZW: {"n":"Zimbabwe","g":"Africa","l":[["sn",81,1],["en",42,1],["nd",12,1],["mxc",6,0],["ndc",6,0],["kck",5,0],["ny",2,0]],"r":"Apostolic Sect 40.3%, Pentecostal 17%, Protestant 13.8%, other Christian 7.8%, Roman Catholic 6.4%, African traditionalist 5%, other 1.5% (includes Muslim, Jewish, Hindu), none 8.3% (2022 est.)","h":"Independence Day, 18 April (1980)","e":["999"],"f":0,"w":[6,0],"q":84}
+  }, names: {"khq":"Koyra Chiini","nzi":"Nzima","mam":"Mam","mww":"Hmong Daw","hil":"Hiligaynon","gsw":"Swiss German","tzm":"Central Atlas Tamazight","pnt":"Pontic","vmw":"Makhuwa","lue":"Luvale","man":"Mandingo","war":"Waray","gl":"Galician","puu":"Punu","bkm":"Kom","yi":"Yiddish","so":"Somali","mwk":"Kita Maninkakan","cgg":"Chiga","sef":"Cebaara Senoufo","sc":"Sardinian","tum":"Tumbuka","mgy":"Mbunga","ak":"Akan","bem":"Bemba","fan":"Fang","prd":"Parsi-Dari","mr":"Marathi","luo":"Luo","rhg":"Rohingya","el":"Greek","ceb":"Cebuano","ca":"Catalan","hnj":"Hmong Njua","tig":"Tigre","bjn":"Banjar","apd":"Sudanese Arabic","id":"Indonesian","men":"Mende","it":"Italian","dyu":"Dyula","pms":"Piedmontese","ach":"Acoli","bi":"Bislama","ibb":"Ibibio","kea":"Kabuverdianu","es":"Spanish","zza":"Zaza","hno":"Northern Hindko","szl":"Silesian","quc":"Kʼicheʼ","ars":"Najdi Arabic","is":"Icelandic","mg":"Malagasy","xmf":"Mingrelian","mzn":"Mazanderani","tmh":"Tamashek","af":"Afrikaans","bsq":"Bassa","myx":"Masaaba","fbl":"West Albay Bikol","sr_Latn":"Montenegrin and Serbian","lir":"Liberian English","hi":"Hindi","su":"Sundanese","mh":"Marshallese","ksb":"Shambala","sdh":"Southern Kurdish","mev":"Mano","ba":"Bashkir","ife":"Ifè","bej":"Beja","nan_Hant":"Min Nan Chinese (Traditional)","xog":"Soga","mgh":"Makhuwa-Meetto","nan":"Min Nan Chinese","mi":"Māori","ast":"Asturian","bg":"Bulgarian","jv":"Javanese","mai":"Maithili","teo":"Teso","dyo":"Jola-Fonyi","da":"Danish","mas":"Masai","mn":"Mongolian","srn":"Sranan Tongo","sco":"Scots","kek":"Qʼeqchiʼ","lah":"Western Panjabi","kam":"Kamba","nn":"Norwegian (Nynorsk)","my":"Burmese","bal":"Baluchi","apc":"Levantine Arabic","uz":"Uzbek","seh":"Sena","nso":"Northern Sotho","dz":"Dzongkha","ilo":"Iloko","skr":"Saraiki","kab":"Kabyle","yap":"Yapese","tet":"Tetum","bzj":"Belize Kriol English","arq":"Algerian Arabic","om":"Oromo","bug":"Buginese","zmi":"Negeri Sembilan Malay","asa":"Asu","rue":"Rusyn","wa":"Walloon","ms":"Malay","toi":"Tonga (Zambia)","ka":"Georgian","ay":"Aymara","lmo":"Lombard","sk":"Slovak","sl":"Slovenian","sd":"Sindhi","ku":"Kurdish (Kurmanji)","ug":"Uyghur","ndc":"Ndau","wae":"Walser","pt":"Portuguese","rw":"Kinyarwanda","tn":"Tswana","si":"Sinhala","ixl":"Ixil","km":"Khmer","oc":"Occitan","kde":"Makonde","abr":"Abron","ga":"Irish","kaa":"Kara-Kalpak","nym":"Nyamwezi","pcm":"Nigerian Pidgin","nb":"Norwegian (Bokmål)","syl":"Sylheti","wal":"Wolaytta","bho":"Bhojpuri","ho":"Hiri Motu","bum":"Bulu","wni":"Comorian (Ndzwani)","bbj":"Ghomala","bvb":"Bube","efi":"Efik","kmb":"Kimbundu","ki":"Kikuyu","pam":"Pampanga","az_Arab":"Azerbaijani (Arabic script)","fuq":"Central-Eastern Niger Fulfulde","kac":"Kachin","mfa":"Pattani Malay","hak":"Hakka Chinese","glk":"Gilaki","rif":"Riffian","poh":"Poqomchi'","bar":"Bavarian","gur":"Frafra","mop":"Mopán Maya","ff":"Fula","lu":"Luba-Katanga","arz":"Egyptian Arabic","ha_Arab":"Hausa (Arabic script)","bjt":"Balanta-Ganja","aeb":"Tunisian Arabic","be":"Belarusian","dv":"Divehi","ady":"Adyghe","sw":"Swahili","st":"Southern Sotho","te":"Telugu","ses":"Koyraboro Senni","sus":"Susu","naq":"Nama","grb":"Grebo","fj":"Fijian","pis":"Pijin","gil":"Gilbertese","rm":"Romansh","vi":"Vietnamese","ada":"Adangme","bm":"Bambara","jam":"Jamaican Creole English","umb":"Umbundu","uli":"Ulithian","ary":"Moroccan Arabic","fil":"Filipino (Tagalog)","ckb":"Central Kurdish","lo":"Lao","ln":"Lingala","gu":"Gujarati","ko":"Korean","ur":"Urdu","he":"Hebrew","vai":"Vai","vmf":"Main-Franconian","shi":"Tachelhit","tg":"Tajik","qug":"Chimborazo Highland Quichua","ta":"Tamil","ti":"Tigrinya","chk":"Chuukese","mfe":"Morisyen","ssy":"Saho","cja":"Western Cham","yue":"Cantonese","knf":"Mankanya","awa":"Awadhi","brh":"Brahui","lad":"Ladino","sg":"Sango","kao":"Xaasongaxango","gn":"Guarani","cab":"Garifuna","bez":"Bena","aln":"Gheg Albanian","ee":"Ewe","kk":"Kazakh","li":"Limburgish","tts":"Northeastern Thai","fvr":"Fur","hr":"Croatian","ja":"Japanese","tvl":"Tuvalu","kpe":"Kpelle","ht":"Haitian Creole","rmt":"Domari","tiv":"Tiv","de":"German","hsn":"Xiang Chinese","ltg":"Latgalian","bap":"Bantawa","fa":"Persian (Farsi, Dari)","ce":"Chechen","sm":"Samoan","cak":"Kaqchikel","mfv":"Mandjak","ewo":"Ewondo","fon":"Fon","ab":"Abkhazian","tpi":"Tok Pisin","et":"Estonian","bik":"Bikol","sav":"Saafi-Saafi","snk":"Soninke","pa":"Punjabi","lv":"Latvian","to":"Tongan","kk_Arab":"Kazakh (Arabic script)","ru":"Russian","new":"Newari","kjb":"Q'anjob'al","rkt":"Rangpuri","hy":"Armenian","mer":"Meru","ug_Cyrl":"Uyghur (Cyrillic script)","ts":"Tsonga","ny":"Chichewa (Nyanja)","ml":"Malayalam","lt":"Lithuanian","laj":"Lango (Uganda)","zu":"Zulu","dty":"Dotyali","iba":"Iban","bew":"Betawi","haz":"Hazaragi","vls":"West Flemish","cv":"Chuvash","sr":"Serbian","sn":"Shona","kro":"Kru languages","zdj":"Comorian (Ngazidja)","pa_Arab":"Punjabi (Arabic script)","la":"Latin","hu":"Hungarian","hif":"Fiji Hindi","gaa":"Ga","ku_Arab":"Kurdish (Arabic script)","ss":"Swati","tem":"Timne","kri":"Krio","arn":"Mapuche","ro":"Romanian","srr":"Serer","nod":"Northern Thai","leb":"Lala-Bisa","pcd":"Picard","yao":"Yao","kg":"Kongo","ybb":"Yemba","pau":"Palauan","mnw":"Mon","eu":"Basque","ar":"Arabic","ebu":"Embu","nd":"North Ndebele","ps":"Pashto","gos":"Gronings","fr":"French","zgh":"Standard Moroccan Tamazight","min":"Minangkabau","mey":"Hassaniyya","ngl":"Lomwe","kj":"Kuanyama","kck":"Kalanga","shn":"Shan","sou":"Southern Thai","acr":"Achi","ky":"Kyrgyz","lep":"Lepcha","ffm":"Maasina Fulfulde","kjg":"Khmu","lb":"Luxembourgish","am":"Amharic","lg":"Ganda","ig":"Igbo","thl":"Dangaura Tharu","nus":"Nuer","tly":"Talysh","bax":"Bamun","mos":"Mossi","az":"Azerbaijani","tsj":"Tshangla","ng":"Ndonga","nyn":"Nyankole","cop":"Coptic","cs":"Czech","tt":"Tatar","nqo":"N’Ko","wuu":"Wu Chinese","jml":"Jumli","bs":"Bosnian","hz":"Herero","nl":"Dutch","ha":"Hausa","mad":"Madurese","zh_Hant":"Chinese (Traditional)","sid":"Sidamo","kos":"Kosraean","en":"English","xh":"Xhosa","pl":"Polish","uk":"Ukrainian","mk":"Macedonian","rng":"Ronga","luy":"Luyia","lua":"Luba-Lulua","pon":"Pohnpeian","bn":"Bengali (Bangla)","dje":"Zarma","uz_Arab":"Uzbek (Arabic script)","suk":"Sukuma","gan":"Gan Chinese","loz":"Lozi","mt":"Maltese","vro":"Võro","yo":"Yoruba","gag":"Gagauz","qu":"Quechua","kss":"Southern Kisi","th":"Thai","nse":"Nsenga","dtm":"Tomo Kan Dogon","crs":"Seselwa Creole French","fuv":"Nigerian Fulfulde","aa":"Afar","wo":"Wolof","ne":"Nepali","tk":"Turkmen","fy":"Western Frisian","kln":"Kalenjin","os":"Ossetic","sv":"Swedish","dnj":"Dan","vec":"Venetian","fi":"Finnish","mxc":"Manyika","rn":"Rundi","na":"Nauru","ban":"Balinese","kn":"Kannada","nds":"Low German","rug":"Roviana","kqn":"Kaonde","zh":"Chinese","kxm":"Northern Khmer","sq":"Albanian","bas":"Basaa","byn":"Blin","lrc":"Northern Luri","tr":"Turkish","hak_Hant":"Hakka Chinese (Traditional)","guz":"Gusii","bci":"Baoulé"}, p: {
+    en: ["Hello","Thank you","Yes","No","Help!","Call an ambulance","I need a doctor","It hurts here","I don’t understand","I need an interpreter"],
+    es: ["Hola","Gracias","Sí","No","¡Ayuda!","Llame a una ambulancia","Necesito un médico","Me duele aquí","No entiendo","Necesito un intérprete"],
+    fr: ["Bonjour","Merci","Oui","Non","À l’aide !","Appelez une ambulance","J’ai besoin d’un médecin","J’ai mal ici","Je ne comprends pas","J’ai besoin d’un interprète"],
+    pt: ["Olá","Obrigado / Obrigada","Sim","Não","Socorro!","Chame uma ambulância","Preciso de um médico","Dói aqui","Não entendo","Preciso de um intérprete"],
+    ar: ["مرحبا","شكرا","نعم","لا","النجدة!","اتصل بالإسعاف","أحتاج إلى طبيب","يؤلمني هنا","لا أفهم","أحتاج إلى مترجم"],
+    ru: ["Здравствуйте","Спасибо","Да","Нет","Помогите!","Вызовите скорую помощь","Мне нужен врач","У меня болит здесь","Я не понимаю","Мне нужен переводчик"],
+    de: ["Guten Tag","Danke","Ja","Nein","Hilfe!","Rufen Sie einen Krankenwagen","Ich brauche einen Arzt","Es tut hier weh","Ich verstehe nicht","Ich brauche einen Dolmetscher"],
+    it: ["Buongiorno","Grazie","Sì","No","Aiuto!","Chiami un’ambulanza","Ho bisogno di un medico","Mi fa male qui","Non capisco","Ho bisogno di un interprete"],
+    nl: ["Hallo","Dank u","Ja","Nee","Help!","Bel een ambulance","Ik heb een dokter nodig","Het doet hier pijn","Ik begrijp het niet","Ik heb een tolk nodig"],
+    zh: ["你好","谢谢","是","不是","救命！","请叫救护车","我需要看医生","我这里疼","我不明白","我需要翻译"],
+    yue: ["你好","多謝","係","唔係","救命！","請叫救護車","我要睇醫生","我呢度痛","我唔明白","我需要傳譯員"],
+    ja: ["こんにちは","ありがとうございます","はい","いいえ","助けて！","救急車を呼んでください","医者が必要です","ここが痛いです","わかりません","通訳が必要です"],
+    ko: ["안녕하세요","감사합니다","네","아니요","도와주세요!","구급차를 불러 주세요","의사가 필요해요","여기가 아파요","이해하지 못했어요","통역사가 필요해요"],
+    hi: ["नमस्ते","धन्यवाद","हाँ","नहीं","बचाओ!","एम्बुलेंस बुलाइए","मुझे डॉक्टर की ज़रूरत है","यहाँ दर्द हो रहा है","मुझे समझ नहीं आया","मुझे दुभाषिया चाहिए"],
+    ur: ["السلام علیکم","شکریہ","جی ہاں","نہیں","مدد!","ایمبولینس بلائیں","مجھے ڈاکٹر کی ضرورت ہے","یہاں درد ہو رہا ہے","مجھے سمجھ نہیں آئی","مجھے مترجم کی ضرورت ہے"],
+    bn: ["হ্যালো","ধন্যবাদ","হ্যাঁ","না","বাঁচাও!","অ্যাম্বুলেন্স ডাকুন","আমার ডাক্তার দরকার","এখানে ব্যথা করছে","আমি বুঝতে পারছি না","আমার দোভাষী দরকার"],
+    pa: ["ਸਤ ਸ੍ਰੀ ਅਕਾਲ","ਧੰਨਵਾਦ","ਹਾਂ","ਨਹੀਂ","ਮਦਦ ਕਰੋ!","ਐਂਬੂਲੈਂਸ ਬੁਲਾਓ","ਮੈਨੂੰ ਡਾਕਟਰ ਦੀ ਲੋੜ ਹੈ","ਇੱਥੇ ਦਰਦ ਹੋ ਰਿਹਾ ਹੈ","ਮੈਨੂੰ ਸਮਝ ਨਹੀਂ ਆਈ","ਮੈਨੂੰ ਦੁਭਾਸ਼ੀਏ ਦੀ ਲੋੜ ਹੈ"],
+    ta: ["வணக்கம்","நன்றி","ஆம்","இல்லை","உதவி!","ஆம்புலன்ஸை அழையுங்கள்","எனக்கு மருத்துவர் தேவை","இங்கே வலிக்கிறது","எனக்குப் புரியவில்லை","எனக்கு மொழிபெயர்ப்பாளர் தேவை"],
+    te: ["నమస్కారం","ధన్యవాదాలు","అవును","కాదు","సహాయం!","అంబులెన్స్‌ను పిలవండి","నాకు డాక్టర్ కావాలి","ఇక్కడ నొప్పిగా ఉంది","నాకు అర్థం కాలేదు","నాకు అనువాదకుడు కావాలి"],
+    mr: ["नमस्कार","धन्यवाद","हो","नाही","वाचवा!","रुग्णवाहिका बोलवा","मला डॉक्टरची गरज आहे","इथे दुखत आहे","मला समजले नाही","मला दुभाष्याची गरज आहे"],
+    gu: ["નમસ્તે","આભાર","હા","ના","બચાવો!","એમ્બ્યુલન્સ બોલાવો","મારે ડૉક્ટરની જરૂર છે","અહીં દુખે છે","મને સમજાયું નહીં","મારે દુભાષિયાની જરૂર છે"],
+    ne: ["नमस्ते","धन्यवाद","हो","होइन","गुहार!","एम्बुलेन्स बोलाउनुहोस्","मलाई डाक्टर चाहिन्छ","यहाँ दुख्छ","मैले बुझिनँ","मलाई दोभाषे चाहिन्छ"],
+    si: ["ආයුබෝවන්","ස්තූතියි","ඔව්","නැහැ","උදව් කරන්න!","ගිලන් රථයක් කැඳවන්න","මට වෛද්‍යවරයෙක් අවශ්‍යයි","මෙතන රිදෙනවා","මට තේරෙන්නේ නැහැ","මට භාෂා පරිවර්තකයෙක් අවශ්‍යයි"],
+    th: ["สวัสดี","ขอบคุณ","ใช่","ไม่ใช่","ช่วยด้วย!","เรียกรถพยาบาล","ต้องการหมอ","เจ็บตรงนี้","ไม่เข้าใจ","ต้องการล่าม"],
+    vi: ["Xin chào","Cảm ơn","Vâng","Không","Cứu tôi với!","Hãy gọi xe cấp cứu","Tôi cần bác sĩ","Tôi đau ở đây","Tôi không hiểu","Tôi cần phiên dịch"],
+    id: ["Halo","Terima kasih","Ya","Tidak","Tolong!","Panggil ambulans","Saya perlu dokter","Sakit di sini","Saya tidak mengerti","Saya perlu penerjemah"],
+    ms: ["Helo","Terima kasih","Ya","Tidak","Tolong!","Panggil ambulans","Saya perlu doktor","Sakit di sini","Saya tidak faham","Saya perlu jurubahasa"],
+    fil: ["Kumusta","Salamat po","Opo","Hindi po","Saklolo!","Tumawag po kayo ng ambulansya","Kailangan ko po ng doktor","Masakit po dito","Hindi ko po naiintindihan","Kailangan ko po ng interpreter"],
+    my: ["မင်္ဂလာပါ","ကျေးဇူးတင်ပါတယ်","ဟုတ်ကဲ့","မဟုတ်ဘူး","ကယ်ပါ!","လူနာတင်ကား ခေါ်ပေးပါ","ဆရာဝန် လိုအပ်ပါတယ်","ဒီနေရာမှာ နာတယ်","နားမလည်ဘူး","စကားပြန် လိုအပ်ပါတယ်"],
+    km: ["ជំរាបសួរ","អរគុណ","បាទ / ចាស","ទេ","ជួយផង!","សូមហៅរថយន្តសង្គ្រោះ","ខ្ញុំត្រូវការគ្រូពេទ្យ","ឈឺនៅទីនេះ","ខ្ញុំមិនយល់ទេ","ខ្ញុំត្រូវការអ្នកបកប្រែ"],
+    lo: ["ສະບາຍດີ","ຂອບໃຈ","ແມ່ນ","ບໍ່ແມ່ນ","ຊ່ວຍແດ່!","ເອີ້ນລົດໂຮງໝໍ","ຂ້ອຍຕ້ອງການໝໍ","ເຈັບຢູ່ນີ້","ຂ້ອຍບໍ່ເຂົ້າໃຈ","ຂ້ອຍຕ້ອງການນາຍພາສາ"],
+    mn: ["Сайн байна уу","Баярлалаа","Тийм","Үгүй","Туслаарай!","Түргэн тусламж дуудна уу","Надад эмч хэрэгтэй","Энд өвдөж байна","Би ойлгохгүй байна","Надад орчуулагч хэрэгтэй"],
+    kk: ["Сәлеметсіз бе","Рақмет","Иә","Жоқ","Көмектесіңіз!","Жедел жәрдем шақырыңыз","Маған дәрігер керек","Осы жерім ауырады","Мен түсінбеймін","Маған аудармашы керек"],
+    uz: ["Assalomu alaykum","Rahmat","Ha","Yo‘q","Yordam bering!","Tez yordam chaqiring","Menga shifokor kerak","Shu yerim og‘riyapti","Men tushunmayapman","Menga tarjimon kerak"],
+    ky: ["Саламатсызбы","Рахмат","Ооба","Жок","Жардам бериңиз!","Тез жардам чакырыңыз","Мага дарыгер керек","Ушул жерим ооруйт","Мен түшүнбөй жатам","Мага котормочу керек"],
+    tg: ["Салом","Раҳмат","Ҳа","Не","Ёрӣ диҳед!","Ёрии таъҷилиро ҷеғ занед","Ба ман духтур лозим аст","Ин ҷоям дард мекунад","Ман намефаҳмам","Ба ман тарҷумон лозим аст"],
+    tk: ["Salam","Sag boluň","Hawa","Ýok","Kömek ediň!","Tiz kömek çagyryň","Maňa lukman gerek","Şu ýerim agyrýar","Men düşünemok","Maňa terjimeçi gerek"],
+    az: ["Salam","Təşəkkür edirəm","Bəli","Xeyr","Kömək edin!","Təcili yardım çağırın","Mənə həkim lazımdır","Buram ağrıyır","Mən başa düşmürəm","Mənə tərcüməçi lazımdır"],
+    hy: ["Բարև ձեզ","Շնորհակալություն","Այո","Ոչ","Օգնեցե՛ք","Շտապօգնություն կանչեք","Ինձ բժիշկ է պետք","Այստեղ ցավում է","Ես չեմ հասկանում","Ինձ թարգմանիչ է պետք"],
+    ka: ["გამარჯობა","გმადლობთ","დიახ","არა","დამეხმარეთ!","გამოიძახეთ სასწრაფო დახმარება","ექიმი მჭირდება","აქ მტკივა","ვერ გავიგე","თარჯიმანი მჭირდება"],
+    fa: ["سلام","متشکرم","بله","نه","کمک!","آمبولانس خبر کنید","به پزشک نیاز دارم","اینجا درد می‌کند","نمی‌فهمم","به مترجم نیاز دارم"],
+    ps: ["سلام","مننه","هو","نه","مرسته!","امبولانس راوغواړئ","زه ډاکټر ته اړتیا لرم","دلته درد کوي","زه نه پوهېږم","زه ژباړن ته اړتیا لرم"],
+    tr: ["Merhaba","Teşekkür ederim","Evet","Hayır","İmdat!","Ambulans çağırın","Doktora ihtiyacım var","Burası ağrıyor","Anlamıyorum","Tercümana ihtiyacım var"],
+    ku: ["Silav","Spas","Erê","Na","Hawar!","Gazî ambulansê bikin","Pêdiviya min bi bijîşkekî heye","Vir diêşe","Ez fêm nakim","Pêdiviya min bi wergêrekî heye"],
+    he: ["שלום","תודה","כן","לא","הצילו!","תזמינו אמבולנס","אני צריך רופא / אני צריכה רופא","כואב לי כאן","אני לא מבין / אני לא מבינה","אני צריך מתורגמן / אני צריכה מתורגמן"],
+    el: ["Γεια σας","Ευχαριστώ","Ναι","Όχι","Βοήθεια!","Καλέστε ένα ασθενοφόρο","Χρειάζομαι γιατρό","Πονάω εδώ","Δεν καταλαβαίνω","Χρειάζομαι διερμηνέα"],
+    ro: ["Bună ziua","Mulțumesc","Da","Nu","Ajutor!","Chemați o ambulanță","Am nevoie de un medic","Mă doare aici","Nu înțeleg","Am nevoie de un interpret"],
+    hu: ["Jó napot","Köszönöm","Igen","Nem","Segítség!","Hívjon mentőt","Orvosra van szükségem","Itt fáj","Nem értem","Tolmácsra van szükségem"],
+    pl: ["Dzień dobry","Dziękuję","Tak","Nie","Pomocy!","Proszę wezwać karetkę","Potrzebuję lekarza","Tu mnie boli","Nie rozumiem","Potrzebuję tłumacza"],
+    cs: ["Dobrý den","Děkuji","Ano","Ne","Pomoc!","Zavolejte sanitku","Potřebuji lékaře","Bolí mě tady","Nerozumím","Potřebuji tlumočníka"],
+    sk: ["Dobrý deň","Ďakujem","Áno","Nie","Pomoc!","Zavolajte sanitku","Potrebujem lekára","Bolí ma tu","Nerozumiem","Potrebujem tlmočníka"],
+    uk: ["Добрий день","Дякую","Так","Ні","Допоможіть!","Викличте швидку допомогу","Мені потрібен лікар","У мене болить тут","Я не розумію","Мені потрібен перекладач"],
+    be: ["Добры дзень","Дзякуй","Так","Не","Дапамажыце!","Выклічце хуткую дапамогу","Мне патрэбны лекар","У мяне баліць тут","Я не разумею","Мне патрэбны перакладчык"],
+    bg: ["Здравейте","Благодаря","Да","Не","Помощ!","Извикайте линейка","Трябва ми лекар","Боли ме тук","Не разбирам","Трябва ми преводач"],
+    sr: ["Добар дан","Хвала","Да","Не","Упомоћ!","Позовите хитну помоћ","Треба ми лекар","Боли ме овде","Не разумем","Треба ми преводилац"],
+    hr: ["Dobar dan","Hvala","Da","Ne","Upomoć!","Pozovite hitnu pomoć","Trebam liječnika","Boli me ovdje","Ne razumijem","Trebam prevoditelja"],
+    bs: ["Dobar dan","Hvala","Da","Ne","Upomoć!","Pozovite hitnu pomoć","Treba mi ljekar","Boli me ovdje","Ne razumijem","Treba mi prevodilac"],
+    sl: ["Dober dan","Hvala","Da","Ne","Na pomoč!","Pokličite rešilca","Potrebujem zdravnika","Tukaj me boli","Ne razumem","Potrebujem tolmača"],
+    mk: ["Добар ден","Благодарам","Да","Не","Помош!","Повикајте брза помош","Ми треба лекар","Ме боли тука","Не разбирам","Ми треба преведувач"],
+    sq: ["Përshëndetje","Faleminderit","Po","Jo","Ndihmë!","Thirrni ambulancën","Kam nevojë për mjek","Më dhemb këtu","Nuk kuptoj","Kam nevojë për përkthyes"],
+    lt: ["Laba diena","Ačiū","Taip","Ne","Padėkite!","Iškvieskite greitąją pagalbą","Man reikia gydytojo","Man skauda čia","Nesuprantu","Man reikia vertėjo"],
+    lv: ["Labdien","Paldies","Jā","Nē","Palīgā!","Izsauciet ātro palīdzību","Man vajag ārstu","Man sāp šeit","Es nesaprotu","Man vajag tulku"],
+    et: ["Tere","Aitäh","Jah","Ei","Appi!","Kutsuge kiirabi","Mul on vaja arsti","Mul valutab siit","Ma ei saa aru","Mul on vaja tõlki"],
+    fi: ["Hei","Kiitos","Kyllä","Ei","Apua!","Soittakaa ambulanssi","Tarvitsen lääkärin","Tähän sattuu","En ymmärrä","Tarvitsen tulkin"],
+    sv: ["Hej","Tack","Ja","Nej","Hjälp!","Ring efter en ambulans","Jag behöver en läkare","Det gör ont här","Jag förstår inte","Jag behöver en tolk"],
+    nb: ["Hei","Takk","Ja","Nei","Hjelp!","Ring etter ambulanse","Jeg trenger lege","Det gjør vondt her","Jeg forstår ikke","Jeg trenger en tolk"],
+    da: ["Hej","Tak","Ja","Nej","Hjælp!","Ring efter en ambulance","Jeg har brug for en læge","Det gør ondt her","Jeg forstår ikke","Jeg har brug for en tolk"],
+    is: ["Halló","Takk","Já","Nei","Hjálp!","Hringdu á sjúkrabíl","Ég þarf lækni","Mér er illt hér","Ég skil ekki","Ég þarf túlk"],
+    ga: ["Dia duit","Go raibh maith agat","Tá","Níl","Cabhair!","Glaoigh ar otharcharr","Tá dochtúir uaim","Tá pian orm anseo","Ní thuigim","Tá ateangaire uaim"],
+    mt: ["Bonġu","Grazzi","Iva","Le","Ajjut!","Ċempel ambulanza","Għandi bżonn tabib","Qed iweġġagħni hawn","Ma nifhimx","Għandi bżonn interpretu"],
+    lb: ["Moien","Merci","Jo","Nee","Hëllef!","Rufft eng Ambulanz","Ech brauch en Dokter","Et deet hei wéi","Ech verstinn net","Ech brauch en Dolmetscher"],
+    ca: ["Hola","Gràcies","Sí","No","Ajuda!","Truqui a una ambulància","Necessito un metge","Em fa mal aquí","No ho entenc","Necessito un intèrpret"],
+    sw: ["Habari","Asante","Ndiyo","Hapana","Msaada!","Piga simu ya ambulensi","Nahitaji daktari","Naumwa hapa","Sielewi","Nahitaji mkalimani"],
+    am: ["ሰላም","አመሰግናለሁ","አዎ","አይ","እርዳታ!","አምቡላንስ ይጥሩ","ሐኪም እፈልጋለሁ","እዚህ ያመኛል","አልገባኝም","አስተርጓሚ እፈልጋለሁ"],
+    so: ["Salaan","Mahadsanid","Haa","Maya","Caawi!","Wac ambalaas","Waxaan u baahanahay dhakhtar","Halkan ayaa i xanuunaysa","Ma fahmin","Waxaan u baahanahay turjubaan"],
+    ha: ["Sannu","Na gode","I","A’a","Taimako!","Kira motar asibiti","Ina bukatar likita","Nan yana mini ciwo","Ban gane ba","Ina bukatar mai fassara"],
+    yo: ["Ẹ n lẹ","Ẹ ṣé","Bẹ́ẹ̀ ni","Bẹ́ẹ̀ kọ́","Ẹ gbà mí o!","Ẹ pe ọkọ̀ aláìsàn","Mo nílò dókítà","Ibí yìí ń dùn mí","Kò yé mi","Mo nílò ògbufọ̀"],
+    ig: ["Ndewo","Daalụ","Ee","Mba","Nyere m aka!","Kpọọ ụgbọ ala ndị ọrịa","Achọrọ m dọkịta","Ebe a na-afụ m ụfụ","Aghọtaghị m","Achọrọ m onye ntụgharị okwu"],
+    zu: ["Sawubona","Ngiyabonga","Yebo","Cha","Ngicela usizo!","Biza i-ambulensi","Ngidinga udokotela","Kubuhlungu lapha","Angizwa","Ngidinga umhumushi"],
+    xh: ["Molo","Enkosi","Ewe","Hayi","Ndincede!","Biza iambulensi","Ndifuna ugqirha","Kubuhlungu apha","Andiqondi","Ndifuna itoliki"],
+    af: ["Hallo","Dankie","Ja","Nee","Help!","Bel ’n ambulans","Ek het ’n dokter nodig","Dit is seer hier","Ek verstaan nie","Ek het ’n tolk nodig"],
+    rw: ["Muraho","Murakoze","Yego","Oya","Ntabara!","Hamagara ambilansi","Nkeneye umuganga","Ndababara hano","Simbyumva","Nkeneye umusemuzi"],
+    mg: ["Salama","Misaotra","Eny","Tsia","Vonjeo!","Antsoy ny fiara mpitondra marary","Mila dokotera aho","Marary eto","Tsy azoko","Mila mpandika teny aho"],
+    sn: ["Mhoro","Ndatenda","Hongu","Aiwa","Ndibatsireiwo!","Fonerai amburenzi","Ndinoda chiremba","Panorwadza apa","Handinzwisisi","Ndinoda muturikiri"],
+    ny: ["Moni","Zikomo","Inde","Ayi","Thandizeni!","Itanani ambulansi","Ndikufuna dokotala","Kukupweteka apa","Sindikumvetsa","Ndikufuna womasulira"],
+    ht: ["Bonjou","Mèsi","Wi","Non","Anmwe!","Rele yon anbilans","Mwen bezwen yon doktè","Li fè m mal isit la","Mwen pa konprann","Mwen bezwen yon entèprèt"],
+    sm: ["Talofa","Fa’afetai","Ioe","Leai","Fesoasoani mai!","Vala’au se ta’avale fa’amalosi","Ou te mana’omia se foma’i","E tiga i’inei","Ou te le malamalama","Ou te mana’omia se fa’amatala’upu"]
+  }, m: {"es":7,"fr":6,"pt":6,"ar":5,"ru":7,"de":6,"it":6,"nl":7,"zh":5,"yue":5,"ja":5,"ko":5,"hi":4,"ur":6,"ta":5,"te":2,"mr":4,"gu":0,"ne":4,"si":5,"th":7,"vi":6,"id":7,"ms":6,"lo":2,"mn":7,"kk":7,"uz":4,"ky":0,"tg":4,"tk":5,"az":5,"hy":5,"ka":6,"fa":5,"ps":5,"tr":7,"ku":5,"he":5,"el":7,"ro":6,"hu":6,"pl":7,"cs":7,"sk":6,"uk":7,"be":5,"bg":6,"sr":6,"hr":6,"bs":6,"sl":7,"mk":6,"sq":6,"sv":6,"nb":5,"da":7,"is":7,"ga":4,"mt":7,"lb":7,"ca":7,"sw":6,"am":5,"so":5,"ha":5,"yo":6,"ig":6,"zu":3,"xh":5,"af":7,"rw":4,"mg":6,"ht":6,"sm":5} };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — WORLD LIBRARY: languages, culture and interpretation help for 197 countries ═══
+   Countries · for each: languages with how many people use them, official ones, religions, national day, week, units, the
+               ambulance number when two sources agree, days that can change eating, sleep and training this year, and what
+               is worth asking
+   Phrases   · ten essentials in the phrasebook's languages: read, show full screen, or hear aloud
+   Translate · typed words both ways with the browser's own translator, on this device, where the browser has one
+   Culture   · how to ask instead of assume, topic by topic. Countries are never given a personality or a stereotype
+   My card   · the member's languages, whether they need an interpreter, and what care staff should know, to show or print
+   Limits: Myo's pages are in English. Phrases aren't checked by native speakers yet. Friends, family and apps aren't a
+   substitute for a professional interpreter in health care. A listing takes no position on any country's status.
+   Privacy: the card and choices stay on this device (localStorage "myo-world"), in "Download my data", removed by "Delete
+   my data". Never sent to Myo AI. Data: js/worlddata.js (built by tools/world/build-world.py) */
+(function () {
+  'use strict';
+  const { esc } = OS, W = OS.worldData, KEY = 'myo-world', RTL = ['ar', 'he', 'fa', 'ur', 'ps', 'dv', 'sd', 'ckb', 'ug', 'arq', 'ary', 'arz', 'apc', 'aeb', 'apd', 'yi'];
+  const LAB = ['Hello', 'Thank you', 'Yes', 'No', 'Help!', 'Call an ambulance', 'I need a doctor', 'It hurts here', 'I don’t understand', 'I need an interpreter'];
+  const txt = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n), base = (l) => String(l).split('_')[0], has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), known = (c) => has(W.c, c), phr = (l) => (has(W.p, base(l)) ? base(l) : base(l) === 'no' || base(l) === 'nn' ? 'nb' : null), dir = (l) => (RTL.includes(base(l)) ? 'rtl' : 'ltr');
+  const lname = (l) => W.names[l] || W.names[base(l)] || l, own = (l) => { try { return new Intl.DisplayNames([base(l)], { type: 'language', fallback: 'none' }).of(base(l)) || ''; } catch { return ''; } };
+  const LIST = Object.keys(W.c).sort((a, b) => W.c[a].n.localeCompare(W.c[b].n)), PL = Object.keys(W.p).sort((a, b) => lname(a).localeCompare(lname(b)));
+  function shape(o) { o = o && typeof o === 'object' ? o : {}; const L = (v) => (typeof v === 'string' && has(W.p, v) ? v : ''); return { v: 1, home: known(o.home) ? o.home : '', lang: L(o.lang), local: L(o.local), need: !!o.need, know: txt(o.know, 600), eat: txt(o.eat, 300), who: txt(o.who, 200) }; }
+  const read = () => { try { return shape(JSON.parse(localStorage.getItem(KEY))); } catch { return shape(); } };
+  const save = (fn, msg) => { const d = read(); fn(d); try { localStorage.setItem(KEY, JSON.stringify(shape(d))); if (msg) OS.toast(msg); } catch { OS.toast('This device is out of room, so that wasn’t saved.'); } OS.render(); };
+  const U = { tab: 'c', q: '', reg: '', c: '', l: '', big: null, tr: { from: 'en', to: '', text: '', out: '', msg: '', busy: false } };
+
+  /* ── what a country's data says ── */
+  // the first share given for a religion, or null; "official" with no number counts as most people
+  function share(c, name) { const r = W.c[c].r, m = new RegExp(`${name}[^,;0-9<]*(?:\\((?:official|predominantly)[^)0-9]*\\)?)?[^,;0-9<]{0,30}?(\\d+(?:\\.\\d+)?)(?:-\\d+(?:\\.\\d+)?)?\\s?%`, 'i').exec(r); if (m) return +m[1]; return new RegExp(`${name}[^,;]*official|official[^,;]*${name}`, 'i').test(r) ? 90 : null; }
+  const LUNAR = ['CN', 'TW', 'KR', 'KP', 'VN', 'SG', 'MY', 'ID', 'PH', 'BN'], NOWRUZ = ['IR', 'AF', 'AZ', 'TJ', 'UZ', 'TM', 'KZ', 'KG', 'AL'], F_US = ['US', 'BS', 'BZ', 'PW', 'LR', 'FM', 'MH'];
+  // the new moon can fall minutes from midnight, so the day differs by time zone and browsers get some years wrong: fixed dates
+  const LNY = { base: ['2027-02-06', '2028-01-26', '2029-02-13', '2030-02-03', '2031-01-23', '2032-02-11'], KR: { '2027-02-06': '2027-02-07', '2028-01-26': '2028-01-27' }, KP: { '2027-02-06': '2027-02-07', '2028-01-26': '2028-01-27' }, VN: { '2030-02-03': '2030-02-02' } };
+  const lunar = (c, now = new Date()) => { const d = LNY.base.map((x) => (LNY[c] && LNY[c][x]) || x).find((x) => x >= OS.dayKey(now)); return d ? new Date(`${d}T12:00:00`) : null; };
+  function faith(c) { const g = (n, min) => { const v = share(c, n); return v != null && v >= min; }; return { muslim: g('Muslim', 5) || ['PS', 'SD', 'ER'].includes(c), jewish: g('Jewish', 5), hindu: g('Hindu', 5), buddhist: g('Buddhist', 10), orthodox: g('Orthodox', 15) || ['UA', 'EG', 'ER'].includes(c) }; }
+  // the next time a day comes round, from the browser's own calendars. Observed dates can differ by a day
+  const memo = {};
+  function next(cal, month, day, from = new Date()) {
+    const k = `${cal}|${month}|${day}|${OS.dayKey(from)}`; if (k in memo) return memo[k]; let out = null;
+    try {
+      const f = new Intl.DateTimeFormat(`en-u-ca-${cal}`, { month: typeof month === 'string' ? 'long' : 'numeric', day: 'numeric' }), got = f.resolvedOptions().calendar;
+      if (got === cal || (cal.startsWith('islamic') && got.startsWith('islamic'))) for (let i = 0; i < 400 && !out; i++) { const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, 12), p = f.formatToParts(d), m = (p.find((x) => x.type === 'month') || {}).value, dd = (p.find((x) => x.type === 'day') || {}).value; if (+dd === day && (typeof month === 'string' ? m === month : parseInt(m, 10) === month && !/bis/.test(m))) out = d; }
+    } catch { out = null; } memo[k] = out; return out;
+  }
+  function easter(y) { const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7, m = Math.floor((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1; return new Date(y, m - 1, day + 13, 12); }   // Orthodox Easter, right from 1900 to 2099
+  function days(c) {
+    const F = faith(c), out = [], now = new Date(), add = (n, d, w) => { if (d) out.push([n, d, w]); };
+    if (F.muslim) { add('Ramadan begins', next('islamic-umalqura', 9, 1), 'Many Muslims fast from dawn to sunset for about a month. Meals, sleep and training times move. Anyone on medicine or with diabetes should plan it with a clinician first.'); add('Eid al-Fitr', next('islamic-umalqura', 10, 1), 'The end of Ramadan.'); add('Eid al-Adha', next('islamic-umalqura', 12, 10), 'Often several days off.'); }
+    if (F.jewish) { add('Yom Kippur', next('hebrew', 'Tishri', 10), 'Many Jews fast for about 25 hours, starting the evening before.'); add('Passover begins', next('hebrew', 'Nisan', 15), 'It starts the evening before. Many avoid bread and other leavened grain for the week.'); }
+    if (F.orthodox) { let e = easter(now.getFullYear()); if (e < now) e = easter(now.getFullYear() + 1); add('Orthodox Easter', e, 'The weeks before it are a fast for some, with little or no animal food.'); }
+    if (LUNAR.includes(c)) add(c === 'KR' ? 'Seollal' : c === 'VN' ? 'Tết' : 'Lunar New Year', lunar(c), 'Family time and travel. Many places close.'); if (NOWRUZ.includes(c)) add('Nowruz', next('persian', 1, 1), 'New year at the start of spring.'); if (c === 'ET' || c === 'ER') add('Ethiopian calendar New Year', next('ethiopic', 1, 1), 'Ethiopia also counts the day from sunrise, so check which clock a time is on.');
+    return out.sort((a, b) => a[1] - b[1]);
+  }
+  const fmt = (d) => d.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  // Myo's first guess at a country: the one chosen here, else the browser's region
+  const region = () => { const h = read().home; if (h) return h; const m = /-([A-Z]{2})\b/i.exec(navigator.language || ''); return m && known(m[1].toUpperCase()) ? m[1].toUpperCase() : ''; };
+  const ambulance = (c) => (known(c) && W.c[c].e[0]) || null;
+
+  /* ── drawing ── */
+  const btn = (a, l, x = '', c = 'btn ghost sm') => `<button type="button" class="${c}" data-act="wld-${a}" ${x}>${l}</button>`, card = (h, b, s = '') => `<section class="card"><div class="card-h"><h2>${h}</h2>${s}</div>${b}</section>`, opt = (L, v, first) => (first != null ? `<option value="">${first}</option>` : '') + L.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join(''), PO = () => PL.map((l) => [l, lname(l)]);
+  const speakable = () => 'speechSynthesis' in window, voiceFor = (l) => { try { return speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().replace('_', '-').split('-')[0] === (l === 'yue' ? 'yue' : l === 'nb' ? 'nb' : l)) || null; } catch { return null; } };
+  const word = (l, t) => `<span lang="${l === 'yue' ? 'zh-HK' : l}" dir="${dir(l)}">${esc(t)}</span>`;
+  const checked = (l) => { const n = W.m[l]; return l === 'en' ? '' : n >= 4 ? `${n} of 7 basics match a second phrasebook. No native speaker has checked them yet.` : 'Not checked by a native speaker or against a second phrasebook yet.'; };
+  const phrases = (l) => `<ul class="wld-p">${W.p[l].map((t, i) => `<li><div><small>${LAB[i]}</small><b>${word(l, t)}</b></div><div class="row">${btn('big', 'Show', `data-l="${l}" data-i="${i}" aria-label="Show full screen: ${esc(LAB[i])}"`)}${speakable() ? btn('say', 'Hear', `data-l="${l}" data-i="${i}" aria-label="Hear: ${esc(LAB[i])}"`) : ''}</div></li>`).join('')}</ul><p class="small">${checked(l)} ${OS.views.beta ? `Do you speak ${esc(lname(l))}? <a href="#beta">Tell us what to fix</a>.` : ''}</p>`;
+  function found() { const q = U.q.toLowerCase().trim(); return LIST.filter((c) => (!U.reg || W.c[c].g === U.reg) && (!q || W.c[c].n.toLowerCase().includes(q) || c.toLowerCase() === q || W.c[c].l.some((x) => lname(x[0]).toLowerCase().startsWith(q)))); }
+  const rows = () => { const L = found(); return L.length ? L.map((c) => `<li><button type="button" data-act="wld-open" data-c="${c}"><span><b>${esc(W.c[c].n)}</b><small>${esc(W.c[c].l.filter((x) => x[2]).slice(0, 3).map((x) => lname(x[0])).join(', ') || W.c[c].l.slice(0, 2).map((x) => lname(x[0])).join(', '))}</small></span></button></li>`).join('') : '<li>No country or language matches that.</li>'; };
+  function listTab() {
+    return card(`${LIST.length} countries`, `<div class="ptb-two"><label class="field"><span>Find a country or language</span><input type="search" id="wld-q" value="${esc(U.q)}" autocomplete="off" placeholder="Kenya, or Swahili"></label><label class="field"><span>Region</span><select data-change="wld-reg">${opt(['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].map((r) => [r, r]), U.reg, 'All regions')}</select></label></div><p class="small" id="wld-n" role="status">${found().length} shown</p><ul class="wld-l" id="wld-l">${rows()}</ul>`) + sources();
+  }
+  const sources = () => `<section class="card"><details><summary>Where this comes from</summary><ul><li><b>Languages, week and names:</b> Unicode CLDR 49. Shares and reading figures are estimates, some are years old, and people who use two languages count twice. English and other second languages can look higher than daily life suggests.</li><li><b>Religions and national days:</b> the CIA World Factbook archive. It stopped updating in February 2026, so each figure shows its year.</li><li><b>Ambulance numbers:</b> shown only when Wikipedia and Google’s phone-number library agree. Confirm before you travel.</li><li><b>Phrases:</b> written for Myo, compared with Wikivoyage where it had them.</li></ul><p class="small">The list is the 193 United Nations members, its two observer states, Taiwan and Kosovo. It takes no position on any status.</p></details></section>`;
+  function countryView(c) {
+    const D = W.c[c], F = faith(c), dn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], T = days(c), home = read().home === c, L = D.l.map((x) => phr(x[0])).filter((x, i, a) => x && a.indexOf(x) === i), l = L.includes(U.l) ? U.l : L.find((x) => x !== 'en') || L[0], none = D.l.filter((x) => (x[1] >= 20 || x[2]) && !phr(x[0]));
+    const ask = [D.q < 75 ? `Not everyone reads (about ${D.q}% of adults, by one estimate), so say things aloud and show pictures as well as writing.` : '', D.l.length > 3 ? 'People here use many languages. Ask which one someone thinks and feels in, not only which one they can manage.' : 'Ask which language someone is most comfortable using about their health.', F.muslim || F.hindu || F.buddhist || F.jewish || F.orthodox ? 'Ask about food, fasting and days of rest before planning meals, blood tests or training.' : 'Ask whether any foods, fasts or days of rest matter to them.'].filter(Boolean);
+    return `<div class="row">${btn('back', 'All countries')}${home ? '<span class="chip">Your country</span>' : btn('home', 'Set as my country', `data-c="${c}"`)}</div>
+      ${card(esc(D.n), `<div class="ptb-tiles"><div><span>Ambulance</span>${D.e.length ? `<b class="num">${D.e.map(esc).join(' or ')}</b><small>two sources agree</small>` : '<b>Check locally</b><small>our sources don’t agree</small>'}</div><div><span>Week starts</span><b>${dn[D.f]}</b><small>weekend: ${dn[D.w[0]]}${D.w[1] !== D.w[0] ? ` and ${dn[D.w[1]]}` : ''}</small></div><div><span>Temperature</span><b>${F_US.includes(c) ? '°F' : '°C'}</b></div><div><span>Adults who can read</span><b class="num">${D.q}%</b><small>estimate, may be years old</small></div></div><h3 class="ptb-day">Languages</h3><ul class="wld-b">${D.l.map(([k, p, o]) => `<li><span>${esc(lname(k))}${own(k) && own(k).toLowerCase() !== lname(k).toLowerCase() ? ` <small>${word(base(k), own(k))}</small>` : ''}${o ? ' <span class="chip">Official</span>' : ''}</span><i aria-hidden="true"><em style="width:${Math.min(100, Math.max(1, p))}%"></em></i><span class="num">${p < 1 ? 'under 1' : p}%</span></li>`).join('')}</ul>${D.r ? `<h3 class="ptb-day">Religions</h3><p class="small">${esc(D.r)}</p>` : ''}${D.h ? `<h3 class="ptb-day">National day</h3><p class="small">${esc(D.h)}</p>` : ''}`)}
+      ${card('Worth asking', `<ul class="ptb-todo">${ask.map((t) => `<li><span>${t}</span></li>`).join('')}</ul><p class="small">These figures describe a country, never the person in front of you. ${btn('tab', 'How to ask well', 'data-t="u"', 'link small')}</p>`)}
+      ${T.length ? card('Days that can change plans', `<ul class="ptb-todo">${T.map(([n, d, w]) => `<li><span><b>${n}</b> ${fmt(d)}<small>${w}</small></span></li>`).join('')}</ul><p class="small">Worked out from the calendars in your browser. Local dates can differ by a day, and not everyone observes them.</p>`) : ''}
+      ${card('Phrases', `${L.length > 1 ? `<div class="pr-chips" role="group" aria-label="Language">${L.map((x) => `<button type="button" aria-pressed="${x === l}" data-act="wld-lang" data-l="${x}">${esc(lname(x))}</button>`).join('')}</div>` : l ? `<p><b>${esc(lname(l))}</b></p>` : ''}${l ? phrases(l) : ''}${none.length ? `<p class="small">No phrases yet for ${none.map((x) => esc(lname(x[0]))).join(', ')}.</p>` : ''}`)}
+      ${card('Using Myo here', '<p>Myo opens in a web browser and is free. Its pages are in English for now, and most browsers can translate them: look for Translate in the browser’s menu. Read translated health wording with care.</p><p class="small">Health and privacy rules differ by country, and Myo hasn’t been reviewed against each one. It’s for wellness and doesn’t diagnose or treat anything.</p>')}`;
+  }
+  const phraseTab = () => { const h = region(), l = has(W.p, U.l) ? U.l : (h && W.c[h].l.map((x) => phr(x[0])).find((x) => x && x !== 'en')) || 'es'; return card('Ten essentials', `<label class="field"><span>Language</span><select data-change="wld-pl">${opt(PO().filter(([k]) => k !== 'en'), l)}</select></label>${phrases(l)}`); };
+  const TR = () => 'Translator' in self;
+  function trTab() {
+    const d = read(), t = U.tr, to = t.to || d.local || (d.lang && d.lang !== 'en' ? d.lang : 'es');
+    return `${card('Translate', `${TR() ? `<form data-submit="wld-tr" class="ptb-form"><div class="ptb-two"><label class="field"><span>From</span><select name="from">${opt(PO(), t.from)}</select></label><label class="field"><span>To</span><select name="to">${opt(PO(), to)}</select></label></div><label class="field"><span>What to say</span><textarea name="text" rows="3" maxlength="1000" required>${esc(t.text)}</textarea></label><div class="row"><button class="btn sm" ${t.busy ? 'disabled' : ''}>${t.busy ? 'Working…' : 'Translate'}</button>${btn('flip', 'Switch direction')}</div></form><p id="wld-tm" class="small" role="status">${esc(t.msg)}</p>${t.out ? `<div class="wld-out">${word(t.to, t.out)}</div><div class="row">${btn('bigo', 'Show full screen')}${speakable() ? btn('sayo', 'Hear it') : ''}</div>` : ''}<p class="small">Your browser translates on this device. The first time, it downloads the language. Short, plain sentences work best.</p>` : '<p>This browser has no built-in translator. Recent versions of Chrome on a computer do. Until then, use Phrases, or a translation app you trust.</p>'}`)}
+      ${card('When it’s about your health', '<p>Ask for a professional interpreter, in person, by phone or by video. In studies of patients with limited English, professional interpreters went with fewer mistakes and better care than friends, family or none (<a href="https://pubmed.ncbi.nlm.nih.gov/17362215/" target="_blank" rel="noopener">review of 28 studies</a>).</p><ul><li>Don’t rely on an app for consent, doses, allergies or bad news.</li><li>Don’t ask a child to interpret.</li><li>In the US, clinics and hospitals that take federal money generally have to offer an interpreter free. Other countries differ, so ask.</li><li>Speak to the person, not the interpreter. Pause after each sentence or two.</li><li>Ask the person to say the plan back in their own words.</li></ul>')}`;
+  }
+  const TOPICS = [
+    ['Pain and feelings', 'Some people describe low mood as tiredness, heaviness or an ache. Some show pain loudly, others hide it.', 'What do you call this? What does it feel like in your body?'],
+    ['Decisions and family', 'Some people decide alone. Others want a partner, parent or elder in the room, or want family told first.', 'Who would you like with you when we talk about this?'],
+    ['Touch, dress and who gives care', 'Being seen or touched by a stranger, or by someone of another gender, can matter a lot.', 'Is there anything I should know before I come near or touch you?'],
+    ['Food and fasting', 'Faith, family and money all shape meals. A plan built on foods nobody eats won’t last.', 'What does a normal day of eating look like at home? Are there foods or days you avoid?'],
+    ['Names and greetings', 'Family names come first in some places, and first names can feel rude.', 'What would you like me to call you, and how do you say it?'],
+    ['Eye contact, silence and saying no', 'Looking away can be respect. A quiet “yes” can mean “I heard you”.', 'What might make this plan hard to follow?'],
+    ['Home and traditional remedies', 'Many people use them and don’t mention it. Some interact with medicines.', 'What else are you taking or doing for this? It helps me keep you safe.'],
+    ['Mind and stigma', 'In some families, talking about mental health carries shame or risk.', 'Who is it safe to talk about this with? How private should I keep it?'],
+    ['Illness, death and mourning', 'What to tell someone, and what happens after a death, differs between families as much as countries.', 'How much would you like to know? Are there customs that matter to you?']
+  ];
+  const cultureTab = () => `${card('Ask, don’t assume', '<p>Knowing where someone is from tells you what to ask, not what they think. Two people from the same street can want opposite things.</p><ol><li>What do you think is causing this?</li><li>What worries you most about it?</li><li>What have you tried, and did it help?</li><li>What would a good result look like to you?</li><li>What should I know about you, your family or your faith to get this right?</li></ol><p class="small">In the spirit of the questions <a href="https://pubmed.ncbi.nlm.nih.gov/626456/" target="_blank" rel="noopener">Arthur Kleinman and colleagues</a> gave clinicians in 1978.</p>')}${card('Where people differ', `<ul class="ptb-todo">${TOPICS.map(([a, b, q]) => `<li><span><b>${a}</b><small>${b}</small><small class="wld-ask">Ask: “${q}”</small></span></li>`).join('')}</ul>`)}`;
+  function cardTab() {
+    const d = read(), l = d.lang, t = d.local && d.local !== 'en' ? d.local : '';
+    const say = [l ? `I speak ${lname(l)}.` : '', d.need ? 'Please get me an interpreter.' : ''].filter(Boolean).join(' ');
+    return `${say || d.know || d.eat || d.who ? card('Your card', `<div class="wld-card">${say ? `<p class="wld-h">${esc(say)}</p>` : ''}${d.need && t ? `<p class="wld-h">${word(t, W.p[t][9])}</p>` : ''}${d.need && l && l !== 'en' && l !== t ? `<p>${word(l, W.p[l][9])}</p>` : ''}${d.know ? `<p><b>Please know:</b> ${esc(d.know)}</p>` : ''}${d.eat ? `<p><b>Food and fasting:</b> ${esc(d.eat)}</p>` : ''}${d.who ? `<p><b>Please include:</b> ${esc(d.who)}</p>` : ''}</div><div class="row">${btn('print', 'Print')}</div><p class="small">What you typed isn’t translated.</p>`) : ''}
+      ${card('Make a card to show staff', `<form data-submit="wld-card" class="ptb-form"><div class="ptb-two"><label class="field"><span>My language</span><select name="lang">${opt(PO(), d.lang, 'Choose')}</select></label><label class="field"><span>Language spoken where I am</span><select name="local">${opt(PO(), d.local, 'Choose')}</select></label></div><label class="ptb-ck"><input type="checkbox" name="need" ${d.need ? 'checked' : ''}> I need an interpreter</label><label class="field"><span>What staff should know about me</span><textarea name="know" rows="2" maxlength="600" placeholder="How to say my name, customs, what makes me comfortable">${esc(d.know)}</textarea></label><label class="field"><span>Food and fasting</span><input name="eat" maxlength="300" value="${esc(d.eat)}"></label><label class="field"><span>Who to include in decisions</span><input name="who" maxlength="200" value="${esc(d.who)}"></label><button class="btn sm">Save my card</button></form><p class="small">Stays on this device. Put allergies, conditions and medicines on your <a href="#emergency">Medical ID</a>.</p>`)}`;
+  }
+  const TABS = [['c', 'Countries'], ['p', 'Phrases'], ['t', 'Translate'], ['u', 'Culture'], ['k', 'My card']];
+  OS.register('world', {
+    title: 'World library', icon: 'world',
+    render() {
+      const b = U.big;
+      return `${OS.ui.head('Languages and culture', 'World library', 'Languages, customs worth asking about and ten essential phrases, for every country.')}<div class="cel ptb wld"><div class="seg kt-tabs" role="tablist" aria-label="World library">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${U.tab === k}" class="${U.tab === k ? 'on' : ''}" data-act="wld-tab" data-t="${k}">${l}</button>`).join('')}</div>${U.tab === 'c' ? (U.c ? countryView(U.c) : listTab()) : { p: phraseTab, t: trTab, u: cultureTab, k: cardTab }[U.tab]()}</div>${b ? `<div class="wld-big" role="dialog" aria-modal="true" aria-label="Full screen"><p>${word(b.l, b.t)}</p>${b.en ? `<small>${esc(b.en)}</small>` : ''}${btn('bigx', 'Close', 'id="wld-x"', 'btn')}</div>` : ''}`;
+    },
+    mount(root) {
+      const q = root.querySelector('#wld-q'), f = () => { U.q = q.value; const l = document.getElementById('wld-l'), n = document.getElementById('wld-n'); if (l) l.innerHTML = rows(); if (n) n.textContent = `${found().length} shown`; }, k = (e) => { if (e.key === 'Escape' && U.big) { U.big = null; OS.render(); } };
+      if (q) q.addEventListener('input', f); document.addEventListener('keydown', k); const x = root.querySelector('#wld-x'); if (x) x.focus(); return () => { if (q) q.removeEventListener('input', f); document.removeEventListener('keydown', k); };
+    }
+  });
+
+  /* ── actions ── */
+  const act = (n, f) => OS.act(`wld-${n}`, f), top = () => window.scrollTo({ top: 0 });
+  function hear(l, t) { try { const v = voiceFor(l); if (!v && l !== 'en') { OS.toast(`This device has no ${lname(l)} voice. Show the words instead.`); return; } speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.split(' / ')[0]); if (v) u.voice = v; u.lang = v ? v.lang : l; u.rate = 0.9; speechSynthesis.speak(u); } catch { OS.toast('This device can’t read aloud right now.'); } }
+  act('tab', (el) => { U.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'c'; OS.render(); top(); });
+  act('open', (el) => { if (!known(el.dataset.c)) return; U.c = el.dataset.c; U.l = ''; OS.render(); top(); }); act('back', () => { U.c = ''; OS.render(); top(); });
+  act('home', (el) => save((d) => { d.home = el.dataset.c; }, 'Set as your country')); act('lang', (el) => { U.l = el.dataset.l; OS.render(); });
+  OS.change('wld-reg', (el) => { U.reg = el.value; OS.render(); }); OS.change('wld-pl', (el) => { U.l = el.value; OS.render(); });
+  act('big', (el) => { const { l, i } = el.dataset; if (has(W.p, l) && W.p[l][+i]) { U.big = { l, t: W.p[l][+i], en: l === 'en' ? '' : LAB[+i] }; OS.render(); } }); act('bigx', () => { U.big = null; OS.render(); }); act('say', (el) => { const { l, i } = el.dataset; if (has(W.p, l) && W.p[l][+i]) hear(l, W.p[l][+i]); });
+  act('bigo', () => { const t = U.tr; if (t.out) { U.big = { l: t.to, t: t.out, en: t.text }; OS.render(); } }); act('sayo', () => { if (U.tr.out) hear(U.tr.to, U.tr.out); });
+  const BC = { yue: 'zh-Hant', nb: 'no', fil: 'tl' }, code = (l) => BC[l] || l;
+  const keep = () => { const f = document.querySelector('form[data-submit="wld-tr"]'); if (f) Object.assign(U.tr, { from: f.elements.from.value, to: f.elements.to.value, text: f.elements.text.value }); };
+  act('flip', () => { keep(); const t = U.tr; [t.from, t.to] = [t.to, t.from]; if (t.out) { t.text = t.out; t.out = ''; } t.msg = ''; OS.render(); });
+  act('tr', async () => {
+    keep(); const t = U.tr; if (t.busy || !t.text.trim()) return; t.out = ''; if (t.from === t.to) { t.msg = 'Pick two different languages.'; OS.render(); return; } const o = { sourceLanguage: code(t.from), targetLanguage: code(t.to) }; t.busy = true; t.msg = ''; let T = null;
+    // create() has to start from the tap itself, so it goes first and the page redraws around it
+    try { const p = self.Translator.create({ ...o, monitor(m) { m.addEventListener('downloadprogress', (e) => { const n = document.getElementById('wld-tm'); if (n) n.textContent = `Downloading the language: ${Math.round((e.loaded || 0) * 100)}%`; }); } }); OS.render(); T = await p; t.out = await T.translate(t.text); t.msg = ''; } catch (e) { t.msg = e && e.name === 'NotSupportedError' ? `Your browser can’t translate ${lname(t.from)} to ${lname(t.to)}.` : 'That didn’t work. Check your connection for the first download, then try again.'; } finally { if (T && T.destroy) T.destroy(); t.busy = false; if (OS.current === 'world') OS.render(); }
+  });
+  act('card', (f) => save((d) => { const E = f.elements; Object.assign(d, { lang: E.lang.value, local: E.local.value, need: E.need.checked, know: E.know.value, eat: E.eat.value, who: E.who.value }); }, 'Card saved')); act('print', () => window.print());
+  if (OS.on) OS.on('route', (n) => { if (n !== 'world') { U.big = null; U.tr.text = ''; U.tr.out = ''; U.tr.msg = ''; } });
+
+  OS.world = { KEY, read, shape, LIST, region, ambulance, share, faith, days, next, lunar, easter, phr, state: U, status() { const d = read(); return d.home ? [W.c[d.home].n, 'good'] : [`${LIST.length} countries, ${PL.length} languages`, 'muted']; } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
@@ -7620,1027 +8058,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — EPHEMERIS: where the Sun, Moon, lunar node and planets were, seen from Earth, at any moment ═══
-   Geocentric ecliptic longitudes for the equinox of date (tropical zodiac), from the low-precision orbital
-   elements and perturbation terms in Paul Schlyter's "How to compute planetary positions" (public method),
-   with the true lunar node from Meeus, Astronomical Algorithms (2nd ed.), chapter 47. Accuracy is about one to
-   two arcminutes for the Sun, Moon and planets between 1900 and 2100 (Pluto a few arcminutes), checked against
-   NASA JPL Horizons (tools/test.mjs). Runs on the device; used by the Design chart (js/design.js).
-   Usage: MyoEphem.positions(dateUTC) → { sun, earth, moon, node, snode, mercury, venus, mars, jupiter, saturn,
-   uranus, neptune, pluto } in degrees 0–360; MyoEphem.sunBefore(dateUTC, arc) → the moment the Sun stood
-   `arc` degrees earlier on the ecliptic. */
-(function (root) {
-  'use strict';
-  const RAD = Math.PI / 180;
-  const sin = (x) => Math.sin(x * RAD), cos = (x) => Math.cos(x * RAD);
-  const norm = (x) => ((x % 360) + 360) % 360;
-  const atan2 = (y, x) => norm(Math.atan2(y, x) / RAD);
-  // days from 2000 Jan 0.0 UT (Schlyter's day number)
-  const dayNo = (t) => t.getTime() / 86400000 + 2440587.5 - 2451543.5;
-
-  // eccentric anomaly by iteration; M and the result in degrees
-  function kepler(M, e) {
-    let E = M + (e / RAD) * sin(M) * (1 + e * cos(M));
-    for (let i = 0; i < 12; i++) { const dE = (E - (e / RAD) * sin(E) - M) / (1 - e * cos(E)); E -= dE; if (Math.abs(dE) < 1e-7) break; }
-    return E;
-  }
-  // heliocentric (or geocentric, for the Moon) ecliptic rectangular coordinates from orbital elements
-  function rect(el) {
-    const E = kepler(norm(el.M), el.e);
-    const xv = el.a * (cos(E) - el.e), yv = el.a * Math.sqrt(1 - el.e * el.e) * sin(E);
-    const v = atan2(yv, xv), r = Math.sqrt(xv * xv + yv * yv), u = v + el.w;
-    return { x: r * (cos(el.N) * cos(u) - sin(el.N) * sin(u) * cos(el.i)), y: r * (sin(el.N) * cos(u) + cos(el.N) * sin(u) * cos(el.i)), z: r * sin(u) * sin(el.i), r, v };
-  }
-  const ELEMENTS = {
-    mercury: (d) => ({ N: 48.3313 + 3.24587e-5 * d, i: 7.0047 + 5.0e-8 * d, w: 29.1241 + 1.01444e-5 * d, a: 0.387098, e: 0.205635 + 5.59e-10 * d, M: 168.6562 + 4.0923344368 * d }),
-    venus: (d) => ({ N: 76.6799 + 2.4659e-5 * d, i: 3.3946 + 2.75e-8 * d, w: 54.891 + 1.38374e-5 * d, a: 0.72333, e: 0.006773 - 1.302e-9 * d, M: 48.0052 + 1.6021302244 * d }),
-    mars: (d) => ({ N: 49.5574 + 2.11081e-5 * d, i: 1.8497 - 1.78e-8 * d, w: 286.5016 + 2.92961e-5 * d, a: 1.523688, e: 0.093405 + 2.516e-9 * d, M: 18.6021 + 0.5240207766 * d }),
-    jupiter: (d) => ({ N: 100.4542 + 2.76854e-5 * d, i: 1.303 - 1.557e-7 * d, w: 273.8777 + 1.64505e-5 * d, a: 5.20256, e: 0.048498 + 4.469e-9 * d, M: 19.895 + 0.0830853001 * d }),
-    saturn: (d) => ({ N: 113.6634 + 2.3898e-5 * d, i: 2.4886 - 1.081e-7 * d, w: 339.3939 + 2.97661e-5 * d, a: 9.55475, e: 0.055546 - 9.499e-9 * d, M: 316.967 + 0.0334442282 * d }),
-    uranus: (d) => ({ N: 74.0005 + 1.3978e-5 * d, i: 0.7733 + 1.9e-8 * d, w: 96.6612 + 3.0565e-5 * d, a: 19.18171 - 1.55e-8 * d, e: 0.047318 + 7.45e-9 * d, M: 142.5905 + 0.011725806 * d }),
-    neptune: (d) => ({ N: 131.7806 + 3.0173e-5 * d, i: 1.77 - 2.55e-7 * d, w: 272.8461 - 6.027e-6 * d, a: 30.05826 + 3.313e-8 * d, e: 0.008606 + 2.15e-9 * d, M: 260.2471 + 0.005995147 * d })
-  };
-
-  function sun(d) {
-    const w = 282.9404 + 4.70935e-5 * d, e = 0.016709 - 1.151e-9 * d, M = norm(356.047 + 0.9856002585 * d);
-    const E = kepler(M, e), xv = cos(E) - e, yv = Math.sqrt(1 - e * e) * sin(E);
-    const v = atan2(yv, xv), r = Math.sqrt(xv * xv + yv * yv), lon = norm(v + w);
-    return { lon, r, x: r * cos(lon), y: r * sin(lon), M, L: norm(M + w) };
-  }
-  function moon(d, S) {
-    const el = { N: 125.1228 - 0.0529538083 * d, i: 5.1454, w: 318.0634 + 0.1643573223 * d, a: 60.2666, e: 0.0549, M: 115.3654 + 13.0649929509 * d };
-    const p = rect(el);
-    let lon = atan2(p.y, p.x);
-    const Mm = norm(el.M), Ms = S.M, Lm = norm(el.M + el.w + el.N), D = norm(Lm - S.L), F = norm(Lm - el.N);
-    lon += -1.274 * sin(Mm - 2 * D) + 0.658 * sin(2 * D) - 0.186 * sin(Ms) - 0.059 * sin(2 * Mm - 2 * D) - 0.057 * sin(Mm - 2 * D + Ms)
-      + 0.053 * sin(Mm + 2 * D) + 0.046 * sin(2 * D - Ms) + 0.041 * sin(Mm - Ms) - 0.035 * sin(D) - 0.031 * sin(Mm + Ms)
-      - 0.015 * sin(2 * F - 2 * D) + 0.011 * sin(Mm - 4 * D);
-    return norm(lon);
-  }
-  // the Moon's true ascending node (Meeus 47.7 and the periodic terms that follow it)
-  function trueNode(t) {
-    const T = (t.getTime() / 86400000 + 2440587.5 - 2451545.0) / 36525;
-    const D = 297.8501921 + 445267.1114034 * T, M = 357.5291092 + 35999.0502909 * T, Mp = 134.9633964 + 477198.8675055 * T, F = 93.272095 + 483202.0175233 * T;
-    const mean = 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T;
-    return norm(mean - 1.4979 * sin(2 * (D - F)) - 0.15 * sin(M) - 0.1226 * sin(2 * D) + 0.1176 * sin(2 * F) - 0.0801 * sin(2 * (Mp - F)));
-  }
-  function pluto(d) {
-    const S = 50.03 + 0.033459652 * d, P = 238.95 + 0.003968789 * d;
-    const lon = 238.9508 + 0.00400703 * d - 19.799 * sin(P) + 19.848 * cos(P) + 0.897 * sin(2 * P) - 4.956 * cos(2 * P) + 0.61 * sin(3 * P) + 1.211 * cos(3 * P)
-      - 0.341 * sin(4 * P) - 0.19 * cos(4 * P) + 0.128 * sin(5 * P) - 0.034 * cos(5 * P) - 0.038 * sin(6 * P) + 0.031 * cos(6 * P) + 0.02 * sin(S - P) - 0.01 * cos(S - P);
-    const lat = -3.9082 - 5.453 * sin(P) - 14.975 * cos(P) + 3.527 * sin(2 * P) + 1.673 * cos(2 * P) - 1.051 * sin(3 * P) + 0.328 * cos(3 * P) + 0.179 * sin(4 * P)
-      - 0.292 * cos(4 * P) + 0.019 * sin(5 * P) + 0.1 * cos(5 * P) - 0.031 * sin(6 * P) - 0.026 * cos(6 * P) + 0.011 * cos(S - P);
-    const r = 40.72 + 6.68 * sin(P) + 6.9 * cos(P) - 1.18 * sin(2 * P) - 0.03 * cos(2 * P) + 0.15 * sin(3 * P) - 0.14 * cos(3 * P);
-    // the linear term already carries precession (checked against JPL Horizons, 1955–2026)
-    return { x: r * cos(lat) * cos(lon), y: r * cos(lat) * sin(lon), z: r * sin(lat) };
-  }
-  function planet(k, d) {
-    if (k === 'pluto') return pluto(d);
-    const p = rect(ELEMENTS[k](d));
-    if (k === 'jupiter' || k === 'saturn' || k === 'uranus') {
-      const Mj = norm(ELEMENTS.jupiter(d).M), Ms = norm(ELEMENTS.saturn(d).M), Mu = norm(ELEMENTS.uranus(d).M);
-      const lat = Math.asin(p.z / p.r) / RAD;
-      let lon = atan2(p.y, p.x);
-      if (k === 'jupiter') lon += -0.332 * sin(2 * Mj - 5 * Ms - 67.6) - 0.056 * sin(2 * Mj - 2 * Ms + 21) + 0.042 * sin(3 * Mj - 5 * Ms + 21) - 0.036 * sin(Mj - 2 * Ms) + 0.022 * cos(Mj - Ms) + 0.023 * sin(2 * Mj - 3 * Ms + 52) - 0.016 * sin(Mj - 5 * Ms - 69);
-      if (k === 'saturn') lon += 0.812 * sin(2 * Mj - 5 * Ms - 67.6) - 0.229 * cos(2 * Mj - 4 * Ms - 2) + 0.119 * sin(Mj - 2 * Ms - 3) + 0.046 * sin(2 * Mj - 6 * Ms - 69) + 0.014 * sin(Mj - 3 * Ms + 32);
-      if (k === 'uranus') lon += 0.04 * sin(Ms - 2 * Mu + 6) + 0.035 * sin(Ms - 3 * Mu + 33) - 0.015 * sin(Mj - Mu + 20);
-      return { x: p.r * cos(lat) * cos(lon), y: p.r * cos(lat) * sin(lon), z: p.r * sin(lat) };
-    }
-    return p;
-  }
-  const BODIES = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
-  function positions(t) {
-    const d = dayNo(t), S = sun(d), out = { sun: S.lon, earth: norm(S.lon + 180) };
-    out.moon = moon(d, S);
-    out.node = trueNode(t); out.snode = norm(out.node + 180);
-    BODIES.forEach((k) => { const p = planet(k, d); out[k] = atan2(p.y + S.y, p.x + S.x); });
-    return out;
-  }
-  const sunAt = (t) => sun(dayNo(t)).lon;
-  // the moment the Sun was `arc` degrees of longitude earlier (Human Design's design moment: 88°, about 88 days)
-  function sunBefore(t, arc = 88) {
-    const target = norm(sunAt(t) - arc);
-    let ms = t.getTime() - arc * 1.0146 * 86400000;
-    for (let i = 0; i < 40; i++) {
-      const diff = ((sunAt(new Date(ms)) - target + 540) % 360) - 180;   // degrees ahead of the target
-      if (Math.abs(diff) < 1e-6) break;
-      ms -= (diff / 0.9856) * 86400000;
-    }
-    return new Date(ms);
-  }
-  // local wall time in an IANA time zone → the UTC instant (the browser's own time-zone database, including past daylight time)
-  function zonedToUTC(y, mo, da, h, mi, tz) {
-    const guess = Date.UTC(y, mo - 1, da, h, mi);
-    const off = (ms) => {
-      const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms));
-      const g = (k) => +p.find((x) => x.type === k).value;
-      return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'), g('second')) - ms;
-    };
-    let ms = guess - off(guess);
-    ms = guess - off(ms);
-    return new Date(ms);
-  }
-  root.MyoEphem = { positions, sunBefore, zonedToUTC, norm, dayNo };
-})(typeof window !== 'undefined' ? window : globalThis);
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — DESIGN CHART: a Human Design–style chart from your birth date, time and place ═══
-   A self-discovery map, for reflection. Human Design is a modern system (1987) that blends astrology, the I Ching,
-   Kabbalah and the chakras; it has not been tested scientifically. Myo says so plainly, leaves out the system's
-   claims about organs and health, and never uses the chart in scores, plans or Myo AI.
-   How it is calculated
-   · Birth moment: the local date and time in the chosen IANA time zone (the browser's own time-zone database,
-     past daylight-saving time included) → UTC. Birthplace is kept as a label only; nothing is looked up online.
-   · Design moment: when the Sun stood 88° of longitude earlier (about 88 days before birth).
-   · At both moments: geocentric tropical longitudes of the Sun, Earth, true lunar nodes, Moon and planets
-     (js/ephem.js, within about 2.5 arcminutes of NASA JPL Horizons, 1955–2026).
-   · The wheel: 64 gates of 5.625° from gate 41 at 2°00′ Aquarius (302°), six lines of 0.9375° each.
-   · Nine centers and 36 channels: a channel is defined when both of its gates are active; a center is defined
-     when it is part of a defined channel. Type, authority, profile, definition and the incarnation cross follow
-     the system's published rules.
-   Birth details and the chart stay on this device (localStorage "myo-design"): never synced, never sent. */
-(function () {
-  'use strict';
-  const { esc, icon, pill } = OS;
-  const KEY = 'myo-design';
-  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
-  const write = (d) => { try { if (d) localStorage.setItem(KEY, JSON.stringify(d)); else localStorage.removeItem(KEY); } catch { /* memory only */ } };
-
-  /* ── the system's tables ── */
-  const WHEEL = [41, 19, 13, 49, 30, 55, 37, 63, 22, 36, 25, 17, 21, 51, 42, 3, 27, 24, 2, 23, 8, 20, 16, 35, 45, 12, 15, 52, 39, 53, 62, 56, 31, 33, 7, 4, 29, 59, 40, 64, 47, 6, 46, 18, 48, 57, 32, 50, 28, 44, 1, 43, 14, 34, 9, 5, 26, 11, 10, 58, 38, 54, 61, 60];
-  const HEX = ['', 'The Creative', 'The Receptive', 'Difficulty at the Beginning', 'Youthful Folly', 'Waiting', 'Conflict', 'The Army', 'Holding Together', 'Taming Power of the Small', 'Treading', 'Peace', 'Standstill', 'Fellowship', 'Possession in Great Measure', 'Modesty', 'Enthusiasm', 'Following', 'Work on What Has Been Spoiled', 'Approach', 'Contemplation', 'Biting Through', 'Grace', 'Splitting Apart', 'Return', 'Innocence', 'Taming Power of the Great', 'Nourishment', 'Preponderance of the Great', 'The Abysmal', 'The Clinging', 'Influence', 'Duration', 'Retreat', 'Power of the Great', 'Progress', 'Darkening of the Light', 'The Family', 'Opposition', 'Obstruction', 'Deliverance', 'Decrease', 'Increase', 'Breakthrough', 'Coming to Meet', 'Gathering Together', 'Pushing Upward', 'Oppression', 'The Well', 'Revolution', 'The Cauldron', 'The Arousing', 'Keeping Still', 'Development', 'The Marrying Maiden', 'Abundance', 'The Wanderer', 'The Gentle', 'The Joyous', 'Dispersion', 'Limitation', 'Inner Truth', 'Preponderance of the Small', 'After Completion', 'Before Completion'];
-  const CENTERS = {
-    head: ['Head', [64, 61, 63], 'Inspiration, questions and mental pressure'],
-    ajna: ['Ajna', [47, 24, 4, 17, 43, 11], 'Thinking, concepts and making sense of things'],
-    throat: ['Throat', [62, 23, 56, 35, 12, 45, 33, 8, 31, 20, 16], 'Speaking, expressing and acting'],
-    g: ['G', [1, 13, 25, 46, 2, 15, 10, 7], 'Identity, direction and love'],
-    heart: ['Heart (Ego)', [21, 40, 26, 51], 'Willpower, promises and self-worth'],
-    spleen: ['Spleen', [48, 57, 44, 50, 32, 28, 18], 'Instinct and body awareness in the moment'],
-    sp: ['Solar plexus', [6, 37, 22, 36, 30, 55, 49], 'Emotions, moods and the emotional wave'],
-    sacral: ['Sacral', [5, 14, 29, 59, 9, 3, 42, 27, 34], 'Life force, work energy and gut response'],
-    root: ['Root', [53, 60, 52, 19, 39, 41, 58, 38, 54], 'Drive and pressure to get things moving']
-  };
-  const CENTER_OF = {}; Object.entries(CENTERS).forEach(([k, [, gs]]) => gs.forEach((g) => { CENTER_OF[g] = k; }));
-  const CHANNELS = [[1, 8, 'Inspiration'], [2, 14, 'The Beat'], [3, 60, 'Mutation'], [4, 63, 'Logic'], [5, 15, 'Rhythm'], [6, 59, 'Intimacy'], [7, 31, 'The Alpha'], [9, 52, 'Concentration'], [10, 20, 'Awakening'], [10, 34, 'Exploration'], [10, 57, 'Perfected Form'], [11, 56, 'Curiosity'], [12, 22, 'Openness'], [13, 33, 'The Prodigal'], [16, 48, 'The Wavelength'], [17, 62, 'Acceptance'], [18, 58, 'Judgment'], [19, 49, 'Synthesis'], [20, 34, 'Charisma'], [20, 57, 'The Brainwave'], [21, 45, 'Money'], [23, 43, 'Structuring'], [24, 61, 'Awareness'], [25, 51, 'Initiation'], [26, 44, 'Surrender'], [27, 50, 'Preservation'], [28, 38, 'Struggle'], [29, 46, 'Discovery'], [30, 41, 'Recognition'], [32, 54, 'Transformation'], [34, 57, 'Power'], [35, 36, 'Transitoriness'], [37, 40, 'Community'], [39, 55, 'Emoting'], [42, 53, 'Maturation'], [47, 64, 'Abstraction']];
-  const BODIES = [['sun', 'Sun'], ['earth', 'Earth'], ['node', 'North node'], ['snode', 'South node'], ['moon', 'Moon'], ['mercury', 'Mercury'], ['venus', 'Venus'], ['mars', 'Mars'], ['jupiter', 'Jupiter'], ['saturn', 'Saturn'], ['uranus', 'Uranus'], ['neptune', 'Neptune'], ['pluto', 'Pluto']];
-  const MOTORS = ['sacral', 'heart', 'sp', 'root'];
-  const TYPES = {
-    Generator: ['To respond', 'Satisfaction', 'Frustration', 'Steady, renewable energy for work you love. In the system, life goes best when you wait for something to respond to, and let a gut yes or no decide.'],
-    'Manifesting Generator': ['To respond, then inform', 'Satisfaction and peace', 'Frustration and anger', 'Fast, multi-track energy. In the system, you respond first, then tell the people affected before you move, and skipping steps is part of how you work.'],
-    Manifestor: ['To inform', 'Peace', 'Anger', 'Energy to start things on your own. In the system, telling people before you act removes resistance.'],
-    Projector: ['Wait for the invitation', 'Success', 'Bitterness', 'A gift for seeing and guiding others and systems. In the system, your insight lands best when you are recognised and invited, and rest matters.'],
-    Reflector: ['Wait a lunar cycle', 'Surprise', 'Disappointment', 'Open to everything around you, mirroring the health of your community. In the system, big decisions wait about 28 days, and where you live matters most.']
-  };
-  const AUTH = {
-    Emotional: 'Ride your emotional wave: clarity comes over time, not in the moment. Sleep on big decisions.',
-    Sacral: 'Your gut response in the moment, the "uh-huh" or "un-un", before your mind weighs in.',
-    Splenic: 'A quiet, one-time instinct in the moment. It speaks once and does not repeat.',
-    'Ego manifested': 'What you truly want and will commit to, said out loud.',
-    'Ego projected': 'What you want, heard in your own words when you talk it through with someone you trust.',
-    'Self-projected': 'Hear yourself talk it through: your direction shows in what you say.',
-    'Mental (none inside)': 'No inner authority: talk decisions through with trusted people and notice how the places feel.',
-    Lunar: 'Take a full moon cycle, about 28 days, and talk it through before deciding.'
-  };
-  const LINES = ['', 'Investigator', 'Hermit', 'Martyr', 'Opportunist', 'Heretic', 'Role model'];
-
-  /* ── calculation ── */
-  const gateOf = (lon) => {
-    const x = ((lon - 302) % 360 + 360) % 360, i = Math.floor(x / 5.625), into = x - i * 5.625, line = Math.floor(into / 0.9375) + 1;
-    const edge = Math.min(into % 0.9375, 0.9375 - (into % 0.9375)) * 60;   // arcminutes to the nearest line boundary
-    return { gate: WHEEL[i], line, edge };
-  };
-  function activations(t) {
-    const P = window.MyoEphem.positions(t);
-    return BODIES.map(([k, n]) => ({ k, n, lon: P[k], ...gateOf(P[k]) }));
-  }
-  function chart(d) {
-    const E = window.MyoEphem;
-    const [y, mo, da] = d.date.split('-').map(Number), [h, mi] = (d.time || '12:00').split(':').map(Number);
-    const birth = E.zonedToUTC(y, mo, da, h, mi, d.tz || 'UTC'), design = E.sunBefore(birth, 88);
-    const pers = activations(birth), des = activations(design);
-    const active = {}; pers.forEach((a) => { active[a.gate] = (active[a.gate] || '') + 'p'; }); des.forEach((a) => { active[a.gate] = (active[a.gate] || '') + 'd'; });
-    const defined = CHANNELS.filter(([a, b]) => active[a] && active[b]);
-    const centers = new Set(defined.flatMap(([a, b]) => [CENTER_OF[a], CENTER_OF[b]]));
-    // connected groups of defined centers
-    const adj = {}; defined.forEach(([a, b]) => { const x = CENTER_OF[a], z = CENTER_OF[b]; (adj[x] = adj[x] || new Set()).add(z); (adj[z] = adj[z] || new Set()).add(x); });
-    const seen = new Set(), groups = [];
-    centers.forEach((c) => { if (seen.has(c)) return; const g = [], st = [c]; seen.add(c); while (st.length) { const x = st.pop(); g.push(x); (adj[x] || []).forEach((z) => { if (!seen.has(z)) { seen.add(z); st.push(z); } }); } groups.push(g); });
-    const groupOf = (c) => groups.find((g) => g.includes(c)) || [];
-    const motorToThroat = centers.has('throat') && groupOf('throat').some((c) => MOTORS.includes(c));
-    const type = !centers.size ? 'Reflector' : centers.has('sacral') ? (motorToThroat ? 'Manifesting Generator' : 'Generator') : motorToThroat ? 'Manifestor' : 'Projector';
-    const linked = (a, b) => defined.some(([x, z]) => (CENTER_OF[x] === a && CENTER_OF[z] === b) || (CENTER_OF[x] === b && CENTER_OF[z] === a));
-    const authority = centers.has('sp') ? 'Emotional' : centers.has('sacral') ? 'Sacral' : centers.has('spleen') ? 'Splenic'
-      : centers.has('heart') ? (linked('heart', 'throat') ? 'Ego manifested' : 'Ego projected')
-      : centers.has('g') && linked('g', 'throat') ? 'Self-projected' : type === 'Reflector' ? 'Lunar' : 'Mental (none inside)';
-    const pSun = pers[0], dSun = des[0], profile = `${pSun.line}/${dSun.line}`;
-    const angle = profile === '4/1' ? 'Juxtaposition' : ['5/1', '5/2', '6/2', '6/3'].includes(profile) ? 'Left angle' : 'Right angle';
-    const def = ['No definition', 'Single definition', 'Split definition', 'Triple split', 'Quadruple split'][groups.length] || `${groups.length} groups`;
-    const cusp = [...pers, ...des].filter((a) => a.edge < (a.k === 'node' || a.k === 'snode' ? 8 : a.k === 'moon' ? 4 : 3));
-    return { birth, design, pers, des, active, defined, centers, type, authority, profile, angle, def, cross: [pers[0].gate, pers[1].gate, des[0].gate, des[1].gate], cusp };
-  }
-
-  /* ── the drawing ── */
-  const POS = { head: [160, 40], ajna: [160, 108], throat: [160, 178], g: [160, 250], heart: [222, 274], spleen: [58, 322], sp: [262, 322], sacral: [160, 332], root: [160, 404] };
-  function shape(k, on) {
-    const [x, y] = POS[k], cls = `dc-c ${on ? 'on' : ''}`;
-    const tri = (pts) => `<polygon class="${cls}" points="${pts.map((p) => p.join(',')).join(' ')}"/>`;
-    if (k === 'head') return tri([[x, y - 24], [x + 26, y + 20], [x - 26, y + 20]]);
-    if (k === 'ajna') return tri([[x - 26, y - 20], [x + 26, y - 20], [x, y + 24]]);
-    if (k === 'g') return `<polygon class="${cls}" points="${x},${y - 28} ${x + 28},${y} ${x},${y + 28} ${x - 28},${y}"/>`;
-    if (k === 'heart') return tri([[x - 14, y + 12], [x + 16, y - 16], [x + 16, y + 14]]);
-    if (k === 'spleen') return tri([[x - 22, y - 28], [x + 26, y], [x - 22, y + 28]]);
-    if (k === 'sp') return tri([[x + 22, y - 28], [x - 26, y], [x + 22, y + 28]]);
-    const s = k === 'throat' ? 22 : 24;
-    return `<rect class="${cls}" x="${x - s}" y="${y - s}" width="${s * 2}" height="${s * 2}" rx="5"/>`;
-  }
-  function svg(c) {
-    const pairs = {};
-    CHANNELS.forEach((ch) => { const k = [CENTER_OF[ch[0]], CENTER_OF[ch[1]]].sort().join('-'); (pairs[k] = pairs[k] || []).push(ch); });
-    const col = (g) => { const a = c.active[g] || ''; return a.includes('p') && a.includes('d') ? 'both' : a.includes('p') ? 'p' : a.includes('d') ? 'd' : ''; };
-    let lines = '', labels = '';
-    Object.values(pairs).forEach((list) => list.forEach((ch, i) => {
-      const [ga, gb] = ch, [x1, y1] = POS[CENTER_OF[ga]], [x2, y2] = POS[CENTER_OF[gb]];
-      const len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len, off = (i - (list.length - 1) / 2) * 7;
-      const ax = x1 + nx * off, ay = y1 + ny * off, bx = x2 + nx * off, by = y2 + ny * off, mx = (ax + bx) / 2, my = (ay + by) / 2;
-      const seg = (sx, sy, ex, ey, g) => { const k = col(g); if (k === 'both') return `<line class="dc-l p" x1="${sx + nx * 1.4}" y1="${sy + ny * 1.4}" x2="${ex + nx * 1.4}" y2="${ey + ny * 1.4}"/><line class="dc-l d" x1="${sx - nx * 1.4}" y1="${sy - ny * 1.4}" x2="${ex - nx * 1.4}" y2="${ey - ny * 1.4}"/>`; return `<line class="dc-l ${k || 'off'}" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}"><title>Gate ${g}</title></line>`; };
-      lines += seg(ax, ay, mx, my, ga) + seg(mx, my, bx, by, gb);
-      [[ga, ax, ay, bx, by], [gb, bx, by, ax, ay]].forEach(([g, sx, sy, ex, ey]) => { if (!c.active[g]) return; const f = 34 / len; labels += `<text class="dc-g" x="${sx + (ex - sx) * f}" y="${sy + (ey - sy) * f + 3}">${g}</text>`; });
-    }));
-    const shapes = Object.keys(POS).map((k) => shape(k, c.centers.has(k))).join('');
-    return `<svg class="dc-svg" viewBox="0 0 320 440" role="img" aria-label="Chart: ${c.centers.size} of 9 centers defined, ${c.defined.length} channels">${lines}${shapes}${labels}</svg>`;
-  }
-
-  /* ── page ── */
-  const D = { edit: false };
-  const zones = () => { try { return Intl.supportedValuesOf('timeZone'); } catch { return ['UTC']; } };
-  const hereTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
-  const fmtWhen = (t, tz) => { try { return t.toLocaleString(undefined, { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' }); } catch { return t.toISOString(); } };
-  function form(d) {
-    const tz = (d && d.tz) || hereTz();
-    return `<section class="card"><div class="card-h"><h2>${d ? 'Change your birth details' : 'Your birth details'}</h2><span class="muted small">Kept on this device only</span></div>
-      <form data-submit="dc-save" class="form-grid">
-        <label class="field" for="dc-name"><span>Chart name (optional)</span><input id="dc-name" name="name" maxlength="40" value="${esc((d && d.name) || '')}" placeholder="Me"></label>
-        <label class="field" for="dc-date"><span>Date of birth</span><input id="dc-date" name="date" type="date" required min="1900-01-01" max="2099-12-31" value="${esc((d && d.date) || '')}"></label>
-        <label class="field" for="dc-time"><span>Time of birth, as on your birth record</span><input id="dc-time" name="time" type="time" value="${esc((d && d.time) || '')}"></label>
-        <label class="field" for="dc-tz"><span>Time zone where you were born</span><select id="dc-tz" name="tz">${zones().map((z) => `<option ${z === tz ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select><small class="su-why">Pick the nearest city in the same zone. Past daylight-saving time is applied automatically.</small></label>
-        <label class="field" for="dc-place"><span>Birthplace (optional)</span><input id="dc-place" name="place" maxlength="60" value="${esc((d && d.place) || '')}" placeholder="City, country"><small class="su-why">A label for you. Myo doesn’t look it up.</small></label>
-        <label class="dc-unk"><input type="checkbox" name="unk" ${d && d.unknown ? 'checked' : ''}> I don’t know my birth time</label>
-        <div class="form-end"><button class="btn">${d ? 'Update chart' : 'Draw my chart'}</button>${d ? '<button type="button" class="btn ghost" data-act="dc-cancel">Cancel</button>' : ''}</div></form>
-      <p class="fine">The exact time matters: the Moon moves through a gate in about ten hours, and the line can change in under two. Without a time, Myo uses noon and marks what could differ.</p></section>`;
-  }
-  function honest() {
-    return `<section class="card dc-honest" role="note"><div class="card-h"><h2>What this is, honestly</h2>${pill('muted', 'Reflection, not science')}</div>
-      <p class="small">Human Design was created in 1987. It combines astrology (where the Sun, Moon and planets were at your birth and about 88 days before), the I Ching’s 64 hexagrams, the Kabbalah tree of life and the chakra system. It has not been tested in scientific studies, and there is no evidence it predicts personality, health or success.</p>
-      <ul class="small"><li>Use it as a prompt to reflect on how you make decisions and use your energy, the way people use a personality quiz.</li><li>Myo leaves out the system’s claims about organs and health, and never uses your chart in scores, plans, insights or Myo AI.</li><li>Don’t use it for medical, money, relationship or work decisions on its own.</li></ul>
-      <p class="fine">The positions are real astronomy: the Sun, Moon, lunar nodes and planets at your birth, within about 2.5 arcminutes of NASA JPL’s ephemeris. The meanings layered on top are the system’s, summarised in Myo’s own words.</p></section>`;
-  }
-  function table(c, which) {
-    const A = which === 'p' ? c.pers : c.des;
-    return `<table class="tbl dc-tbl"><thead><tr><th>Body</th><th class="num">Gate.line</th><th>Hexagram</th><th>Center</th></tr></thead><tbody>${A.map((a) => `<tr><td>${esc(a.n)}</td><td class="num"><b>${a.gate}.${a.line}</b>${c.cusp.includes(a) ? ' <span class="chip" title="Within a few arcminutes of the next line">near a line edge</span>' : ''}</td><td>${esc(HEX[a.gate])}</td><td>${esc(CENTERS[CENTER_OF[a.gate]][0])}</td></tr>`).join('')}</tbody></table>`;
-  }
-  function result(d) {
-    let c; try { c = chart(d); } catch (e) { return `<section class="card"><p class="acct-err">Couldn’t draw the chart: ${esc(e.message || e)}</p></section>`; }
-    const T = TYPES[c.type], open = Object.keys(CENTERS).filter((k) => !c.centers.has(k));
-    const timeNote = d.unknown ? '<div class="banner warn" role="note"><strong>No birth time.</strong> Noon was used. Your Moon, and any position marked “near a line edge”, could differ; type and authority may differ too if a channel depends on the Moon.</div>' : '';
-    return `${timeNote}<section class="card dc-sum"><div class="card-h"><h2>${esc(d.name || 'Your chart')}</h2><span class="muted small">${esc(fmtWhen(c.birth, d.tz))}${d.place ? ` · ${esc(d.place)}` : ''}</span></div>
-        <dl class="dc-dl"><div><dt>Type</dt><dd>${esc(c.type)}</dd></div><div><dt>Strategy</dt><dd>${esc(T[0])}</dd></div><div><dt>Authority</dt><dd>${esc(c.authority)}</dd></div><div><dt>Profile</dt><dd>${esc(c.profile)} <span class="muted small">${esc(LINES[c.pers[0].line])} / ${esc(LINES[c.des[0].line])}</span></dd></div><div><dt>Definition</dt><dd>${esc(c.def)}</dd></div><div><dt>Incarnation cross</dt><dd>${esc(c.angle)} · ${c.cross[0]}/${c.cross[1]} | ${c.cross[2]}/${c.cross[3]}</dd></div></dl>
-        <p class="small">${esc(T[3])}</p>
-        <p class="small"><b>Decide by:</b> ${esc(AUTH[c.authority])} <b>Signs you’re on track:</b> ${esc(T[1])}. <b>Signs you’re not:</b> ${esc(T[2])}.</p></section>
-      <div class="grid g-2 dc-grid"><section class="card"><div class="card-h"><h2>Your chart</h2><span class="dc-key small"><i class="p"></i>Birth (personality) <i class="d"></i>Design, 88° before</span></div>${svg(c)}
-          <p class="fine">Filled shapes are defined centers; lines are channels, drawn where a gate is active. Design moment: ${esc(fmtWhen(c.design, d.tz))}.</p></section>
-        <section class="card"><div class="card-h"><h2>Centers</h2><span class="muted small">${c.centers.size} defined, ${open.length} open</span></div>
-          <ul class="dc-centers">${Object.entries(CENTERS).map(([k, [n, , m]]) => `<li class="${c.centers.has(k) ? 'on' : ''}"><b>${esc(n)}</b> ${pill(c.centers.has(k) ? 'good' : 'muted', c.centers.has(k) ? 'Defined' : 'Open')}<span class="small muted block">${esc(m)}. ${c.centers.has(k) ? 'In the system, a consistent way you work.' : 'In the system, where you take in and amplify others.'}</span></li>`).join('')}</ul>
-          ${c.defined.length ? `<h3 class="dc-h3">Channels</h3><ul class="dc-ch">${c.defined.map(([a, b, n]) => `<li><b class="num">${a}–${b}</b> ${esc(n)}</li>`).join('')}</ul>` : '<p class="small muted">No defined channels.</p>'}</section></div>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Birth (personality)</h2><span class="muted small">Conscious, in the system</span></div>${table(c, 'p')}</section>
-        <section class="card"><div class="card-h"><h2>Design</h2><span class="muted small">Unconscious, in the system</span></div>${table(c, 'd')}</section></div>
-      <div class="row"><button class="btn ghost sm" data-act="dc-edit">Change birth details</button><button class="link small" data-act="dc-del">Delete my chart from this device</button></div>`;
-  }
-  OS.register('design', {
-    title: 'Design chart', icon: 'model',
-    render() {
-      const d = read();
-      return `${OS.ui.head('Self-discovery', 'Design chart', 'A Human Design–style chart from your birth date, time and place: your type, strategy, authority and profile. For reflection, not health.')}
-        ${!d || D.edit ? form(d) : result(d)}${honest()}`;
-    }
-  });
-  OS.act('dc-save', (f) => {
-    const E = f.elements, date = E.date.value, unk = E.unk.checked, time = unk ? '12:00' : E.time.value;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { OS.toast('Enter your date of birth'); return; }
-    if (!unk && !time) { OS.toast('Enter your birth time, or tick “I don’t know my birth time”'); return; }
-    const y = +date.slice(0, 4); if (y < 1900 || y > 2099) { OS.toast('Myo draws charts for births from 1900 to 2099'); return; }
-    write({ name: E.name.value.trim().slice(0, 40), date, time, tz: E.tz.value, place: E.place.value.trim().slice(0, 60), unknown: unk, at: new Date().toISOString() });
-    D.edit = false; OS.render(); OS.toast('Chart drawn. It stays on this device.');
-  });
-  OS.act('dc-edit', () => { D.edit = true; OS.render(); });
-  OS.act('dc-cancel', () => { D.edit = false; OS.render(); });
-  OS.act('dc-del', () => { write(null); D.edit = false; OS.render(); OS.toast('Your chart and birth details were deleted from this device'); });
-  OS.design = { read, chart, gateOf, WHEEL, CENTERS, CHANNELS };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — AFTER DEATH: caring for the body, the first hours, the choices, faith traditions and your wishes ═══
-   First hours  · expected and unexpected deaths, who confirms a death, what not to disturb, the legal steps in
-                  general terms, and the time-critical choices (tissue and organ donation)
-   Caring       · what happens to the body in the first days (Doctor mode has the biology), gentle care, keeping the
-                  body cool, the real infection risks and the myths, embalming and home funerals
-   Options      · burial, natural burial, cremation, water cremation, human composting, body donation, at sea
-   Faiths       · how twelve traditions care for the dead: timing, washing and preparing, burial or cremation, embalming
-                  and autopsy, organ donation. Summaries of widely described practice; families and communities differ
-   My wishes    · what you want, kept on this device only (localStorage "myo-afterdeath"), printable
-   Practical guidance and education, not legal or religious advice: rules differ by country, state and faith. */
-(function () {
-  'use strict';
-  const { esc, icon, pill } = OS;
-  const KEY = 'myo-afterdeath';
-  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
-  const write = (d) => { try { if (d) localStorage.setItem(KEY, JSON.stringify(d)); else localStorage.removeItem(KEY); } catch { /* memory only */ } };
-  const A = { tab: 'hours', faith: 'islam' };
-  const TABS = [['hours', 'The first hours'], ['care', 'Caring for the body'], ['options', 'Options for the body'], ['faith', 'Faith traditions'], ['wishes', 'My wishes'], ['sources', 'Sources']];
-  const li = (xs) => `<ul class="aft-list">${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;
-
-  /* ── the first hours ── */
-  function hours() {
-    return `<div class="grid g-2">
-      <section class="card"><div class="card-h"><h2>If the death was expected</h2>${pill('muted', 'At home, with hospice or palliative care')}</div>
-        ${li(['There is no emergency. Unless your care plan says otherwise, you don’t need to call emergency services.', 'Call the hospice team or the doctor. A nurse or doctor confirms the death and tells you what happens next.', 'Take your time. Many families sit with the person for hours, pray, or invite others to say goodbye.', 'Tell the team straight away about religious needs, such as who may touch the body, washing, or a burial within a day.'])}</section>
-      <section class="card"><div class="card-h"><h2>If it was sudden or you’re not sure</h2>${pill('warn', 'Call your emergency number')}</div>
-        ${li(['Call your local emergency number. If the person could still be alive, start CPR: <a href="#emergency">Emergency</a> has a CPR coach.', 'If the death was sudden, unexplained, violent or after an injury, don’t move, wash or tidy the body. The police, coroner or medical examiner may need to see things as they were.', 'Keep the medicines, notes and anything else that may explain what happened.'])}</section></div>
-      <section class="card"><div class="card-h"><h2>The legal steps, in general</h2><span class="muted small">Rules and deadlines differ by country, state and county</span></div>
-        <ol class="aft-steps"><li><b>Confirming the death.</b> A doctor, nurse or other authorised professional confirms it.</li><li><b>The cause of death.</b> A doctor completes a medical certificate. Sudden, unexplained, violent and some other deaths are reported to a coroner or medical examiner, who may order a post-mortem.</li><li><b>Registering the death.</b> It is registered with the authorities within a set time (in England and Wales, five days; in the US, the funeral director usually files the death certificate).</li><li><b>Permission for burial or cremation</b> follows registration. Then the funeral can go ahead.</li><li><b>Copies of the death certificate</b> are needed for banks, insurers, pensions and the will.</li></ol></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Time-critical choices</h2></div>
-        ${li(['<b>Organ donation</b> happens only in hospital, usually in intensive care, within minutes to hours. The hospital team raises it.', '<b>Tissue donation</b> (corneas, skin, bone, heart valves) is often possible within about a day of death, even after a death at home. Call your donation service quickly.', '<b>Whole-body donation</b> to a medical school usually has to be arranged in advance, and the school decides at the time whether it can accept.'])}</section>
-      <section class="card"><div class="card-h"><h2>Find these early</h2></div>
-        ${li(['The will, and who the executor is', 'An advance directive, funeral plan or written wishes (<button class="link" data-act="aft-tab" data-t="wishes">My wishes</button> in Myo)', 'Donor registration', 'The faith leader or community to call', 'Who must be told first'])}</section></div>`;
-  }
-
-  /* ── caring for the body ── */
-  function care() {
-    return `<section class="card"><div class="card-h"><h2>What happens in the first days</h2><a class="link small" href="#doctor">The biology in Doctor mode</a></div>
-        ${li(['The body cools by roughly 1 °C an hour at first, depending on the room and clothing.', 'Blood settles to the lowest parts within hours, leaving purple-red patches. This is normal.', 'Muscles stiffen from about 2 to 6 hours, most by 12 hours, and relax again over the next one to two days.', 'At room temperature, changes from decomposition start within a day or two, faster in heat. Cooling slows them.'])}
-        <p class="fine">Typical timings; they vary a lot with temperature, illness and body size.</p></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Gentle care at home</h2><span class="muted small">Only if your tradition allows it, and only if the death isn’t being investigated</span></div>
-        <ol class="aft-steps"><li>Wear disposable gloves and wash your hands afterwards.</li><li>Close the eyes with light pressure for a moment. A small damp cotton pad on each eyelid helps them stay closed.</li><li>Close the mouth. A rolled towel under the chin holds it until the jaw sets.</li><li>Lay the person flat on their back, with one pillow under the head. Straighten the legs and lay the arms by the sides before stiffness sets in.</li><li>Clean any soiling with a damp cloth. An incontinence pad underneath helps.</li><li>Remove jewellery only if the family wishes, and write down what was removed.</li><li>Cover with a sheet to the shoulders, or as your custom asks.</li></ol></section>
-      <section class="card"><div class="card-h"><h2>Keeping the body cool</h2></div>
-        ${li(['Turn the heating off, close curtains in sun, and open a window or use air conditioning.', 'A funeral home keeps the body refrigerated.', 'For a vigil at home, families use cooling pads or dry ice wrapped in cloth, never touching the skin. Dry ice gives off carbon dioxide: keep the room ventilated, handle it with gloves, and keep children and pets away.'])}
-        <h3 class="aft-h3">Embalming and home funerals</h3>
-        ${li(['Embalming is not required by law in most places for an ordinary death; it may be required for some transport across borders or long delays. Several faiths avoid it.', 'In the US, the FTC Funeral Rule says a funeral provider must give you an itemised price list and must not say embalming is required by law when it isn’t.', 'In many places families may keep the body at home for a few days and arrange the funeral themselves. Some places require a licensed funeral director for some steps.'])}</section></div>
-      <section class="card aft-myth"><div class="card-h"><h2>Infection: the real risks and the myths</h2></div>
-        <div class="grid g-2"><div>${li(['Most bodies carry no special infection risk to the people caring for them. The germs that cause most illnesses don’t survive long after death.', 'The main risk is contact with blood and body fluids (hepatitis B and C, HIV, gut infections): wear gloves, cover cuts, wash hands, and wash soiled linen on a hot cycle.', 'A few infections need trained teams and public-health rules for the body, such as Ebola and other viral haemorrhagic fevers, and cholera. Follow the instructions you are given.'])}</div>
-          <div>${li(['<b>Myth:</b> dead bodies after a disaster cause epidemics. They don’t (WHO, ICRC). Rushed mass graves aren’t needed for health and make identifying people harder.', '<b>Myth:</b> you must not touch someone who has died. In ordinary deaths, holding a hand or kissing goodbye is safe; washing your hands afterwards is enough.'])}</div></div></section>`;
-  }
-
-  /* ── options for the body ── */
-  const OPTIONS = [
-    ['Burial', 'A coffin or casket in a cemetery, often with a vault or liner. Embalming is optional in most places.', 'Uses land; embalming fluids and vaults add materials.', 'Everywhere'],
-    ['Natural (green) burial', 'No embalming, a shroud or biodegradable coffin, no vault; sometimes in protected woodland or meadow.', 'The body returns to the soil; some sites protect land.', 'Many countries; dedicated sites'],
-    ['Cremation', 'About 1 to 3 hours at roughly 760–980 °C; bone fragments are processed into the ashes returned to the family.', 'Uses fuel and releases carbon dioxide.', 'Everywhere'],
-    ['Water cremation', 'Alkaline hydrolysis: warm water and an alkali over several hours; the bones are returned like ashes.', 'Much less energy than flame cremation.', 'Some countries and a growing number of US states'],
-    ['Human composting', 'Natural organic reduction: the body becomes soil over about one to two months in a vessel with plant material.', 'Low energy; the soil can be returned to the family.', 'A growing number of US states (Washington was first, in 2019)'],
-    ['Body donation', 'Given to a medical school for teaching or research; remains are usually cremated and returned later.', 'Helps train doctors.', 'Usually arranged in advance'],
-    ['Burial at sea', 'A body or ashes committed to the sea under rules on distance and depth.', 'Varies.', 'Allowed under national rules (in the US, set by the EPA)']
-  ];
-  function options() {
-    return `<section class="card"><div class="card-h"><h2>Ways the body can be laid to rest</h2><span class="muted small">Check what’s legal where the person died</span></div>
-      <div class="tbl-wrap"><table class="tbl aft-tbl"><thead><tr><th>Option</th><th>What happens</th><th>Environment</th><th>Where</th></tr></thead><tbody>${OPTIONS.map(([n, w, e, x]) => `<tr><th scope="row">${esc(n)}</th><td>${esc(w)}</td><td>${esc(e)}</td><td>${esc(x)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="fine">Organ and tissue donation can come before any of these. Some faiths allow only some options: see <button class="link" data-act="aft-tab" data-t="faith">Faith traditions</button>.</p></section>`;
-  }
-
-  /* ── faith traditions: [key, name, timing, preparing, burial or cremation, embalming and autopsy, organ donation] ── */
-  const FAITHS = [
-    ['islam', 'Islam', 'Burial as soon as possible, usually within 24 hours.', 'The body is washed (ghusl) by Muslims of the same sex (a spouse may wash a spouse), wrapped in plain white cloth (kafan), and the funeral prayer (salat al-janazah) is said.', 'Burial; cremation is not permitted. The body is laid on its right side facing the qibla, and where the law allows, in a shroud without a coffin.', 'Usually avoided unless the law requires them; ask for a prompt release.', 'Many scholars and Islamic councils permit it to save a life; views differ.'],
-    ['judaism', 'Judaism', 'Burial quickly, traditionally within a day, but not on the Sabbath or major holy days.', 'The burial society (chevra kadisha) performs a ritual washing (tahara), by people of the same sex, and dresses the body in plain white shrouds. Someone stays with the body until burial (shmira).', 'Burial, traditionally in a plain wooden coffin. Orthodox and Conservative Judaism don’t permit cremation; Reform Judaism allows it.', 'Traditionally avoided unless the law requires them.', 'Widely supported across movements to save a life, often with a rabbi’s guidance.'],
-    ['catholic', 'Catholic Christianity', 'No fixed time; a vigil, funeral Mass and committal are usual.', 'Anointing of the sick and prayers before death where possible; the family may wash and dress the body or leave it to the funeral director.', 'Burial is preferred; cremation is permitted if not chosen against the faith. Ashes should rest in a sacred place such as a cemetery, not be scattered or kept at home (Vatican, 2016).', 'Allowed; embalming is a family choice.', 'Supported; the Church calls it an act of love.'],
-    ['orthodox', 'Orthodox Christianity', 'Usually within a few days, after prayers and a vigil.', 'The body is washed and dressed by family or the funeral director; prayers are read beside it.', 'Burial; cremation is generally not permitted.', 'Embalming varies by country and church.', 'Generally accepted as a gift; ask your priest.'],
-    ['protestant', 'Protestant Christianity', 'No fixed time.', 'Usually left to the funeral director; practice varies by church.', 'Burial or cremation, both widely accepted. Latter-day Saints generally prefer burial.', 'A family choice.', 'Supported by most churches.'],
-    ['hindu', 'Hinduism', 'Cremation usually within a day.', 'The family washes the body and dresses it, often in new white clothes, and lays it with the head to the south; a lamp is lit and prayers are said.', 'Cremation; young children and some holy people may be buried. The chief mourner, traditionally the eldest son, today often any close relative, begins the cremation. Ashes are later placed in a river, for many the Ganges.', 'Usually avoided unless the law requires them.', 'Generally accepted; giving is seen as a virtue. Views vary.'],
-    ['buddhist', 'Buddhism', 'Varies widely by tradition and country.', 'Many prefer the body be left undisturbed for some hours while prayers or chanting continue; some Tibetan traditions ask for up to three days where possible.', 'Cremation is common; burial is also practised.', 'Varies; ask the family’s teacher.', 'Often seen as generosity; some traditions worry about disturbing the body soon after death.'],
-    ['sikh', 'Sikhism', 'Cremation as soon as practical.', 'The family washes and dresses the body and keeps the five articles of faith (kakaars) on it, with uncut hair covered by a turban for men. Kirtan Sohila and Ardas are recited.', 'Cremation; burial or other means are acceptable where cremation isn’t possible. Ashes go into flowing water; no monuments.', 'Avoided unless the law requires them.', 'Supported by Sikh bodies as selfless service (seva).'],
-    ['bahai', 'Bahá’í Faith', 'Burial without undue delay.', 'The body is washed and wrapped in a shroud of silk or cotton; a burial ring is placed on the finger of those over 15, and the Prayer for the Dead is said.', 'Burial, not cremation, within an hour’s journey of the place of death.', 'Embalming avoided unless the law requires it.', 'Permitted.'],
-    ['jain', 'Jainism', 'Cremation, usually quickly.', 'Simple washing and dressing by the family, with prayers.', 'Cremation; ashes are placed in water.', 'Usually avoided.', 'Views vary; ask your community.'],
-    ['zoro', 'Zoroastrianism', 'Prompt, with prayers over several days.', 'The body is tended by trained bearers, with prayers and traditional rites.', 'Traditionally placed in a tower of silence (dakhma) so as not to defile earth or fire; today many communities use burial or cremation where towers aren’t available.', 'Varies.', 'Views vary; ask your priest.'],
-    ['secular', 'Humanist and secular', 'No fixed time.', 'As the family wishes.', 'Any option; often a celebrant-led ceremony about the person’s life.', 'A personal choice.', 'A personal choice; many support it.']
-  ];
-  function faith() {
-    const F = FAITHS.find((x) => x[0] === A.faith) || FAITHS[0];
-    const row = (h, t) => `<div class="aft-f"><dt>${h}</dt><dd>${esc(t)}</dd></div>`;
-    return `<div class="seg sm aft-faiths" role="tablist" aria-label="Traditions">${FAITHS.map(([k, n]) => `<button role="tab" class="${A.faith === k ? 'on' : ''}" aria-selected="${A.faith === k}" data-act="aft-faith" data-k="${k}">${esc(n)}</button>`).join('')}</div>
-      <section class="card"><div class="card-h"><h2>${esc(F[1])}</h2></div>
-        <dl class="aft-dl">${row('Timing', F[2])}${row('Preparing the body', F[3])}${row('Burial or cremation', F[4])}${row('Embalming and post-mortem', F[5])}${row('Organ donation', F[6])}</dl>
-        <p class="fine">A summary of widely described practice. Communities, countries and families differ: ask your faith leader or community. If a coroner or medical examiner must examine the body, tell them about religious needs early; many work to release the body quickly.</p></section>
-      <section class="card"><p class="small">Japan: almost everyone is cremated, and most funerals are Buddhist; family members pass the bones into the urn with chopsticks. Indigenous peoples: practices differ by nation and community, and some return remains to ancestral land; follow the family and the elders.</p></section>`;
-  }
-
-  /* ── my wishes ── */
-  const BODY = [['', 'Choose…'], ['burial', 'Burial'], ['natural', 'Natural (green) burial'], ['cremation', 'Cremation'], ['water', 'Water cremation'], ['compost', 'Human composting'], ['donate', 'Body donation to a medical school'], ['sea', 'Burial at sea'], ['undecided', 'Not decided yet']];
-  function wishes() {
-    const W = read() || {};
-    const f = (id, label, input) => `<label class="field" for="${id}"><span>${label}</span>${input}</label>`;
-    const t = (k, ph = '') => `<input id="aft-${k}" name="${k}" maxlength="200" value="${esc(W[k] || '')}" placeholder="${esc(ph)}">`;
-    return `<section class="card"><div class="card-h"><h2>My wishes</h2><span class="muted small">Kept on this device only${W.at ? ` · saved ${esc(new Date(W.at).toLocaleDateString())}` : ''}</span></div>
-      <p class="small">Writing your wishes down spares the people you love from guessing. Fill in only what you want; nothing here is legally binding. Tell someone where to find it, or print it and keep it with your will.</p>
-      <form data-submit="aft-save" class="form-grid">
-        ${f('aft-body', 'What should happen to my body', `<select id="aft-body" name="body">${BODY.map(([v, l]) => `<option value="${v}" ${W.body === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
-        ${f('aft-faith', 'Faith or tradition to follow', t('faith', 'e.g. Muslim, Catholic, humanist'))}
-        ${f('aft-rites', 'Rites, and who should prepare my body', t('rites', 'e.g. washing by my community'))}
-        ${f('aft-organ', 'Organ and tissue donation', `<select id="aft-organ" name="organ">${[['', 'Choose…'], ['yes', 'Yes'], ['some', 'Only some organs or tissues'], ['no', 'No'], ['undecided', 'Not decided']].map(([v, l]) => `<option value="${v}" ${W.organ === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
-        <label class="dc-unk"><input type="checkbox" name="registered" ${W.registered ? 'checked' : ''}> I’m on my country’s donor register</label>
-        ${f('aft-first', 'Who should be told first', t('first', 'Name and how to reach them'))}
-        ${f('aft-docs', 'Where my will and papers are', t('docs', 'e.g. with my solicitor, top drawer'))}
-        ${f('aft-ceremony', 'The ceremony I’d like', t('ceremony', 'Place, music, readings, who leads it'))}
-        ${f('aft-rest', 'Where my remains or ashes should go', t('rest', ''))}
-        ${f('aft-other', 'Anything else', t('other', ''))}
-        <div class="form-end"><button class="btn">Save my wishes</button>${read() ? '<button type="button" class="btn ghost" data-act="aft-print">Print</button>' : ''}</div></form>
-      ${read() ? '<p class="fine"><button class="link small" data-act="aft-del">Delete my wishes from this device</button></p>' : ''}
-      <p class="fine">An advance directive covers the care you want before death; ask your doctor or local health service how to make one where you live.</p></section>`;
-  }
-
-  /* ── sources ── */
-  function sources() {
-    return `<section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="small aft-src">
-      <li>ICRC, PAHO, WHO and IFRC. <i>Management of Dead Bodies after Disasters: A Field Manual for First Responders</i>, 2nd edition, 2016.</li>
-      <li>World Health Organization. <i>Infection prevention and control for the safe management of a dead body in the context of COVID-19</i>, interim guidance, 2020.</li>
-      <li>US Federal Trade Commission. <i>The FTC Funeral Rule</i> (16 CFR Part 453).</li>
-      <li>Congregation for the Doctrine of the Faith. <i>Ad resurgendum cum Christo</i>, on burial and the conservation of ashes, 2016.</li>
-      <li>Washington State Senate Bill 5001 (2019): natural organic reduction and alkaline hydrolysis.</li>
-      <li>The timings of changes after death follow Doctor mode’s <a href="#doctor">Cell to corpse</a> tab and its sources.</li></ol>
-      <p class="fine">Faith summaries describe widely published practice in each tradition and aren’t religious rulings. This page is general guidance, not legal advice: rules differ by country, state and county.</p></section>`;
-  }
-
-  OS.register('afterdeath', {
-    title: 'After death', icon: 'family',
-    render() {
-      const body = { hours, care, options, faith, wishes, sources }[A.tab]();
-      return `${OS.ui.head('Care and dignity', 'After death', 'What to do in the first hours, how to care for the body, the choices for laying someone to rest, how faiths honour the dead, and your own wishes.')}
-        <div class="seg kt-tabs" role="tablist" aria-label="After death">${TABS.map(([k, l]) => `<button role="tab" class="${A.tab === k ? 'on' : ''}" aria-selected="${A.tab === k}" data-act="aft-tab" data-t="${k}">${l}</button>`).join('')}</div>
-        <div class="aft">${body}</div>`;
-    }
-  });
-  OS.act('aft-tab', (el) => { A.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'hours'; OS.render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; });
-  OS.act('aft-faith', (el) => { A.faith = el.dataset.k; OS.render(); });
-  OS.act('aft-save', (f) => {
-    const E = f.elements, W = { at: new Date().toISOString(), registered: E.registered.checked };
-    ['body', 'faith', 'rites', 'organ', 'first', 'docs', 'ceremony', 'rest', 'other'].forEach((k) => { const v = String(E[k].value || '').trim().slice(0, 200); if (v) W[k] = v; });
-    write(W); OS.render(); OS.toast('Your wishes are saved on this device');
-  });
-  OS.act('aft-print', () => { try { window.print(); } catch { /* not available */ } });
-  OS.act('aft-del', () => { write(null); OS.render(); OS.toast('Your wishes were deleted from this device'); });
-  OS.afterdeath = { read };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — FACILITY OS: Myo for hospitals, clinics, therapy and rehab centers, wellness centers, gyms and clubs ═══
-   For the staff who run a facility. Five tabs:
-   · Setup         the facility's type, size, hours and services. The type chooses which Myo tools, integrations and
-                   compliance items apply (hospital, clinic, therapy and rehab, wellness or spa, gym or club, sports
-                   team, longevity clinic, employer)
-   · Recovery suite an equipment register (12 modalities: hyperbaric, cryotherapy, cold plunge, sauna, infrared,
-                   contrast, red light, compression, percussion, float, PEMF, hot tub) with cleaning and service dates,
-                   a live board with session timers against each modality's usual limit, and session logging
-   · Members       a roster kept on this device, each member's safety screen (19 questions → for each modality: clear,
-                   staff check, a clinician's OK first, or not today), rescreening every 90 days, and the link to the
-                   member's own Myo: an integration key the member creates (Integrations › API, scope sessions:write
-                   and optionally observations:write), so each logged session, with any vitals taken, goes straight
-                   into the member's Myo through the Ingest API (supabase/functions/ingest)
-   · Integrations  what connects today and what is planned, for each kind of facility: member link, sessions and vitals
-                   in, FHIR R4, HL7 v2 and CSV in, SMART on FHIR record connect, FHIR export, webhooks out, wearables,
-                   Bluetooth, Microsoft 365, booking systems, EHR write-back, shared facility accounts (built in)
-   · Reports       sessions and minutes by modality, use of each unit against open hours, before-and-after ratings,
-                   screening outcomes, a safety incident log, and CSV export
-   A screening aid and an operations log, not a medical assessment: the facility's protocols and a clinician's judgment
-   come first. Web only (left out of the app-store builds).
-   Where records live
-   · This device only (localStorage "myo-facility"), until the facility signs in and creates a facility account.
-   · A shared facility account (supabase/migrations/20261219120000_facility_accounts.sql): owners, managers and staff
-     signed in with their Myo accounts share one roster, board and log. Each device keeps a copy
-     (localStorage "myo-facility@<id>") and syncs record by record: every change is sent at once through facility_put
-     (queued in "myo-facility-q@<id>" while offline), and changes from other staff are pulled through facility_pull every
-     15 seconds while the page is open. The newest write of a record wins; a record with an unsent local change isn't
-     overwritten by a pull. Owners and managers change the setup and the staff list; every staff change is audited. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey, addDays, fmtDate, uid } = OS;
-  const KEY = 'myo-facility';
-  const EMPTY = () => ({ profile: {}, units: [], members: [], sessions: [], incidents: [], active: [] });
-  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { return null; } return null; };
-  // the facility account in use on this device (null: this device only)
-  const FA = { cur: ls('myo-facility-cur') || null, list: null, staff: null, role: null, name: '', err: '', busy: '', lastPull: null, syncAt: null, timer: null, confirm: null };
-  const keyOf = () => (FA.cur ? `${KEY}@${FA.cur}` : KEY);
-  const read = () => { try { return Object.assign(EMPTY(), JSON.parse(ls(keyOf()) || 'null') || {}); } catch { return EMPTY(); } };
-  const write = (d) => { try { localStorage.setItem(keyOf(), JSON.stringify(d)); } catch { OS.toast('This browser couldn’t save. Check its storage settings.'); } };
-  const edit = (fn) => { const before = read(), d = read(); fn(d); write(d); OS.render(); if (FA.cur) share(before, d); };
-  const F = { tab: 'setup', screenFor: null, endFor: null, memberOpen: null, keyFor: null };
-
-  /* ── sync with a shared facility account ── */
-  const KINDS = { unit: 'units', member: 'members', session: 'sessions', incident: 'incidents', active: 'active' };
-  // what changed between two copies of the records: one {kind, id, data, deleted} per added, changed or removed record
-  function diff(a, b) {
-    const out = [];
-    Object.entries(KINDS).forEach(([kind, k]) => {
-      const A = new Map((a[k] || []).map((x) => [x.id, x])), B = new Map((b[k] || []).map((x) => [x.id, x]));
-      B.forEach((x, id) => { if (!A.has(id) || JSON.stringify(A.get(id)) !== JSON.stringify(x)) out.push({ kind, id, data: x, deleted: false }); });
-      A.forEach((x, id) => { if (!B.has(id)) out.push({ kind, id, data: x, deleted: true }); });
-    });
-    return out;
-  }
-  // records pulled from the account, applied to the device copy; records with an unsent local change are left alone
-  function applyRows(d, rows, pending = new Set()) {
-    rows.forEach((r) => {
-      const k = KINDS[r.kind]; if (!k || pending.has(`${r.kind}:${r.id}`)) return;
-      const list = d[k] = d[k] || [], i = list.findIndex((x) => x.id === r.id);
-      if (r.deleted) { if (i >= 0) list.splice(i, 1); }
-      else { const x = { ...r.data, id: r.id }; if (i >= 0) list[i] = x; else list.push(x); }
-    });
-    return d;
-  }
-  const qKey = () => `myo-facility-q@${FA.cur}`;
-  const queue = () => { try { return JSON.parse(ls(qKey()) || '[]'); } catch { return []; } };
-  const signedIn = () => !!(OS.auth && OS.auth.user);
-  const rpc = async (name, args) => { const r = OS.auth && OS.auth.rpc ? await OS.auth.rpc(name, args) : { data: null, error: 'Sign in first.' }; if (r.error && /switched on/.test(r.error)) r.error = 'Shared facility accounts aren’t switched on for this Myo project yet (the facility_accounts migration needs deploying).'; return r; };
-  function share(before, after) {
-    const ch = diff(before, after); if (!ch.length && JSON.stringify(before.profile) === JSON.stringify(after.profile)) return;
-    if (ch.length) { const q = queue().filter((x) => !ch.some((c) => c.kind === x.kind && c.id === x.id)).concat(ch); ls(qKey(), JSON.stringify(q.slice(-5000))); }
-    if (JSON.stringify(before.profile) !== JSON.stringify(after.profile) && ['owner', 'manager'].includes(FA.role)) rpc('facility_set_profile', { p_facility: FA.cur, p_name: after.profile.name || FA.name || 'Facility', p_profile: after.profile }).then((r) => { if (r.error) { FA.err = r.error; paint(); } else FA.name = after.profile.name || FA.name; });
-    flush();
-  }
-  async function flush() {
-    if (!FA.cur || !signedIn() || FA.busy === 'flush') return;
-    let q = queue(); if (!q.length) return;
-    FA.busy = 'flush';
-    try {
-      while (q.length) {
-        const batch = q.slice(0, 500), r = await rpc('facility_put', { p_facility: FA.cur, p_items: batch });
-        if (r.error) { FA.err = r.error; break; }
-        q = queue().filter((x) => !batch.some((b) => b.kind === x.kind && b.id === x.id && JSON.stringify(b) === JSON.stringify(x))); ls(qKey(), JSON.stringify(q));
-        FA.err = ''; FA.syncAt = Date.now();
-      }
-    } finally { FA.busy = ''; paint(); }
-  }
-  async function pull() {
-    if (!FA.cur || !signedIn() || FA.busy) return;
-    FA.busy = 'pull';
-    try {
-      await flush(); FA.busy = 'pull';
-      const since = FA.lastPull ? new Date(Date.parse(FA.lastPull) - 30000).toISOString() : null;
-      const r = await rpc('facility_pull', { p_facility: FA.cur, p_since: since });
-      if (r.error) { FA.err = r.error; return; }
-      const rows = r.data || [], pending = new Set(queue().map((x) => `${x.kind}:${x.id}`));
-      if (rows.length) { const d = applyRows(read(), rows, pending); write(d); FA.lastPull = rows.reduce((m, x) => (x.updated_at > m ? x.updated_at : m), FA.lastPull || ''); ls(`myo-facility-t@${FA.cur}`, FA.lastPull); }
-      FA.err = ''; FA.syncAt = Date.now();
-      if (rows.length && OS.current === 'facility' && !F.endFor && !F.screenFor && !F.keyFor) OS.render(); else paint();
-    } finally { FA.busy = ''; }
-  }
-  async function loadAccount() {
-    if (!signedIn()) { FA.list = null; return; }
-    const r = await rpc('my_facilities');
-    if (r.error) { FA.err = r.error; FA.list = []; return paint(); }
-    FA.list = r.data || []; FA.err = '';
-    const me = FA.list.find((x) => x.id === FA.cur);
-    if (FA.cur && !me) { FA.cur = null; ls('myo-facility-cur', null); }   // removed from the facility, or it was deleted
-    if (me) { FA.role = me.role; FA.name = me.name; FA.lastPull = FA.lastPull || ls(`myo-facility-t@${FA.cur}`) || null; const d = read(); if (me.profile && Object.keys(me.profile).length) { d.profile = { ...me.profile, name: me.name }; write(d); } const s = await rpc('facility_staff_list', { p_facility: FA.cur }); FA.staff = s.error ? [] : s.data || []; }
-    if (OS.current === 'facility') OS.render();
-  }
-  // repaint the account line without losing what someone is typing
-  function paint() { const el = document.getElementById('fac-acct-line'); if (el) el.innerHTML = acctLine(); }
-  const ago = (t) => { if (!t) return ''; const s = Math.round((Date.now() - t) / 1000); return s < 10 ? 'just now' : s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`; };
-  function acctLine() {
-    if (!FA.cur) return `Kept in this browser only. ${signedIn() ? 'Create a facility account on the Setup tab to share it with your staff.' : 'Sign in, then create a facility account on the Setup tab to share it with your staff.'}`;
-    const q = queue().length;
-    return `<b>${esc(FA.name || 'Facility account')}</b> · shared with ${FA.staff ? FA.staff.length : '…'} staff · you’re ${esc(FA.role || '')} · ${FA.err ? `<span class="acct-err">${esc(FA.err)}</span>` : q ? `${q} change${q === 1 ? '' : 's'} waiting to sync` : FA.syncAt ? `synced ${ago(FA.syncAt)}` : 'syncing…'}`;
-  }
-
-  /* ── facility types: what each one uses ── */
-  const TYPES = [
-    ['hospital', 'Hospital or health system', ['adopt', 'record', 'report', 'care', 'doctor', 'cases', 'pt', 'surgery'], ['fhirIn', 'hl7In', 'smart', 'fhirOut', 'memberLink', 'vitals', 'ehrWrite', 'accounts']],
-    ['clinic', 'Clinic or practice', ['record', 'report', 'care', 'cases', 'adopt', 'scorecard', 'cancer'], ['fhirIn', 'hl7In', 'smart', 'fhirOut', 'memberLink', 'vitals', 'csvIn', 'webhooks', 'ehrWrite', 'accounts']],
-    ['rehab', 'Therapy and rehab center', ['pt', 'exercises', 'ar', 'symmetry', 'neuromotor', 'surgery', 'function'], ['memberLink', 'sessions', 'vitals', 'smart', 'fhirOut', 'csvIn', 'ble', 'booking', 'accounts']],
-    ['wellness', 'Wellness center, spa or recovery studio', ['techlab', 'recovery', 'scorecard', 'wbscan', 'practice', 'consult'], ['memberLink', 'sessions', 'vitals', 'wearables', 'webhooks', 'csvIn', 'booking', 'office', 'accounts']],
-    ['gym', 'Gym, fitness club or studio', ['training', 'exercises', 'ar', 'machines', 'gym', 'athlete', 'techlab'], ['memberLink', 'sessions', 'wearables', 'ble', 'booking', 'csvIn', 'office', 'accounts']],
-    ['team', 'Sports team or performance center', ['athlete', 'neuromotor', 'symmetry', 'dashboard', 'training', 'techlab'], ['memberLink', 'sessions', 'vitals', 'wearables', 'ble', 'webhooks', 'csvIn', 'accounts']],
-    ['longevity', 'Longevity or concierge clinic', ['consult', 'scorecard', 'dna', 'longevity', 'wbscan', 'record'], ['memberLink', 'vitals', 'fhirIn', 'smart', 'fhirOut', 'webhooks', 'wearables', 'ehrWrite', 'accounts']],
-    ['employer', 'Employer or corporate wellness', ['whole', 'practice', 'mind', 'techlab', 'secretary'], ['wearables', 'webhooks', 'csvIn', 'office', 'accounts']],
-    ['other', 'Something else', ['techlab', 'recovery', 'record', 'report'], ['memberLink', 'sessions', 'vitals', 'csvIn', 'webhooks', 'accounts']]
-  ];
-  const typeOf = (k) => TYPES.find((t) => t[0] === k) || null;
-
-  /* ── modalities: [key, name, Ingest API session kind, usual limit in minutes, setup note] ── */
-  const MODS = [
-    ['hbot', 'Hyperbaric chamber', 'hbot', 90, 'Mild soft chambers run near 1.3 atmospheres; medical hard-shell chambers 2.0–3.0 under a physician. A trained operator stays with every session; follow NFPA 99 chapter 14 where it applies.'],
-    ['cryo', 'Whole-body cryotherapy', 'cryo', 3, 'About −110 to −140 °C for 2–3 minutes. Dry skin, gloves, socks and ear cover. Nitrogen-cooled chambers need oxygen monitoring. No FDA clearance for medical use.'],
-    ['plunge', 'Cold plunge', 'plunge', 10, 'Usually 10–15 °C for 2–5 minutes. Never alone; a handhold and a timer in view. Cold shock makes the first minute the riskiest.'],
-    ['sauna', 'Sauna', 'sauna', 20, 'Usually 80–100 °C, 5–20 minutes a round, with water and a cool-down between rounds. No alcohol before.'],
-    ['infrared', 'Infrared sauna', 'infrared', 45, 'Lower air temperature, longer sessions; the same heat precautions.'],
-    ['contrast', 'Contrast (heat and cold)', 'contrast', 45, 'Rounds of heat and cold: both sets of precautions apply.'],
-    ['redlight', 'Red light / photobiomodulation', 'redlight', 20, 'Eye protection for everyone in the room. Dose by the maker’s manual.'],
-    ['compression', 'Compression boots', 'compression', 60, 'Start at low pressure. Never over a suspected clot, open wound or recent fracture.'],
-    ['percussion', 'Percussion or massage device', 'percussion', 20, 'Not over bruises, varicose veins, bones or recent surgery.'],
-    ['float', 'Float tank', 'float', 90, 'Water sanitation under your local health code; a way to call staff from inside.'],
-    ['pemf', 'PEMF mat or device', 'pemf', 30, 'Not with implanted electronic devices or in pregnancy.'],
-    ['bath', 'Hot tub or hot bath', 'bath', 20, 'Usually 37–40 °C; the heat precautions apply.']
-  ];
-  const modOf = (k) => MODS.find((m) => m[0] === k) || null;
-
-  /* ── the safety screen: 19 questions, and for each modality whether a yes means
-        c = a clinician's OK first, t = not today, s = a staff check (adjust, supervise) ── */
-  const Q = [
-    ['heart', 'Heart disease, a heart rhythm problem, or a heart attack or stroke in the last 6 months'],
-    ['bp', 'High blood pressure that isn’t controlled'],
-    ['implant', 'A pacemaker, defibrillator or other implanted electronic device'],
-    ['preg', 'Pregnant, or might be'],
-    ['lung', 'Lung disease (such as COPD or emphysema), or a collapsed lung ever'],
-    ['ears', 'A cold, blocked sinuses or an ear problem today, or ear surgery in the last 3 months'],
-    ['seiz', 'Epilepsy or seizures'],
-    ['cold', 'Raynaud’s, a cold allergy (cold urticaria) or cryoglobulinaemia'],
-    ['clot', 'A blood clot (DVT) now or in the last 6 months, or leg swelling from heart failure'],
-    ['pad', 'Poor circulation in the legs (peripheral artery disease)'],
-    ['neuro', 'Numbness in the hands or feet (neuropathy)'],
-    ['skin', 'Open wounds, burns, a skin infection, or a tattoo in the last 2 weeks'],
-    ['photo', 'A light-sensitive condition (such as lupus) or a medicine that makes skin sensitive to light'],
-    ['blood', 'Blood thinners or a bleeding disorder'],
-    ['surg', 'Surgery in the last 6 weeks'],
-    ['meds', 'Bleomycin ever, or cisplatin, doxorubicin or disulfiram now'],
-    ['faint', 'Fainting with heat or standing up, or low blood pressure'],
-    ['claus', 'Fear of enclosed spaces'],
-    ['today', 'Feeling unwell or feverish today, or alcohol in the last 12 hours']
-  ];
-  const RULES = {
-    hbot: { heart: 'c', lung: 'c', ears: 't', seiz: 'c', implant: 'c', preg: 'c', meds: 'c', surg: 'c', claus: 's', today: 't' },
-    cryo: { heart: 'c', bp: 'c', cold: 'c', preg: 'c', clot: 'c', pad: 'c', neuro: 's', skin: 't', seiz: 's', implant: 's', claus: 's', today: 't', surg: 's' },
-    plunge: { heart: 'c', bp: 'c', cold: 'c', preg: 'c', pad: 's', neuro: 's', skin: 't', seiz: 's', surg: 's', today: 't' },
-    sauna: { heart: 'c', bp: 'c', preg: 'c', faint: 's', neuro: 's', skin: 's', seiz: 's', surg: 'c', today: 't' },
-    infrared: { heart: 'c', bp: 'c', preg: 'c', faint: 's', neuro: 's', skin: 's', seiz: 's', photo: 's', surg: 'c', today: 't' },
-    contrast: { heart: 'c', bp: 'c', cold: 'c', preg: 'c', clot: 's', pad: 'c', faint: 's', neuro: 's', skin: 't', seiz: 's', surg: 'c', today: 't' },
-    redlight: { photo: 'c', preg: 's', seiz: 's', skin: 's' },
-    compression: { clot: 'c', pad: 'c', heart: 'c', skin: 't', surg: 'c', neuro: 's', blood: 's', preg: 's' },
-    percussion: { clot: 'c', blood: 's', skin: 't', surg: 's', neuro: 's', implant: 's' },
-    float: { seiz: 'c', skin: 't', claus: 's', today: 't', faint: 's' },
-    pemf: { implant: 'c', preg: 'c', seiz: 's' },
-    bath: { heart: 'c', bp: 'c', preg: 'c', faint: 's', skin: 't', seiz: 's', surg: 'c', today: 't' }
-  };
-  const RANK = { clear: 0, s: 1, t: 2, c: 3 };
-  const OUT = { clear: ['good', 'Clear'], s: ['warn', 'Staff check first'], t: ['muted', 'Not today'], c: ['bad', 'Clinician’s OK first'] };
-  const RESCREEN_DAYS = 90;
-  // one member's result for one modality: the strictest answer wins; a clinician's written OK lifts 'c'
-  function verdict(m, mod) {
-    const sc = m && m.screen; if (!sc || !sc.at) return { k: 'none', why: [] };
-    const R = RULES[mod] || {}, why = Q.filter(([q]) => sc.a && sc.a[q] && R[q]).map(([q, l]) => ({ q, l, r: R[q] }));
-    let k = why.reduce((w, x) => (RANK[x.r] > RANK[w] ? x.r : w), 'clear');
-    if (k === 'c' && sc.cleared && sc.cleared[mod]) k = why.some((x) => x.r === 't') ? 't' : why.some((x) => x.r === 's') ? 's' : 'clear';
-    return { k, why };
-  }
-  const screenDue = (m) => !m.screen || !m.screen.at || m.screen.at < dayKey(addDays(new Date(), -RESCREEN_DAYS));
-
-  /* ── the link to the member's own Myo: the Ingest API with the member's key ── */
-  const ingestBase = () => { const g = window.MYO_CONFIG || {}; const b = g.ingestApi || (OS.auth && OS.auth.url ? OS.auth.url.replace(/\/+$/, '') + '/functions/v1/ingest' : ''); return b.replace(/\/+$/, ''); };
-  const validKey = (k) => /^myo_ik_[A-Za-z0-9_-]{16,}$/.test(String(k || '').trim());
-  const mask = (k) => (k ? `${k.slice(0, 10)}…${k.slice(-4)}` : '');
-  // the exact payloads the server accepts (supabase/functions/ingest/normalize.ts: fromMyo, SESSION_KINDS, VITALS)
-  function payloads(fac, x) {
-    const mod = modOf(x.mod), unit = (fac.units || []).find((u) => u.id === x.unit), src = { vendor: (fac.profile && fac.profile.name) || 'Facility', device: (unit && unit.label) || mod[1] };
-    const session = { type: 'session', kind: mod[2], minutes: Math.max(1, Math.min(600, Math.round(x.min))), device: src.device, start: x.start, source: src };
-    const V = x.vitals || {}, at = x.start, obs = [['hr', 'bpm'], ['sys', 'mmHg'], ['dia', 'mmHg'], ['spo2', '%'], ['weight', 'kg']].filter(([k]) => Number.isFinite(+V[k]) && V[k] !== '' && V[k] != null)
-      .map(([k, u]) => ({ type: 'observation', code: { system: 'myo', code: k }, value: +V[k], unit: u, at, source: src }));
-    return { session, obs };
-  }
-  async function send(fac, x, m) {
-    const base = ingestBase();
-    if (!base) return { ok: false, msg: 'This copy of Myo has no Ingest API address.' };
-    if (!m || !validKey(m.key)) return { ok: false, msg: 'No integration key for this member.' };
-    const P = payloads(fac, x), H = { 'Content-Type': 'application/json', Authorization: `Bearer ${m.key.trim()}` };
-    try {
-      const r = await fetch(`${base}/v1/sessions`, { method: 'POST', headers: { ...H, 'Idempotency-Key': `fac-${x.id}` }, body: JSON.stringify(P.session) });
-      if (r.status === 401) return { ok: false, msg: 'The member’s key was not accepted (revoked or mistyped).' };
-      if (r.status === 403) return { ok: false, msg: 'The member’s key can’t send sessions: they need to give it the sessions:write permission.' };
-      if (!r.ok) return { ok: false, msg: `The Ingest API answered ${r.status}.` };
-      let vit = '';
-      if (P.obs.length) { const o = await fetch(`${base}/v1/observations`, { method: 'POST', headers: { ...H, 'Idempotency-Key': `fac-${x.id}-v` }, body: JSON.stringify({ items: P.obs }) }); vit = o.ok ? ' with vitals' : o.status === 403 ? ' (vitals need the observations:write permission)' : ` (vitals: ${o.status})`; }
-      return { ok: true, msg: `Sent to the member’s Myo${vit}` };
-    } catch (e) { return { ok: false, msg: /fetch/i.test(String(e && e.message)) ? 'Couldn’t reach the Ingest API from this address. It accepts calls from Myo’s own website.' : String(e && e.message || e) }; }
-  }
-
-  /* ── integrations: [key, name, standard or route, status, how] ── */
-  const INTEG = {
-    memberLink: ['Member link', 'Ingest API integration key, chosen permissions', 'live', 'The member creates a key in Integrations › API and gives it to you; they can revoke it any time.'],
-    sessions: ['Sessions into the member’s Myo', 'POST /v1/sessions', 'live', 'Every session you log here can go straight to the member’s Recovery page.'],
-    vitals: ['Vitals into the member’s Myo', 'POST /v1/observations (heart rate, blood pressure, SpO₂, weight, body fat)', 'live', 'Readings taken at your front desk or before a session.'],
-    fhirIn: ['Results from your systems', 'FHIR R4 Observation or Bundle → POST /v1/fhir', 'live', 'Lab and vital results mapped by LOINC; patient demographics are never read.'],
-    hl7In: ['HL7 v2 results', 'ORU^R01 → POST /v1/hl7', 'live', 'Numeric results only; identifying segments are never read.'],
-    csvIn: ['Spreadsheet uploads', 'CSV: date, code, value, unit; or date, kind, minutes → POST /v1/csv', 'live', 'For systems with no API: export a CSV, post it with the member’s key.'],
-    smart: ['The member brings their hospital record', 'SMART on FHIR (patient app launch)', 'live', 'From Myo for organizations › Connect a record. Read-only; the member signs in on the portal.'],
-    fhirOut: ['The member shares their record with you', 'FHIR R4 Bundle export, printable report', 'live', 'The member downloads it from Myo and sends it to you.'],
-    webhooks: ['Events from the member’s Myo', 'Signed webhooks: session.logged, score.updated, marker.out_of_range', 'live', 'The member subscribes your HTTPS endpoint; HMAC-SHA256 signatures.'],
-    wearables: ['Wearables and phone health', 'Oura, WHOOP, Apple Health, Health Connect', 'live', 'On the member’s side; their readiness and sleep reach you through what they share.'],
-    ble: ['Bluetooth sensors', 'Heart-rate straps and standard health devices (Web Bluetooth)', 'live', 'Live readings on the member’s device during a session.'],
-    office: ['Microsoft 365 files', 'Excel, Word, PowerPoint, Outlook', 'live', 'Import and export from Myo › Microsoft 365 files; CSV exports from this page.'],
-    booking: ['Booking and membership systems', 'Your scheduler or club software', 'planned', 'Today: export a roster CSV and log sessions here. A direct connection needs that vendor’s API program.'],
-    ehrWrite: ['Writing back to your EHR', 'Epic, Oracle Health and others', 'not', 'Not offered: needs each vendor’s program and a business associate agreement, which Myo doesn’t have yet.'],
-    accounts: ['Shared facility accounts', 'Owners, managers and staff, each signed in with their own Myo account', 'live', 'On Setup: create the account and add staff by email; every device stays in sync and staff changes are recorded. Single sign-on with your company directory is planned.']
-  };
-  const ST = { live: ['good', 'Works today'], planned: ['warn', 'Planned'], not: ['muted', 'Not offered'] };
-
-  /* ── compliance: general items, by type ── */
-  const COMPLY = [
-    ['all', 'Myo is a wellness and operations tool. It doesn’t diagnose, treat or clear anyone medically; your protocols and clinicians do.'],
-    ['all', 'Records on this page stay in this browser. Use a device only staff can open, lock it, and erase the data when you stop using it.'],
-    ['clinical', 'Health data you hold may fall under HIPAA (US), GDPR (EU, UK) or local law. Myo can’t yet sign a business associate agreement, so don’t use it as your system of record for patient data.'],
-    ['hbot', 'Hyperbaric: chambers under NFPA 99 chapter 14 where it applies, a trained operator at every session (for example a Certified Hyperbaric Technologist), and a physician for medical treatment.'],
-    ['cryo', 'Cryotherapy: staff present for every session, strict time limits, and oxygen monitoring for nitrogen-cooled chambers. Whole-body cryotherapy has no FDA clearance for medical use.'],
-    ['heat', 'Heat and cold: posted temperatures and limits, an emergency stop or call button, never alone in a plunge, and water to drink.'],
-    ['float', 'Float and hot tubs: water treated and tested under your local health code.'],
-    ['gym', 'Gyms and clubs: an AED on site and staff trained in CPR.']
-  ];
-
-  /* ── tabs ── */
-  const TABS = [['setup', 'Setup'], ['suite', 'Recovery suite'], ['members', 'Members'], ['integ', 'Integrations'], ['reports', 'Reports']];
-  const f = (id, label, input, why = '') => `<label class="field" for="${id}"><span>${label}</span>${input}${why ? `<small class="su-why">${esc(why)}</small>` : ''}</label>`;
-  const mins = (a, b) => Math.max(0, (new Date(b) - new Date(a)) / 60000);
-  const hm = (m) => `${Math.floor(m)}:${String(Math.round((m % 1) * 60)).padStart(2, '0')}`;
-
-  function setup(d) {
-    const P = d.profile, T = typeOf(P.type), sv = new Set(P.services || []);
-    const comply = COMPLY.filter(([w]) => w === 'all' || (w === 'clinical' && ['hospital', 'clinic', 'rehab', 'longevity'].includes(P.type)) || (w === 'gym' && ['gym', 'team'].includes(P.type))
-      || (w === 'hbot' && sv.has('hbot')) || (w === 'cryo' && sv.has('cryo')) || (w === 'heat' && ['sauna', 'plunge', 'infrared', 'contrast', 'bath'].some((k) => sv.has(k))) || (w === 'float' && (sv.has('float') || sv.has('bath'))));
-    const ro = FA.cur && FA.role === 'staff';
-    return `${account(d)}<section class="card"><div class="card-h"><h2>Your facility</h2>${T ? pill('good', T[1]) : pill('muted', 'Not set up')}</div>
-        ${ro ? '<p class="small muted">Owners and managers change the setup.</p>' : ''}
-        <form data-submit="fac-profile" class="form-grid"><fieldset class="fac-fs" ${ro ? 'disabled' : ''}>
-          ${f('fac-name', 'Name', `<input id="fac-name" name="name" maxlength="80" value="${esc(P.name || '')}" autocomplete="organization">`)}
-          ${f('fac-type', 'Kind of facility', `<select id="fac-type" name="type"><option value="">Choose…</option>${TYPES.map(([k, l]) => `<option value="${k}" ${P.type === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`)}
-          ${f('fac-size', 'Members, clients or patients', `<input id="fac-size" name="size" type="number" min="0" max="1000000" value="${esc(P.size ?? '')}">`)}
-          ${f('fac-hours', 'Open hours a day', `<input id="fac-hours" name="hours" type="number" min="1" max="24" step="0.5" value="${esc(P.hours ?? 12)}">`, 'Used to work out how busy each unit is.')}
-          ${f('fac-price', 'Average price of a session (optional)', `<input id="fac-price" name="price" type="number" min="0" step="1" value="${esc(P.price ?? '')}">`)}
-          <fieldset class="fac-svc"><legend>Recovery services you offer</legend>${MODS.map(([k, n]) => `<label><input type="checkbox" name="svc" value="${k}" ${sv.has(k) ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</fieldset>
-          <div class="form-end"><button class="btn">Save</button></div></fieldset></form></section>
-      ${T ? `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Myo tools for a ${esc(T[1].toLowerCase())}</h2></div>
-          <ul class="su-tools">${T[2].filter((r) => OS.views[r]).map((r) => `<li><a href="#${r}"><span class="su-ic">${icon(OS.views[r].icon, 18)}</span><span><b>${esc(OS.views[r].title)}</b><span class="small muted block">${esc((OS.navDesc || {})[r] || '')}</span></span></a></li>`).join('')}</ul></section>
-        <section class="card"><div class="card-h"><h2>Before you start</h2><span class="muted small">General points, not legal advice</span></div>
-          <ul class="aft-list">${comply.map(([, t]) => `<li>${esc(t)}</li>`).join('')}</ul></section></div>` : ''}`;
-  }
-
-  function account(d) {
-    const head = (pillHtml) => `<div class="card-h"><h2>Facility account</h2>${pillHtml}</div>`;
-    if (!OS.auth) return '';
-    if (!signedIn()) return `<section class="card fac-acct">${head(pill('muted', 'This device only'))}<p class="small">To share this facility with your staff, sign in with your Myo account, then create a facility account. Everyone you add signs in with their own Myo account and sees the same board, members and log.</p><div class="row"><button class="btn sm" data-act="fac-signin">Sign in</button></div></section>`;
-    if (FA.list === null) return `<section class="card fac-acct">${head(pill('muted', 'Checking'))}<p class="small muted">Looking for your facility accounts…</p></section>`;
-    const others = FA.list.filter((x) => x.id !== FA.cur);
-    const pick = FA.list.length ? `<ul class="fac-flist">${FA.list.map((x) => `<li class="${x.id === FA.cur ? 'is-on' : ''}"><span><b>${esc(x.name)}</b><span class="small muted block">You’re ${esc(x.role)} · ${x.staff} staff</span></span>${x.id === FA.cur ? pill('good', 'Open on this device') : `<button class="btn ghost sm" data-act="fac-open" data-id="${esc(x.id)}">Open</button>`}</li>`).join('')}${FA.cur ? '<li><span class="small">Work on this device only instead</span><button class="link small" data-act="fac-open" data-id="">Switch</button></li>' : ''}</ul>` : '';
-    if (!FA.cur) {
-      const has = d.units.length + d.members.length + d.sessions.length;
-      return `<section class="card fac-acct">${head(pill('muted', 'This device only'))}${FA.err ? `<p class="acct-err">${esc(FA.err)}</p>` : ''}${pick}
-        <form data-submit="fac-create" class="row fac-add"><label class="field" for="fac-new-name"><span>Create a facility account</span><input id="fac-new-name" name="name" maxlength="80" required value="${esc(d.profile.name || '')}" placeholder="Your facility’s name"></label><button class="btn sm" ${FA.busy ? 'disabled' : ''}>Create</button></form>
-        <p class="fine">You become its owner and can add managers and staff by the email of their Myo account. ${has ? `This device’s ${d.units.length} units, ${d.members.length} members and ${d.sessions.length} sessions are copied into it.` : ''} Joining someone else’s? Ask an owner or manager to add the email you signed in with.</p></section>`;
-    }
-    const me = OS.auth.user && OS.auth.user.id, canAdd = ['owner', 'manager'].includes(FA.role);
-    const roles = FA.role === 'owner' ? [['staff', 'Staff'], ['manager', 'Manager'], ['owner', 'Owner']] : [['staff', 'Staff']];
-    const staff = FA.staff || [];
-    const conf = FA.confirm === 'delete' ? `<div class="confirm" role="group" aria-label="Delete facility"><p><b>Delete ${esc(FA.name)} and every record in it, for every staff member?</b> This can’t be undone. Export the CSVs on Reports first if you need them.</p><div class="row"><button class="btn danger" data-act="fac-del-go">Delete the facility</button><button class="btn ghost" data-act="fac-del-cancel">Keep it</button></div></div>` : '';
-    return `<section class="card fac-acct">${head(pill('good', `Shared · you’re ${esc(FA.role || '')}`))}${FA.err ? `<p class="acct-err">${esc(FA.err)}</p>` : ''}${others.length ? pick : ''}
-      <h3 class="dc-h3">Staff at ${esc(FA.name)}</h3>
-      <ul class="fac-staff">${staff.map((x) => `<li><span><b>${esc(x.email || 'Member')}</b>${x.user_id === me ? ' <span class="small muted">(you)</span>' : ''}</span>${pill(x.role === 'owner' ? 'good' : 'muted', x.role)}${x.user_id === me ? `<button class="link small" data-act="fac-leave">Leave</button>` : (FA.role === 'owner' || (FA.role === 'manager' && x.role === 'staff')) ? `<button class="link small" data-act="fac-rm" data-id="${esc(x.user_id)}">Remove</button>` : ''}</li>`).join('')}</ul>
-      ${canAdd ? `<form data-submit="fac-add-staff" class="row fac-add"><label class="field" for="fac-st-email"><span>Add someone by the email of their Myo account</span><input id="fac-st-email" name="email" type="email" required autocomplete="off" spellcheck="false" placeholder="name@yourclub.com"></label><label class="field" for="fac-st-role"><span>Role</span><select id="fac-st-role" name="role">${roles.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label><button class="btn sm">Add</button></form>
-        <p class="fine">Owners manage everything; managers add and remove staff and change the setup; staff run the board, members and log. They need a Myo account first: they sign in once, then you add them. Staff changes are recorded.</p>` : '<p class="fine">Owners and managers add and remove staff.</p>'}
-      <div class="row">${FA.role === 'owner' ? '<button class="link small" data-act="fac-del-ask">Delete this facility</button>' : ''}</div>${conf}</section>`;
-  }
-
-  function suite(d) {
-    const now = Date.now(), active = d.active || [];
-    const unitRow = (u) => {
-      const M = modOf(u.mod), run = active.find((a) => a.unit === u.id), mem = run && d.members.find((m) => m.id === run.member);
-      const cleanDue = !u.cleaned || u.cleaned < dayKey(), svcDue = u.due && u.due <= dayKey();
-      const state = u.status === 'out' ? pill('muted', 'Out of service') : run ? pill('warn', 'In use') : pill('good', 'Free');
-      const el = run ? mins(run.start, now) : 0, over = run && el > (u.max || M[3]);
-      return `<li class="fac-unit ${run ? 'is-run' : ''} ${over ? 'is-over' : ''}"><div class="fac-u-h"><b>${esc(u.label)}</b><span class="small muted">${esc(M[1])} · limit ${u.max || M[3]} min</span>${state}</div>
-        ${run ? `<div class="fac-run"><span>${esc(mem ? mem.label : 'Member')}</span><b class="num" data-fac-timer="${esc(run.id)}" data-start="${esc(run.start)}" data-max="${u.max || M[3]}">${hm(el)}</b>${over ? '<span class="small">Over the usual limit</span>' : ''}<button class="btn sm" data-act="fac-end" data-id="${esc(run.id)}">End session</button></div>`
-          : u.status === 'out' ? '' : `<form data-submit="fac-start" data-unit="${esc(u.id)}" class="fac-start"><label class="sr" for="fac-m-${esc(u.id)}">Member</label><select id="fac-m-${esc(u.id)}" name="member"><option value="">Choose a member…</option>${d.members.map((m) => { const v = verdict(m, u.mod); return `<option value="${esc(m.id)}">${esc(m.label)}${v.k === 'none' ? ' · not screened' : v.k === 'clear' ? '' : ` · ${OUT[v.k][1]}`}</option>`; }).join('')}</select><button class="btn sm">Start</button></form>`}
-        <div class="fac-u-f small"><span class="${cleanDue ? 'fac-due' : ''}">${u.cleaned ? `Cleaned ${esc(fmtDate(u.cleaned))}` : 'Not cleaned yet'}</span><button class="link small" data-act="fac-clean" data-id="${esc(u.id)}">Cleaned now</button>
-          <span class="${svcDue ? 'fac-due' : ''}">${u.due ? `Service due ${esc(fmtDate(u.due))}` : 'No service date'}</span>
-          <button class="link small" data-act="fac-out" data-id="${esc(u.id)}">${u.status === 'out' ? 'Back in service' : 'Take out of service'}</button><button class="link small" data-act="fac-unit-del" data-id="${esc(u.id)}" aria-label="Remove ${esc(u.label)}">Remove</button></div></li>`;
-    };
-    const endForm = F.endFor ? (() => { const a = active.find((x) => x.id === F.endFor); if (!a) return ''; const u = d.units.find((x) => x.id === a.unit) || {}, m = d.members.find((x) => x.id === a.member) || {}, el = Math.max(1, Math.round(mins(a.start, now)));
-      const sc = (n, l) => `<fieldset class="fac-rate"><legend>${l}</legend>${[1, 2, 3, 4, 5].map((v) => `<label><input type="radio" name="${n}" value="${v}"> ${v}</label>`).join('')}</fieldset>`;
-      return `<section class="card fac-end"><div class="card-h"><h2>End ${esc(u.label || 'session')} for ${esc(m.label || 'member')}</h2></div>
-        <form data-submit="fac-log" data-id="${esc(a.id)}" class="form-grid">
-          ${f('fac-min', 'Minutes', `<input id="fac-min" name="min" type="number" min="1" max="600" value="${el}">`)}
-          ${sc('eb', 'Energy before (1 low – 5 high)')}${sc('ea', 'Energy after')}${sc('sb', 'Soreness before (1 none – 5 a lot)')}${sc('sa', 'Soreness after')}
-          ${f('fac-hr', 'Heart rate (optional)', '<input id="fac-hr" name="hr" type="number" min="25" max="230">')}${f('fac-sys', 'Blood pressure, top', '<input id="fac-sys" name="sys" type="number" min="60" max="260">')}${f('fac-dia', 'Blood pressure, bottom', '<input id="fac-dia" name="dia" type="number" min="30" max="160">')}
-          ${f('fac-note', 'Notes', '<input id="fac-note" name="note" maxlength="200">')}
-          <label class="dc-unk"><input type="checkbox" name="push" ${validKey(m.key) ? 'checked' : 'disabled'}> Send to the member’s Myo ${validKey(m.key) ? '' : '<span class="muted small">(no key from this member)</span>'}</label>
-          <div class="form-end"><button class="btn">Save session</button><button type="button" class="btn ghost" data-act="fac-end-cancel">Back</button></div></form></section>`; })() : '';
-    return `${endForm}<section class="card"><div class="card-h"><h2>The board</h2><span class="muted small">${d.units.length} unit${d.units.length === 1 ? '' : 's'} · ${active.length} in use</span></div>
-        ${d.units.length ? `<ul class="fac-units">${d.units.map(unitRow).join('')}</ul>` : '<p class="small muted">Add your equipment below. Each unit gets a timer, a cleaning record and a service date.</p>'}</section>
-      <section class="card"><div class="card-h"><h2>Add equipment</h2></div>
-        <form data-submit="fac-unit" class="form-grid">
-          ${f('fac-u-mod', 'Kind', `<select id="fac-u-mod" name="mod">${MODS.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select>`)}
-          ${f('fac-u-label', 'Name on the board', '<input id="fac-u-label" name="label" maxlength="40" placeholder="e.g. Cryo 1, Sauna A" required>')}
-          ${f('fac-u-max', 'Session limit, minutes', '<input id="fac-u-max" name="max" type="number" min="1" max="600" placeholder="usual limit">', 'Leave blank for the usual limit; follow the maker’s manual.')}
-          ${f('fac-u-due', 'Next service due', '<input id="fac-u-due" name="due" type="date">')}
-          <div class="form-end"><button class="btn sm">Add to the board</button></div></form>
-        <details class="fac-notes"><summary class="small">Usual limits and setup notes</summary><ul class="aft-list small">${MODS.map(([, n, , mx, note]) => `<li><b>${esc(n)}</b> (${mx} min): ${esc(note)}</li>`).join('')}</ul></details></section>`;
-  }
-
-  function members(d) {
-    const open = d.members.find((m) => m.id === F.screenFor);
-    const scr = open ? `<section class="card fac-screen"><div class="card-h"><h2>Safety screen: ${esc(open.label)}</h2><span class="muted small">Ask each question; tick every yes</span></div>
-        <form data-submit="fac-screen" data-id="${esc(open.id)}"><ul class="fac-q">${Q.map(([k, l]) => `<li><label><input type="checkbox" name="q" value="${k}" ${open.screen && open.screen.a && open.screen.a[k] ? 'checked' : ''}> ${esc(l)}</label></li>`).join('')}</ul>
-          <div class="row"><button class="btn">Save the screen</button><button type="button" class="btn ghost" data-act="fac-screen-cancel">Cancel</button></div></form>
-        <p class="fine">A screening aid for staff, not a medical assessment. Rescreen every ${RESCREEN_DAYS} days and whenever the member’s health changes. Your facility’s protocols and a clinician’s judgment come first.</p></section>` : '';
-    const keyForm = (m) => F.keyFor === m.id ? `<form data-submit="fac-key" data-id="${esc(m.id)}" class="fac-keyf" autocomplete="off"><label class="field" for="fac-key-${esc(m.id)}"><span>The member’s integration key</span><input id="fac-key-${esc(m.id)}" name="key" spellcheck="false" placeholder="myo_ik_…"></label><button class="btn sm">Save key</button><button type="button" class="link small" data-act="fac-key-cancel">Cancel</button>
-        <p class="fine">The member makes it in their Myo: Integrations › API › Connect a system, with the “sessions” permission (and “observations” for vitals). It can only add data, never read it, and they can revoke it any time.</p></form>` : '';
-    const row = (m) => {
-      const due = screenDue(m), used = MODS.filter(([k]) => d.units.some((u) => u.mod === k)), n = d.sessions.filter((x) => x.member === m.id).length;
-      const res = used.map(([k, nm]) => { const v = verdict(m, k); return v.k === 'none' ? '' : `<li>${pill(OUT[v.k][0], OUT[v.k][1])} ${esc(nm)}${v.why.length ? `<span class="small muted block">${esc(v.why.map((w) => w.l).join('; '))}</span>` : ''}${v.k === 'c' || (m.screen && m.screen.cleared && m.screen.cleared[k]) ? `<button class="link small" data-act="fac-clear" data-id="${esc(m.id)}" data-mod="${k}">${m.screen.cleared && m.screen.cleared[k] ? 'Remove the clinician’s OK' : 'Record a clinician’s written OK'}</button>` : ''}</li>`; }).join('');
-      return `<li class="fac-mem"><div class="fac-m-h"><b>${esc(m.label)}</b>${due ? pill('warn', m.screen && m.screen.at ? 'Rescreen due' : 'Not screened') : pill('good', `Screened ${fmtDate(m.screen.at)}`)}${validKey(m.key) ? pill('good', 'Linked to their Myo') : pill('muted', 'Not linked')}<span class="muted small">${n} session${n === 1 ? '' : 's'}</span></div>
-        ${res ? `<ul class="fac-res">${res}</ul>` : ''}
-        <div class="row"><button class="btn ghost sm" data-act="fac-screen-open" data-id="${esc(m.id)}">${m.screen && m.screen.at ? 'Rescreen' : 'Screen now'}</button>${validKey(m.key) ? `<span class="small muted">Key ${esc(mask(m.key))}</span><button class="link small" data-act="fac-key-del" data-id="${esc(m.id)}">Remove key</button>` : `<button class="link small" data-act="fac-key-open" data-id="${esc(m.id)}">Link to their Myo</button>`}<button class="link small" data-act="fac-mem-del" data-id="${esc(m.id)}">Remove member</button></div>${keyForm(m)}</li>`;
-    };
-    return `${scr}<section class="card"><div class="card-h"><h2>Members</h2><span class="muted small">${d.members.length} on this device</span></div>
-        <form data-submit="fac-mem" class="row fac-add"><label class="field" for="fac-mem-label"><span>Member name or ID</span><input id="fac-mem-label" name="label" maxlength="60" required placeholder="A member ID keeps names off this device"></label><button class="btn sm">Add member</button></form>
-        ${d.members.length ? `<ul class="fac-mems">${d.members.map(row).join('')}</ul>` : ''}</section>`;
-  }
-
-  function integ(d) {
-    const T = typeOf(d.profile.type), keys = T ? T[3] : Object.keys(INTEG), rest = Object.keys(INTEG).filter((k) => !keys.includes(k));
-    const rowH = (k) => { const [n, std, st, how] = INTEG[k]; return `<tr><th scope="row">${esc(n)}</th><td class="small">${esc(std)}</td><td>${pill(...ST[st])}</td><td class="small">${esc(how)}</td></tr>`; };
-    const sample = d.units[0] ? payloads(d, { id: 'example', mod: d.units[0].mod, unit: d.units[0].id, min: 3, start: new Date().toISOString(), vitals: { hr: 72 } }) : payloads({ profile: d.profile, units: [] }, { id: 'example', mod: 'cryo', unit: null, min: 3, start: new Date().toISOString(), vitals: { hr: 72 } });
-    return `<section class="card"><div class="card-h"><h2>${T ? `For a ${esc(T[1].toLowerCase())}` : 'What connects'}</h2><span class="muted small">Ingest API ${ingestBase() ? pill('good', 'configured') : pill('muted', 'not configured here')}</span></div>
-        <div class="tbl-wrap"><table class="tbl fac-int"><thead><tr><th>Connection</th><th>Standard</th><th>Status</th><th>How</th></tr></thead><tbody>${keys.map(rowH).join('')}</tbody></table></div>
-        ${T && rest.length ? `<details><summary class="small">Other connections (${rest.length})</summary><div class="tbl-wrap"><table class="tbl fac-int"><tbody>${rest.map(rowH).join('')}</tbody></table></div></details>` : ''}</section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>How a member links to you</h2></div>
-          <ol class="aft-steps"><li>In their Myo, the member opens <b>Integrations › API</b> and creates a key for your facility, with the <b>sessions</b> permission (and <b>observations</b> if you take vitals).</li><li>They give you the key (it starts with <span class="mono">myo_ik_</span>). Add it to their row on <button class="link" data-act="fac-tab" data-t="members">Members</button>.</li><li>Every session you log can go straight into their Myo, where it counts toward their Recovery dose and insights.</li><li>They can revoke the key at any time; nothing you send can read their data.</li></ol>
-          <p class="fine">The member’s guide: Myo › Integrations › API. Your own systems can use the same key: FHIR R4, HL7 v2 and CSV.</p></section>
-        <section class="card"><div class="card-h"><h2>What Myo sends</h2><span class="muted small">Exactly as posted</span></div>
-          <pre class="fac-pre">POST /v1/sessions\n${esc(JSON.stringify(sample.session, null, 2))}\n\nPOST /v1/observations\n${esc(JSON.stringify({ items: sample.obs }, null, 2))}</pre></section></div>`;
-  }
-
-  function reports(d) {
-    const since = dayKey(addDays(new Date(), -30)), S = d.sessions.filter((x) => x.d >= since), P = d.profile;
-    const byMod = MODS.map(([k, n]) => { const L = S.filter((x) => x.mod === k); return { k, n, c: L.length, m: L.reduce((a, x) => a + x.min, 0), de: avgDelta(L, 'eb', 'ea'), ds: avgDelta(L, 'sb', 'sa') }; }).filter((x) => x.c);
-    const last7 = dayKey(addDays(new Date(), -7)), open = (+P.hours || 12) * 60 * 7;
-    const byUnit = d.units.map((u) => { const m = d.sessions.filter((x) => x.unit === u.id && x.d >= last7).reduce((a, x) => a + x.min, 0); return { u, m, pct: Math.round((m / open) * 100) }; });
-    const scr = d.members.reduce((a, m) => { const due = screenDue(m); a[due ? 'due' : 'ok']++; return a; }, { ok: 0, due: 0 });
-    const sent = S.filter((x) => x.sent === true).length;
-    const fmtD = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}`);
-    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Last 30 days</h2><span class="muted small">${S.length} session${S.length === 1 ? '' : 's'}${P.price ? ` · session fees about ${OS.fmt(S.length * +P.price)}` : ''}</span></div>
-          ${byMod.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Modality</th><th class="num">Sessions</th><th class="num">Minutes</th><th class="num">Energy change</th><th class="num">Soreness change</th></tr></thead><tbody>${byMod.map((x) => `<tr><td>${esc(x.n)}</td><td class="num">${x.c}</td><td class="num">${Math.round(x.m)}</td><td class="num">${fmtD(x.de)}</td><td class="num">${fmtD(x.ds)}</td></tr>`).join('')}</tbody></table></div>
-          <p class="fine">Changes are the average of after minus before, on 1–5 scales, from sessions where both were asked. Members’ own ratings, not a measured outcome.</p>` : '<p class="small muted">No sessions logged yet.</p>'}
-          <p class="small">${sent} of ${S.length} sessions went to members’ own Myo.</p></section>
-        <section class="card"><div class="card-h"><h2>Use of each unit, last 7 days</h2><span class="muted small">Against ${P.hours || 12} open hours a day</span></div>
-          ${byUnit.length ? `<ul class="fac-bars">${byUnit.map(({ u, m, pct }) => `<li><span>${esc(u.label)}</span><span class="fac-bar"><i style="width:${Math.min(100, pct)}%"></i></span><b class="num">${pct}%</b><span class="small muted">${Math.round(m)} min</span></li>`).join('')}</ul>` : '<p class="small muted">Add equipment on the Recovery suite tab.</p>'}
-          <p class="small">Screens: ${scr.ok} current, ${scr.due} due or missing.</p></section></div>
-      <section class="card"><div class="card-h"><h2>Safety incidents</h2><span class="muted small">${d.incidents.length} logged</span></div>
-        <form data-submit="fac-inc" class="form-grid">
-          ${f('fac-i-d', 'Date', `<input id="fac-i-d" name="d" type="date" max="${dayKey()}" value="${dayKey()}">`)}
-          ${f('fac-i-unit', 'Unit', `<select id="fac-i-unit" name="unit"><option value="">None</option>${d.units.map((u) => `<option value="${esc(u.id)}">${esc(u.label)}</option>`).join('')}</select>`)}
-          ${f('fac-i-what', 'What happened', `<select id="fac-i-what" name="what">${['Felt faint or dizzy', 'Skin redness, burn or cold injury', 'Ear or sinus pain', 'Anxiety or panic', 'Slip or fall', 'Equipment fault', 'Other'].map((x) => `<option>${x}</option>`).join('')}</select>`)}
-          ${f('fac-i-act', 'What staff did', '<input id="fac-i-act" name="act" maxlength="200" required>')}
-          <div class="form-end"><button class="btn sm">Log incident</button></div></form>
-        ${d.incidents.length ? `<ul class="aft-list small">${d.incidents.slice().reverse().slice(0, 20).map((x) => `<li><b>${esc(fmtDate(x.d))}</b> · ${esc(x.what)}${x.unit ? ` · ${esc((d.units.find((u) => u.id === x.unit) || {}).label || '')}` : ''} · ${esc(x.act)}</li>`).join('')}</ul>` : ''}
-        <p class="fine">Serious incidents also go to the authority your local law names, and to the equipment maker for device faults.</p></section>
-      <section class="card"><div class="card-h"><h2>Export and erase</h2></div>
-        <div class="row"><button class="btn ghost sm" data-act="fac-csv" data-k="sessions">Sessions CSV</button><button class="btn ghost sm" data-act="fac-csv" data-k="incidents">Incidents CSV</button><button class="btn ghost sm" data-act="fac-csv" data-k="units">Equipment CSV</button><button class="link small" data-act="fac-erase-ask">${FA.cur ? 'Remove this device’s copy' : 'Erase all facility data from this browser'}</button></div>
-        ${F.erase ? `<div class="confirm" role="group" aria-label="Erase"><p><b>${FA.cur ? 'Remove this device’s copy of the facility?' : 'Erase everything on this page from this browser?'}</b> ${FA.cur ? 'The shared account keeps everything; this device goes back to working on its own.' : 'Equipment, members, screens, sessions and incidents. Export first if you need them. This can’t be undone.'}</p><div class="row"><button class="btn danger" data-act="fac-erase">Erase</button><button class="btn ghost" data-act="fac-erase-cancel">Keep</button></div></div>` : ''}</section>`;
-  }
-  function avgDelta(L, b, a) { const xs = L.filter((x) => x.r && x.r[b] && x.r[a]).map((x) => x.r[a] - x.r[b]); return xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : null; }
-
-  OS.register('facility', {
-    title: 'Facility OS', icon: 'work',
-    render() {
-      const d = read(), body = { setup, suite, members, integ, reports }[F.tab](d);
-      return `${OS.ui.head('For staff', 'Facility OS', 'Run Myo at a hospital, clinic, rehab center, wellness center, gym or club: your recovery suite, member safety screens, sessions that reach members’ own Myo, and every integration.')}
-        <div class="banner" role="note" id="fac-acct-line">${acctLine()}</div>
-        <div class="seg kt-tabs" role="tablist" aria-label="Facility OS">${TABS.map(([k, l]) => `<button role="tab" class="${F.tab === k ? 'on' : ''}" aria-selected="${F.tab === k}" data-act="fac-tab" data-t="${k}">${l}</button>`).join('')}</div>
-        <div class="fac">${body}</div>`;
-    },
-    mount(root) {
-      // live timers on the board
-      const tick = () => root.querySelectorAll('[data-fac-timer]').forEach((el) => { const m = mins(el.dataset.start, Date.now()); el.textContent = hm(m); el.closest('.fac-unit').classList.toggle('is-over', m > +el.dataset.max); });
-      const t = setInterval(tick, 1000);
-      if (signedIn() && FA.list === null && !FA.loading) { FA.loading = true; loadAccount().finally(() => { FA.loading = false; pull(); }); }
-      const sy = setInterval(() => { if (FA.cur) pull(); else paint(); }, 15000);
-      if (FA.cur && !FA.syncAt) pull();
-      return () => { clearInterval(t); clearInterval(sy); };
-    }
-  });
-
-  /* ── actions ── */
-  const go = (t) => { F.tab = t; F.endFor = null; F.screenFor = null; F.keyFor = null; F.erase = false; OS.render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; };
-  OS.act('fac-tab', (el) => go(TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'setup'));
-  OS.act('fac-profile', (fm) => {
-    const E = fm.elements, svc = [...fm.querySelectorAll('input[name=svc]:checked')].map((x) => x.value), num = (k) => (E[k].value === '' ? null : +E[k].value);
-    edit((d) => { d.profile = { name: E.name.value.trim().slice(0, 80), type: typeOf(E.type.value) ? E.type.value : '', size: num('size'), hours: num('hours') || 12, price: num('price'), services: svc }; });
-    OS.toast('Facility saved');
-  });
-  OS.act('fac-unit', (fm) => {
-    const E = fm.elements, mod = modOf(E.mod.value), label = E.label.value.trim().slice(0, 40); if (!mod || !label) return;
-    const max = +E.max.value || null;
-    edit((d) => { d.units.push({ id: uid(), mod: mod[0], label, max: max && max > 0 && max <= 600 ? max : null, due: E.due.value || null, cleaned: null, status: 'in' }); if (d.profile && !(d.profile.services || []).includes(mod[0])) d.profile.services = [...(d.profile.services || []), mod[0]]; });
-    OS.toast(`${label} added to the board`);
-  });
-  OS.act('fac-clean', (el) => edit((d) => { const u = d.units.find((x) => x.id === el.dataset.id); if (u) u.cleaned = dayKey(); }));
-  OS.act('fac-out', (el) => edit((d) => { const u = d.units.find((x) => x.id === el.dataset.id); if (u) u.status = u.status === 'out' ? 'in' : 'out'; }));
-  OS.act('fac-unit-del', (el) => edit((d) => { d.units = d.units.filter((x) => x.id !== el.dataset.id); d.active = d.active.filter((a) => a.unit !== el.dataset.id); }));
-  OS.act('fac-start', (fm) => {
-    const d = read(), u = d.units.find((x) => x.id === fm.dataset.unit), m = d.members.find((x) => x.id === fm.elements.member.value);
-    if (!u || !m) { OS.toast('Choose a member first'); return; }
-    if (screenDue(m)) { OS.toast(`${m.label} needs a safety screen first (Members tab)`); return; }
-    const v = verdict(m, u.mod);
-    if (v.k === 'c' || v.k === 't') { OS.toast(`${m.label}, ${modOf(u.mod)[1].toLowerCase()}: ${OUT[v.k][1]}. ${v.why.map((w) => w.l).join('; ')}.`); return; }
-    edit((x) => { x.active.push({ id: uid(), unit: u.id, member: m.id, start: new Date().toISOString() }); });
-    OS.toast(v.k === 's' ? `Started. Staff check: ${v.why.map((w) => w.l).join('; ')}` : `Started ${u.label} for ${m.label}`);
-  });
-  OS.act('fac-end', (el) => { F.endFor = el.dataset.id; OS.render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; });
-  OS.act('fac-end-cancel', () => { F.endFor = null; OS.render(); });
-  OS.act('fac-log', async (fm) => {
-    const d = read(), a = d.active.find((x) => x.id === fm.dataset.id); if (!a) return;
-    const E = fm.elements, u = d.units.find((x) => x.id === a.unit) || {}, m = d.members.find((x) => x.id === a.member);
-    const rv = (n) => { const c = fm.querySelector(`input[name=${n}]:checked`); return c ? +c.value : null; }, nv = (k) => (E[k].value === '' ? null : +E[k].value);
-    const x = { id: a.id, unit: a.unit, member: a.member, mod: u.mod, start: a.start, end: new Date().toISOString(), d: dayKey(new Date(a.start)), min: Math.max(1, Math.min(600, +E.min.value || 1)),
-      r: { eb: rv('eb'), ea: rv('ea'), sb: rv('sb'), sa: rv('sa') }, vitals: { hr: nv('hr'), sys: nv('sys'), dia: nv('dia') }, note: E.note.value.trim().slice(0, 200), sent: null };
-    const push = E.push && E.push.checked;
-    edit((z) => { z.sessions.push(x); z.active = z.active.filter((y) => y.id !== a.id); });
-    F.endFor = null; OS.render();
-    if (!push) { OS.toast('Session saved'); return; }
-    const res = await send(d, x, m);
-    edit((z) => { const s = z.sessions.find((y) => y.id === x.id); if (s) s.sent = res.ok ? true : res.msg; });
-    OS.toast(res.ok ? `Session saved. ${res.msg}.` : `Session saved here. Not sent: ${res.msg}`);
-  });
-  OS.act('fac-mem', (fm) => { const label = fm.elements.label.value.trim().slice(0, 60); if (!label) return; edit((d) => { d.members.push({ id: uid(), label, screen: null, key: '' }); }); OS.toast(`${label} added. Screen them before their first session.`); });
-  OS.act('fac-mem-del', (el) => edit((d) => { d.members = d.members.filter((m) => m.id !== el.dataset.id); d.active = d.active.filter((a) => a.member !== el.dataset.id); }));
-  OS.act('fac-screen-open', (el) => { F.screenFor = el.dataset.id; OS.render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; });
-  OS.act('fac-screen-cancel', () => { F.screenFor = null; OS.render(); });
-  OS.act('fac-screen', (fm) => {
-    const yes = new Set([...fm.querySelectorAll('input[name=q]:checked')].map((x) => x.value));
-    F.screenFor = null;
-    edit((d) => { const m = d.members.find((x) => x.id === fm.dataset.id); if (m) m.screen = { at: dayKey(), a: Object.fromEntries(Q.map(([k]) => [k, yes.has(k)])), cleared: {} }; });
-    OS.toast(yes.size ? 'Screen saved. Results for each modality are on the member’s row.' : 'Screen saved: nothing to note.');
-  });
-  OS.act('fac-clear', (el) => edit((d) => { const m = d.members.find((x) => x.id === el.dataset.id); if (!m || !m.screen) return; m.screen.cleared = m.screen.cleared || {}; if (m.screen.cleared[el.dataset.mod]) delete m.screen.cleared[el.dataset.mod]; else m.screen.cleared[el.dataset.mod] = dayKey(); }));
-  OS.act('fac-key-open', (el) => { F.keyFor = el.dataset.id; OS.render(); });
-  OS.act('fac-key-cancel', () => { F.keyFor = null; OS.render(); });
-  OS.act('fac-key', (fm) => {
-    const k = fm.elements.key.value.trim();
-    if (!validKey(k)) { OS.toast('That doesn’t look like a Myo integration key (it starts with myo_ik_)'); return; }
-    F.keyFor = null; edit((d) => { const m = d.members.find((x) => x.id === fm.dataset.id); if (m) m.key = k; });
-    OS.toast('Linked. Sessions you log can now go to the member’s Myo.');
-  });
-  OS.act('fac-key-del', (el) => edit((d) => { const m = d.members.find((x) => x.id === el.dataset.id); if (m) m.key = ''; }));
-  OS.act('fac-inc', (fm) => { const E = fm.elements; edit((d) => { d.incidents.push({ id: uid(), d: E.d.value || dayKey(), unit: E.unit.value || null, what: E.what.value, act: E.act.value.trim().slice(0, 200) }); }); OS.toast('Incident logged'); });
-  OS.act('fac-csv', (el) => {
-    const d = read(), k = el.dataset.k, q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`, U = (id) => (d.units.find((u) => u.id === id) || {}).label || '', M = (id) => (d.members.find((m) => m.id === id) || {}).label || '';
-    const rows = k === 'sessions' ? [['date', 'start', 'minutes', 'modality', 'unit', 'member', 'energy_before', 'energy_after', 'soreness_before', 'soreness_after', 'heart_rate', 'systolic', 'diastolic', 'sent_to_member', 'note'], ...d.sessions.map((x) => [x.d, x.start, x.min, (modOf(x.mod) || [])[1], U(x.unit), M(x.member), x.r.eb, x.r.ea, x.r.sb, x.r.sa, x.vitals.hr, x.vitals.sys, x.vitals.dia, x.sent === true ? 'yes' : x.sent ? `no: ${x.sent}` : 'no', x.note])]
-      : k === 'incidents' ? [['date', 'unit', 'what', 'action'], ...d.incidents.map((x) => [x.d, U(x.unit), x.what, x.act])]
-      : [['unit', 'modality', 'limit_min', 'status', 'last_cleaned', 'service_due'], ...d.units.map((u) => [u.label, (modOf(u.mod) || [])[1], u.max || (modOf(u.mod) || [])[3], u.status, u.cleaned, u.due])];
-    const url = URL.createObjectURL(new Blob([rows.map((r) => r.map(q).join(',')).join('\n')], { type: 'text/csv' }));
-    const a = document.createElement('a'); a.href = url; a.download = `myo-facility-${k}-${dayKey()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-  });
-  OS.act('fac-erase-ask', () => { F.erase = true; OS.render(); });
-  OS.act('fac-erase-cancel', () => { F.erase = false; OS.render(); });
-  OS.act('fac-erase', () => { if (FA.cur) { [keyOf(), qKey(), `myo-facility-t@${FA.cur}`].forEach((k) => ls(k, null)); FA.cur = null; ls('myo-facility-cur', null); F.erase = false; go('setup'); OS.toast('This device’s copy was removed. The shared account keeps everything.'); return; } try { localStorage.removeItem(KEY); } catch { /* none */ } F.erase = false; go('setup'); OS.toast('Facility data erased from this browser'); });
-
-  OS.act('fac-signin', () => { if (OS.setup && OS.setup.start) OS.go('profile'); else OS.go('profile'); });
-  OS.act('fac-create', async (fm) => {
-    const name = fm.elements.name.value.trim().slice(0, 80); if (!name) return;
-    FA.busy = 'create'; OS.render();
-    const d = read(), r = await rpc('facility_create', { p_name: name, p_profile: { ...d.profile, name } });
-    FA.busy = '';
-    if (r.error) { FA.err = r.error; OS.render(); return; }
-    const fid = r.data, items = diff(EMPTY(), d);
-    FA.cur = fid; ls('myo-facility-cur', fid); write({ ...d, profile: { ...d.profile, name } });   // this device's records start the account
-    if (items.length) ls(qKey(), JSON.stringify(items));
-    FA.list = null; FA.syncAt = null; FA.lastPull = null;
-    await loadAccount(); await flush(); OS.render();
-    OS.toast(`${name} created. Add your staff below.`);
-  });
-  OS.act('fac-open', async (el) => {
-    FA.cur = el.dataset.id || null; ls('myo-facility-cur', FA.cur); FA.staff = null; FA.syncAt = null; FA.lastPull = FA.cur ? ls(`myo-facility-t@${FA.cur}`) : null; FA.err = '';
-    OS.render(); if (FA.cur) { await loadAccount(); await pull(); OS.render(); }
-  });
-  OS.act('fac-add-staff', async (fm) => {
-    const r = await rpc('facility_add_staff', { p_facility: FA.cur, p_email: fm.elements.email.value.trim(), p_role: fm.elements.role.value });
-    if (r.error) { FA.err = r.error; OS.render(); return; }
-    FA.err = ''; await loadAccount(); OS.toast(`Added as ${r.data}. They’ll see ${FA.name} under Facility OS when they sign in.`);
-  });
-  const removeStaff = async (uid, self) => {
-    const r = await rpc('facility_remove_staff', { p_facility: FA.cur, p_user: uid });
-    if (r.error) { FA.err = r.error; OS.render(); return; }
-    FA.err = '';
-    if (self) { [keyOf(), qKey(), `myo-facility-t@${FA.cur}`].forEach((k) => ls(k, null)); FA.cur = null; ls('myo-facility-cur', null); OS.toast('You left the facility. Its records stay with the other staff.'); }
-    FA.list = null; await loadAccount(); OS.render();
-  };
-  OS.act('fac-rm', (el) => removeStaff(el.dataset.id, false));
-  OS.act('fac-leave', () => removeStaff(OS.auth.user.id, true));
-  OS.act('fac-del-ask', () => { FA.confirm = 'delete'; OS.render(); });
-  OS.act('fac-del-cancel', () => { FA.confirm = null; OS.render(); });
-  OS.act('fac-del-go', async () => {
-    const r = await rpc('facility_delete', { p_facility: FA.cur }); FA.confirm = null;
-    if (r.error) { FA.err = r.error; OS.render(); return; }
-    [keyOf(), qKey(), `myo-facility-t@${FA.cur}`].forEach((k) => ls(k, null)); FA.cur = null; ls('myo-facility-cur', null); FA.list = null;
-    await loadAccount(); OS.render(); OS.toast('Facility deleted for every staff member');
-  });
-  // signing in or out changes which facilities this device can open
-  OS.on('auth', () => { if (!signedIn()) { FA.list = null; FA.staff = null; } else if (FA.list === null && OS.current === 'facility' && !FA.loading) { FA.loading = true; loadAccount().finally(() => { FA.loading = false; pull(); }); } });
-
-  OS.facility = { read, verdict, payloads, diff, applyRows, MODS, Q, RULES, TYPES, INTEG, validKey };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.408a2d764c.js.map
+//# sourceMappingURL=myo-4.83fdb4f238.js.map

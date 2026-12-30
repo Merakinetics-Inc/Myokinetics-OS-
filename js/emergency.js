@@ -14,8 +14,9 @@
   const { esc, icon, pill, clamp, dayKey, fmtDate } = OS;
   const TABS = [['now', 'Now'], ['cpr', 'CPR coach'], ['seizure', 'Seizure timer'], ['id', 'Medical ID'], ['prep', 'Prepare']];
   const EM = { tab: 'now', proto: null, loc: null, locErr: '', locBusy: false, cpr: null, sz: null, szDone: null, mode: 'hands' };
-  const REGION = { US: '911', CA: '911', MX: '911', GB: '999', IE: '112', AU: '000', NZ: '111', IN: '112', JP: '119', KR: '119', CN: '120', ZA: '112', BR: '192', AE: '999', SA: '997', PH: '911', SG: '995', HK: '999', IL: '101', TR: '112' };
-  const guessNumber = () => { const m = (navigator.language || '').match(/-([A-Z]{2})$/i); return (m && REGION[m[1].toUpperCase()]) || '112'; };
+  const REGION = { US: '911', CA: '911', MX: '911', GB: '999', IE: '112', AU: '000', NZ: '111', IN: '112', JP: '119', KR: '119', CN: '120', ZA: '112', BR: '192', AE: '998', SA: '997', PH: '911', SG: '995', HK: '999', IL: '101', TR: '112' };
+  // the country chosen in the World library first, then the browser's region; js/world.js adds the ones two sources agree on
+  const guessNumber = () => { const m = (navigator.language || '').match(/-([A-Z]{2})$/i), c = (OS.world && OS.world.read().home) || (m ? m[1].toUpperCase() : ''); return REGION[c] || (OS.world && OS.world.ambulance(c)) || '112'; };
   const E = (s) => s.emergency || {};
   const num = (s) => E(s).number || guessNumber();
 

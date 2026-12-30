@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 2: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[870,"system.js"],[1078,"hub.js"],[1350,"report.js"],[1391,"rights.js"],[1550,"backup.js"],[1630,"palette.js"],[1830,"myoai.js"],[1930,"kitchen.js"],[2197,"motion.js"],[2483,"biochem.js"],[2586,"research.js"],[2690,"score.js"],[2820,"mind.js"],[2972,"mode.js"],[3121,"lifespan.js"],[3319,"pace.js"],[3517,"heart.js"],[4037,"stream.js"],[4396,"logbook.js"],[4525,"bodycomp.js"],[5420,"bci.js"],[6048,"twin.js"],[6551,"surgery.js"],[6816,"atlas.js"],[7087,"flow.js"],[7371,"pregnancy.js"],[7607,"wave.js"],[7715,"food.js"],[8085,"emergency.js"]];
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[870,"system.js"],[1079,"hub.js"],[1352,"report.js"],[1393,"rights.js"],[1552,"backup.js"],[1632,"palette.js"],[1833,"myoai.js"],[1933,"kitchen.js"],[2200,"motion.js"],[2486,"biochem.js"],[2589,"research.js"],[2693,"score.js"],[2823,"mind.js"],[2975,"mode.js"],[3124,"lifespan.js"],[3322,"pace.js"],[3520,"heart.js"],[4040,"stream.js"],[4399,"logbook.js"],[4528,"bodycomp.js"],[5423,"bci.js"],[6051,"twin.js"],[6554,"surgery.js"],[6819,"atlas.js"],[7090,"flow.js"],[7374,"pregnancy.js"],[7610,"wave.js"],[7718,"food.js"],[8088,"emergency.js"]];
 try {
 /* ═══ MYO — AVATAR: Myo, the app's AI brain, drawn as a living cell ═══
    A procedural cell on canvas (original art): membrane bilayer with surface proteins, mitochondria, vesicles,
@@ -947,6 +947,7 @@ try {
     ['Food system', 'live', 'Planting calendar from your frost dates, plantings, harvests with calories, pantry use-by; Open Food Facts barcode scan with NOVA, Nutri-Score and additives; hand-portion plate builder; photo estimates via Myo AI; additive reference and avoid list; produce residues and garden spray pre-harvest intervals', 'food'],
     ['Emergency', 'live', 'Local emergency number, 16 first-aid protocols, location to read out or text, CPR metronome with wake lock, seizure timer saved to the Log book, medical ID and wallet card, kit checklist; works offline', 'emergency'],
     ['Brain-inspired AI', 'live', 'Spiking-network explainer with cited neuroscience; live embodied brain (about 200 LIF neurons in sensory, command, association, motor, reflex and dopamine regions; 1,536 learning synapses with delays) steering a forager or tracker; six switchable rules (STDP, eligibility traces, dopamine TD error, BCM, homeostatic scaling, acetylcholine-like surprise gate) and command gating; rules, forgetting-twins and growing-up experiments; OS.brain API with body manifests and plugins, person-attached bodies refused. Simulation only', 'brainai'],
+    ['World library', 'live', '197 countries from open data (Unicode CLDR, the CIA World Factbook archive): languages, religions, week, days that change plans, and the ambulance number only where two sources agree. Ten essential phrases in 87 languages, written for Myo, compared with a second phrasebook where possible and not yet checked by native speakers. On-device translation where the browser has it, questions to ask instead of assume, and an interpreter card. Myo’s own pages are English only', 'world'],
     ['Unload', 'live', 'A calm way into Life manager: thoughts in any order become tasks on the shared list, feelings are kept as notes, danger words bring up 988 first, and one to three steps a day are chosen from dates, importance and how your body is. Other things due today are always mentioned. Not tested as a treatment for ADHD or anything else', 'unload'],
     ['Life manager', 'live', 'Personal secretary: tasks captured in plain words (dates, times, repeats, amounts and contexts read on the device, long numbers masked), a life-load score from open loops, room for tasks scaled by sleep, HRV and stress, Lighten today, an urgent/important view, life admin with a starter set and reminders (.ics), bills and subscriptions with a use check, a bank CSV read on the device for spending and repeat payments, habits with if-then cues, an evening brain dump and a 10-step weekly review. No financial advice. Device only', 'secretary'],
     ['Goals and decisions', 'live', 'Goals in all 16 parts of life with WOOP, motive and approach checks, a Myo-read or own measure, weekly actions, goal-gradient progress and a habit clock; week planner (simulated quantum annealing beside classical annealing and greedy, energy curve from chronotype, readiness from HRV and sleep, urge-risk hours, .ics export); decision guide with weighted criteria, a 5,000-run robustness check, the flip point, bias checks, 10/10/10, a pre-mortem, a body-state check and a scored decision journal. Device only', 'compass'],
@@ -1154,6 +1155,7 @@ try {
       case 'livescan': return OS.livescan ? OS.livescan.status(s) : null;
       case 'bodycheck': { try { return OS.bodycheck ? OS.bodycheck.status(s) : null; } catch { return ['Your BMI and full body check', 'muted']; } }
       case 'bodyscan': { const st = OS.bodyscan && OS.bodyscan.status(s); return st || ['Measure your shape for your twin', 'muted']; }
+      case 'world': return OS.world ? OS.world.status() : null;
       case 'unload': return OS.unload ? OS.unload.status(s) : null;
       case 'secretary': { const st = OS.secretary && OS.secretary.status(s); return st || ['Tasks, bills and life admin', 'muted']; }
       case 'compass': { const st = OS.compass && OS.compass.status(s); return st || ['Goals in any part of life', 'muted']; }
@@ -1400,7 +1402,7 @@ try {
   const LS_PREFIX = /^(myo|myokinetics)/, KEEP = new Set(['myo-look']);
   const IDB = ['mk-imaging', 'mk-scan', 'myo-skin', 'myo-backup'];
   // smaller stores with no reader of their own, copied as they are: the end-of-life plan, learning progress and page notes
-  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent', 'control', 'rig', 'unload'];
+  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent', 'control', 'rig', 'unload', 'world'];
   const rawStore = (k) => { try { return JSON.parse(localStorage.getItem(`myo-${k}`)); } catch { return null; } };
 
   function exportJSON() {
@@ -1706,6 +1708,7 @@ try {
     optimize: 'optimize optimise goals goal plan process fat loss lose weight muscle gain strength endurance longevity healthspan heart metabolic sleep stress mood energy focus hormone health brain menopause injury recovery protocol actions targets 12 weeks',
     learning: 'learning model progressive learning architecture bayesian baseline personal norms patterns responses stages adaptive how myo learns ai model',
     cancer: 'cancer screening early detection mammogram pap hpv colonoscopy fit stool test lung ct psa prostate breast cervical colorectal skin mole abcde lump warning signs tumor oncology brca lynch mced',
+    world: 'world library countries country languages language translate translation interpreter interpretation culture cultural customs phrases phrasebook religion ramadan holidays travel abroad ambulance number international',
     unload: 'unload brain dump empty my head overwhelmed too much on my mind adhd focus three things today calm list simple to do not today',
     secretary: 'secretary personal assistant life manager life admin tasks task list to do todo to-do inbox capture reminders errands chores responsibilities overdue deadlines bills due dates subscriptions renewals passport licence license insurance mot registration rent mortgage mental load overwhelm overwhelmed organise organize productivity gtd getting things done eisenhower matrix urgent important weekly review budget spending bank statement csv recurring payments cancel subscriptions emergency fund savings habits habit stacking if then cue brain dump',
     compass: 'goals goal setting goal setter life goals wish outcome obstacle plan woop if then plans values motivation habits life optimizer optimiser life design week plan planner weekly schedule calendar time management energy chronotype quantum annealing quantum optimisation optimization decisions decision making decide choice choose options pros and cons criteria weigh regret pre-mortem premortem 10 10 10 biases sunk cost loss aversion decision journal forecasting calibration future self',
@@ -8098,8 +8101,9 @@ try {
   const { esc, icon, pill, clamp, dayKey, fmtDate } = OS;
   const TABS = [['now', 'Now'], ['cpr', 'CPR coach'], ['seizure', 'Seizure timer'], ['id', 'Medical ID'], ['prep', 'Prepare']];
   const EM = { tab: 'now', proto: null, loc: null, locErr: '', locBusy: false, cpr: null, sz: null, szDone: null, mode: 'hands' };
-  const REGION = { US: '911', CA: '911', MX: '911', GB: '999', IE: '112', AU: '000', NZ: '111', IN: '112', JP: '119', KR: '119', CN: '120', ZA: '112', BR: '192', AE: '999', SA: '997', PH: '911', SG: '995', HK: '999', IL: '101', TR: '112' };
-  const guessNumber = () => { const m = (navigator.language || '').match(/-([A-Z]{2})$/i); return (m && REGION[m[1].toUpperCase()]) || '112'; };
+  const REGION = { US: '911', CA: '911', MX: '911', GB: '999', IE: '112', AU: '000', NZ: '111', IN: '112', JP: '119', KR: '119', CN: '120', ZA: '112', BR: '192', AE: '998', SA: '997', PH: '911', SG: '995', HK: '999', IL: '101', TR: '112' };
+  // the country chosen in the World library first, then the browser's region; js/world.js adds the ones two sources agree on
+  const guessNumber = () => { const m = (navigator.language || '').match(/-([A-Z]{2})$/i), c = (OS.world && OS.world.read().home) || (m ? m[1].toUpperCase() : ''); return REGION[c] || (OS.world && OS.world.ambulance(c)) || '112'; };
   const E = (s) => s.emergency || {};
   const num = (s) => E(s).number || guessNumber();
 
@@ -8543,4 +8547,4 @@ try {
   OS.emergency = { P, proto, guessNumber, num, state: EM, start: (k) => { EM.proto = k; EM.tab = 'now'; OS.go('emergency'); } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.4dfab23707.js.map
+//# sourceMappingURL=myo-2.9d5cc10ec6.js.map
