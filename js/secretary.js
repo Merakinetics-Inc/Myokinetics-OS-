@@ -144,7 +144,7 @@
     o.ctx = C ? C[0] : ''; o.area = A ? A[0] : o.amt != null ? 'money' : '';
     if ((m = /\bwaiting (?:on|for) @?([^\s,.;]+)/i.exec(src))) o.wait = m[1];
     let ti = t.replace(/\s+/g, ' ').trim().replace(/[\s,;:–-]+$/, '').replace(/^(on|by|at|due|the|and)\s+/i, '');
-    while (/\s(on|by|at|every|due|before|from|in|for|the|and|of)$/i.test(ti)) ti = ti.replace(/\s+\S+$/, '');
+    while (/\s(on|by|at|every|due|before|from|in|for|the|and|of|is|are)$/i.test(ti)) ti = ti.replace(/\s+\S+$/, '');
     ti = ti.replace(/[\s,;:–-]+$/, '').trim() || src;
     o.t = ti.charAt(0).toUpperCase() + ti.slice(1);
     if (domRep) { o.due = o.due || nextDom(k, domRep); o.rep.dom = domRep; }
@@ -607,8 +607,9 @@
   OS.register('secretary', {
     title: 'Life manager', icon: 'secretary',
     render(s) {
+      const calm = OS.views.unload ? '<p class="small pf-link"><a href="#unload">Too much on your mind? Unload it, and see only what fits today</a></p>' : '';
       const d = read(), body = { today: todayTab, tasks: tasksTab, admin: adminTab, money: moneyTab, review: reviewTab, how }[X.tab](s, d);
-      return `${OS.ui.head('Your personal secretary', 'Life manager', 'Tasks, bills, renewals, money and habits in one place, with a daily briefing from everything Myo knows, so you can stop carrying it all in your head. It stays on this device.')}
+      return `${OS.ui.head('Your personal secretary', 'Life manager', 'Tasks, bills, renewals, money and habits in one place, with a daily briefing from everything Myo knows, so you can stop carrying it all in your head. It stays on this device.')}${calm}
         <div class="seg kt-tabs" role="tablist" aria-label="Life manager">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${X.tab === k}" data-act="sx-tab" data-t="${k}">${l}</button>`).join('')}</div>
         ${body}`;
     },
@@ -731,7 +732,7 @@
   OS.act('sx-review-done', () => { save((d) => { d.review = { ...(d.review || {}), last: dayKey() }; }); OS.render(); OS.toast('Review done. Your list can be trusted again.'); });
 
   OS.secretary = {
-    read, parse,
+    read, parse, mkTask, complete, score, body, areaName, edit: save,   // Unload (js/unload.js) works on the same task list
     // plain words in, a task out (the Twin secretary captures with this)
     capture(q) {
       const o = parse(q), x = mkTask(o); if (!x.t) return null;

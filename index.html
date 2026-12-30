@@ -18,12 +18,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WdlbY9zq3MNssYCq+yUfoJcYFNJoV9eV9l6xnEU6+Fg=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://storage.googleapis.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" href="js/myo-1.a9ff340bfd.js" as="script">
-<link rel="preload" href="js/myo-2.9ac9a45ddf.js" as="script">
+<link rel="preload" href="js/myo-1.bfbaca6f59.js" as="script">
+<link rel="preload" href="js/myo-2.4dfab23707.js" as="script">
 <link rel="preload" href="js/myo-3.db63e6d3e8.js" as="script">
-<link rel="preload" href="js/myo-4.4649543d3f.js" as="script">
+<link rel="preload" href="js/myo-4.408a2d764c.js" as="script">
 <link rel="preload" href="js/myo-5.c722c9e4c3.js" as="script">
-<link rel="preload" href="js/myo-6.0515521265.js" as="script">
+<link rel="preload" href="js/myo-6.d200d241a8.js" as="script">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2471,6 +2471,11 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in s
 /* ── Backup (js/backup.js) ── */
 .card.bk2 { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; } .bk2 p { margin: 2px 0 0; } .bk2 > div:first-child { flex: 1 1 240px; } .bk2-set { margin: 16px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); } .bk2-set h3 { margin: 0 0 4px; font-size: 15px; } .bk2-set p { margin: 0 0 10px; } .bk2-set .fine { margin: 10px 0 0; }
 
+/* ── Unload (js/unload.js) ── */
+.unl { display: grid; gap: 16px; max-width: 720px; } .unl p { max-width: 64ch; } .unl-form { display: grid; gap: 12px; } .unl-form > .btn { justify-self: start; } .unl-form textarea { width: 100%; font: inherit; }
+.unl-l { list-style: none; margin: 0; padding: 0; } .unl-l > li { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); } .unl-l > li:first-child { border-top: 0; } .unl-l > li > form { flex: 1; } .unl-l .sx-tick { flex: none; width: 34px; height: 34px; } .unl-b { min-width: 0; flex: 1; overflow-wrap: anywhere; } .unl-b b { font-size: 17px; } .unl-b small { display: block; color: var(--muted); } .unl-b .row { margin-top: 8px; } .unl-l li.on b { color: var(--muted); }
+.unl-t { display: block; width: 100%; max-width: 340px; height: auto; margin: 2px 0 6px; } .unl-t path { fill: none; stroke: var(--line-2, var(--line)); stroke-width: 3; transition: stroke .5s; } .unl-t circle { fill: var(--card); stroke: var(--line-2, var(--line)); stroke-width: 3; transition: fill .5s, stroke .5s; } .unl-t .on { stroke: var(--accent); } .unl-t circle.on { fill: var(--accent); }
+.unl-f { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0; } .unl summary { cursor: pointer; font-weight: 600; min-height: 28px; } .unl details ul:not(.unl-l) { padding-left: 20px; } @media (prefers-reduced-motion: reduce) { .unl-t path, .unl-t circle { transition: none; } }
 /* ── Nerve to machine (js/rig.js) ── */
 .rig-fig { margin: 14px 0 0; min-width: 0; } .rig-fig figcaption { font-size: 14px; margin-bottom: 4px; } .rig-fig figcaption small { color: var(--muted); margin-left: 6px; } .rig-fig svg { display: block; width: 100%; height: auto; min-height: 56px; border-bottom: 1px solid var(--line); }
 .rig-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; } .rig-band { fill: var(--accent); opacity: .12; } .rig-band:hover { opacity: .28; } .rig-dot { fill: var(--accent); stroke: var(--card, var(--bg)); stroke-width: 2; } .rig-ax { fill: none; stroke: var(--line); }
@@ -5043,9 +5048,9 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" role="status" hidden></div>
 
-<script src="js/myo-1.a9ff340bfd.js"></script>
-<script src="js/myo-2.9ac9a45ddf.js"></script>
+<script src="js/myo-1.bfbaca6f59.js"></script>
+<script src="js/myo-2.4dfab23707.js"></script>
 <script src="js/myo-3.db63e6d3e8.js"></script>
-<script src="js/myo-4.4649543d3f.js"></script>
+<script src="js/myo-4.408a2d764c.js"></script>
 <script src="js/myo-5.c722c9e4c3.js"></script>
-<script src="js/myo-6.0515521265.js"></script>
+<script src="js/myo-6.d200d241a8.js"></script>

@@ -25,7 +25,7 @@
     { k: 'body', w: 2, t: 'Explore your body', go: 'atlas', d: 'Open the body atlas and switch on Doctor mode. Does anything read wrong or confusing?' },
     { k: 'practice', w: 2, t: 'Finish one practice session', go: 'practice', d: 'Do a 10-minute session on Mind-body practice and rate your calm before and after.' },
     { k: 'coach', w: 2, t: 'Ask Coach about your data', go: 'coach', d: 'Ask one question about your own numbers. Was the answer useful, correct and safe?' },
-    { k: 'goals', w: 3, t: 'Set a goal', go: 'compass', d: 'Set one goal in Goals and decisions and plan your week around it.' },
+    { k: 'unload', w: 3, t: 'Unload your head', go: 'unload', d: 'Write down everything on your mind, then do what Myo picks for today. Did it pick well, and did it feel lighter?' },
     { k: 'sos', w: 3, t: 'Check your emergency card', go: 'emergency', d: 'Open SOS and read your emergency card. Please don\'t place a call.' },
     { k: 'data', w: 3, t: 'Download your data', go: 'profile', d: 'Use Download my data and open the file. Skim the privacy policy.' },
     { k: 'install', w: 3, t: 'Install Myo', go: 'system', d: 'Add Myo to your home screen and open it once with no connection.' }

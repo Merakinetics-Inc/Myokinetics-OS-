@@ -39,6 +39,10 @@
     document.getElementById('y').addEventListener('click', async (e) => { e.target.disabled = true; try { await call('waitlist_leave', { p_code: code }); box.innerHTML = '<h2 tabindex="-1" id="h">Done</h2><p>If that link was yours, you’ve been removed and your details are deleted.</p>'; document.getElementById('h').focus(); } catch (x) { say(TXT[x.message] || TXT.net); e.target.disabled = false; } });
     document.getElementById('n').addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', home); box.innerHTML = '<h2>You’re still on the list</h2>'; });
   }
+  // the first group's date shows until that morning, then the page goes back to its general wording by itself
+  const FIRST = { until: new Date(2027, 0, 4), text: 'The first group starts Monday, January 4, with room for up to 40 people. More groups follow through 2027.' };
+  const soon = document.getElementById('next'); if (soon && Date.now() < FIRST.until.getTime()) { soon.textContent = FIRST.text; soon.hidden = false; }
+  const ask = document.getElementById('ask'), to = String(C.feedbackEmail || ''); if (ask && /^[^\s@<>"]+@[^\s@<>"]+$/.test(to)) { const a = document.createElement('a'); a.href = `mailto:${to}?subject=${encodeURIComponent('Question about the Myo beta')}`; a.textContent = 'Email us'; ask.append(' · Questions? ', a); }
   const route = (first) => { const m = /^#leave=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(location.hash); if (m) leave(m[1]); else if (first) form(); };
   route(true); addEventListener('hashchange', () => route(false));   // a private link opened while this page is already open
 })();

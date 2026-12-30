@@ -7,8 +7,15 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Join the Myo beta</title>
 <meta name="description" content="Myo opens to its first members in small groups through 2027. Add your email to hear when your group starts.">
-<meta property="og:title" content="Join the Myo beta">
-<meta property="og:description" content="Myo opens to its first members in small groups through 2027.">
+<link rel="canonical" href="https://merakinetics-inc.github.io/Myokinetics-OS-/waitlist.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://merakinetics-inc.github.io/Myokinetics-OS-/waitlist.html">
+<meta property="og:site_name" content="Myo">
+<meta property="og:title" content="Be one of Myo’s first members">
+<meta property="og:description" content="Your sleep, training, food and health record in one place, turned into a plan for today. Free, in small groups through 2027.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Myo: your labs, sleep, training and recovery, read together and turned into one plan for today">
 <meta property="og:image" content="https://merakinetics-inc.github.io/Myokinetics-OS-/icons/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#050a1a">
@@ -34,7 +41,7 @@ label, legend { font-weight: 600; } .f { display: block; margin: 16px 0 0; } .f 
 .ck { display: flex; gap: 11px; align-items: flex-start; margin: 16px 0 0; font-weight: 400; font-size: 16px; } .ck input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; accent-color: #8fc3ff; }
 button, .btn { display: inline-block; min-height: 50px; padding: 12px 24px; border: 1px solid var(--accent); border-radius: 99px; background: var(--accent); color: var(--on); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; } button[disabled] { opacity: .6; } .ghost { background: transparent; color: var(--fg); border-color: var(--line); }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; } .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; } .small { font-size: 15px; color: var(--muted); } #err { min-height: 26px; margin: 12px 0 0; font-weight: 600; }
-.jump { margin: 0; }
+.jump { margin: 0; } .next { padding: 12px 16px; border-left: 3px solid var(--link); margin: -8px 0 26px; font-size: 17px; }
 @media (max-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr); margin: 30px 0 28px; } .hero img { max-height: 400px; } .reads ul { grid-template-columns: minmax(0, 1fr); } .reads li { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; } .reads img { aspect-ratio: 1; height: 100%; } }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; } code { overflow-wrap: anywhere; font-size: 14px; }
 </style>
@@ -46,6 +53,7 @@ button, .btn { display: inline-block; min-height: 50px; padding: 12px 24px; bord
     <div>
       <h1>Be one of Myo’s first members.</h1>
       <p class="lead">Myo brings your sleep, training, food and health record into one place, and turns them into a plan for today. We’re opening it to small groups through 2027.</p>
+      <p class="lead next" id="next" hidden></p>
       <p class="jump"><a class="btn" href="#box">Join the waitlist</a></p>
     </div>
     <img src="media/waitlist/body.webp" alt="Illustration of a human body with its brain, heart, lungs, nerves and blood vessels lit up inside Myo’s dial" width="1000" height="1144" fetchpriority="high">
@@ -56,8 +64,8 @@ button, .btn { display: inline-block; min-height: 50px; padding: 12px 24px; bord
       <h2>What you get in a group</h2>
       <ul><li>A welcome email and three weeks of short things to try, about 15 minutes a week</li><li>A direct line for feedback, read every week</li><li>First access to the phone apps when they’re ready to test</li></ul>
       <h2>Good to know</h2>
-      <ul><li>It’s free. There’s nothing to buy and no card to add.</li><li>Joining doesn’t promise a date. We invite in order, with a mix of phones.</li><li>Myo is for wellness. It doesn’t diagnose or treat anything.</li></ul>
-      <p class="small">Can’t wait? The web version is open now. <a href="./">Try Myo</a></p>
+      <ul><li>It’s free. There’s nothing to buy and no card to add.</li><li>Joining doesn’t promise a date. We invite in order, with a mix of phones.</li><li>Myo is for wellness. It doesn’t diagnose or treat anything.</li><li>For adults 18 and over.</li></ul>
+      <p class="small">Can’t wait? The web version is open now. <a href="./">Try Myo</a><span id="ask"></span></p>
     </section>
   </div>
   <section class="reads">
