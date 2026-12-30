@@ -2,7 +2,7 @@
    Red-flag screen first (sends you to care), then seven regions with a common condition each and a
    four-phase plan (calm, restore, strengthen, return) with criteria to move on. Daily pain and function log
    with the traffic-light pain rule; the region's muscles highlighted on the 3D body; AR-Vision for range and
-   form, ISO Flow for left-right strength symmetry. General exercise guidance, not a diagnosis. */
+   form, Symmetry lab for left-right strength. General exercise guidance, not a diagnosis. */
 (function () {
   'use strict';
   const { esc, icon, pill, dayKey, spark } = OS;
@@ -22,14 +22,14 @@
       phases: [
         [['Pendulum swings', '2 × 30 s', 'Let the arm hang and draw small circles with your body, not your arm'], ['Isometric external rotation', '5 × 30 s hold', 'Elbow at your side, press the back of the hand into a wall at about 30% effort'], ['Scapular setting', '3 × 10', 'Draw the shoulder blades gently back and down']],
         [['Wall slides', '3 × 10', 'Forearms on the wall, slide up only as far as stays comfortable'], ['Side-lying external rotation', '3 × 12, light', 'Towel under the elbow, rotate up slowly'], ['Cross-body stretch', '3 × 30 s', 'Stop before pinching at the front']],
-        [['External rotation on ISO Flow or a band', '3 × 12–15', 'Slow and even; ISO Flow keeps the speed constant'], ['Prone Y-T-W raises', '3 × 10 each', 'Thumbs up, squeeze the shoulder blades'], ['APS press in a pain-free range', '3 × 8, light', 'Stop short of the painful arc']],
+        [['External rotation with a band', '3 × 12–15', 'Slow and even both ways'], ['Prone Y-T-W raises', '3 × 10 each', 'Thumbs up, squeeze the shoulder blades'], ['Light shoulder press in a pain-free range', '3 × 8, light', 'Stop short of the painful arc']],
         [['Overhead carry', '3 × 30 m', 'Arm locked out, ribs down'], ['Wall ball throws', '3 × 15', 'Fast but controlled'], ['Full pressing and pulling', 'Back to programme', 'Add 10% load a week if pain stays ≤ 3/10']]],
-      gates: ['Pain at rest 2/10 or less', 'Full pain-free arm raise', 'External rotation strength at least 90% of the other side on ISO Flow'] },
+      gates: ['Pain at rest 2/10 or less', 'Full pain-free arm raise', 'External rotation strength at least 90% of the other side'] },
     knee: { name: 'Knee', cond: 'Front-of-knee pain (patellofemoral)', hi: ['quads', 'hamstrings'], view: 'legs', ar: 'bodyweight-squat',
       phases: [
         [['Quad sets', '3 × 10, 5 s hold', 'Push the back of the knee into the floor'], ['Straight-leg raise', '3 × 12', 'Lock the knee first, lift to the other knee\'s height'], ['Side-lying hip abduction', '3 × 15', 'Toes forward, lead with the heel']],
         [['Wall sit, 0–45°', '5 × 30 s', 'Shallow enough to stay at pain 3/10 or less'], ['Low step-ups', '3 × 10 each', 'Knee tracks over the second toe'], ['Banded clamshells', '3 × 15', 'Don\'t roll the hips back']],
-        [['Split squat', '3 × 8 each', 'Upright trunk, slow down'], ['Leg extension on ISO Flow', '3 × 10', 'Start in a 90–45° range, widen as pain allows'], ['Single-leg Romanian deadlift', '3 × 8 each', 'Hinge at the hip, soft knee']],
+        [['Split squat', '3 × 8 each', 'Upright trunk, slow down'], ['Leg extension', '3 × 10', 'Start in a 90–45° range, widen as pain allows'], ['Single-leg Romanian deadlift', '3 × 8 each', 'Hinge at the hip, soft knee']],
         [['Lateral hops', '3 × 10', 'Land quietly, knee over toes'], ['Jump-landing drills', '3 × 5', 'Stick each landing for 2 s'], ['Walk-run programme', '3 × a week', 'Add 10% a week if pain settles within 24 h']]],
       gates: ['Pain on stairs 2/10 or less', 'Single-leg squat to a box without the knee caving in', 'Quad strength and hop tests at least 90% of the other side'] },
     back: { name: 'Low back', cond: 'Non-specific low back pain', hi: ['back', 'glutes', 'core'], view: 'torso', ar: 'hinge-drill',
@@ -90,7 +90,7 @@
             <div class="seg pt-phases" role="group" aria-label="Phase">${PHASES.map((n, i) => `<button class="${i === ph ? 'on' : ''}" data-act="pt-phase" data-i="${i}" aria-pressed="${i === ph}">${i + 1} · ${n}</button>`).join('')}</div>
             ${worst ? '<p class="muted">The plan is hidden while a red flag is ticked.</p>' : `<ol class="pt-ex">${reg.phases[ph].map(([n, d, c]) => `<li><div><b>${esc(n)}</b><span class="muted small block">${esc(c)}</span></div><span class="num pt-dose">${esc(d)}</span></li>`).join('')}</ol>
             <div class="pt-gate">${icon('check', 15)}<div><b>${ph < 3 ? `Move to phase ${ph + 2} when` : 'Back to full training when'}</b><span class="small">${esc(reg.gates[Math.min(ph, 2)])}, and pain settles within 24 hours.</span></div></div>`}
-            <div class="row"><a class="btn ghost sm" href="#ar" data-act="ar-open" data-ex="${reg.ar}">${icon('ar', 14)} Check form and range with the camera</a><a class="btn ghost sm" href="#machines">${icon('machines', 14)} Test strength symmetry on ISO Flow</a></div></section>
+            <div class="row"><a class="btn ghost sm" href="#ar" data-act="ar-open" data-ex="${reg.ar}">${icon('ar', 14)} Check form and range with the camera</a><a class="btn ghost sm" href="#symmetry">${icon('mirror', 14)} Compare left and right in Symmetry lab</a></div></section>
           <section class="card"><div class="card-h"><h2>How much pain is OK</h2><span class="muted small">The traffic-light rule</span></div>
             <ul class="pt-lights"><li><span class="pill pill-good">0–2</span> Safe. Progress as planned.</li><li><span class="pill pill-warn">3–5</span> Acceptable if it settles by the next morning. Keep the load the same.</li><li><span class="pill pill-bad">6+</span> Too much. Drop the load or range, and tell Myo.</li></ul></section>
         </div>

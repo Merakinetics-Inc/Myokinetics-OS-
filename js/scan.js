@@ -432,7 +432,7 @@
       photo_date: p.date.slice(0, 10), view: p.metrics.view, posture: p.metrics.items.map(({ label, value, unit, note, status }) => ({ label, value: value + unit, note, status })),
       earlier_photo: first ? { date: first.date.slice(0, 10), posture: first.metrics.items.map(({ label, value, unit }) => ({ label, value: value + unit })) } : null,
       systems: systems.map((x) => ({ system: x.sy, score: Math.round(x.score), status: x.status })),
-      readiness: sc.readiness, goal: s.profile.goal, ar_vision_note: 'Left shoulder elevation flagged on the APS shoulder press last session.'
+      readiness: sc.readiness, goal: s.profile.goal, ar_vision_note: 'Left shoulder elevation flagged on the shoulder press last session.'
     };
     const prompt = `You are Myo, the AI inside the Myo app (built on Myokinetics OS). A member took a progress photo; on-device pose estimation produced the measurements below (you do not see the photo). Write a short body-scan insight in 3 short paragraphs, plain text, no headings or lists: 1) what the posture and proportion numbers say, including change versus the earlier photo if given; 2) how that connects to their biomarker systems and training (be careful: organ status comes from blood labs, not imaging); 3) the two most useful actions this week. Under 140 words. Speak as their performance physiologist: confident, specific, aimed at peak. Optimise; do not diagnose disease.\n\nDATA:\n${JSON.stringify(data)}`;
     try { const r = await sample(prompt, { cache: false, modelTier: 'quick' }); p.ai = Scan.ai[p.id] = (r.text || '').trim(); save(p); }

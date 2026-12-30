@@ -31,6 +31,10 @@
   /* ── the next set, from this one ── */
   // o: reps done, target, vloss (% or null), limit, w, unit, hold (true = never raise: surgery recovery or low readiness)
   function next(o) {
+    if (o.assist && o.w > 0) {   // the weight helps, so the steps run the other way
+      const n = next({ ...o, assist: false }), k = step(o.w, o.unit); if (!n.dir) return n;
+      return n.dir > 0 ? { w: Math.max(0, o.w - k), dir: 1, why: `All ${o.target} reps with only ${Math.round(o.vloss)}% speed loss, so a little less help.` } : { w: o.w + k, dir: -1, why: o.reps < o.target - 1 ? `You got ${o.reps} of ${o.target}, so a little more help.` : `Speed fell ${Math.round(o.vloss)}%, well past your ${o.limit}% limit, so a little more help.` };
+    }
     const k = step(o.w, o.unit), over = o.vloss != null && o.vloss > o.limit + 10;
     if (!(o.w > 0)) return { w: 0, dir: 0, why: o.reps >= o.target ? 'Bodyweight: add a rep or two next set.' : 'Bodyweight: rest a little longer and aim for the same reps.' };
     if (o.reps < o.target - 1 || over) {
@@ -98,7 +102,7 @@
       const unit = (H[H.length - 1] || {}).unit || G[0].unit, cv = (x) => (x.unit === unit ? x.w : unit === 'kg' ? Math.round(x.w * 0.4536 * 2) / 2 : Math.round(x.w / 0.4536 * 2) / 2);
       if (unit === 's') { kept++; return; }
       const list = G.slice(0, 12).map((x) => [cv(x), x.r, x.rpe]);
-      H.push({ d, unit, sets: list, best: Math.round(Math.max(...list.map(([w, r]) => OS.training.e1rm(w, r))) * 10) / 10, src: 'import' }); H.sort((a, b) => (a.d < b.d ? -1 : 1));
+      H.push({ d, unit, sets: list, best: (OS.exlib && (OS.exlib.find(name) || {}).assist) ? 0 : Math.round(Math.max(...list.map(([w, r]) => OS.training.e1rm(w, r))) * 10) / 10, src: 'import' }); H.sort((a, b) => (a.d < b.d ? -1 : 1));
       days++; n += list.length;
     });
     return { days, kept, n };
@@ -159,7 +163,7 @@
   }
   const mmss = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
-  const lastLoad = (s, e) => { const h = e ? OS.training.histOf(OS.training.ensure(s), e.name).slice(-1)[0] : null; return h && h.unit !== 's' ? { w: Math.max(0, ...h.sets.map((x) => +x[0] || 0)), unit: h.unit } : null; };
+  const lastLoad = (s, e) => { const h = e ? OS.training.histOf(OS.training.ensure(s), e.name).slice(-1)[0] : null; return h && h.unit !== 's' ? { w: (e.assist ? Math.min : Math.max)(...(e.assist ? [] : [0]), ...h.sets.map((x) => +x[0] || 0)), unit: h.unit } : null; };
 
   /* ── the page ── */
   const card = (h, sub, b) => `<section class="card"><div class="card-h"><h2>${h}</h2>${sub ? `<span class="muted small">${sub}</span>` : ''}</div>${b}</section>`;
@@ -181,7 +185,7 @@
   }
   function result(s, S, D) {
     const A = S.res; if (!A.ok) return card('That set couldn’t be read', '', `<p class="small">${esc(A.why)}</p><div class="row"><button class="btn" data-act="lfc-clear">Back</button><button class="btn ghost" data-act="lfc-demo">Try a demo set</button></div>`);
-    const e = lift(D), demo = !!S.demo, reps = S.n, nx = next({ reps, target: +D.reps, vloss: A.vloss, limit: +D.limit, w: +D.w || 0, unit: D.unit, hold: holdLoad(s) }), mx = Math.max(...A.reps.map((r) => r.mcv));
+    const e = lift(D), demo = !!S.demo, reps = S.n, nx = next({ reps, target: +D.reps, vloss: A.vloss, limit: +D.limit, w: +D.w || 0, unit: D.unit, hold: holdLoad(s), assist: !!(e && e.assist) }), mx = Math.max(...A.reps.map((r) => r.mcv));
     return card(`${esc(e ? e.name : 'Your set')}${demo ? ' (demo)' : ''}`, `${A.reps.length} reps counted`, `
       <div class="lfc-bars" role="img" aria-label="Speed of each rep, metres a second: ${A.reps.map((r) => f2(r.mcv)).join(', ')}">${A.reps.map((r, i) => `<span><i style="height:${Math.max(6, Math.round(r.mcv / mx * 92))}px" class="${(A.best - r.mcv) / A.best * 100 > +D.limit ? 'slow' : ''}"></i><small>${i + 1}</small></span>`).join('')}</div>
       <div class="mtb-ts"><div class="mtb-t"><span>Average speed</span><b class="num">${f2(A.mcv)}</b><small>metres a second</small></div><div class="mtb-t"><span>Speed loss</span><b class="num">${A.vloss == null ? '–' : `${Math.round(A.vloss)}%`}</b><small>your limit is ${D.limit}%</small></div>
@@ -266,7 +270,7 @@
   OS.act('lfc-demo', () => { stop(); const res = OS.neuromotor.analyse(OS.neuromotor.demoSamples(3), 'demo'); L.st = { phase: 'done', demo: true, res, n: res.ok ? res.n : 0 }; OS.render(); });
   function save(res, n, demo) {
     const D = read(), e = lift(D); if (demo || !e || !res || !res.ok) return null;
-    const w = +D.w || 0, nx = next({ reps: n, target: +D.reps, vloss: res.vloss, limit: +D.limit, w, unit: D.unit, hold: holdLoad(OS.state) });
+    const w = +D.w || 0, nx = next({ reps: n, target: +D.reps, vloss: res.vloss, limit: +D.limit, w, unit: D.unit, hold: holdLoad(OS.state), assist: e.assist });
     const r = OS.training.logSet(e, { w, r: n }, null, { unit: D.unit });
     const rec = OS.neuromotor.record(res, e.name, dayKey(), 'phone'); rec.n = n;
     OS.update((s) => { const N = OS.neuromotor.ensure(s); N.sets = N.sets.concat([rec]).slice(-200); }, { render: false });

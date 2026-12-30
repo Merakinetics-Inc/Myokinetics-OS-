@@ -1,4 +1,4 @@
-# Myo 2.24.0 (build 127) — release notes · Beta 1 · Nerve to machine
+# Myo 2.24.1 (build 128) — release notes · Beta 1 · Nerve to machine
 
 Released 30 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,12 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.24.1 (build 128): the machines, named and trained correctly
+
+- **APS Machine is the Assisted Pistol Squat Machine.** Myo had it as a shoulder press. The new APS Pistol Squat treats the weight as help: less is harder, more help is never a record, and it isn't counted as weight lifted. This applies in the training log, Lift coach and Nerve to machine.
+- **ISO Flow is the Isometric Flow Machine.** Myo had it as a constant-speed cable machine. It now has timed holds and controlled turns, and Nerve to machine reads a hold for time, torque, steadiness and fade.
+- **Your history is kept.** Saved shoulder presses, cable flies and rotations move to their correct names with every set.
 
 ## New in 2.24.0 (build 127): Nerve to machine
 

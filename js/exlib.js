@@ -43,6 +43,7 @@
     ['walking-lunge', 'Walking lunge', 'single', 'dumbbell', { quads: 0.9, glutes: 0.8, core: 0.3 }, [3, 12], 'lunge', ['Take long, controlled steps.', 'Back knee drops near the floor each step.', 'Walk across the camera view to check form.']],
     ['step-up', 'Step-up', 'single', 'box', { quads: 0.9, glutes: 0.8 }, [3, 10], null, ['Whole foot on a knee-height box.', 'Push through the top leg; do not spring off the floor leg.', 'Lower slowly.']],
     ['single-leg-squat', 'Single-leg squat', 'single', 'bodyweight', { quads: 0.9, glutes: 0.8, core: 0.4 }, [3, 5], { motion: 'sls' }, ['Squat on one leg to a box or about 60° of knee bend.', 'Knee stays over the middle of the foot.', 'Hips stay level.']],
+    ['aps-pistol-squat', 'APS Pistol Squat', 'single', 'machine', { quads: 1, glutes: 0.8, adductors: 0.3, core: 0.3 }, [3, 6], null, ['Whole foot down, free leg held out in front.', 'Lower under control with the knee over the middle of the foot.', 'Stand up with as little help from the machine as you can.'], { machine: 'aps', assist: true, alias: ['pistol squat', 'assisted pistol squat'] }],
     ['lateral-lunge', 'Lateral lunge', 'single', 'bodyweight', { adductors: 1, quads: 0.7, glutes: 0.6 }, [3, 8], null, ['Step wide to the side and sit into that hip.', 'Other leg stays straight, both feet flat.', 'Push back to the middle.']],
     // push
     ['push-up', 'Push-up', 'push', 'bodyweight', { chest: 1, triceps: 0.7, delts: 0.5, core: 0.5 }, [3, 12], 'pushup', ['Hands just wider than the shoulders.', 'Body in one straight line from head to heels.', 'Chest to a fist from the floor, then press to straight arms.'], { alias: ['press-up'] }],
@@ -52,9 +53,9 @@
     ['dumbbell-bench-press', 'Dumbbell bench press', 'push', 'dumbbell', { chest: 1, triceps: 0.6, delts: 0.6 }, [3, 10], 'bench', ['Wrists stacked over the elbows.', 'Lower until the dumbbells are beside the chest.', 'Press up together.']],
     ['incline-dumbbell-press', 'Incline Dumbbell Press', 'push', 'dumbbell', { chest: 1, delts: 0.6, triceps: 0.5 }, [4, 10], 'bench', ['Bench at 30 to 45 degrees.', 'Lower to the upper chest, elbows a little below the shoulders.', 'Press up without clanking the weights.'], { machine: 'hangers' }],
     ['dips', 'Dips', 'push', 'bodyweight', { chest: 0.8, triceps: 1, delts: 0.6 }, [3, 8], null, ['Shoulders down, away from the ears.', 'Lower until the upper arms are level with the floor.', 'Stop short if the front of the shoulder pinches.']],
-    ['iso-flow-cable-fly', 'ISO Flow Cable Fly', 'push', 'cable', { chest: 0.9, delts: 0.3, biceps: 0.2 }, [3, 12], null, ['Slight bend in the elbows, fixed through the rep.', 'Hug a wide tree: the hands meet in front of the chest.', 'Open slowly to a stretch.'], { machine: 'isoflow' }],
+    ['cable-fly', 'Cable Fly', 'push', 'cable', { chest: 0.9, delts: 0.3, biceps: 0.2 }, [3, 12], null, ['Slight bend in the elbows, fixed through the rep.', 'Hug a wide tree: the hands meet in front of the chest.', 'Open slowly to a stretch.'], { alias: ['ISO Flow Cable Fly'] }],
     // shoulders
-    ['aps-shoulder-press', 'APS Shoulder Press', 'shoulders', 'machine', { delts: 1, triceps: 0.7, chest: 0.3, core: 0.3 }, [4, 8], 'press', ['Set the seat so the handles start at chin height.', 'Shoulder blades down before you press.', 'Lock out both arms evenly.'], { machine: 'aps', alias: ['shoulder press', 'press'] }],
+    ['machine-shoulder-press', 'Machine Shoulder Press', 'shoulders', 'machine', { delts: 1, triceps: 0.7, chest: 0.3, core: 0.3 }, [4, 8], 'press', ['Set the seat so the handles start at chin height.', 'Shoulder blades down before you press.', 'Lock out both arms evenly.'], { alias: ['shoulder press', 'press', 'APS Shoulder Press'] }],
     ['dumbbell-shoulder-press', 'Dumbbell shoulder press', 'shoulders', 'dumbbell', { delts: 1, triceps: 0.6, core: 0.3 }, [3, 10], 'press', ['Dumbbells at shoulder height, palms forward.', 'Press straight up until the arms are straight.', 'Ribs down; no leaning back.']],
     ['overhead-press', 'Overhead press', 'shoulders', 'barbell', { delts: 1, triceps: 0.7, core: 0.5, upperback: 0.3 }, [3, 5], 'press', ['Bar on the front of the shoulders, grip just outside them.', 'Head back a little to let the bar pass, then through under it.', 'Squeeze glutes; finish with the bar over the mid-foot.'], { alias: ['military press', 'ohp'] }],
     ['lateral-raise', 'Lateral raise', 'shoulders', 'dumbbell', { delts: 1, upperback: 0.2 }, [3, 12], 'raise', ['Slight bend in the elbows.', 'Raise out to the side to shoulder height.', 'Lower slowly; no swinging.']],
@@ -74,7 +75,7 @@
     ['biceps-curl', 'Dumbbell biceps curl', 'arms', 'dumbbell', { biceps: 1, forearms: 0.5 }, [3, 12], 'curl', ['Elbows pinned to the sides.', 'Curl all the way up, palms up.', 'Lower slowly to straight arms.'], { alias: ['curl'] }],
     ['hammer-curl', 'Hammer curl', 'arms', 'dumbbell', { biceps: 0.8, forearms: 0.9 }, [3, 12], 'curl', ['Palms facing each other.', 'Elbows stay at the sides.', 'Full range, no swing.']],
     ['barbell-curl', 'Barbell curl', 'arms', 'barbell', { biceps: 1, forearms: 0.5 }, [3, 10], 'curl', ['Shoulder-width grip.', 'Stand still; only the forearms move.', 'Lower all the way.']],
-    ['rope-triceps-extension', 'Rope Triceps Extension', 'arms', 'cable', { triceps: 1, forearms: 0.3 }, [3, 12], 'triceps', ['Elbows tucked at the sides.', 'Push the rope down and spread the ends at the bottom.', 'Let the forearms come up slowly.'], { machine: 'isoflow', alias: ['rope pushdown'] }],
+    ['rope-triceps-extension', 'Rope Triceps Extension', 'arms', 'cable', { triceps: 1, forearms: 0.3 }, [3, 12], 'triceps', ['Elbows tucked at the sides.', 'Push the rope down and spread the ends at the bottom.', 'Let the forearms come up slowly.'], { alias: ['rope pushdown'] }],
     ['triceps-pushdown', 'Triceps pushdown', 'arms', 'cable', { triceps: 1 }, [3, 12], 'triceps', ['Upper arms still at the sides.', 'Straighten the arms fully.', 'Control the way up.']],
     ['overhead-triceps-extension', 'Overhead triceps extension', 'arms', 'dumbbell', { triceps: 1, core: 0.2 }, [3, 12], null, ['Hold one dumbbell overhead with both hands.', 'Lower it behind the head, elbows pointing up.', 'Straighten the arms fully.']],
     // glutes
@@ -86,7 +87,8 @@
     ['side-plank', 'Side plank', 'core', 'bodyweight', { obliques: 1, core: 0.6, glutes: 0.4 }, [3, 25], null, ['Elbow under the shoulder, feet stacked.', 'Lift the hips into a straight line.', 'Hold both sides.'], { hold: true }],
     ['dead-bug', 'Dead bug', 'core', 'bodyweight', { core: 1, obliques: 0.4 }, [3, 10], null, ['On your back, arms up, knees over hips.', 'Lower the opposite arm and leg slowly.', 'Low back stays pressed to the floor.']],
     ['pallof-press', 'Pallof press', 'core', 'cable', { obliques: 1, core: 0.8 }, [3, 10], null, ['Stand side-on to the cable, handle at the chest.', 'Press straight out and resist the twist.', 'Hold 2 seconds, then bring it back.']],
-    ['iso-flow-rotational-press', 'ISO Flow Rotational Press', 'core', 'cable', { core: 1, obliques: 0.9, chest: 0.4, delts: 0.4 }, [3, 10], null, ['Stand side-on, feet wide.', 'Rotate through the hips and press the handle across.', 'Return slowly against the resistance.'], { machine: 'isoflow' }],
+    ['iso-flow-hold', 'ISO Flow Hold', 'core', 'machine', { obliques: 1, core: 1 }, [3, 20], null, ['Stand tall with your hips square and both hands on the bar.', 'Push into the bar without letting it or your trunk turn.', 'Breathe the whole time. Do both directions.'], { machine: 'isoflow', hold: true, alias: ['isometric rotation hold'] }],
+    ['iso-flow-rotation', 'ISO Flow Rotation', 'core', 'machine', { core: 1, obliques: 1 }, [3, 10], null, ['Set your feet and keep your hips still.', 'Turn through the upper back, not the arms.', 'Come back slowly and stop before the bar pulls you.'], { machine: 'isoflow', alias: ['ISO Flow Rotational Press'] }],
     ['hanging-knee-raise', 'Hanging knee raise', 'core', 'bar', { core: 1, forearms: 0.5 }, [3, 10], null, ['Hang still from the bar.', 'Curl the knees up toward the chest.', 'Lower without swinging.']],
     ['farmer-carry', 'Farmer carry', 'core', 'dumbbell', { forearms: 1, upperback: 0.6, core: 0.6 }, [3, 30], null, ['Heavy weight in each hand.', 'Walk tall with short, quick steps.', 'Shoulders down and back.'], { hold: true }],
     // jumps and power
@@ -107,8 +109,10 @@
     'barbell-row': { swing: 'chest-supported-row' }, 'seated-cable-row': { swing: 'chest-supported-row' }
   };
 
-  const LIB = RAW.map(([id, name, cat, eq, mus, def, pat, cues, ex = {}]) => ({ id, name, cat, eq, mus, def, pat: typeof pat === 'string' ? pat : null, motion: pat && pat.motion ? pat.motion : null, cues, hold: !!ex.hold, x: ex.x || {}, machine: ex.machine || null, alias: ex.alias || [], fix: FIX[id] || {} }));
+  const LIB = RAW.map(([id, name, cat, eq, mus, def, pat, cues, ex = {}]) => ({ id, name, cat, eq, mus, def, pat: typeof pat === 'string' ? pat : null, motion: pat && pat.motion ? pat.motion : null, cues, hold: !!ex.hold, assist: !!ex.assist, x: ex.x || {}, machine: ex.machine || null, alias: ex.alias || [], fix: FIX[id] || {} }));
   const BY = Object.fromEntries(LIB.map((e) => [e.id, e]));
+  // ids used before 2.24.1, when these were listed under the wrong machine
+  Object.entries({ 'aps-shoulder-press': 'machine-shoulder-press', 'iso-flow-cable-fly': 'cable-fly', 'iso-flow-rotational-press': 'iso-flow-rotation' }).forEach(([o, n]) => { BY[o] = BY[n]; });
   const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const BYNAME = {}; LIB.forEach((e) => { BYNAME[norm(e.name)] = e; e.alias.forEach((a) => { if (!BYNAME[norm(a)]) BYNAME[norm(a)] = e; }); });
   // an exercise from its id, its name or a common alias
@@ -239,10 +243,10 @@
     const T = OS.training.ensure(OS.state), S = T.session;
     if (S.exercises.some((x) => find(x.name) === e)) { OS.toast(`${e.name} is already in today's session.`); return false; }
     const last = OS.training.histOf(T, e.name).slice(-1)[0], unit = e.hold ? 's' : last && last.unit && last.unit !== 's' ? last.unit : 'lb';
-    const load = last ? Math.max(...last.sets.map((x) => +x[0] || 0)) : e.hold ? e.def[1] : 0;
+    const load = last ? (e.assist ? Math.min : Math.max)(...last.sets.map((x) => +x[0] || 0)) : e.hold ? e.def[1] : 0;
     const machine = e.machine && OS.state.machines.some((m) => m.id === e.machine) ? e.machine : 'free';
-    OS.update((s) => { const S2 = OS.training.ensure(s).session; if (!S2.exercises.length && /no session/i.test(S2.name)) S2.name = 'My session'; S2.exercises.push({ id: OS.uid(), name: e.name, xd: e.id, machine, target: { sets: e.def[0], reps: e.hold ? 1 : e.def[1], load, unit }, sets: Array.from({ length: e.def[0] }, () => ({ w: load, r: '', rpe: '', done: false })) }); }, { render: OS.current !== 'exercises' });
-    OS.toast(`${e.name} added to today's session${load ? '' : '. Set the weight on Training'}.`);
+    OS.update((s) => { const S2 = OS.training.ensure(s).session; if (!S2.exercises.length && /no session/i.test(S2.name)) S2.name = 'My session'; S2.exercises.push({ id: OS.uid(), name: e.name, xd: e.id, machine, target: { sets: e.def[0], reps: e.hold ? 1 : e.def[1], load, unit }, sets: Array.from({ length: e.def[0] }, () => ({ w: e.assist && !last ? '' : load, r: '', rpe: '', done: false })) }); }, { render: OS.current !== 'exercises' });
+    OS.toast(`${e.name} added to today's session${load ? '' : e.assist ? '. Set your help on Training' : '. Set the weight on Training'}.`);
     return true;
   }
   OS.act('xd-add', (el) => { const e = BY[el.dataset.id]; if (e) addToSession(e); });

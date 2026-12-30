@@ -36,7 +36,7 @@
       { n: 'Thought-to-thought telepathy', m: '—', st: 'research', ig: 'no', w: 'Nothing today transmits thoughts between people. Myo will not claim it until it exists and is proven safe.' }
     ],
     body: [
-      { n: 'Myoelectric hands and arms', m: 'e.g. Psyonic Ability Hand, Open Bionics Hero Arm, Ottobock bebionic', st: 'available', ig: 'planned', w: 'Muscle signals in the residual limb drive the hand. Fitted by a prosthetist. Myo would run grip and EMG training on ISO Flow.' },
+      { n: 'Myoelectric hands and arms', m: 'e.g. Psyonic Ability Hand, Open Bionics Hero Arm, Ottobock bebionic', st: 'available', ig: 'planned', w: 'Muscle signals in the residual limb drive the hand. Fitted by a prosthetist. Myo would guide grip and muscle-signal training.' },
       { n: 'Microprocessor and powered legs', m: 'e.g. Össur Power Knee, Ottobock Genium', st: 'available', ig: 'planned', w: 'Knees and ankles that adapt to speed, stairs and slopes. Myo would track gait symmetry with AR-Vision.' },
       { n: 'Osseointegration (OPRA)', m: 'Integrum', st: 'approved', ig: 'partner', w: 'Titanium implant anchored in the femur so a prosthesis attaches directly to bone, no socket. FDA-approved in 2020 for above-knee amputation.' },
       { n: 'Targeted muscle reinnervation', m: 'Surgical technique', st: 'available', ig: 'partner', w: 'Nerves rerouted into spare muscles give a prosthesis more control signals and can reduce nerve pain.' },

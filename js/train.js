@@ -9,8 +9,8 @@
   const H = () => OS.ui;
   const e1rm = (w, r) => (r > 0 ? w * (1 + r / 30) : 0);
   const MUSCLE_LOAD = {
-    'APS Shoulder Press': { delts: 1, triceps: 0.7, chest: 0.3, core: 0.3 }, 'Incline Dumbbell Press': { chest: 1, delts: 0.6, triceps: 0.5 },
-    'ISO Flow Cable Fly': { chest: 0.9, delts: 0.3, biceps: 0.2 }, 'ISO Flow Rotational Press': { core: 1, obliques: 0.9, chest: 0.4, delts: 0.4 },
+    'Machine Shoulder Press': { delts: 1, triceps: 0.7, chest: 0.3, core: 0.3 }, 'Incline Dumbbell Press': { chest: 1, delts: 0.6, triceps: 0.5 },
+    'Cable Fly': { chest: 0.9, delts: 0.3, biceps: 0.2 }, 'ISO Flow Rotation': { core: 1, obliques: 1 },
     'Rope Triceps Extension': { triceps: 1, forearms: 0.3 }, 'Rack Squat': { quads: 1, adductors: 0.6, core: 0.5, calves: 0.3 }
   };
   function muscleLoad(ses) {
@@ -32,8 +32,11 @@
   const step = (e) => INC[e.target.unit] || 2.5;
   const fw = (x) => Number(x).toLocaleString(undefined, { maximumFractionDigits: 2 });
   const doneSets = (e) => e.sets.filter((x) => x.done);
-  const setScore = (e, x) => (isHold(e) ? +x.w || 0 : e1rm(+x.w || 0, +x.r || 0));   // what a record is measured in
-  const volOf = (ses) => ses.exercises.reduce((a, e) => a + (isHold(e) ? 0 : doneSets(e).reduce((b, x) => b + (+x.w || 0) * (+x.r || 0), 0)), 0);
+  // on the APS Machine the weight helps you up: less of it is harder, it isn't weight lifted, and more is never a record
+  const isAssist = (e) => !!(xdOf(e) || {}).assist;
+  const helpOf = (h) => Math.min(...h.sets.filter((x) => +x[1] > 0).map((x) => +x[0] || 0));
+  const setScore = (e, x) => (isAssist(e) ? 0 : isHold(e) ? +x.w || 0 : e1rm(+x.w || 0, +x.r || 0));   // what a record is measured in
+  const volOf = (ses) => ses.exercises.reduce((a, e) => a + (isHold(e) || isAssist(e) ? 0 : doneSets(e).reduce((b, x) => b + (+x.w || 0) * (+x.r || 0), 0)), 0);
   const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
   const fmtY = (d) => (d && d.slice(0, 4) !== dayKey().slice(0, 4) ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : fmtDate(d));
   const REST = [60, 90, 120, 180];
@@ -87,6 +90,10 @@
       return d.length >= T.sets && d.every((x) => +x.w >= load) ? { load: load + inc, why: `every hold reached ${fw(load)} s`, dir: 1 } : { load, why: `not every hold reached ${fw(load)} s`, dir: 0 };
     }
     const short = d.filter((x) => (+x.r || 0) < T.reps).length;
+    if (isAssist(e)) {
+      if (d.length >= T.sets && !short && d.every((x) => +x.rpe && +x.rpe <= 8)) return load > 0 ? { load: Math.max(0, load - Math.max(inc, Math.round(load * 0.05 / inc) * inc)), why: `every set hit ${T.reps} reps at RPE 8 or less, so less help`, dir: 1 } : { load: 0, why: 'every set was done with no help, so add a rep or slow the way down', dir: 0 };
+      if (short * 2 >= d.length) return { load: load + Math.max(inc, Math.round(load * 0.05 / inc) * inc), why: `${short} of ${d.length} sets fell short of ${T.reps} reps, so more help`, dir: -1 };
+    }
     if (d.length >= T.sets && !short && d.every((x) => +x.rpe && +x.rpe <= 8)) return { load: Math.max(load + inc, Math.round(load * 1.025 / inc) * inc), why: `every set hit ${T.reps} reps at RPE 8 or less`, dir: 1 };
     if (short * 2 >= d.length) return { load: Math.max(inc, Math.round(load * 0.95 / inc) * inc), why: `${short} of ${d.length} sets fell short of ${T.reps} reps`, dir: -1 };
     return { load, why: d.length < T.sets ? `${d.length} of ${T.sets} sets were done` : d.some((x) => +x.rpe >= 9.5) ? 'the last sets were close to your limit' : 'not every set was at RPE 8 or less', dir: 0 };
@@ -159,25 +166,25 @@
 
   /* ── one exercise ── */
   function exCard(s, e, ei) {
-    const T = s.training, ses = T.session, d = dayKey(), m = machineOf(s, e.machine), hold = isHold(e), u = hold ? 's' : e.target.unit;
+    const help = isAssist(e), T = s.training, ses = T.session, d = dayKey(), m = machineOf(s, e.machine), kit = (xdOf(e) || {}).eq, hold = isHold(e), u = hold ? 's' : e.target.unit;
     const dn = doneSets(e), allDone = e.sets.length && e.sets.every((x) => x.done);
-    const best = hold ? Math.max(0, ...dn.map((x) => +x.w || 0)) : Math.max(0, ...dn.map((x) => e1rm(+x.w, +x.r)));
+    const best = hold ? Math.max(0, ...dn.map((x) => +x.w || 0)) : isAssist(e) ? 0 : Math.max(0, ...dn.map((x) => e1rm(+x.w, +x.r)));
     const last = lastOf(T, e.name, ses.saved === d ? d : (ses.date || d) < d ? ses.date : d);
     const H2 = histOf(T, e.name), rec = recordOf(T, e.name);
     const saved = ses.saved === d && e.target.prev != null;
-    const tgt = hold ? `${e.target.sets} × ${fw(saved ? e.target.prev : e.target.load)} s hold` : `${e.target.sets}×${e.target.reps} @ ${fw(saved ? e.target.prev : e.target.load)} ${esc(u)}`;
+    const tgt = hold ? `${e.target.sets} × ${fw(saved ? e.target.prev : e.target.load)} s hold` : `${e.target.sets}×${e.target.reps}${help && !H2.length ? ', set your help' : ` @ ${fw(saved ? e.target.prev : e.target.load)} ${esc(u)}${help ? ' of help' : ''}`}`;
     const xd = xdOf(e), fx = OS.exlib ? OS.exlib.formOf(s, e.name) : null, fT = formToday(T, e.name);
     const nx = allDone && !saved ? nextLoad(e, dn, fT) : null;
     const lastLine = last ? `<p class="tr-last muted">${icon('history', 13)} Last time, ${fmtY(last.d)}: <span class="mono">${esc(setsTxt(last.sets, hold, last.unit || u))}</span>${last.sets.some((x) => x[2]) ? ` · RPE ${fw(Math.max(...last.sets.map((x) => +x[2] || 0)))} at most` : ''}</p>` : '';
     const why = !allDone && !saved ? (e.target.why
       ? `<span class="ai-note">${icon('coach', 14)} Today ${fw(e.target.load)} ${esc(u)}. ${esc(e.target.why)}.</span>`
-      : !H2.length && !hold ? `<span class="ai-note">${icon('coach', 14)} First time: pick a weight you could lift 2 or 3 more times than ${e.target.reps} reps (RPE 7 to 8).</span>` : '') : '';
-    const spark = H2.length >= 2 ? (() => { const pts = H2.slice(-12).map((h) => h.best), lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1; return `<svg class="tr-spark" viewBox="0 0 90 22" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="1.6" points="${pts.map((v, i) => `${(i / (pts.length - 1)) * 88 + 1},${20 - ((v - lo) / sp) * 18}`).join(' ')}"/></svg>`; })() : '';
-    const hist = H2.length ? `<details class="tr-hist"><summary>${H2.length} saved session${H2.length > 1 ? 's' : ''} · best ${hold ? fw(rec.best) + ' s' : 'e1RM ' + fw(Math.round(rec.best)) + ' ' + esc(rec.unit || u)} ${spark}</summary>
-      <div class="tbl-wrap"><table class="tbl compact"><thead><tr><th>Date</th><th>Sets</th><th>${hold ? 'Longest' : 'e1RM'}</th></tr></thead><tbody>${H2.slice().reverse().slice(0, 8).map((h) => `<tr><td>${fmtY(h.d)}</td><td class="mono small">${esc(setsTxt(h.sets, hold))}</td><td class="num">${fw(Math.round(h.best * 10) / 10)}${h === rec ? ' ' + pill('good', 'Record') : ''}</td></tr>`).join('')}</tbody></table></div></details>` : '';
+      : !H2.length && !hold ? `<span class="ai-note">${icon('coach', 14)} ${help ? `First time: set enough help to leave 2 or 3 reps in hand after ${e.target.reps} (RPE 7 to 8). The weight helps you up, so less is harder.` : `First time: pick a weight you could lift 2 or 3 more times than ${e.target.reps} reps (RPE 7 to 8).`}</span>` : '') : '';
+    const spark = H2.length >= 2 && !help ? (() => { const pts = H2.slice(-12).map((h) => h.best), lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1; return `<svg class="tr-spark" viewBox="0 0 90 22" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="1.6" points="${pts.map((v, i) => `${(i / (pts.length - 1)) * 88 + 1},${20 - ((v - lo) / sp) * 18}`).join(' ')}"/></svg>`; })() : '';
+    const hist = H2.length ? `<details class="tr-hist"><summary>${H2.length} saved session${H2.length > 1 ? 's' : ''} · ${help ? 'least help' : 'best'} ${help ? fw(Math.min(...H2.map(helpOf).filter(Number.isFinite))) + ' ' + esc(u) : hold ? fw(rec.best) + ' s' : 'e1RM ' + fw(Math.round(rec.best)) + ' ' + esc(rec.unit || u)} ${spark}</summary>
+      <div class="tbl-wrap"><table class="tbl compact"><thead><tr><th>Date</th><th>Sets</th><th>${help ? 'Least help' : hold ? 'Longest' : 'e1RM'}</th></tr></thead><tbody>${H2.slice().reverse().slice(0, 8).map((h) => `<tr><td>${fmtY(h.d)}</td><td class="mono small">${esc(setsTxt(h.sets, hold))}</td><td class="num">${help ? (Number.isFinite(helpOf(h)) ? fw(helpOf(h)) : '–') : fw(Math.round(h.best * 10) / 10)}${h === rec && !help ? ' ' + pill('good', 'Record') : ''}</td></tr>`).join('')}</tbody></table></div></details>` : '';
     return `<section class="ex ${allDone ? 'ex-done' : ''}">
       <div class="ex-h">
-        <div><p class="ex-n">${esc(e.name)}</p><p class="muted small">${m.status ? `<span class="dot dot-${m.status}"></span> ` : ''}${esc(m.name)} · ${saved ? 'today' : 'target'} ${tgt}${saved ? ` · next time ${fw(e.target.load)} ${esc(u)}` : ''}</p></div>
+        <div><p class="ex-n">${esc(e.name)}</p><p class="muted small">${m.status ? `<span class="dot dot-${m.status}"></span> ` : ''}${esc(m.status || !['machine', 'cable'].includes(kit) ? m.name : kit === 'cable' ? 'Cable machine' : 'Gym machine')} · ${saved ? 'today' : 'target'} ${tgt}${saved ? ` · next time ${fw(e.target.load)} ${esc(u)}` : ''}</p></div>
         <div class="ex-r">${best ? `<span class="hstat sm"><span>${hold ? 'Longest' : 'e1RM'}</span><b class="num">${fmt(best)}</b></span>` : ''}${OS.Videos && !e.own ? OS.Videos.videoBtn(e.name) : ''}${xd && OS.exlib.checkable(xd) ? `<button class="btn ghost sm" data-act="fc-open" data-ex="${xd.id}">${icon('ar', 14)} Form check</button>` : xd && xd.motion ? `<button class="btn ghost sm" data-act="xd-motion" data-t="${xd.motion}">${icon('motion', 14)} Motion Lab</button>` : ''}</div>
       </div>
       ${lastLine}${fx ? formLine(e, xd, fx) : ''}
@@ -189,7 +196,7 @@
           <label class="sr" for="p-${ei}-${i}">RPE set ${i + 1}</label><input id="p-${ei}-${i}" type="number" step="0.5" min="5" max="10" placeholder="—" value="${x.rpe}" data-change="set" data-e="${ei}" data-i="${i}" data-f="rpe">
           <button class="check" data-act="set-done" data-e="${ei}" data-i="${i}" aria-pressed="${x.done}" aria-label="Complete set ${i + 1}">${icon('check', 14)}</button></div>`).join('')}
       </div>
-      <div class="ex-f"><span class="tr-ex-acts"><button class="link small" data-act="set-add" data-e="${ei}">${icon('plus', 14)} Add set</button><button class="link small muted" data-act="tr-rmex" data-e="${ei}">Remove</button></span>${why}${nx ? `<span class="ai-note">${icon('coach', 14)} Next time: ${fw(nx.load)} ${esc(u)} (${dirTxt(nx)}). ${esc(nx.why[0].toUpperCase() + nx.why.slice(1))}.</span>` : ''}</div>
+      <div class="ex-f"><span class="tr-ex-acts"><button class="link small" data-act="set-add" data-e="${ei}">${icon('plus', 14)} Add set</button><button class="link small muted" data-act="tr-rmex" data-e="${ei}">Remove</button></span>${why}${nx ? `<span class="ai-note">${icon('coach', 14)} Next time: ${fw(nx.load)} ${esc(u)}${help ? ' of help' : ` (${dirTxt(nx)})`}. ${esc(nx.why[0].toUpperCase() + nx.why.slice(1))}.</span>` : ''}</div>
       ${hist}
     </section>`;
   }
@@ -317,12 +324,14 @@
   const prToast = (p) => OS.toast(`New personal record, ${p.name}: ${p.hold ? fw(p.now) + ' s hold' : 'e1RM ' + fw(Math.round(p.now)) + ' ' + p.unit} (was ${p.hold ? fw(p.was) + ' s' : fw(Math.round(p.was))}).`);
   OS.act('set-done', (el) => {
     unlock();
-    let p = null, rest = false;
+    let p = null, rest = false, ask = false;
     OS.update((s) => {
       const T = ensure(s), ex = T.session.exercises[+el.dataset.e], x = ex && ex.sets[+el.dataset.i]; if (!x) return;
       if (x.done) { x.done = false; x.pr = false; return; }
+      if (isAssist(ex) && x.w === '') { ask = true; return; }   // no help is the hardest setting, so it is never assumed
       p = markDone(T, ex, x); rest = more(T.session);
     });
+    if (ask) { OS.toast('First enter how much help the machine gave you. Type 0 only if it was none.'); return; }
     if (rest) startRest(OS.state.training.restSec); else if (p === null) paint();
     if (p) prToast(p);
   });
@@ -346,7 +355,7 @@
         H2.sort((a, b) => a.d.localeCompare(b.d)); if (H2.length > 40) H2.splice(0, H2.length - 40);
         if (!again || e.target.prev == null) e.target.prev = e.target.load;
         const nx = nextLoad(e, dn, formToday(T, e.name, d));
-        e.target.load = nx.load; e.target.why = nx.why ? `${nx.dir > 0 ? 'Up' : nx.dir < 0 ? 'Down' : 'Same weight'}: last time ${nx.why}` : '';
+        e.target.load = nx.load; e.target.why = nx.why ? `${isAssist(e) ? (nx.dir > 0 ? 'Less help' : nx.dir < 0 ? 'More help' : 'Same help') : nx.dir > 0 ? 'Up' : nx.dir < 0 ? 'Down' : 'Same weight'}: last time ${nx.why}` : '';
       });
       if (S.startedAt && !S.finishedAt) S.finishedAt = now;
       S.saved = d;
@@ -391,9 +400,9 @@
     const sets = clamp(Math.round(+g('sets') || 3), 1, 12), reps = unit === 's' ? 1 : clamp(Math.round(+g('reps') || 10), 1, 100);
     const last = histOf(T0, name).slice(-1)[0];
     let load = g('load') === '' ? NaN : parseFloat(g('load'));
-    if (!Number.isFinite(load) || load < 0) load = last ? Math.max(...last.sets.map((x) => +x[0] || 0)) : unit === 's' ? 30 : 0;
+    if (!Number.isFinite(load) || load < 0) load = last ? (OS.exlib && (OS.exlib.find(name) || {}).assist ? Math.min : Math.max)(...last.sets.map((x) => +x[0] || 0)) : unit === 's' ? 30 : 0;
     const machine = OS.state.machines.some((m) => m.id === g('machine')) ? g('machine') : 'free';
-    OS.update((s) => { const T = ensure(s), S = T.session; if (!S.exercises.length && /no session/i.test(S.name)) S.name = 'My session'; const xd = OS.exlib ? OS.exlib.find(name) : null; S.exercises.push({ id: uid(), name: xd ? xd.name : name, ...(xd ? { xd: xd.id } : { own: true }), machine: machine === 'free' && xd && xd.machine && s.machines.some((m) => m.id === xd.machine) ? xd.machine : machine, target: { sets, reps, load, unit }, sets: Array.from({ length: sets }, () => ({ w: load, r: '', rpe: '', done: false })) }); });
+    OS.update((s) => { const T = ensure(s), S = T.session; if (!S.exercises.length && /no session/i.test(S.name)) S.name = 'My session'; const xd = OS.exlib ? OS.exlib.find(name) : null; S.exercises.push({ id: uid(), name: xd ? xd.name : name, ...(xd ? { xd: xd.id } : { own: true }), machine: machine === 'free' && xd && xd.machine && s.machines.some((m) => m.id === xd.machine) ? xd.machine : machine, target: { sets, reps, load, unit }, sets: Array.from({ length: sets }, () => ({ w: xd && xd.assist && !last && g('load') === '' ? '' : load, r: '', rpe: '', done: false })) }); });
     OS.toast(`${name} added to today's session.`);
   });
   OS.act('tr-rmex', (el) => {
@@ -490,7 +499,7 @@
         if (lastPhase < 0 && phase >= 0) reps++; lastPhase = phase;
         const env = Math.max(0, Math.sin(cyc * Math.PI)) ** 1.4;
         const a = m.base * (0.15 + 0.85 * env) + (Math.random() - 0.5) * m.base * 0.04;
-        const b = m.id === 'aps' ? a * (0.94 + 0.02 * Math.sin(t)) : null;
+        const b = null;   // one leg at a time on the APS Machine, one torque on ISO Flow
         return [a, b];
       };
       const draw = () => {

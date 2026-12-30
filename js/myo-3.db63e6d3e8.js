@@ -6031,7 +6031,7 @@ try {
   const SAMPLE = [
     [-12, '07:40', 'Iron question for the doctor\nFerritin is fine but I feel flat on leg days. Asking whether to recheck [[Ferritin]] and [[Vitamin D]] with the next blood draw. #labs #energy'],
     [-9, '21:15', 'Late coffee again\nHad an espresso at 3 pm and lay awake until midnight. No caffeine after noon this week. #sleep #caffeine'],
-    [-7, '18:30', 'Strong pressing day\nHit every set of 8 on [[APS Shoulder Press]]. Slept well the night before, so [[Sleep]] matters more than I thought. #training #energy'],
+    [-7, '18:30', 'Strong pressing day\nHit every set of 8 on [[Machine Shoulder Press]]. Slept well the night before, so [[Sleep]] matters more than I thought. #training #energy'],
     [-4, '08:05', 'Morning light streak\nFour days of 10 minutes outside before work. Falling asleep faster. #sleep #habits'],
     [-2, '19:50', 'Recovery after the long ride\nIce bath 6 min, then mobility. Legs fresh the next morning. See [[Recovery]]. #recovery #training'],
     [-1, '12:10', 'Blood draw booked\nFollow-up to [[Iron question for the doctor]]: added ferritin, vitamin D and ApoB to the order. #labs']
@@ -6156,7 +6156,7 @@ try {
           <section class="card"><div class="card-h"><h2>How links work</h2></div>
             <ul class="jr-how small">
               <li><b>#tag</b> groups entries. Tap a tag to see only those entries.</li>
-              <li><b>[[Name]]</b> links to another entry by its first line, or to a Myo page, medicine, exercise or lab test by its name: [[Sleep]], [[Ferritin]], [[APS Shoulder Press]].</li>
+              <li><b>[[Name]]</b> links to another entry by its first line, or to a Myo page, medicine, exercise or lab test by its name: [[Sleep]], [[Ferritin]], [[Machine Shoulder Press]].</li>
               <li>A link shown with a dashed line doesn't match anything yet. It starts working once something with that name exists.</li>
               <li>Each entry lists what else Myo recorded that day, and the entries that link to it.</li>
             </ul></section>
@@ -8276,4 +8276,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-3.5b13350515.js.map
+//# sourceMappingURL=myo-3.db63e6d3e8.js.map

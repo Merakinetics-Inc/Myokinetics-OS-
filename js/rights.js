@@ -136,7 +136,7 @@
     ['brainrec', 'moveanat', 'mindset', 'engine', 'gut', 'eatout', 'glp', 'wbscan', 'watch', 'fhirlink', 'office', 'partners', 'consult', 'techlab', 'twinsec', 'metab', 'breathlab', 'twinlive', 'liftcoach', 'cnslab', 'pemf', 'efficacy', 'prodscan', 'tdcs', 'design', 'afterdeath', 'biomech', 'emotions'].forEach((k) => { if (pending[k]) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending[k])); } catch { /* private mode */ } } });
     if (pending.more) MORE.forEach((k) => { if (pending.more[k] != null) { try { localStorage.setItem(`myo-${k}`, JSON.stringify(pending.more[k])); } catch { /* private mode */ } } });
     if (pending.start && window.MyoOnboard) { const c = window.MyoOnboard.clean(pending.start); if (c.goals.length) window.MyoOnboard.write(Object.assign({}, pending.start, c)); }
-    OS.state = st; step = null; pending = null;
+    OS.state = OS.fixMachines(st); step = null; pending = null;
     OS.Persist.save(OS.state); OS.go('today'); OS.toast('Restored your data from the file');
   });
   OS.act('rights-delete-go', async () => {

@@ -13,8 +13,8 @@
   const PREF = 'myo-form';
   const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF) || '{}') || {}; } catch { return {}; } })();
   const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ ex: AR.ex, ecc: AR.ecc, facing: AR.facing })); } catch { /* private mode */ } };
-  const AR = OS.AR = { ex: prefs.ex || 'aps-shoulder-press', src: 'demo', faults: {}, ecc: [2, 3, 4].includes(prefs.ecc) ? prefs.ecc : 3, facing: prefs.facing === 'environment' ? 'environment' : 'user', paused: false, reps: 0, videoURL: null, videoName: '', load: '', unit: 'lb', target: '', presetFor: '' };
-  const LEGACY = { press: 'aps-shoulder-press', squat: 'rack-squat' };
+  const AR = OS.AR = { ex: prefs.ex || 'machine-shoulder-press', src: 'demo', faults: {}, ecc: [2, 3, 4].includes(prefs.ecc) ? prefs.ecc : 3, facing: prefs.facing === 'environment' ? 'environment' : 'user', paused: false, reps: 0, videoURL: null, videoName: '', load: '', unit: 'lb', target: '', presetFor: '' };
+  const LEGACY = { press: 'machine-shoulder-press', squat: 'rack-squat' };
   const TFJS = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js';
   const MODEL_URL = 'models/movenet-lightning/model.json';
   const WEIGHTS_URL = 'models/movenet-lightning/weights.b64.txt';
@@ -75,7 +75,7 @@
   function exOf() {
     const X = OS.exlib; if (!X) return null;
     let e = X.byId(LEGACY[AR.ex] || AR.ex) || X.find(AR.ex);
-    if (!e || !X.checkable(e)) e = X.byId('aps-shoulder-press');
+    if (!e || !X.checkable(e)) e = X.byId('machine-shoulder-press');
     AR.ex = e.id;
     return e;
   }

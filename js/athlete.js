@@ -15,7 +15,7 @@
       demand: { strength: .8, power: .85, hypertrophy: .5, aerobic: .8, anaerobic: 1, mobility: .75, relative: .85 },
       bf: '10–14%', protein: 2.0, carbs: 5, perWeek: 5,
       phases: [['Base capacity', 'Aerobic base, gymnastics volume, squat and press strength'], ['Strength + skill', 'Heavy barbell, muscle-ups, handstand work, threshold intervals'], ['Intensity', 'Benchmark WODs, competition simulations, peak and taper']],
-      week: [['Mon', 'Strength: back squat 5×5 + gymnastics EMOM 12'], ['Tue', 'Engine: 5×4 min row/bike at threshold'], ['Wed', 'APS Shoulder Press 4×6 (AR-Vision) + short metcon'], ['Thu', 'Recovery: zone 2 40 min + mobility'], ['Fri', 'Olympic lifting + couplet metcon (Fran-style)'], ['Sat', 'Long chipper 25–35 min, mixed modal'], ['Sun', 'Rest']],
+      week: [['Mon', 'Strength: back squat 5×5 + gymnastics EMOM 12'], ['Tue', 'Engine: 5×4 min row/bike at threshold'], ['Wed', 'Shoulder press 4×6 (AR-Vision) + short metcon'], ['Thu', 'Recovery: zone 2 40 min + mobility'], ['Fri', 'Olympic lifting + couplet metcon (Fran-style)'], ['Sat', 'Long chipper 25–35 min, mixed modal'], ['Sun', 'Rest']],
       stack: ['Creatine monohydrate 5 g daily', 'Beta-alanine 3.2 g daily, split doses', 'Electrolytes 500–1,000 mg sodium in training'],
       bench: [['fran', 'Fran', 'min:sec'], ['row2k', '2k row', 'min:sec'], ['bsq', 'Back squat 1RM', 'lb'], ['pullups', 'Max strict pull-ups', 'reps']]
     },
@@ -24,7 +24,7 @@
       demand: { strength: .45, power: .4, hypertrophy: .15, aerobic: 1, anaerobic: .6, mobility: .5, relative: .75 },
       bf: '8–12%', protein: 1.7, carbs: 7, perWeek: 6,
       phases: [['Aerobic base', '80% easy volume, strides, strength twice a week'], ['Threshold', 'Tempo and cruise intervals, hill repeats, long run growth'], ['Race-specific', 'VO₂max intervals, race-pace work, 10-day taper']],
-      week: [['Mon', 'Easy 45 min + strides'], ['Tue', 'Threshold: 4×8 min at LT pace'], ['Wed', 'Easy 40 min + ISO Flow single-leg strength'], ['Thu', 'VO₂max: 6×3 min hard, 2 min jog'], ['Fri', 'Rest or 30 min easy'], ['Sat', 'Long run 90–120 min, last 20 at marathon pace'], ['Sun', 'Easy 40 min + mobility']],
+      week: [['Mon', 'Easy 45 min + strides'], ['Tue', 'Threshold: 4×8 min at LT pace'], ['Wed', 'Easy 40 min + APS Machine single-leg strength'], ['Thu', 'VO₂max: 6×3 min hard, 2 min jog'], ['Fri', 'Rest or 30 min easy'], ['Sat', 'Long run 90–120 min, last 20 at marathon pace'], ['Sun', 'Easy 40 min + mobility']],
       stack: ['Dietary nitrate 6–8 mmol (beetroot) 2–3 h before key sessions', 'Electrolytes with long runs', 'Iron only if ferritin drops below 50'],
       bench: [['5k', '5k', 'min:sec'], ['10k', '10k', 'min:sec'], ['lt', 'Threshold pace', 'min/km'], ['vo2', 'VO₂max estimate', 'ml/kg/min']]
     },
@@ -33,7 +33,7 @@
       demand: { strength: .6, power: .3, hypertrophy: 1, aerobic: .35, anaerobic: .4, mobility: .4, relative: .3 },
       bf: 'Off-season 10–13%, stage 5–7%', protein: 2.2, carbs: 4.5, perWeek: 5,
       phases: [['Accumulation', '12–20 hard sets per muscle a week, RIR 2–3, lagging parts first'], ['Intensification', 'Lengthened partials, drop sets, RIR 0–1, deload week 8'], ['Peak / mini-cut', '0.5–0.75% bodyweight loss a week, keep volume, posing practice']],
-      week: [['Mon', 'Push: APS Shoulder Press + incline press + ISO Flow fly'], ['Tue', 'Pull: rows, pulldowns, rear delts'], ['Wed', 'Legs: squat pattern, hinge, calves'], ['Thu', 'Zone 2 30 min + posing'], ['Fri', 'Upper: lagging parts priority'], ['Sat', 'Lower: hamstrings and glutes priority'], ['Sun', 'Rest']],
+      week: [['Mon', 'Push: shoulder press + incline press + cable fly'], ['Tue', 'Pull: rows, pulldowns, rear delts'], ['Wed', 'Legs: squat pattern, APS pistol squat, hinge, calves'], ['Thu', 'Zone 2 30 min + posing'], ['Fri', 'Upper: lagging parts priority'], ['Sat', 'Lower: hamstrings and glutes priority'], ['Sun', 'Rest']],
       stack: ['Creatine monohydrate 5 g daily', 'Whey or EAA 30–40 g around training', 'Caffeine pre-training as tolerated'],
       bench: [['weight', 'Bodyweight', 'kg'], ['waist', 'Waist', 'cm'], ['arm', 'Arm (flexed)', 'cm'], ['taper', 'Shoulder : hip (body scan)', '×']]
     },
@@ -42,7 +42,7 @@
       demand: { strength: 1, power: .7, hypertrophy: .6, aerobic: .25, anaerobic: .4, mobility: .5, relative: .5 },
       bf: 'Weight-class driven, 12–18%', protein: 2.0, carbs: 4, perWeek: 4,
       phases: [['Hypertrophy base', 'Competition lifts at 65–75%, back-off volume, weak-point accessories'], ['Strength', '80–90% triples and doubles, paused variations'], ['Peak', 'Singles at 90–97%, openers, 7–10 day taper']],
-      week: [['Mon', 'Squat 5×3 @ 80% (AR-Vision depth check) + accessories'], ['Tue', 'Bench 5×4 + APS Shoulder Press 3×8'], ['Wed', 'Rest or zone 2 25 min'], ['Thu', 'Deadlift 4×3 + ISO Flow posterior chain'], ['Fri', 'Bench variation + upper back'], ['Sat', 'Squat variation + conditioning 10 min'], ['Sun', 'Rest']],
+      week: [['Mon', 'Squat 5×3 @ 80% (AR-Vision depth check) + accessories'], ['Tue', 'Bench 5×4 + shoulder press 3×8'], ['Wed', 'Rest or zone 2 25 min'], ['Thu', 'Deadlift 4×3 + ISO Flow core holds'], ['Fri', 'Bench variation + upper back'], ['Sat', 'Squat variation + conditioning 10 min'], ['Sun', 'Rest']],
       stack: ['Creatine monohydrate 5 g daily', 'Caffeine 3 mg/kg before top sets', 'Sodium and fluids up on heavy days'],
       bench: [['sq', 'Squat 1RM', 'lb'], ['bp', 'Bench 1RM', 'lb'], ['dl', 'Deadlift 1RM', 'lb'], ['bw', 'Bodyweight', 'kg']]
     },
@@ -51,7 +51,7 @@
       demand: { strength: .6, power: .7, hypertrophy: .15, aerobic: .55, anaerobic: .65, mobility: .85, relative: 1 },
       bf: '7–12%', protein: 1.8, carbs: 4.5, perWeek: 5,
       phases: [['Tendon + base', 'Hangboard repeaters at low load, volume climbing, antagonist work'], ['Max strength', 'Max hangs 20 mm, weighted pull-ups, limit bouldering'], ['Power endurance', '4×4s, linked circuits, projecting and redpoint']],
-      week: [['Mon', 'Limit bouldering 90 min + max hangs'], ['Tue', 'ISO Flow antagonist push + shoulder health'], ['Wed', 'Aerobic capacity: ARC 3×20 min'], ['Thu', 'Rest + mobility (hips, shoulders)'], ['Fri', 'Weighted pull-ups + campus or power'], ['Sat', 'Project day outdoors or route volume'], ['Sun', 'Rest']],
+      week: [['Mon', 'Limit bouldering 90 min + max hangs'], ['Tue', 'ISO Flow core holds + shoulder health'], ['Wed', 'Aerobic capacity: ARC 3×20 min'], ['Thu', 'Rest + mobility (hips, shoulders)'], ['Fri', 'Weighted pull-ups + campus or power'], ['Sat', 'Project day outdoors or route volume'], ['Sun', 'Rest']],
       stack: ['Collagen 15 g + vitamin C 50 mg, 45 min before finger loading', 'Creatine monohydrate 3–5 g daily', 'Oily fish twice a week'],
       bench: [['grade', 'Max boulder grade', 'V'], ['hang', 'Max hang 20 mm, 10 s', '% bodyweight'], ['wpu', 'Weighted pull-up 1RM', '% bodyweight'], ['route', 'Max route grade', 'YDS']]
     }
@@ -99,7 +99,7 @@
   function capacities(s, sc) {
     const A = ensure(s), p = s.profile, vt = s.vitals, bwLb = p.weightKg * 2.2046, bmi = p.weightKg / Math.pow(p.heightCm / 100, 2);
     const ex = s.training.session.exercises;
-    const best = Math.max(0, ...ex.map((e) => Math.max(e1rm(+e.target.load, +e.target.reps), ...e.sets.filter((x) => x.done).map((x) => e1rm(+x.w, +x.r)))));
+    const best = Math.max(0, ...ex.filter((e) => !(OS.exlib && (OS.exlib.find(e.name) || {}).assist)).map((e) => Math.max(e1rm(+e.target.load, +e.target.reps), ...e.sets.filter((x) => x.done).map((x) => e1rm(+x.w, +x.r)))));
     const press = ex.find((e) => /press/i.test(e.name));
     const pressE = press ? Math.max(e1rm(+press.target.load, +press.target.reps), ...press.sets.filter((x) => x.done).map((x) => e1rm(+x.w, +x.r))) : best;
     const scan = OS.Scan && OS.Scan.photos && [...OS.Scan.photos].reverse().find((x) => x.metrics && x.metrics.view === 'front');
@@ -307,7 +307,7 @@
       machines: s.machines.map((m) => `${m.name}: ${m.kind}`), currentLoads: s.training.session.exercises.map((e) => `${e.name} ${e.target.sets}×${e.target.reps} @ ${e.target.load} ${e.target.unit}`),
       breathAvg: P.src.amAvg, benchmarks: A.bench[A.target] || {}, baseTemplate: { phases: a.phases, week: a.week, fuel: P.nutrition, stack: P.stack, recovery: P.rec }
     };
-    const prompt = `You are Myo, the autonomous performance physiologist inside the Myo app (built on Myokinetics OS). Build this member's 12-week program to become a ${a.name}. Use every input: genetics, biomarkers (aim for peak ranges), wearables, current machine loads, breath-based metabolism and benchmarks. Use the base template, then personalise it: exact sessions per week with sets, reps, loads or paces derived from current loads, progression rules, deloads, test days, fuel by training day versus rest day, supplement timing and recovery rules. Use Merakinetics machines where they fit (APS Machine, ISO Flow, Dumbbell Hangers, MK-Pro Rack, AR-Vision for form). Format: "### " headings per block and "- " bullets, under 450 words, decisive, no hedging. Boundaries: no prescription drugs, hormones or PEDs, and no supplement amounts because of a lab result or a gene. If redFlags is not empty, say once that Myo has paused plans for those results and that a healthcare professional can help the member understand them; do not interpret them.\n\nDATA:\n${JSON.stringify(data)}`;
+    const prompt = `You are Myo, the autonomous performance physiologist inside the Myo app (built on Myokinetics OS). Build this member's 12-week program to become a ${a.name}. Use every input: genetics, biomarkers (aim for peak ranges), wearables, current machine loads, breath-based metabolism and benchmarks. Use the base template, then personalise it: exact sessions per week with sets, reps, loads or paces derived from current loads, progression rules, deloads, test days, fuel by training day versus rest day, supplement timing and recovery rules. Use Merakinetics machines where they fit (APS Machine for assisted pistol squats, ISO Flow for isometric and rotational core work, Dumbbell Hangers, MK-Pro Rack, AR-Vision for form). Format: "### " headings per block and "- " bullets, under 450 words, decisive, no hedging. Boundaries: no prescription drugs, hormones or PEDs, and no supplement amounts because of a lab result or a gene. If redFlags is not empty, say once that Myo has paused plans for those results and that a healthcare professional can help the member understand them; do not interpret them.\n\nDATA:\n${JSON.stringify(data)}`;
     let text;
     try { const r = await sample(prompt, { cache: false, modelTier: 'complex' }); text = (r.text || '').trim(); }
     catch (e) { text = fallback() + (e && e.code === 'not_granted' ? '\n\nAI access was declined, so this is the offline plan.' : ''); }

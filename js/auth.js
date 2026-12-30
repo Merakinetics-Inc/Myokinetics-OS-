@@ -98,7 +98,7 @@
     if (error) throw error;
     A.syncedAt = at;
   }
-  function useRemote(state, at) { state = OS.privacy ? OS.privacy.merge(state, OS.state) : state; OS.state = state; A.syncedAt = at; try { localStorage.setItem('myokinetics-os-v4', JSON.stringify(state)); } catch { /* memory only */ } OS.render(); }
+  function useRemote(state, at) { OS.fixMachines(state); state = OS.privacy ? OS.privacy.merge(state, OS.state) : state; OS.state = state; A.syncedAt = at; try { localStorage.setItem('myokinetics-os-v4', JSON.stringify(state)); } catch { /* memory only */ } OS.render(); }
   function link() {
     if (OS.Persist.mode !== 'cloud') A.prevMode = OS.Persist.mode;
     OS.Persist.cloud = { save: async (state) => { if (!A.user || A.conflict) return; try { await push(state); A.syncErr = ''; } catch (e) { A.syncErr = syncHint(e); } if (OS.current === 'profile') paintSync(); } };

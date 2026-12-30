@@ -232,25 +232,25 @@
       training: {
         program: { name: 'Hypertrophy Block A', week: 4, weeks: 8, perWeek: 4, focus: 'Upper push · bilateral balance' },
         programs: [
-          { name: 'Hypertrophy Block A', detail: 'Upper/lower split, 4 sessions a week. APS Machine + ISO Flow + Dumbbell Hangers.', tag: 'Week 4 of 8' },
-          { name: 'Unilateral Mastery', detail: 'Single-leg progression with bilateral force matching. Rehab and performance.', tag: 'Phase 2' },
-          { name: 'Rotational Power', detail: 'ISO Flow isokinetic rotation work with torque and symmetry tracking.', tag: 'Sport' }
+          { name: 'Hypertrophy Block A', detail: 'Upper/lower split, 4 sessions a week. ISO Flow + Dumbbell Hangers + APS Machine.', tag: 'Week 4 of 8' },
+          { name: 'Unilateral Mastery', detail: 'Single-leg strength on the APS Machine, with less help over time.', tag: 'Phase 2' },
+          { name: 'Rotational Power', detail: 'ISO Flow isometric holds and controlled rotation, both directions.', tag: 'Sport' }
         ],
         session: {
           name: 'Upper Push', date: k(0),
           exercises: [
-            ex('e1', 'APS Shoulder Press', 'aps', 4, 8, 95, 'lb', 4),
+            ex('e1', 'Machine Shoulder Press', 'free', 4, 8, 95, 'lb', 4),
             ex('e2', 'Incline Dumbbell Press', 'hangers', 4, 10, 40, 'lb', 2),
-            ex('e3', 'ISO Flow Cable Fly', 'isoflow', 3, 12, 35, 'lb'),
-            ex('e4', 'ISO Flow Rotational Press', 'isoflow', 3, 10, 30, 'lb'),
-            ex('e5', 'Rope Triceps Extension', 'isoflow', 3, 12, 45, 'lb')
+            ex('e3', 'Cable Fly', 'free', 3, 12, 35, 'lb'),
+            ex('e4', 'ISO Flow Rotation', 'isoflow', 3, 10, 30, 'lb'),
+            ex('e5', 'Rope Triceps Extension', 'free', 3, 12, 45, 'lb')
           ]
         },
         log: [-26, -24, -22, -21, -19, -17, -15, -14, -12, -10, -8, -7, -5, -3, -1].map((d, i) => ({ date: k(d), name: ['Upper Push', 'Lower', 'Upper Pull', 'Lower'][i % 4], volume: 8200 + i * 180 + (i % 3) * 400, sets: 20 + (i % 4) }))
       },
       machines: [
-        { id: 'aps', name: 'APS Machine 2.0', kind: 'Adaptive Shoulder Press', link: 'BLE 5.0 · MQTT/TLS', status: 'online', fw: '2.4.1', sensors: 'Bilateral load cells, ROM encoder, rep velocity', metric: 'Force L/R', unit: 'N', base: 420 },
-        { id: 'isoflow', name: 'ISO Flow', kind: 'Isokinetic cable system', link: 'BLE 5.0 · MQTT/TLS', status: 'online', fw: '1.9.0', sensors: 'Torque transducer, cable speed, symmetry', metric: 'Torque', unit: 'Nm', base: 260 },
+        { id: 'aps', name: 'APS Machine 2.0', kind: 'Assisted Pistol Squat', link: 'BLE 5.0 · MQTT/TLS', status: 'online', fw: '2.4.1', sensors: 'Planned: foot force, assistance, depth, rep speed', metric: 'Foot force', unit: 'N', base: 420 },
+        { id: 'isoflow', name: 'ISO Flow', kind: 'Isometric Flow, rotational core trainer', link: 'BLE 5.0 · MQTT/TLS', status: 'online', fw: '1.9.0', sensors: 'Planned: torque, angle, left and right', metric: 'Torque', unit: 'Nm', base: 260 },
         { id: 'hangers', name: 'Dumbbell Hangers', kind: 'Smart storage rack', link: 'BLE 5.0', status: 'beta', fw: '0.6.2', sensors: 'Pair-lifted detection (prototype)', metric: 'Pair in use', unit: 'lb', base: 40 },
         { id: 'rack', name: 'MK-Pro Rack System', kind: 'Modular power rack', link: 'via AR-Vision', status: 'idle', fw: '—', sensors: 'Bar path from AR-Vision camera', metric: 'Bar speed', unit: 'm/s', base: 0.6 },
         { id: 'arv', name: 'AR-Vision Module v2.4', kind: 'LiDAR + RGB pose camera', link: 'Wi-Fi 6 · local edge', status: 'online', fw: '2.4.0', sensors: '2.4M LiDAR pts/s, 33-joint pose', metric: 'Tracking', unit: '%', base: 98 },
@@ -279,7 +279,7 @@
         ],
         goals: [
           { id: 'g1', name: 'Raise Vitamin D to 40+ ng/mL', progress: 31, target: 40, unit: 'ng/mL', start: 22 },
-          { id: 'g2', name: 'APS Shoulder Press 8RM', progress: 95, target: 115, unit: 'lb', start: 75 },
+          { id: 'g2', name: 'Machine Shoulder Press 8RM', progress: 95, target: 115, unit: 'lb', start: 75 },
           { id: 'g3', name: 'Average 7.5 h sleep', progress: 7.2, target: 7.5, unit: 'h', start: 6.4 },
           { id: 'g4', name: 'Bodyweight for recomposition', progress: 82, target: 80, unit: 'kg', start: 85 }
         ],
@@ -470,7 +470,7 @@
     if (!sess.exercises.length) items.unshift({ id: 'p-train', cat: 'training', time: 'Today', title: 'Choose a training program', detail: 'Pick a program on Training and Myo builds each session around your readiness.', marker: null, route: 'training' });
     else if (rd == null) items.unshift({ id: 'p-train', cat: 'training', time: '11:30', title: `${sess.name} · ${s.training.program.name}`, detail: `${sess.exercises.length} exercises. Connect a ring or strap and Myo will adjust the load to your readiness each day.`, marker: null, route: 'training' });
     else items.unshift(rd >= 60
-      ? { id: 'p-train', cat: 'training', time: '11:30', title: `${sess.name} · ${s.training.program.name}`, detail: `Readiness ${rd}. Train as written: ${sess.exercises.length} exercises on APS Machine, ISO Flow and Dumbbell Hangers.`, marker: null, route: 'training' }
+      ? { id: 'p-train', cat: 'training', time: '11:30', title: `${sess.name} · ${s.training.program.name}`, detail: `Readiness ${rd}. Train as written: ${sess.exercises.length} exercises.`, marker: null, route: 'training' }
       : { id: 'p-train', cat: 'training', time: '11:30', title: 'Recovery session instead of Upper Push', detail: `Readiness ${rd} is below 60. Swap to 30 min mobility plus Zone 2 and push the heavy session 24 h.`, marker: null, route: 'training' });
     const tg = targets(s.profile);
     items.push({ id: 'p-prot', cat: 'nutrition', time: 'All day', title: `Protein ${tg.p} g across 4 meals`, detail: `About ${Math.round(tg.p / 4)} g per meal (2.0 g/kg). Track it in Fuel.`, marker: null, route: 'fuel' });
@@ -479,6 +479,22 @@
 
   /* ── persistence adapter: Claude account (db) | Myo account (Supabase, js/auth.js) → device (localStorage) ── */
   const LS_KEY = 'myokinetics-os-v4';
+  /* Data saved before 2.24.1 had the APS Machine as a shoulder press and ISO Flow as an isokinetic cable system. APS is the
+     Assisted Pistol Squat Machine and ISO Flow is the Isometric Flow Machine: names move, and every saved set is kept. */
+  const RENAMED = { 'APS Shoulder Press': 'Machine Shoulder Press', 'ISO Flow Cable Fly': 'Cable Fly', 'ISO Flow Rotational Press': 'ISO Flow Rotation' };
+  const KINDS = { 'Adaptive Shoulder Press': { kind: 'Assisted Pistol Squat', sensors: 'Planned: foot force, assistance, depth, rep speed', metric: 'Foot force' }, 'Isokinetic cable system': { kind: 'Isometric Flow, rotational core trainer', sensors: 'Planned: torque, angle, left and right' } };
+  function fixMachines(s) {
+    if (!s || typeof s !== 'object') return s; const T = s.training;
+    (Array.isArray(s.machines) ? s.machines : []).forEach((m) => { if (m && Object.prototype.hasOwnProperty.call(KINDS, m.kind)) Object.assign(m, KINDS[m.kind]); });
+    if (T && typeof T === 'object') {
+      ['hist', 'form'].forEach((k) => { const H = T[k]; if (!H || typeof H !== 'object' || Array.isArray(H)) return; Object.entries(RENAMED).forEach(([o, n]) => { if (!Array.isArray(H[o])) return; H[n] = (Array.isArray(H[n]) ? H[n] : []).concat(H[o]).sort((a, b) => String(a && a.d).localeCompare(String(b && b.d))); delete H[o]; }); });
+      ((T.session && T.session.exercises) || []).forEach((e) => { if (!e) return; const was = e.name; if (Object.prototype.hasOwnProperty.call(RENAMED, was)) { e.name = RENAMED[was]; if (e.xd) delete e.xd; } if (was === 'APS Shoulder Press' || was === 'ISO Flow Cable Fly' || (was === 'Rope Triceps Extension' && e.machine === 'isoflow')) e.machine = 'free'; });
+      (Array.isArray(T.programs) ? T.programs : []).forEach((p) => { if (p && p.detail === 'ISO Flow isokinetic rotation work with torque and symmetry tracking.') p.detail = 'ISO Flow isometric holds and controlled rotation, both directions.'; });
+    }
+    ((s.life && s.life.goals) || []).forEach((g) => { if (g && g.name === 'APS Shoulder Press 8RM') g.name = 'Machine Shoulder Press 8RM'; });
+    return s;
+  }
+
   const Persist = {
     mode: 'memory', ref: null, cloud: null, timer: null,
     loadLocal() { try { const raw = localStorage.getItem(LS_KEY); if (raw) { this.mode = 'device'; return JSON.parse(raw); } this.mode = 'device'; } catch { this.mode = 'memory'; } return null; },
@@ -542,7 +558,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.24.0', BUILD: 127, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.24.1', BUILD: 128, fixMachines, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

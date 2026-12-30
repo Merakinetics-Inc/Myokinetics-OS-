@@ -20,9 +20,9 @@
 
   /* ── the machines. assist: the stack helps the lift, so less of it is harder. drive: who changes the load ── */
   const MACHINES = [
-    { id: 'aps', n: 'APS Machine', what: 'Assisted pistol squat', assist: true, first: 'ecc', turn: false, drive: 'manual', minRom: 0.1, bias: ['Side', 'Lowering speed', 'Part of the range'],
+    { id: 'aps', n: 'APS Machine', what: 'Assisted Pistol Squat Machine', assist: true, first: 'ecc', turn: false, drive: 'manual', minRom: 0.1, bias: ['Side', 'Lowering speed', 'Part of the range'],
       need: [['Force', 'A load cell under each foot position, and one in line with the assist cable', false], ['Position', 'LiDAR is on the parts list. Add an encoder on the stack for clean speed', true], ['Load in use', 'Magnet and Hall sensor on the stack pin', false], ['Screen', 'On the parts list', true], ['Controller, clock and radio', 'Real-time controller with a shared sync line', false]] },
-    { id: 'iso', n: 'ISO Flow', what: 'Rotational T-bar with a weight stack', assist: false, first: 'con', turn: true, drive: 'manual', minRom: 0.3, bias: ['Turning direction', 'Return speed', 'Part of the turn'],
+    { id: 'iso', n: 'ISO Flow', what: 'Isometric Flow Machine, for rotational core holds and controlled turns', iso: true, assist: false, first: 'con', turn: true, drive: 'manual', minRom: 0.3, bias: ['Turning direction', 'Angle of the hold', 'Return speed'],
       need: [['Torque', 'A torque sensor at the pivot, or a load cell in the bar at a known distance', false], ['Angle', 'An absolute encoder at the pivot', false], ['Load in use', 'Magnet and Hall sensor on the stack pin', false], ['Screen', 'On the parts list', true], ['Controller, clock and radio', 'The same board as the APS Machine', false]] },
     { id: 'free', n: 'Dumbbells or a rack', what: 'Free weights, including Dumbbell Hangers', assist: false, first: 'ecc', turn: false, drive: 'manual', minRom: 0.1, bias: ['Side', 'Lowering speed'],
       need: [['Force', 'A force plate under the feet, or work it out from the weight and its motion', false], ['Position', 'A bar sensor or a camera', false]] },
@@ -71,6 +71,7 @@
 
   /* ── recordings ── */
   const COLS = [[/^time_s$/, 't'], [/^force_left_n$/, 'L'], [/^force_right_n$/, 'R'], [/^force_n$/, 'F'], [/^torque_nm$/, 'F', true], [/^position_m$/, 'x'], [/^angle_rad$/, 'x', true], [/^emg\w*_uv$/, 'emg'], [/^eeg\w*_uv$/, 'brain'], [/^meg\w*_ft$/, 'brain'], [/^(ecog|lfp|seeg)\w*_uv$/, 'brain'], [/^hbo\w*_um$/, 'light']];
+  const HEAD_ISO = 'time_s,torque_nm,angle_rad,emg_oblique_uv,eeg_cz_uv';
   const HEAD = 'time_s,force_left_n,force_right_n,position_m,emg_quad_uv,eeg_cz_uv';
   function recording(T) {   // T: { names, cols } from a table reader
     const D = { emg: [], brain: [], light: [], turn: false }, extra = [], seen = {};
@@ -157,7 +158,7 @@
     const fs = D.fs, F = lp(D.F, 15, fs), pk = pct(F, 0.98); if (!(pk > 0)) return { ok: false, why: 'No force was recorded.' };
     let bs = 0, be = 0, s = -1; for (let i = 0; i <= F.length; i++) { const on = i < F.length && F[i] > pk * 0.7; if (on && s < 0) s = i; else if (!on && s >= 0) { if (i - s > be - bs) { bs = s; be = i; } s = -1; } }
     const a = bs + Math.round(fs), z = be - Math.round(fs * 0.5); if ((z - a) / fs < 5) return { ok: false, why: 'Hold steadily for at least 5 seconds, or 20 to look for a brain-to-muscle link.' };
-    const P = F.slice(a, z), out = { ok: true, dur: (z - a) / fs, F: mean(P), cv: (sd(P) / mean(P)) * 100, peak: pk, delay: null, links: [], linkWhy: '', light: [], lightWhy: '' };
+    const P = F.slice(a, z), k5 = Math.max(1, Math.round(P.length / 5)), out = { ok: true, dur: (z - a) / fs, full: (be - bs) / fs, fade: (1 - mean(P.slice(-k5)) / mean(P.slice(0, k5))) * 100, imp: mean(F.subarray(bs, be)) * ((be - bs) / fs), angle: D.x ? mean(D.x.subarray(a, z)) : null, F: mean(P), cv: (sd(P) / mean(P)) * 100, peak: pk, delay: null, links: [], linkWhy: '', light: [], lightWhy: '' };
     // light sensors follow blood oxygen, which lags by seconds: the end of the hold against quiet time before it
     if ((D.light || []).length) { if (bs < 5 * fs || out.dur < 15) out.lightWhy = 'Light sensors need 5 quiet seconds first and a hold of at least 15.'; else D.light.forEach((c) => out.light.push({ n: c.n, by: mean(c.y.subarray(z - Math.round(8 * fs), z)) - mean(c.y.subarray(0, bs - Math.round(0.5 * fs))) })); }
     const q = Math.round(fs * 0.5); if (emg && D.emg.length && a > 2 * q) {   // muscle switches on, then force rises
@@ -214,6 +215,24 @@
     same.ratio = S.tut > 0 ? same.rest / S.tut : null; return same;
   }
 
+  /* ── the next hold on an isometric machine. c: { H, goal, load, unit, target (seconds), ready, hold, pain, off, stim, max, side, other } ── */
+  function decideHold(c) {
+    const H = c.H, G = goal(c.goal), why = [], bias = [], inc = c.unit === 'kg' ? 2.5 : 5, load = +c.load || 0, t = +c.target || 20, out = { stop: false, load, sec: t, rest: G.rest, dir: 0, why, bias };
+    if (c.hold) return { stop: true, why: ['Training is paused while you recover from surgery.'], bias, dir: 0 };
+    if (c.pain) return { stop: true, why: ['You marked pain. Leave this exercise for today, and get it checked if it’s sharp, new or doesn’t settle.'], bias, dir: 0 };
+    if (c.off) return { stop: true, off: true, why: [c.off], bias, dir: 0 };
+    const low = c.ready === 'rest', kept = H.full >= t * 0.95; if (low) { out.rest = Math.min(300, Math.round((G.rest * 1.25) / 15) * 15); why.push('Your nervous system signs are low today: longer rest, and nothing gets harder.'); }
+    if (H.full < t * 0.8) { out.dir = -1; why.push(`You held for ${Math.round(H.full)} of ${t} seconds, so the next hold is lighter.`); }
+    else if (!kept) why.push(`You held for ${Math.round(H.full)} of ${t} seconds. Repeat it and aim for the full time.`);
+    else if (H.cv > 5 || H.fade > 10) why.push(H.fade > 10 ? `Your push faded ${Math.round(H.fade)}% by the end. Keep it even before going heavier.` : `Your push wavered by ${H.cv.toFixed(1)}%. Make it steady before going heavier.`);
+    else if ((c.stim || []).length) why.push(`This hold followed ${c.stim.join(' and ')}, so it can’t show you’re ready for more.`);
+    else if (!low) { out.dir = 1; why.push(`You held the full ${t} seconds, steadily, so there is room to make it harder.`); }
+    if (out.dir && load > 0) { const by = Math.max(inc, Math.round((load * 0.05) / inc) * inc), cap = +c.max || 0; if (out.dir > 0 && by / load > 0.1) { out.sec = t + 5; why.push('The smallest step is more than 10%, so hold 5 seconds longer first.'); } else out.load = Math.max(0, load + out.dir * by); if (cap && out.dir > 0 && out.load > cap) { out.load = Math.max(cap, load); why.push(`Held at your own highest load, ${cap} ${c.unit}.`); } }
+    else if (out.dir > 0) out.sec = t + 5; else if (out.dir < 0) out.sec = Math.max(5, Math.round(H.full));
+    if (c.other && c.other.F > 0) { const d = (1 - Math.min(H.F, c.other.F) / Math.max(H.F, c.other.F)) * 100; if (d > 10) bias.push(['Turning direction', `Turning ${H.F < c.other.F ? c.side : c.other.side} gave ${Math.round(d)}% less torque at the same setting. Start with that direction next time.`]); }
+    bias.push(['Angle of the hold', 'A hold builds the most strength near the angle you hold at. Use a second angle on another day to cover more of the turn.']); out.ratio = H.full > 0 ? out.rest / H.full : null; return out;
+  }
+
   /* ── messages between a machine, its sensors and Myo ── */
   const TYPES = { 'mk.hello': ['machine', 'fw', 'cal_day'], 'mk.frame': ['fs', 'x', 'fl', 'fr'], 'mk.state': ['phase', 'load', 'estop', 'fault'], 'sig.emg': ['fs', 'ch'], 'sig.brain': ['fs', 'ch', 'kind'], 'sig.intent': ['kind', 'cls', 'conf'], 'sig.heart': ['bpm'], 'sig.mark': ['label'], 'myo.request': ['ask', 'by'], 'myo.plan': ['load', 'reps', 'rest_s'] };
   function validate(m) {
@@ -251,6 +270,7 @@
     for (let j = 0; j < n; j++) { const a = j && j < n - 1 ? (xs[j + 1] - 2 * xs[j] + xs[j - 1]) * fs * fs : 0; F[j] = base + (base / 9.81) * a + norm(r) * 2; L[j] = F[j] * left; R[j] = F[j] - L[j]; const w = norm(r); h1 = 0.75 * h1 + 0.25 * w; h0 = 0.95 * h0 + 0.05 * h1; y[j] = (h1 - h0) * 600 * as[j] + norm(r) * 2; }
     return { ok: true, fs, n, dur: n / fs, x: xs, F, L, R, emg: [{ n: 'thigh', y }], brain: [], turn: false, extra: [] };
   }
+  function demoTurn() { const D = demoHold({ seed: 9 }), n = 24 * D.fs; ['F'].forEach((k) => { D[k] = D[k].slice(0, n).map((v) => v * 0.2); }); return { ...D, n, dur: 24, x: new Float64Array(n).fill(0.35), turn: true, emg: [{ n: 'side of the trunk', y: D.emg[0].y.slice(0, n) }], brain: [] }; }
   function demoHold(o = {}) {   // a 40-second push with a shared 21 Hz rhythm in the brain and muscle signals
     const fs = 1000, n = 44 * fs, r = rng(o.seed || 5), link = o.link == null ? 1 : o.link, F = new Float64Array(n), e = new Float64Array(n), b = new Float64Array(n); let q1 = 0, q2 = 0; const k = 2 * Math.cos((2 * Math.PI * 21) / fs) * 0.985, k2 = -0.985 * 0.985;
     for (let i = 0; i < n; i++) { const t = i / fs, s = k * q1 + k2 * q2 + norm(r); q2 = q1; q1 = s; const on = t < 2 ? 0 : 1, f = t < 2.06 ? 0 : 1 - Math.exp(-(t - 2.06) / 0.25); F[i] = f * 300 + Math.sin(2 * Math.PI * 0.7 * t) * 4 * f + norm(r) * 0.6; e[i] = norm(r) * (on * 60 * Math.max(0.1, 1 + link * 0.05 * s) + 2); b[i] = link * s * 0.06 + norm(r) * 12; }
@@ -258,5 +278,5 @@
   }
   function demoUnits() { const r = rng(3), S = []; [[2.3, 14], [2.5, 12.5], [2.8, 11], [3.1, 9.5]].forEach(([t0, hz], u) => { for (let t = t0; t < 40; t += (1 / hz) * (1 + 0.12 * norm(r))) S.push([`unit ${u + 1}`, t]); }); return S; }
 
-  OS.rigcore = { MACHINES, GOALS, RIGHTS, BCI, TYPES, intent, HEAD, machine, goal, lp, coherence, recording, align, calibrate, analyse, profile, hold, units, activation, decide, validate, gate, demoSet, demoHold, demoUnits, mean };
+  OS.rigcore = { MACHINES, GOALS, RIGHTS, BCI, TYPES, intent, HEAD, HEAD_ISO, machine, goal, lp, coherence, recording, align, calibrate, analyse, profile, hold, units, activation, decide, decideHold, demoTurn, validate, gate, demoSet, demoHold, demoUnits, mean };
 })();

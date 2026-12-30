@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 1: 29 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[629,"native.js"],[730,"anatomy.js"],[825,"health.js"],[1431,"sections.js"],[1441,"modmenu.js"],[1507,"coremenu.js"],[1678,"train.js"],[2212,"videos.js"],[2336,"formrules.js"],[3096,"exlib.js"],[3349,"ar.js"],[3744,"scan.js"],[4206,"athlete.js"],[4527,"enhance.js"],[4697,"longevity.js"],[4999,"wearables.js"],[5499,"imaging.js"],[6171,"function.js"],[6351,"augment.js"],[6551,"anatomy3d.js"],[7161,"onboard.js"],[7354,"welcome.js"],[7495,"setup.js"],[7828,"recovery.js"],[8106,"pt.js"],[8243,"sleep.js"],[8576,"looks.js"],[9018,"connect.js"]];
+(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[645,"native.js"],[746,"anatomy.js"],[841,"health.js"],[1447,"sections.js"],[1457,"modmenu.js"],[1523,"coremenu.js"],[1694,"train.js"],[2237,"videos.js"],[2361,"formrules.js"],[3121,"exlib.js"],[3378,"ar.js"],[3773,"scan.js"],[4235,"athlete.js"],[4556,"enhance.js"],[4726,"longevity.js"],[5028,"wearables.js"],[5528,"imaging.js"],[6200,"function.js"],[6380,"augment.js"],[6580,"anatomy3d.js"],[7190,"onboard.js"],[7383,"welcome.js"],[7524,"setup.js"],[7857,"recovery.js"],[8135,"pt.js"],[8272,"sleep.js"],[8605,"looks.js"],[9047,"connect.js"]];
 try {
 /* ═══════════════════════════════════════════════════════════════════
    MYOKINETICS OS v4 — CORE
@@ -235,25 +235,25 @@ try {
       training: {
         program: { name: 'Hypertrophy Block A', week: 4, weeks: 8, perWeek: 4, focus: 'Upper push · bilateral balance' },
         programs: [
-          { name: 'Hypertrophy Block A', detail: 'Upper/lower split, 4 sessions a week. APS Machine + ISO Flow + Dumbbell Hangers.', tag: 'Week 4 of 8' },
-          { name: 'Unilateral Mastery', detail: 'Single-leg progression with bilateral force matching. Rehab and performance.', tag: 'Phase 2' },
-          { name: 'Rotational Power', detail: 'ISO Flow isokinetic rotation work with torque and symmetry tracking.', tag: 'Sport' }
+          { name: 'Hypertrophy Block A', detail: 'Upper/lower split, 4 sessions a week. ISO Flow + Dumbbell Hangers + APS Machine.', tag: 'Week 4 of 8' },
+          { name: 'Unilateral Mastery', detail: 'Single-leg strength on the APS Machine, with less help over time.', tag: 'Phase 2' },
+          { name: 'Rotational Power', detail: 'ISO Flow isometric holds and controlled rotation, both directions.', tag: 'Sport' }
         ],
         session: {
           name: 'Upper Push', date: k(0),
           exercises: [
-            ex('e1', 'APS Shoulder Press', 'aps', 4, 8, 95, 'lb', 4),
+            ex('e1', 'Machine Shoulder Press', 'free', 4, 8, 95, 'lb', 4),
             ex('e2', 'Incline Dumbbell Press', 'hangers', 4, 10, 40, 'lb', 2),
-            ex('e3', 'ISO Flow Cable Fly', 'isoflow', 3, 12, 35, 'lb'),
-            ex('e4', 'ISO Flow Rotational Press', 'isoflow', 3, 10, 30, 'lb'),
-            ex('e5', 'Rope Triceps Extension', 'isoflow', 3, 12, 45, 'lb')
+            ex('e3', 'Cable Fly', 'free', 3, 12, 35, 'lb'),
+            ex('e4', 'ISO Flow Rotation', 'isoflow', 3, 10, 30, 'lb'),
+            ex('e5', 'Rope Triceps Extension', 'free', 3, 12, 45, 'lb')
           ]
         },
         log: [-26, -24, -22, -21, -19, -17, -15, -14, -12, -10, -8, -7, -5, -3, -1].map((d, i) => ({ date: k(d), name: ['Upper Push', 'Lower', 'Upper Pull', 'Lower'][i % 4], volume: 8200 + i * 180 + (i % 3) * 400, sets: 20 + (i % 4) }))
       },
       machines: [
-        { id: 'aps', name: 'APS Machine 2.0', kind: 'Adaptive Shoulder Press', link: 'BLE 5.0 · MQTT/TLS', status: 'online', fw: '2.4.1', sensors: 'Bilateral load cells, ROM encoder, rep velocity', metric: 'Force L/R', unit: 'N', base: 420 },
-        { id: 'isoflow', name: 'ISO Flow', kind: 'Isokinetic cable system', link: 'BLE 5.0 · MQTT/TLS', status: 'online', fw: '1.9.0', sensors: 'Torque transducer, cable speed, symmetry', metric: 'Torque', unit: 'Nm', base: 260 },
+        { id: 'aps', name: 'APS Machine 2.0', kind: 'Assisted Pistol Squat', link: 'BLE 5.0 · MQTT/TLS', status: 'online', fw: '2.4.1', sensors: 'Planned: foot force, assistance, depth, rep speed', metric: 'Foot force', unit: 'N', base: 420 },
+        { id: 'isoflow', name: 'ISO Flow', kind: 'Isometric Flow, rotational core trainer', link: 'BLE 5.0 · MQTT/TLS', status: 'online', fw: '1.9.0', sensors: 'Planned: torque, angle, left and right', metric: 'Torque', unit: 'Nm', base: 260 },
         { id: 'hangers', name: 'Dumbbell Hangers', kind: 'Smart storage rack', link: 'BLE 5.0', status: 'beta', fw: '0.6.2', sensors: 'Pair-lifted detection (prototype)', metric: 'Pair in use', unit: 'lb', base: 40 },
         { id: 'rack', name: 'MK-Pro Rack System', kind: 'Modular power rack', link: 'via AR-Vision', status: 'idle', fw: '—', sensors: 'Bar path from AR-Vision camera', metric: 'Bar speed', unit: 'm/s', base: 0.6 },
         { id: 'arv', name: 'AR-Vision Module v2.4', kind: 'LiDAR + RGB pose camera', link: 'Wi-Fi 6 · local edge', status: 'online', fw: '2.4.0', sensors: '2.4M LiDAR pts/s, 33-joint pose', metric: 'Tracking', unit: '%', base: 98 },
@@ -282,7 +282,7 @@ try {
         ],
         goals: [
           { id: 'g1', name: 'Raise Vitamin D to 40+ ng/mL', progress: 31, target: 40, unit: 'ng/mL', start: 22 },
-          { id: 'g2', name: 'APS Shoulder Press 8RM', progress: 95, target: 115, unit: 'lb', start: 75 },
+          { id: 'g2', name: 'Machine Shoulder Press 8RM', progress: 95, target: 115, unit: 'lb', start: 75 },
           { id: 'g3', name: 'Average 7.5 h sleep', progress: 7.2, target: 7.5, unit: 'h', start: 6.4 },
           { id: 'g4', name: 'Bodyweight for recomposition', progress: 82, target: 80, unit: 'kg', start: 85 }
         ],
@@ -473,7 +473,7 @@ try {
     if (!sess.exercises.length) items.unshift({ id: 'p-train', cat: 'training', time: 'Today', title: 'Choose a training program', detail: 'Pick a program on Training and Myo builds each session around your readiness.', marker: null, route: 'training' });
     else if (rd == null) items.unshift({ id: 'p-train', cat: 'training', time: '11:30', title: `${sess.name} · ${s.training.program.name}`, detail: `${sess.exercises.length} exercises. Connect a ring or strap and Myo will adjust the load to your readiness each day.`, marker: null, route: 'training' });
     else items.unshift(rd >= 60
-      ? { id: 'p-train', cat: 'training', time: '11:30', title: `${sess.name} · ${s.training.program.name}`, detail: `Readiness ${rd}. Train as written: ${sess.exercises.length} exercises on APS Machine, ISO Flow and Dumbbell Hangers.`, marker: null, route: 'training' }
+      ? { id: 'p-train', cat: 'training', time: '11:30', title: `${sess.name} · ${s.training.program.name}`, detail: `Readiness ${rd}. Train as written: ${sess.exercises.length} exercises.`, marker: null, route: 'training' }
       : { id: 'p-train', cat: 'training', time: '11:30', title: 'Recovery session instead of Upper Push', detail: `Readiness ${rd} is below 60. Swap to 30 min mobility plus Zone 2 and push the heavy session 24 h.`, marker: null, route: 'training' });
     const tg = targets(s.profile);
     items.push({ id: 'p-prot', cat: 'nutrition', time: 'All day', title: `Protein ${tg.p} g across 4 meals`, detail: `About ${Math.round(tg.p / 4)} g per meal (2.0 g/kg). Track it in Fuel.`, marker: null, route: 'fuel' });
@@ -482,6 +482,22 @@ try {
 
   /* ── persistence adapter: Claude account (db) | Myo account (Supabase, js/auth.js) → device (localStorage) ── */
   const LS_KEY = 'myokinetics-os-v4';
+  /* Data saved before 2.24.1 had the APS Machine as a shoulder press and ISO Flow as an isokinetic cable system. APS is the
+     Assisted Pistol Squat Machine and ISO Flow is the Isometric Flow Machine: names move, and every saved set is kept. */
+  const RENAMED = { 'APS Shoulder Press': 'Machine Shoulder Press', 'ISO Flow Cable Fly': 'Cable Fly', 'ISO Flow Rotational Press': 'ISO Flow Rotation' };
+  const KINDS = { 'Adaptive Shoulder Press': { kind: 'Assisted Pistol Squat', sensors: 'Planned: foot force, assistance, depth, rep speed', metric: 'Foot force' }, 'Isokinetic cable system': { kind: 'Isometric Flow, rotational core trainer', sensors: 'Planned: torque, angle, left and right' } };
+  function fixMachines(s) {
+    if (!s || typeof s !== 'object') return s; const T = s.training;
+    (Array.isArray(s.machines) ? s.machines : []).forEach((m) => { if (m && Object.prototype.hasOwnProperty.call(KINDS, m.kind)) Object.assign(m, KINDS[m.kind]); });
+    if (T && typeof T === 'object') {
+      ['hist', 'form'].forEach((k) => { const H = T[k]; if (!H || typeof H !== 'object' || Array.isArray(H)) return; Object.entries(RENAMED).forEach(([o, n]) => { if (!Array.isArray(H[o])) return; H[n] = (Array.isArray(H[n]) ? H[n] : []).concat(H[o]).sort((a, b) => String(a && a.d).localeCompare(String(b && b.d))); delete H[o]; }); });
+      ((T.session && T.session.exercises) || []).forEach((e) => { if (!e) return; const was = e.name; if (Object.prototype.hasOwnProperty.call(RENAMED, was)) { e.name = RENAMED[was]; if (e.xd) delete e.xd; } if (was === 'APS Shoulder Press' || was === 'ISO Flow Cable Fly' || (was === 'Rope Triceps Extension' && e.machine === 'isoflow')) e.machine = 'free'; });
+      (Array.isArray(T.programs) ? T.programs : []).forEach((p) => { if (p && p.detail === 'ISO Flow isokinetic rotation work with torque and symmetry tracking.') p.detail = 'ISO Flow isometric holds and controlled rotation, both directions.'; });
+    }
+    ((s.life && s.life.goals) || []).forEach((g) => { if (g && g.name === 'APS Shoulder Press 8RM') g.name = 'Machine Shoulder Press 8RM'; });
+    return s;
+  }
+
   const Persist = {
     mode: 'memory', ref: null, cloud: null, timer: null,
     loadLocal() { try { const raw = localStorage.getItem(LS_KEY); if (raw) { this.mode = 'device'; return JSON.parse(raw); } this.mode = 'device'; } catch { this.mode = 'memory'; } return null; },
@@ -545,7 +561,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.24.0', BUILD: 127, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.24.1', BUILD: 128, fixMachines, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -1686,8 +1702,8 @@ try {
   const H = () => OS.ui;
   const e1rm = (w, r) => (r > 0 ? w * (1 + r / 30) : 0);
   const MUSCLE_LOAD = {
-    'APS Shoulder Press': { delts: 1, triceps: 0.7, chest: 0.3, core: 0.3 }, 'Incline Dumbbell Press': { chest: 1, delts: 0.6, triceps: 0.5 },
-    'ISO Flow Cable Fly': { chest: 0.9, delts: 0.3, biceps: 0.2 }, 'ISO Flow Rotational Press': { core: 1, obliques: 0.9, chest: 0.4, delts: 0.4 },
+    'Machine Shoulder Press': { delts: 1, triceps: 0.7, chest: 0.3, core: 0.3 }, 'Incline Dumbbell Press': { chest: 1, delts: 0.6, triceps: 0.5 },
+    'Cable Fly': { chest: 0.9, delts: 0.3, biceps: 0.2 }, 'ISO Flow Rotation': { core: 1, obliques: 1 },
     'Rope Triceps Extension': { triceps: 1, forearms: 0.3 }, 'Rack Squat': { quads: 1, adductors: 0.6, core: 0.5, calves: 0.3 }
   };
   function muscleLoad(ses) {
@@ -1709,8 +1725,11 @@ try {
   const step = (e) => INC[e.target.unit] || 2.5;
   const fw = (x) => Number(x).toLocaleString(undefined, { maximumFractionDigits: 2 });
   const doneSets = (e) => e.sets.filter((x) => x.done);
-  const setScore = (e, x) => (isHold(e) ? +x.w || 0 : e1rm(+x.w || 0, +x.r || 0));   // what a record is measured in
-  const volOf = (ses) => ses.exercises.reduce((a, e) => a + (isHold(e) ? 0 : doneSets(e).reduce((b, x) => b + (+x.w || 0) * (+x.r || 0), 0)), 0);
+  // on the APS Machine the weight helps you up: less of it is harder, it isn't weight lifted, and more is never a record
+  const isAssist = (e) => !!(xdOf(e) || {}).assist;
+  const helpOf = (h) => Math.min(...h.sets.filter((x) => +x[1] > 0).map((x) => +x[0] || 0));
+  const setScore = (e, x) => (isAssist(e) ? 0 : isHold(e) ? +x.w || 0 : e1rm(+x.w || 0, +x.r || 0));   // what a record is measured in
+  const volOf = (ses) => ses.exercises.reduce((a, e) => a + (isHold(e) || isAssist(e) ? 0 : doneSets(e).reduce((b, x) => b + (+x.w || 0) * (+x.r || 0), 0)), 0);
   const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
   const fmtY = (d) => (d && d.slice(0, 4) !== dayKey().slice(0, 4) ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : fmtDate(d));
   const REST = [60, 90, 120, 180];
@@ -1764,6 +1783,10 @@ try {
       return d.length >= T.sets && d.every((x) => +x.w >= load) ? { load: load + inc, why: `every hold reached ${fw(load)} s`, dir: 1 } : { load, why: `not every hold reached ${fw(load)} s`, dir: 0 };
     }
     const short = d.filter((x) => (+x.r || 0) < T.reps).length;
+    if (isAssist(e)) {
+      if (d.length >= T.sets && !short && d.every((x) => +x.rpe && +x.rpe <= 8)) return load > 0 ? { load: Math.max(0, load - Math.max(inc, Math.round(load * 0.05 / inc) * inc)), why: `every set hit ${T.reps} reps at RPE 8 or less, so less help`, dir: 1 } : { load: 0, why: 'every set was done with no help, so add a rep or slow the way down', dir: 0 };
+      if (short * 2 >= d.length) return { load: load + Math.max(inc, Math.round(load * 0.05 / inc) * inc), why: `${short} of ${d.length} sets fell short of ${T.reps} reps, so more help`, dir: -1 };
+    }
     if (d.length >= T.sets && !short && d.every((x) => +x.rpe && +x.rpe <= 8)) return { load: Math.max(load + inc, Math.round(load * 1.025 / inc) * inc), why: `every set hit ${T.reps} reps at RPE 8 or less`, dir: 1 };
     if (short * 2 >= d.length) return { load: Math.max(inc, Math.round(load * 0.95 / inc) * inc), why: `${short} of ${d.length} sets fell short of ${T.reps} reps`, dir: -1 };
     return { load, why: d.length < T.sets ? `${d.length} of ${T.sets} sets were done` : d.some((x) => +x.rpe >= 9.5) ? 'the last sets were close to your limit' : 'not every set was at RPE 8 or less', dir: 0 };
@@ -1836,25 +1859,25 @@ try {
 
   /* ── one exercise ── */
   function exCard(s, e, ei) {
-    const T = s.training, ses = T.session, d = dayKey(), m = machineOf(s, e.machine), hold = isHold(e), u = hold ? 's' : e.target.unit;
+    const help = isAssist(e), T = s.training, ses = T.session, d = dayKey(), m = machineOf(s, e.machine), kit = (xdOf(e) || {}).eq, hold = isHold(e), u = hold ? 's' : e.target.unit;
     const dn = doneSets(e), allDone = e.sets.length && e.sets.every((x) => x.done);
-    const best = hold ? Math.max(0, ...dn.map((x) => +x.w || 0)) : Math.max(0, ...dn.map((x) => e1rm(+x.w, +x.r)));
+    const best = hold ? Math.max(0, ...dn.map((x) => +x.w || 0)) : isAssist(e) ? 0 : Math.max(0, ...dn.map((x) => e1rm(+x.w, +x.r)));
     const last = lastOf(T, e.name, ses.saved === d ? d : (ses.date || d) < d ? ses.date : d);
     const H2 = histOf(T, e.name), rec = recordOf(T, e.name);
     const saved = ses.saved === d && e.target.prev != null;
-    const tgt = hold ? `${e.target.sets} × ${fw(saved ? e.target.prev : e.target.load)} s hold` : `${e.target.sets}×${e.target.reps} @ ${fw(saved ? e.target.prev : e.target.load)} ${esc(u)}`;
+    const tgt = hold ? `${e.target.sets} × ${fw(saved ? e.target.prev : e.target.load)} s hold` : `${e.target.sets}×${e.target.reps}${help && !H2.length ? ', set your help' : ` @ ${fw(saved ? e.target.prev : e.target.load)} ${esc(u)}${help ? ' of help' : ''}`}`;
     const xd = xdOf(e), fx = OS.exlib ? OS.exlib.formOf(s, e.name) : null, fT = formToday(T, e.name);
     const nx = allDone && !saved ? nextLoad(e, dn, fT) : null;
     const lastLine = last ? `<p class="tr-last muted">${icon('history', 13)} Last time, ${fmtY(last.d)}: <span class="mono">${esc(setsTxt(last.sets, hold, last.unit || u))}</span>${last.sets.some((x) => x[2]) ? ` · RPE ${fw(Math.max(...last.sets.map((x) => +x[2] || 0)))} at most` : ''}</p>` : '';
     const why = !allDone && !saved ? (e.target.why
       ? `<span class="ai-note">${icon('coach', 14)} Today ${fw(e.target.load)} ${esc(u)}. ${esc(e.target.why)}.</span>`
-      : !H2.length && !hold ? `<span class="ai-note">${icon('coach', 14)} First time: pick a weight you could lift 2 or 3 more times than ${e.target.reps} reps (RPE 7 to 8).</span>` : '') : '';
-    const spark = H2.length >= 2 ? (() => { const pts = H2.slice(-12).map((h) => h.best), lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1; return `<svg class="tr-spark" viewBox="0 0 90 22" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="1.6" points="${pts.map((v, i) => `${(i / (pts.length - 1)) * 88 + 1},${20 - ((v - lo) / sp) * 18}`).join(' ')}"/></svg>`; })() : '';
-    const hist = H2.length ? `<details class="tr-hist"><summary>${H2.length} saved session${H2.length > 1 ? 's' : ''} · best ${hold ? fw(rec.best) + ' s' : 'e1RM ' + fw(Math.round(rec.best)) + ' ' + esc(rec.unit || u)} ${spark}</summary>
-      <div class="tbl-wrap"><table class="tbl compact"><thead><tr><th>Date</th><th>Sets</th><th>${hold ? 'Longest' : 'e1RM'}</th></tr></thead><tbody>${H2.slice().reverse().slice(0, 8).map((h) => `<tr><td>${fmtY(h.d)}</td><td class="mono small">${esc(setsTxt(h.sets, hold))}</td><td class="num">${fw(Math.round(h.best * 10) / 10)}${h === rec ? ' ' + pill('good', 'Record') : ''}</td></tr>`).join('')}</tbody></table></div></details>` : '';
+      : !H2.length && !hold ? `<span class="ai-note">${icon('coach', 14)} ${help ? `First time: set enough help to leave 2 or 3 reps in hand after ${e.target.reps} (RPE 7 to 8). The weight helps you up, so less is harder.` : `First time: pick a weight you could lift 2 or 3 more times than ${e.target.reps} reps (RPE 7 to 8).`}</span>` : '') : '';
+    const spark = H2.length >= 2 && !help ? (() => { const pts = H2.slice(-12).map((h) => h.best), lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1; return `<svg class="tr-spark" viewBox="0 0 90 22" aria-hidden="true"><polyline fill="none" stroke="var(--accent)" stroke-width="1.6" points="${pts.map((v, i) => `${(i / (pts.length - 1)) * 88 + 1},${20 - ((v - lo) / sp) * 18}`).join(' ')}"/></svg>`; })() : '';
+    const hist = H2.length ? `<details class="tr-hist"><summary>${H2.length} saved session${H2.length > 1 ? 's' : ''} · ${help ? 'least help' : 'best'} ${help ? fw(Math.min(...H2.map(helpOf).filter(Number.isFinite))) + ' ' + esc(u) : hold ? fw(rec.best) + ' s' : 'e1RM ' + fw(Math.round(rec.best)) + ' ' + esc(rec.unit || u)} ${spark}</summary>
+      <div class="tbl-wrap"><table class="tbl compact"><thead><tr><th>Date</th><th>Sets</th><th>${help ? 'Least help' : hold ? 'Longest' : 'e1RM'}</th></tr></thead><tbody>${H2.slice().reverse().slice(0, 8).map((h) => `<tr><td>${fmtY(h.d)}</td><td class="mono small">${esc(setsTxt(h.sets, hold))}</td><td class="num">${help ? (Number.isFinite(helpOf(h)) ? fw(helpOf(h)) : '–') : fw(Math.round(h.best * 10) / 10)}${h === rec && !help ? ' ' + pill('good', 'Record') : ''}</td></tr>`).join('')}</tbody></table></div></details>` : '';
     return `<section class="ex ${allDone ? 'ex-done' : ''}">
       <div class="ex-h">
-        <div><p class="ex-n">${esc(e.name)}</p><p class="muted small">${m.status ? `<span class="dot dot-${m.status}"></span> ` : ''}${esc(m.name)} · ${saved ? 'today' : 'target'} ${tgt}${saved ? ` · next time ${fw(e.target.load)} ${esc(u)}` : ''}</p></div>
+        <div><p class="ex-n">${esc(e.name)}</p><p class="muted small">${m.status ? `<span class="dot dot-${m.status}"></span> ` : ''}${esc(m.status || !['machine', 'cable'].includes(kit) ? m.name : kit === 'cable' ? 'Cable machine' : 'Gym machine')} · ${saved ? 'today' : 'target'} ${tgt}${saved ? ` · next time ${fw(e.target.load)} ${esc(u)}` : ''}</p></div>
         <div class="ex-r">${best ? `<span class="hstat sm"><span>${hold ? 'Longest' : 'e1RM'}</span><b class="num">${fmt(best)}</b></span>` : ''}${OS.Videos && !e.own ? OS.Videos.videoBtn(e.name) : ''}${xd && OS.exlib.checkable(xd) ? `<button class="btn ghost sm" data-act="fc-open" data-ex="${xd.id}">${icon('ar', 14)} Form check</button>` : xd && xd.motion ? `<button class="btn ghost sm" data-act="xd-motion" data-t="${xd.motion}">${icon('motion', 14)} Motion Lab</button>` : ''}</div>
       </div>
       ${lastLine}${fx ? formLine(e, xd, fx) : ''}
@@ -1866,7 +1889,7 @@ try {
           <label class="sr" for="p-${ei}-${i}">RPE set ${i + 1}</label><input id="p-${ei}-${i}" type="number" step="0.5" min="5" max="10" placeholder="—" value="${x.rpe}" data-change="set" data-e="${ei}" data-i="${i}" data-f="rpe">
           <button class="check" data-act="set-done" data-e="${ei}" data-i="${i}" aria-pressed="${x.done}" aria-label="Complete set ${i + 1}">${icon('check', 14)}</button></div>`).join('')}
       </div>
-      <div class="ex-f"><span class="tr-ex-acts"><button class="link small" data-act="set-add" data-e="${ei}">${icon('plus', 14)} Add set</button><button class="link small muted" data-act="tr-rmex" data-e="${ei}">Remove</button></span>${why}${nx ? `<span class="ai-note">${icon('coach', 14)} Next time: ${fw(nx.load)} ${esc(u)} (${dirTxt(nx)}). ${esc(nx.why[0].toUpperCase() + nx.why.slice(1))}.</span>` : ''}</div>
+      <div class="ex-f"><span class="tr-ex-acts"><button class="link small" data-act="set-add" data-e="${ei}">${icon('plus', 14)} Add set</button><button class="link small muted" data-act="tr-rmex" data-e="${ei}">Remove</button></span>${why}${nx ? `<span class="ai-note">${icon('coach', 14)} Next time: ${fw(nx.load)} ${esc(u)}${help ? ' of help' : ` (${dirTxt(nx)})`}. ${esc(nx.why[0].toUpperCase() + nx.why.slice(1))}.</span>` : ''}</div>
       ${hist}
     </section>`;
   }
@@ -1994,12 +2017,14 @@ try {
   const prToast = (p) => OS.toast(`New personal record, ${p.name}: ${p.hold ? fw(p.now) + ' s hold' : 'e1RM ' + fw(Math.round(p.now)) + ' ' + p.unit} (was ${p.hold ? fw(p.was) + ' s' : fw(Math.round(p.was))}).`);
   OS.act('set-done', (el) => {
     unlock();
-    let p = null, rest = false;
+    let p = null, rest = false, ask = false;
     OS.update((s) => {
       const T = ensure(s), ex = T.session.exercises[+el.dataset.e], x = ex && ex.sets[+el.dataset.i]; if (!x) return;
       if (x.done) { x.done = false; x.pr = false; return; }
+      if (isAssist(ex) && x.w === '') { ask = true; return; }   // no help is the hardest setting, so it is never assumed
       p = markDone(T, ex, x); rest = more(T.session);
     });
+    if (ask) { OS.toast('First enter how much help the machine gave you. Type 0 only if it was none.'); return; }
     if (rest) startRest(OS.state.training.restSec); else if (p === null) paint();
     if (p) prToast(p);
   });
@@ -2023,7 +2048,7 @@ try {
         H2.sort((a, b) => a.d.localeCompare(b.d)); if (H2.length > 40) H2.splice(0, H2.length - 40);
         if (!again || e.target.prev == null) e.target.prev = e.target.load;
         const nx = nextLoad(e, dn, formToday(T, e.name, d));
-        e.target.load = nx.load; e.target.why = nx.why ? `${nx.dir > 0 ? 'Up' : nx.dir < 0 ? 'Down' : 'Same weight'}: last time ${nx.why}` : '';
+        e.target.load = nx.load; e.target.why = nx.why ? `${isAssist(e) ? (nx.dir > 0 ? 'Less help' : nx.dir < 0 ? 'More help' : 'Same help') : nx.dir > 0 ? 'Up' : nx.dir < 0 ? 'Down' : 'Same weight'}: last time ${nx.why}` : '';
       });
       if (S.startedAt && !S.finishedAt) S.finishedAt = now;
       S.saved = d;
@@ -2068,9 +2093,9 @@ try {
     const sets = clamp(Math.round(+g('sets') || 3), 1, 12), reps = unit === 's' ? 1 : clamp(Math.round(+g('reps') || 10), 1, 100);
     const last = histOf(T0, name).slice(-1)[0];
     let load = g('load') === '' ? NaN : parseFloat(g('load'));
-    if (!Number.isFinite(load) || load < 0) load = last ? Math.max(...last.sets.map((x) => +x[0] || 0)) : unit === 's' ? 30 : 0;
+    if (!Number.isFinite(load) || load < 0) load = last ? (OS.exlib && (OS.exlib.find(name) || {}).assist ? Math.min : Math.max)(...last.sets.map((x) => +x[0] || 0)) : unit === 's' ? 30 : 0;
     const machine = OS.state.machines.some((m) => m.id === g('machine')) ? g('machine') : 'free';
-    OS.update((s) => { const T = ensure(s), S = T.session; if (!S.exercises.length && /no session/i.test(S.name)) S.name = 'My session'; const xd = OS.exlib ? OS.exlib.find(name) : null; S.exercises.push({ id: uid(), name: xd ? xd.name : name, ...(xd ? { xd: xd.id } : { own: true }), machine: machine === 'free' && xd && xd.machine && s.machines.some((m) => m.id === xd.machine) ? xd.machine : machine, target: { sets, reps, load, unit }, sets: Array.from({ length: sets }, () => ({ w: load, r: '', rpe: '', done: false })) }); });
+    OS.update((s) => { const T = ensure(s), S = T.session; if (!S.exercises.length && /no session/i.test(S.name)) S.name = 'My session'; const xd = OS.exlib ? OS.exlib.find(name) : null; S.exercises.push({ id: uid(), name: xd ? xd.name : name, ...(xd ? { xd: xd.id } : { own: true }), machine: machine === 'free' && xd && xd.machine && s.machines.some((m) => m.id === xd.machine) ? xd.machine : machine, target: { sets, reps, load, unit }, sets: Array.from({ length: sets }, () => ({ w: xd && xd.assist && !last && g('load') === '' ? '' : load, r: '', rpe: '', done: false })) }); });
     OS.toast(`${name} added to today's session.`);
   });
   OS.act('tr-rmex', (el) => {
@@ -2167,7 +2192,7 @@ try {
         if (lastPhase < 0 && phase >= 0) reps++; lastPhase = phase;
         const env = Math.max(0, Math.sin(cyc * Math.PI)) ** 1.4;
         const a = m.base * (0.15 + 0.85 * env) + (Math.random() - 0.5) * m.base * 0.04;
-        const b = m.id === 'aps' ? a * (0.94 + 0.02 * Math.sin(t)) : null;
+        const b = null;   // one leg at a time on the APS Machine, one torque on ISO Flow
         return [a, b];
       };
       const draw = () => {
@@ -3138,6 +3163,7 @@ try {
     ['walking-lunge', 'Walking lunge', 'single', 'dumbbell', { quads: 0.9, glutes: 0.8, core: 0.3 }, [3, 12], 'lunge', ['Take long, controlled steps.', 'Back knee drops near the floor each step.', 'Walk across the camera view to check form.']],
     ['step-up', 'Step-up', 'single', 'box', { quads: 0.9, glutes: 0.8 }, [3, 10], null, ['Whole foot on a knee-height box.', 'Push through the top leg; do not spring off the floor leg.', 'Lower slowly.']],
     ['single-leg-squat', 'Single-leg squat', 'single', 'bodyweight', { quads: 0.9, glutes: 0.8, core: 0.4 }, [3, 5], { motion: 'sls' }, ['Squat on one leg to a box or about 60° of knee bend.', 'Knee stays over the middle of the foot.', 'Hips stay level.']],
+    ['aps-pistol-squat', 'APS Pistol Squat', 'single', 'machine', { quads: 1, glutes: 0.8, adductors: 0.3, core: 0.3 }, [3, 6], null, ['Whole foot down, free leg held out in front.', 'Lower under control with the knee over the middle of the foot.', 'Stand up with as little help from the machine as you can.'], { machine: 'aps', assist: true, alias: ['pistol squat', 'assisted pistol squat'] }],
     ['lateral-lunge', 'Lateral lunge', 'single', 'bodyweight', { adductors: 1, quads: 0.7, glutes: 0.6 }, [3, 8], null, ['Step wide to the side and sit into that hip.', 'Other leg stays straight, both feet flat.', 'Push back to the middle.']],
     // push
     ['push-up', 'Push-up', 'push', 'bodyweight', { chest: 1, triceps: 0.7, delts: 0.5, core: 0.5 }, [3, 12], 'pushup', ['Hands just wider than the shoulders.', 'Body in one straight line from head to heels.', 'Chest to a fist from the floor, then press to straight arms.'], { alias: ['press-up'] }],
@@ -3147,9 +3173,9 @@ try {
     ['dumbbell-bench-press', 'Dumbbell bench press', 'push', 'dumbbell', { chest: 1, triceps: 0.6, delts: 0.6 }, [3, 10], 'bench', ['Wrists stacked over the elbows.', 'Lower until the dumbbells are beside the chest.', 'Press up together.']],
     ['incline-dumbbell-press', 'Incline Dumbbell Press', 'push', 'dumbbell', { chest: 1, delts: 0.6, triceps: 0.5 }, [4, 10], 'bench', ['Bench at 30 to 45 degrees.', 'Lower to the upper chest, elbows a little below the shoulders.', 'Press up without clanking the weights.'], { machine: 'hangers' }],
     ['dips', 'Dips', 'push', 'bodyweight', { chest: 0.8, triceps: 1, delts: 0.6 }, [3, 8], null, ['Shoulders down, away from the ears.', 'Lower until the upper arms are level with the floor.', 'Stop short if the front of the shoulder pinches.']],
-    ['iso-flow-cable-fly', 'ISO Flow Cable Fly', 'push', 'cable', { chest: 0.9, delts: 0.3, biceps: 0.2 }, [3, 12], null, ['Slight bend in the elbows, fixed through the rep.', 'Hug a wide tree: the hands meet in front of the chest.', 'Open slowly to a stretch.'], { machine: 'isoflow' }],
+    ['cable-fly', 'Cable Fly', 'push', 'cable', { chest: 0.9, delts: 0.3, biceps: 0.2 }, [3, 12], null, ['Slight bend in the elbows, fixed through the rep.', 'Hug a wide tree: the hands meet in front of the chest.', 'Open slowly to a stretch.'], { alias: ['ISO Flow Cable Fly'] }],
     // shoulders
-    ['aps-shoulder-press', 'APS Shoulder Press', 'shoulders', 'machine', { delts: 1, triceps: 0.7, chest: 0.3, core: 0.3 }, [4, 8], 'press', ['Set the seat so the handles start at chin height.', 'Shoulder blades down before you press.', 'Lock out both arms evenly.'], { machine: 'aps', alias: ['shoulder press', 'press'] }],
+    ['machine-shoulder-press', 'Machine Shoulder Press', 'shoulders', 'machine', { delts: 1, triceps: 0.7, chest: 0.3, core: 0.3 }, [4, 8], 'press', ['Set the seat so the handles start at chin height.', 'Shoulder blades down before you press.', 'Lock out both arms evenly.'], { alias: ['shoulder press', 'press', 'APS Shoulder Press'] }],
     ['dumbbell-shoulder-press', 'Dumbbell shoulder press', 'shoulders', 'dumbbell', { delts: 1, triceps: 0.6, core: 0.3 }, [3, 10], 'press', ['Dumbbells at shoulder height, palms forward.', 'Press straight up until the arms are straight.', 'Ribs down; no leaning back.']],
     ['overhead-press', 'Overhead press', 'shoulders', 'barbell', { delts: 1, triceps: 0.7, core: 0.5, upperback: 0.3 }, [3, 5], 'press', ['Bar on the front of the shoulders, grip just outside them.', 'Head back a little to let the bar pass, then through under it.', 'Squeeze glutes; finish with the bar over the mid-foot.'], { alias: ['military press', 'ohp'] }],
     ['lateral-raise', 'Lateral raise', 'shoulders', 'dumbbell', { delts: 1, upperback: 0.2 }, [3, 12], 'raise', ['Slight bend in the elbows.', 'Raise out to the side to shoulder height.', 'Lower slowly; no swinging.']],
@@ -3169,7 +3195,7 @@ try {
     ['biceps-curl', 'Dumbbell biceps curl', 'arms', 'dumbbell', { biceps: 1, forearms: 0.5 }, [3, 12], 'curl', ['Elbows pinned to the sides.', 'Curl all the way up, palms up.', 'Lower slowly to straight arms.'], { alias: ['curl'] }],
     ['hammer-curl', 'Hammer curl', 'arms', 'dumbbell', { biceps: 0.8, forearms: 0.9 }, [3, 12], 'curl', ['Palms facing each other.', 'Elbows stay at the sides.', 'Full range, no swing.']],
     ['barbell-curl', 'Barbell curl', 'arms', 'barbell', { biceps: 1, forearms: 0.5 }, [3, 10], 'curl', ['Shoulder-width grip.', 'Stand still; only the forearms move.', 'Lower all the way.']],
-    ['rope-triceps-extension', 'Rope Triceps Extension', 'arms', 'cable', { triceps: 1, forearms: 0.3 }, [3, 12], 'triceps', ['Elbows tucked at the sides.', 'Push the rope down and spread the ends at the bottom.', 'Let the forearms come up slowly.'], { machine: 'isoflow', alias: ['rope pushdown'] }],
+    ['rope-triceps-extension', 'Rope Triceps Extension', 'arms', 'cable', { triceps: 1, forearms: 0.3 }, [3, 12], 'triceps', ['Elbows tucked at the sides.', 'Push the rope down and spread the ends at the bottom.', 'Let the forearms come up slowly.'], { alias: ['rope pushdown'] }],
     ['triceps-pushdown', 'Triceps pushdown', 'arms', 'cable', { triceps: 1 }, [3, 12], 'triceps', ['Upper arms still at the sides.', 'Straighten the arms fully.', 'Control the way up.']],
     ['overhead-triceps-extension', 'Overhead triceps extension', 'arms', 'dumbbell', { triceps: 1, core: 0.2 }, [3, 12], null, ['Hold one dumbbell overhead with both hands.', 'Lower it behind the head, elbows pointing up.', 'Straighten the arms fully.']],
     // glutes
@@ -3181,7 +3207,8 @@ try {
     ['side-plank', 'Side plank', 'core', 'bodyweight', { obliques: 1, core: 0.6, glutes: 0.4 }, [3, 25], null, ['Elbow under the shoulder, feet stacked.', 'Lift the hips into a straight line.', 'Hold both sides.'], { hold: true }],
     ['dead-bug', 'Dead bug', 'core', 'bodyweight', { core: 1, obliques: 0.4 }, [3, 10], null, ['On your back, arms up, knees over hips.', 'Lower the opposite arm and leg slowly.', 'Low back stays pressed to the floor.']],
     ['pallof-press', 'Pallof press', 'core', 'cable', { obliques: 1, core: 0.8 }, [3, 10], null, ['Stand side-on to the cable, handle at the chest.', 'Press straight out and resist the twist.', 'Hold 2 seconds, then bring it back.']],
-    ['iso-flow-rotational-press', 'ISO Flow Rotational Press', 'core', 'cable', { core: 1, obliques: 0.9, chest: 0.4, delts: 0.4 }, [3, 10], null, ['Stand side-on, feet wide.', 'Rotate through the hips and press the handle across.', 'Return slowly against the resistance.'], { machine: 'isoflow' }],
+    ['iso-flow-hold', 'ISO Flow Hold', 'core', 'machine', { obliques: 1, core: 1 }, [3, 20], null, ['Stand tall with your hips square and both hands on the bar.', 'Push into the bar without letting it or your trunk turn.', 'Breathe the whole time. Do both directions.'], { machine: 'isoflow', hold: true, alias: ['isometric rotation hold'] }],
+    ['iso-flow-rotation', 'ISO Flow Rotation', 'core', 'machine', { core: 1, obliques: 1 }, [3, 10], null, ['Set your feet and keep your hips still.', 'Turn through the upper back, not the arms.', 'Come back slowly and stop before the bar pulls you.'], { machine: 'isoflow', alias: ['ISO Flow Rotational Press'] }],
     ['hanging-knee-raise', 'Hanging knee raise', 'core', 'bar', { core: 1, forearms: 0.5 }, [3, 10], null, ['Hang still from the bar.', 'Curl the knees up toward the chest.', 'Lower without swinging.']],
     ['farmer-carry', 'Farmer carry', 'core', 'dumbbell', { forearms: 1, upperback: 0.6, core: 0.6 }, [3, 30], null, ['Heavy weight in each hand.', 'Walk tall with short, quick steps.', 'Shoulders down and back.'], { hold: true }],
     // jumps and power
@@ -3202,8 +3229,10 @@ try {
     'barbell-row': { swing: 'chest-supported-row' }, 'seated-cable-row': { swing: 'chest-supported-row' }
   };
 
-  const LIB = RAW.map(([id, name, cat, eq, mus, def, pat, cues, ex = {}]) => ({ id, name, cat, eq, mus, def, pat: typeof pat === 'string' ? pat : null, motion: pat && pat.motion ? pat.motion : null, cues, hold: !!ex.hold, x: ex.x || {}, machine: ex.machine || null, alias: ex.alias || [], fix: FIX[id] || {} }));
+  const LIB = RAW.map(([id, name, cat, eq, mus, def, pat, cues, ex = {}]) => ({ id, name, cat, eq, mus, def, pat: typeof pat === 'string' ? pat : null, motion: pat && pat.motion ? pat.motion : null, cues, hold: !!ex.hold, assist: !!ex.assist, x: ex.x || {}, machine: ex.machine || null, alias: ex.alias || [], fix: FIX[id] || {} }));
   const BY = Object.fromEntries(LIB.map((e) => [e.id, e]));
+  // ids used before 2.24.1, when these were listed under the wrong machine
+  Object.entries({ 'aps-shoulder-press': 'machine-shoulder-press', 'iso-flow-cable-fly': 'cable-fly', 'iso-flow-rotational-press': 'iso-flow-rotation' }).forEach(([o, n]) => { BY[o] = BY[n]; });
   const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const BYNAME = {}; LIB.forEach((e) => { BYNAME[norm(e.name)] = e; e.alias.forEach((a) => { if (!BYNAME[norm(a)]) BYNAME[norm(a)] = e; }); });
   // an exercise from its id, its name or a common alias
@@ -3334,10 +3363,10 @@ try {
     const T = OS.training.ensure(OS.state), S = T.session;
     if (S.exercises.some((x) => find(x.name) === e)) { OS.toast(`${e.name} is already in today's session.`); return false; }
     const last = OS.training.histOf(T, e.name).slice(-1)[0], unit = e.hold ? 's' : last && last.unit && last.unit !== 's' ? last.unit : 'lb';
-    const load = last ? Math.max(...last.sets.map((x) => +x[0] || 0)) : e.hold ? e.def[1] : 0;
+    const load = last ? (e.assist ? Math.min : Math.max)(...last.sets.map((x) => +x[0] || 0)) : e.hold ? e.def[1] : 0;
     const machine = e.machine && OS.state.machines.some((m) => m.id === e.machine) ? e.machine : 'free';
-    OS.update((s) => { const S2 = OS.training.ensure(s).session; if (!S2.exercises.length && /no session/i.test(S2.name)) S2.name = 'My session'; S2.exercises.push({ id: OS.uid(), name: e.name, xd: e.id, machine, target: { sets: e.def[0], reps: e.hold ? 1 : e.def[1], load, unit }, sets: Array.from({ length: e.def[0] }, () => ({ w: load, r: '', rpe: '', done: false })) }); }, { render: OS.current !== 'exercises' });
-    OS.toast(`${e.name} added to today's session${load ? '' : '. Set the weight on Training'}.`);
+    OS.update((s) => { const S2 = OS.training.ensure(s).session; if (!S2.exercises.length && /no session/i.test(S2.name)) S2.name = 'My session'; S2.exercises.push({ id: OS.uid(), name: e.name, xd: e.id, machine, target: { sets: e.def[0], reps: e.hold ? 1 : e.def[1], load, unit }, sets: Array.from({ length: e.def[0] }, () => ({ w: e.assist && !last ? '' : load, r: '', rpe: '', done: false })) }); }, { render: OS.current !== 'exercises' });
+    OS.toast(`${e.name} added to today's session${load ? '' : e.assist ? '. Set your help on Training' : '. Set the weight on Training'}.`);
     return true;
   }
   OS.act('xd-add', (el) => { const e = BY[el.dataset.id]; if (e) addToSession(e); });
@@ -3361,8 +3390,8 @@ try {
   const PREF = 'myo-form';
   const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF) || '{}') || {}; } catch { return {}; } })();
   const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ ex: AR.ex, ecc: AR.ecc, facing: AR.facing })); } catch { /* private mode */ } };
-  const AR = OS.AR = { ex: prefs.ex || 'aps-shoulder-press', src: 'demo', faults: {}, ecc: [2, 3, 4].includes(prefs.ecc) ? prefs.ecc : 3, facing: prefs.facing === 'environment' ? 'environment' : 'user', paused: false, reps: 0, videoURL: null, videoName: '', load: '', unit: 'lb', target: '', presetFor: '' };
-  const LEGACY = { press: 'aps-shoulder-press', squat: 'rack-squat' };
+  const AR = OS.AR = { ex: prefs.ex || 'machine-shoulder-press', src: 'demo', faults: {}, ecc: [2, 3, 4].includes(prefs.ecc) ? prefs.ecc : 3, facing: prefs.facing === 'environment' ? 'environment' : 'user', paused: false, reps: 0, videoURL: null, videoName: '', load: '', unit: 'lb', target: '', presetFor: '' };
+  const LEGACY = { press: 'machine-shoulder-press', squat: 'rack-squat' };
   const TFJS = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js';
   const MODEL_URL = 'models/movenet-lightning/model.json';
   const WEIGHTS_URL = 'models/movenet-lightning/weights.b64.txt';
@@ -3423,7 +3452,7 @@ try {
   function exOf() {
     const X = OS.exlib; if (!X) return null;
     let e = X.byId(LEGACY[AR.ex] || AR.ex) || X.find(AR.ex);
-    if (!e || !X.checkable(e)) e = X.byId('aps-shoulder-press');
+    if (!e || !X.checkable(e)) e = X.byId('machine-shoulder-press');
     AR.ex = e.id;
     return e;
   }
@@ -4175,7 +4204,7 @@ try {
       photo_date: p.date.slice(0, 10), view: p.metrics.view, posture: p.metrics.items.map(({ label, value, unit, note, status }) => ({ label, value: value + unit, note, status })),
       earlier_photo: first ? { date: first.date.slice(0, 10), posture: first.metrics.items.map(({ label, value, unit }) => ({ label, value: value + unit })) } : null,
       systems: systems.map((x) => ({ system: x.sy, score: Math.round(x.score), status: x.status })),
-      readiness: sc.readiness, goal: s.profile.goal, ar_vision_note: 'Left shoulder elevation flagged on the APS shoulder press last session.'
+      readiness: sc.readiness, goal: s.profile.goal, ar_vision_note: 'Left shoulder elevation flagged on the shoulder press last session.'
     };
     const prompt = `You are Myo, the AI inside the Myo app (built on Myokinetics OS). A member took a progress photo; on-device pose estimation produced the measurements below (you do not see the photo). Write a short body-scan insight in 3 short paragraphs, plain text, no headings or lists: 1) what the posture and proportion numbers say, including change versus the earlier photo if given; 2) how that connects to their biomarker systems and training (be careful: organ status comes from blood labs, not imaging); 3) the two most useful actions this week. Under 140 words. Speak as their performance physiologist: confident, specific, aimed at peak. Optimise; do not diagnose disease.\n\nDATA:\n${JSON.stringify(data)}`;
     try { const r = await sample(prompt, { cache: false, modelTier: 'quick' }); p.ai = Scan.ai[p.id] = (r.text || '').trim(); save(p); }
@@ -4220,7 +4249,7 @@ try {
       demand: { strength: .8, power: .85, hypertrophy: .5, aerobic: .8, anaerobic: 1, mobility: .75, relative: .85 },
       bf: '10–14%', protein: 2.0, carbs: 5, perWeek: 5,
       phases: [['Base capacity', 'Aerobic base, gymnastics volume, squat and press strength'], ['Strength + skill', 'Heavy barbell, muscle-ups, handstand work, threshold intervals'], ['Intensity', 'Benchmark WODs, competition simulations, peak and taper']],
-      week: [['Mon', 'Strength: back squat 5×5 + gymnastics EMOM 12'], ['Tue', 'Engine: 5×4 min row/bike at threshold'], ['Wed', 'APS Shoulder Press 4×6 (AR-Vision) + short metcon'], ['Thu', 'Recovery: zone 2 40 min + mobility'], ['Fri', 'Olympic lifting + couplet metcon (Fran-style)'], ['Sat', 'Long chipper 25–35 min, mixed modal'], ['Sun', 'Rest']],
+      week: [['Mon', 'Strength: back squat 5×5 + gymnastics EMOM 12'], ['Tue', 'Engine: 5×4 min row/bike at threshold'], ['Wed', 'Shoulder press 4×6 (AR-Vision) + short metcon'], ['Thu', 'Recovery: zone 2 40 min + mobility'], ['Fri', 'Olympic lifting + couplet metcon (Fran-style)'], ['Sat', 'Long chipper 25–35 min, mixed modal'], ['Sun', 'Rest']],
       stack: ['Creatine monohydrate 5 g daily', 'Beta-alanine 3.2 g daily, split doses', 'Electrolytes 500–1,000 mg sodium in training'],
       bench: [['fran', 'Fran', 'min:sec'], ['row2k', '2k row', 'min:sec'], ['bsq', 'Back squat 1RM', 'lb'], ['pullups', 'Max strict pull-ups', 'reps']]
     },
@@ -4229,7 +4258,7 @@ try {
       demand: { strength: .45, power: .4, hypertrophy: .15, aerobic: 1, anaerobic: .6, mobility: .5, relative: .75 },
       bf: '8–12%', protein: 1.7, carbs: 7, perWeek: 6,
       phases: [['Aerobic base', '80% easy volume, strides, strength twice a week'], ['Threshold', 'Tempo and cruise intervals, hill repeats, long run growth'], ['Race-specific', 'VO₂max intervals, race-pace work, 10-day taper']],
-      week: [['Mon', 'Easy 45 min + strides'], ['Tue', 'Threshold: 4×8 min at LT pace'], ['Wed', 'Easy 40 min + ISO Flow single-leg strength'], ['Thu', 'VO₂max: 6×3 min hard, 2 min jog'], ['Fri', 'Rest or 30 min easy'], ['Sat', 'Long run 90–120 min, last 20 at marathon pace'], ['Sun', 'Easy 40 min + mobility']],
+      week: [['Mon', 'Easy 45 min + strides'], ['Tue', 'Threshold: 4×8 min at LT pace'], ['Wed', 'Easy 40 min + APS Machine single-leg strength'], ['Thu', 'VO₂max: 6×3 min hard, 2 min jog'], ['Fri', 'Rest or 30 min easy'], ['Sat', 'Long run 90–120 min, last 20 at marathon pace'], ['Sun', 'Easy 40 min + mobility']],
       stack: ['Dietary nitrate 6–8 mmol (beetroot) 2–3 h before key sessions', 'Electrolytes with long runs', 'Iron only if ferritin drops below 50'],
       bench: [['5k', '5k', 'min:sec'], ['10k', '10k', 'min:sec'], ['lt', 'Threshold pace', 'min/km'], ['vo2', 'VO₂max estimate', 'ml/kg/min']]
     },
@@ -4238,7 +4267,7 @@ try {
       demand: { strength: .6, power: .3, hypertrophy: 1, aerobic: .35, anaerobic: .4, mobility: .4, relative: .3 },
       bf: 'Off-season 10–13%, stage 5–7%', protein: 2.2, carbs: 4.5, perWeek: 5,
       phases: [['Accumulation', '12–20 hard sets per muscle a week, RIR 2–3, lagging parts first'], ['Intensification', 'Lengthened partials, drop sets, RIR 0–1, deload week 8'], ['Peak / mini-cut', '0.5–0.75% bodyweight loss a week, keep volume, posing practice']],
-      week: [['Mon', 'Push: APS Shoulder Press + incline press + ISO Flow fly'], ['Tue', 'Pull: rows, pulldowns, rear delts'], ['Wed', 'Legs: squat pattern, hinge, calves'], ['Thu', 'Zone 2 30 min + posing'], ['Fri', 'Upper: lagging parts priority'], ['Sat', 'Lower: hamstrings and glutes priority'], ['Sun', 'Rest']],
+      week: [['Mon', 'Push: shoulder press + incline press + cable fly'], ['Tue', 'Pull: rows, pulldowns, rear delts'], ['Wed', 'Legs: squat pattern, APS pistol squat, hinge, calves'], ['Thu', 'Zone 2 30 min + posing'], ['Fri', 'Upper: lagging parts priority'], ['Sat', 'Lower: hamstrings and glutes priority'], ['Sun', 'Rest']],
       stack: ['Creatine monohydrate 5 g daily', 'Whey or EAA 30–40 g around training', 'Caffeine pre-training as tolerated'],
       bench: [['weight', 'Bodyweight', 'kg'], ['waist', 'Waist', 'cm'], ['arm', 'Arm (flexed)', 'cm'], ['taper', 'Shoulder : hip (body scan)', '×']]
     },
@@ -4247,7 +4276,7 @@ try {
       demand: { strength: 1, power: .7, hypertrophy: .6, aerobic: .25, anaerobic: .4, mobility: .5, relative: .5 },
       bf: 'Weight-class driven, 12–18%', protein: 2.0, carbs: 4, perWeek: 4,
       phases: [['Hypertrophy base', 'Competition lifts at 65–75%, back-off volume, weak-point accessories'], ['Strength', '80–90% triples and doubles, paused variations'], ['Peak', 'Singles at 90–97%, openers, 7–10 day taper']],
-      week: [['Mon', 'Squat 5×3 @ 80% (AR-Vision depth check) + accessories'], ['Tue', 'Bench 5×4 + APS Shoulder Press 3×8'], ['Wed', 'Rest or zone 2 25 min'], ['Thu', 'Deadlift 4×3 + ISO Flow posterior chain'], ['Fri', 'Bench variation + upper back'], ['Sat', 'Squat variation + conditioning 10 min'], ['Sun', 'Rest']],
+      week: [['Mon', 'Squat 5×3 @ 80% (AR-Vision depth check) + accessories'], ['Tue', 'Bench 5×4 + shoulder press 3×8'], ['Wed', 'Rest or zone 2 25 min'], ['Thu', 'Deadlift 4×3 + ISO Flow core holds'], ['Fri', 'Bench variation + upper back'], ['Sat', 'Squat variation + conditioning 10 min'], ['Sun', 'Rest']],
       stack: ['Creatine monohydrate 5 g daily', 'Caffeine 3 mg/kg before top sets', 'Sodium and fluids up on heavy days'],
       bench: [['sq', 'Squat 1RM', 'lb'], ['bp', 'Bench 1RM', 'lb'], ['dl', 'Deadlift 1RM', 'lb'], ['bw', 'Bodyweight', 'kg']]
     },
@@ -4256,7 +4285,7 @@ try {
       demand: { strength: .6, power: .7, hypertrophy: .15, aerobic: .55, anaerobic: .65, mobility: .85, relative: 1 },
       bf: '7–12%', protein: 1.8, carbs: 4.5, perWeek: 5,
       phases: [['Tendon + base', 'Hangboard repeaters at low load, volume climbing, antagonist work'], ['Max strength', 'Max hangs 20 mm, weighted pull-ups, limit bouldering'], ['Power endurance', '4×4s, linked circuits, projecting and redpoint']],
-      week: [['Mon', 'Limit bouldering 90 min + max hangs'], ['Tue', 'ISO Flow antagonist push + shoulder health'], ['Wed', 'Aerobic capacity: ARC 3×20 min'], ['Thu', 'Rest + mobility (hips, shoulders)'], ['Fri', 'Weighted pull-ups + campus or power'], ['Sat', 'Project day outdoors or route volume'], ['Sun', 'Rest']],
+      week: [['Mon', 'Limit bouldering 90 min + max hangs'], ['Tue', 'ISO Flow core holds + shoulder health'], ['Wed', 'Aerobic capacity: ARC 3×20 min'], ['Thu', 'Rest + mobility (hips, shoulders)'], ['Fri', 'Weighted pull-ups + campus or power'], ['Sat', 'Project day outdoors or route volume'], ['Sun', 'Rest']],
       stack: ['Collagen 15 g + vitamin C 50 mg, 45 min before finger loading', 'Creatine monohydrate 3–5 g daily', 'Oily fish twice a week'],
       bench: [['grade', 'Max boulder grade', 'V'], ['hang', 'Max hang 20 mm, 10 s', '% bodyweight'], ['wpu', 'Weighted pull-up 1RM', '% bodyweight'], ['route', 'Max route grade', 'YDS']]
     }
@@ -4304,7 +4333,7 @@ try {
   function capacities(s, sc) {
     const A = ensure(s), p = s.profile, vt = s.vitals, bwLb = p.weightKg * 2.2046, bmi = p.weightKg / Math.pow(p.heightCm / 100, 2);
     const ex = s.training.session.exercises;
-    const best = Math.max(0, ...ex.map((e) => Math.max(e1rm(+e.target.load, +e.target.reps), ...e.sets.filter((x) => x.done).map((x) => e1rm(+x.w, +x.r)))));
+    const best = Math.max(0, ...ex.filter((e) => !(OS.exlib && (OS.exlib.find(e.name) || {}).assist)).map((e) => Math.max(e1rm(+e.target.load, +e.target.reps), ...e.sets.filter((x) => x.done).map((x) => e1rm(+x.w, +x.r)))));
     const press = ex.find((e) => /press/i.test(e.name));
     const pressE = press ? Math.max(e1rm(+press.target.load, +press.target.reps), ...press.sets.filter((x) => x.done).map((x) => e1rm(+x.w, +x.r))) : best;
     const scan = OS.Scan && OS.Scan.photos && [...OS.Scan.photos].reverse().find((x) => x.metrics && x.metrics.view === 'front');
@@ -4512,7 +4541,7 @@ try {
       machines: s.machines.map((m) => `${m.name}: ${m.kind}`), currentLoads: s.training.session.exercises.map((e) => `${e.name} ${e.target.sets}×${e.target.reps} @ ${e.target.load} ${e.target.unit}`),
       breathAvg: P.src.amAvg, benchmarks: A.bench[A.target] || {}, baseTemplate: { phases: a.phases, week: a.week, fuel: P.nutrition, stack: P.stack, recovery: P.rec }
     };
-    const prompt = `You are Myo, the autonomous performance physiologist inside the Myo app (built on Myokinetics OS). Build this member's 12-week program to become a ${a.name}. Use every input: genetics, biomarkers (aim for peak ranges), wearables, current machine loads, breath-based metabolism and benchmarks. Use the base template, then personalise it: exact sessions per week with sets, reps, loads or paces derived from current loads, progression rules, deloads, test days, fuel by training day versus rest day, supplement timing and recovery rules. Use Merakinetics machines where they fit (APS Machine, ISO Flow, Dumbbell Hangers, MK-Pro Rack, AR-Vision for form). Format: "### " headings per block and "- " bullets, under 450 words, decisive, no hedging. Boundaries: no prescription drugs, hormones or PEDs, and no supplement amounts because of a lab result or a gene. If redFlags is not empty, say once that Myo has paused plans for those results and that a healthcare professional can help the member understand them; do not interpret them.\n\nDATA:\n${JSON.stringify(data)}`;
+    const prompt = `You are Myo, the autonomous performance physiologist inside the Myo app (built on Myokinetics OS). Build this member's 12-week program to become a ${a.name}. Use every input: genetics, biomarkers (aim for peak ranges), wearables, current machine loads, breath-based metabolism and benchmarks. Use the base template, then personalise it: exact sessions per week with sets, reps, loads or paces derived from current loads, progression rules, deloads, test days, fuel by training day versus rest day, supplement timing and recovery rules. Use Merakinetics machines where they fit (APS Machine for assisted pistol squats, ISO Flow for isometric and rotational core work, Dumbbell Hangers, MK-Pro Rack, AR-Vision for form). Format: "### " headings per block and "- " bullets, under 450 words, decisive, no hedging. Boundaries: no prescription drugs, hormones or PEDs, and no supplement amounts because of a lab result or a gene. If redFlags is not empty, say once that Myo has paused plans for those results and that a healthcare professional can help the member understand them; do not interpret them.\n\nDATA:\n${JSON.stringify(data)}`;
     let text;
     try { const r = await sample(prompt, { cache: false, modelTier: 'complex' }); text = (r.text || '').trim(); }
     catch (e) { text = fallback() + (e && e.code === 'not_granted' ? '\n\nAI access was declined, so this is the offline plan.' : ''); }
@@ -6386,7 +6415,7 @@ try {
       { n: 'Thought-to-thought telepathy', m: '—', st: 'research', ig: 'no', w: 'Nothing today transmits thoughts between people. Myo will not claim it until it exists and is proven safe.' }
     ],
     body: [
-      { n: 'Myoelectric hands and arms', m: 'e.g. Psyonic Ability Hand, Open Bionics Hero Arm, Ottobock bebionic', st: 'available', ig: 'planned', w: 'Muscle signals in the residual limb drive the hand. Fitted by a prosthetist. Myo would run grip and EMG training on ISO Flow.' },
+      { n: 'Myoelectric hands and arms', m: 'e.g. Psyonic Ability Hand, Open Bionics Hero Arm, Ottobock bebionic', st: 'available', ig: 'planned', w: 'Muscle signals in the residual limb drive the hand. Fitted by a prosthetist. Myo would guide grip and muscle-signal training.' },
       { n: 'Microprocessor and powered legs', m: 'e.g. Össur Power Knee, Ottobock Genium', st: 'available', ig: 'planned', w: 'Knees and ankles that adapt to speed, stairs and slopes. Myo would track gait symmetry with AR-Vision.' },
       { n: 'Osseointegration (OPRA)', m: 'Integrum', st: 'approved', ig: 'partner', w: 'Titanium implant anchored in the femur so a prosthesis attaches directly to bone, no socket. FDA-approved in 2020 for above-knee amputation.' },
       { n: 'Targeted muscle reinnervation', m: 'Surgical technique', st: 'available', ig: 'partner', w: 'Nerves rerouted into spare muscles give a prosthesis more control signals and can reduce nerve pain.' },
@@ -8107,7 +8136,7 @@ try {
    Red-flag screen first (sends you to care), then seven regions with a common condition each and a
    four-phase plan (calm, restore, strengthen, return) with criteria to move on. Daily pain and function log
    with the traffic-light pain rule; the region's muscles highlighted on the 3D body; AR-Vision for range and
-   form, ISO Flow for left-right strength symmetry. General exercise guidance, not a diagnosis. */
+   form, Symmetry lab for left-right strength. General exercise guidance, not a diagnosis. */
 (function () {
   'use strict';
   const { esc, icon, pill, dayKey, spark } = OS;
@@ -8127,14 +8156,14 @@ try {
       phases: [
         [['Pendulum swings', '2 × 30 s', 'Let the arm hang and draw small circles with your body, not your arm'], ['Isometric external rotation', '5 × 30 s hold', 'Elbow at your side, press the back of the hand into a wall at about 30% effort'], ['Scapular setting', '3 × 10', 'Draw the shoulder blades gently back and down']],
         [['Wall slides', '3 × 10', 'Forearms on the wall, slide up only as far as stays comfortable'], ['Side-lying external rotation', '3 × 12, light', 'Towel under the elbow, rotate up slowly'], ['Cross-body stretch', '3 × 30 s', 'Stop before pinching at the front']],
-        [['External rotation on ISO Flow or a band', '3 × 12–15', 'Slow and even; ISO Flow keeps the speed constant'], ['Prone Y-T-W raises', '3 × 10 each', 'Thumbs up, squeeze the shoulder blades'], ['APS press in a pain-free range', '3 × 8, light', 'Stop short of the painful arc']],
+        [['External rotation with a band', '3 × 12–15', 'Slow and even both ways'], ['Prone Y-T-W raises', '3 × 10 each', 'Thumbs up, squeeze the shoulder blades'], ['Light shoulder press in a pain-free range', '3 × 8, light', 'Stop short of the painful arc']],
         [['Overhead carry', '3 × 30 m', 'Arm locked out, ribs down'], ['Wall ball throws', '3 × 15', 'Fast but controlled'], ['Full pressing and pulling', 'Back to programme', 'Add 10% load a week if pain stays ≤ 3/10']]],
-      gates: ['Pain at rest 2/10 or less', 'Full pain-free arm raise', 'External rotation strength at least 90% of the other side on ISO Flow'] },
+      gates: ['Pain at rest 2/10 or less', 'Full pain-free arm raise', 'External rotation strength at least 90% of the other side'] },
     knee: { name: 'Knee', cond: 'Front-of-knee pain (patellofemoral)', hi: ['quads', 'hamstrings'], view: 'legs', ar: 'bodyweight-squat',
       phases: [
         [['Quad sets', '3 × 10, 5 s hold', 'Push the back of the knee into the floor'], ['Straight-leg raise', '3 × 12', 'Lock the knee first, lift to the other knee\'s height'], ['Side-lying hip abduction', '3 × 15', 'Toes forward, lead with the heel']],
         [['Wall sit, 0–45°', '5 × 30 s', 'Shallow enough to stay at pain 3/10 or less'], ['Low step-ups', '3 × 10 each', 'Knee tracks over the second toe'], ['Banded clamshells', '3 × 15', 'Don\'t roll the hips back']],
-        [['Split squat', '3 × 8 each', 'Upright trunk, slow down'], ['Leg extension on ISO Flow', '3 × 10', 'Start in a 90–45° range, widen as pain allows'], ['Single-leg Romanian deadlift', '3 × 8 each', 'Hinge at the hip, soft knee']],
+        [['Split squat', '3 × 8 each', 'Upright trunk, slow down'], ['Leg extension', '3 × 10', 'Start in a 90–45° range, widen as pain allows'], ['Single-leg Romanian deadlift', '3 × 8 each', 'Hinge at the hip, soft knee']],
         [['Lateral hops', '3 × 10', 'Land quietly, knee over toes'], ['Jump-landing drills', '3 × 5', 'Stick each landing for 2 s'], ['Walk-run programme', '3 × a week', 'Add 10% a week if pain settles within 24 h']]],
       gates: ['Pain on stairs 2/10 or less', 'Single-leg squat to a box without the knee caving in', 'Quad strength and hop tests at least 90% of the other side'] },
     back: { name: 'Low back', cond: 'Non-specific low back pain', hi: ['back', 'glutes', 'core'], view: 'torso', ar: 'hinge-drill',
@@ -8195,7 +8224,7 @@ try {
             <div class="seg pt-phases" role="group" aria-label="Phase">${PHASES.map((n, i) => `<button class="${i === ph ? 'on' : ''}" data-act="pt-phase" data-i="${i}" aria-pressed="${i === ph}">${i + 1} · ${n}</button>`).join('')}</div>
             ${worst ? '<p class="muted">The plan is hidden while a red flag is ticked.</p>' : `<ol class="pt-ex">${reg.phases[ph].map(([n, d, c]) => `<li><div><b>${esc(n)}</b><span class="muted small block">${esc(c)}</span></div><span class="num pt-dose">${esc(d)}</span></li>`).join('')}</ol>
             <div class="pt-gate">${icon('check', 15)}<div><b>${ph < 3 ? `Move to phase ${ph + 2} when` : 'Back to full training when'}</b><span class="small">${esc(reg.gates[Math.min(ph, 2)])}, and pain settles within 24 hours.</span></div></div>`}
-            <div class="row"><a class="btn ghost sm" href="#ar" data-act="ar-open" data-ex="${reg.ar}">${icon('ar', 14)} Check form and range with the camera</a><a class="btn ghost sm" href="#machines">${icon('machines', 14)} Test strength symmetry on ISO Flow</a></div></section>
+            <div class="row"><a class="btn ghost sm" href="#ar" data-act="ar-open" data-ex="${reg.ar}">${icon('ar', 14)} Check form and range with the camera</a><a class="btn ghost sm" href="#symmetry">${icon('mirror', 14)} Compare left and right in Symmetry lab</a></div></section>
           <section class="card"><div class="card-h"><h2>How much pain is OK</h2><span class="muted small">The traffic-light rule</span></div>
             <ul class="pt-lights"><li><span class="pill pill-good">0–2</span> Safe. Progress as planned.</li><li><span class="pill pill-warn">3–5</span> Acceptable if it settles by the next morning. Keep the load the same.</li><li><span class="pill pill-bad">6+</span> Too much. Drop the load or range, and tell Myo.</li></ul></section>
         </div>
@@ -9586,4 +9615,4 @@ try {
   OS.connect = { open(k) { tab = k; try { localStorage.setItem('myo-connect-tab', k); } catch (e) { /* ok */ } if (OS.current === 'connect') OS.render(); else OS.go('connect'); }, parseInput, target, applyItems, LOINC, VITAL_LOINC, VITALS, sfloat, float32, parseHR, parseBP, parseWeight, parsePLX, parseTemp, rmssd, convert };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.6ba37e5eda.js.map
+//# sourceMappingURL=myo-1.a9ff340bfd.js.map

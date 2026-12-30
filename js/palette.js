@@ -62,7 +62,7 @@
     sleep: 'insomnia apnea edf hypnogram', recovery: 'sauna cold plunge red light sonosphere sound breath', pt: 'rehab injury pain physio',
     imaging: 'dicom ct mri dexa scan', mirror: 'xray camera skull hands', function: 'reaction memory balance mood cognition tests',
     longevity: 'biological age phenoage vo2max healthspan', wearables: 'oura whoop ring strap hrv', training: 'workout program session sets',
-    athlete: 'dna genetics crossfit runner powerlifter', ar: 'form camera pose movenet', machines: 'aps iso flow hardware bluetooth',
+    athlete: 'dna genetics crossfit runner powerlifter', ar: 'form camera pose movenet', machines: 'aps assisted pistol squat iso flow isometric flow rotation core hardware bluetooth',
     gym: 'facility layout floor plan', fuel: 'food meals protein calories water nutrition', life: 'habits schedule goals mood',
     enhance: 'supplements stack peds', looks: 'skin physique face dermatology aesthetics', connect: 'integrations api devices fhir hl7 bluetooth vielight',
     augment: 'ascend implants exoskeleton tiers', system: 'architecture status version diagnostics install offline', profile: 'account sign in sync data delete export',
