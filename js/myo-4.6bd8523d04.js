@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 4: 17 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"neuro.js"],[405,"market.js"],[601,"compass.js"],[1282,"secretary.js"],[2042,"bodyscan.js"],[2836,"bodycheck.js"],[3448,"neuromotor.js"],[4423,"symmetry.js"],[5011,"doctor.js"],[5456,"practice.js"],[6217,"beta.js"],[6374,"brainrec.js"],[7078,"moveanat.js"],[7555,"mindset.js"],[7899,"ephem.js"],[8023,"design.js"],[8217,"afterdeath.js"]];
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"neuro.js"],[405,"market.js"],[601,"compass.js"],[1282,"secretary.js"],[2042,"bodyscan.js"],[2836,"bodycheck.js"],[3448,"neuromotor.js"],[4423,"symmetry.js"],[5011,"doctor.js"],[5456,"practice.js"],[6217,"beta.js"],[6375,"brainrec.js"],[7079,"moveanat.js"],[7556,"mindset.js"],[7900,"ephem.js"],[8024,"design.js"],[8218,"afterdeath.js"]];
 try {
 /* ═══ MYO — BRAIN CHEMISTRY: what your inputs push on, risky hours ahead, and help to change behaviour ═══
    A model, not a measurement. No phone, wearable or camera can measure dopamine, serotonin or any other
@@ -6308,6 +6308,7 @@ try {
             <p class="fine">You see the whole report before you send it.${to ? ' Add a screenshot in your email app if it helps.' : ''} Please don't include anyone else's health details.</p></form>`}
         </section>
         <div class="stack">
+          <section class="card"><div class="card-h"><h2>Does Myo fit your life?</h2></div><p class="small">After a week or two, take the two-minute survey: what Myo does for you, what to fix, and a review if you like. It’s anonymous unless you choose to be quoted.</p><a class="btn sm" href="${OS.STORE ? 'https://merakinetics-inc.github.io/Myokinetics-OS-/' : ''}survey.html?v=${esc(OS.VERSION)}"${OS.STORE ? ' target="_blank" rel="noopener"' : ''}>Take the survey</a></section>
           ${OS.STORE ? '' : `<section class="card"><div class="card-h"><h2>Know someone who’d like Myo?</h2></div><p class="small">We’re inviting people in small groups through 2027. <a href="waitlist.html?src=friend">Send them the waitlist</a>.</p></section>`}
           <section class="card"><div class="card-h"><h2>How the beta works</h2></div>
             <ul class="small bt-how"><li>A round runs about three weeks, four missions a week.</li><li>The team reads every report each week and fixes what blocks people first.</li>
@@ -8363,4 +8364,4 @@ try {
   OS.afterdeath = { read };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.c43b8369a5.js.map
+//# sourceMappingURL=myo-4.6bd8523d04.js.map

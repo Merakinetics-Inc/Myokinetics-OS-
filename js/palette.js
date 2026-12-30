@@ -84,6 +84,7 @@
     aibio: 'ai in biology alphafold protein structure folding drug discovery drug design medicine molecules isomorphic labs cellgemma cell model gene expression cell sentence crispr cytokine car t cancer research deepmind',
     explorer: 'human body explorer h01 brain tissue cortex connectome neurons glia synapses myelin cortical layers blood vessels 3d electron microscopy neuroglancer harvard google gallery explore',
     pemf: 'pemf pulsed electromagnetic field magnetic field therapy magnet mat coil magnetotherapy recovery device session timer gauss tesla knee back pain',
+    fit: 'fit and reviews product market fit pmf survey reviews testimonials quotes very disappointed feedback answers admin nps rating',
     waitlist: 'beta waitlist admin invite group waiting list early access',
     tdcs: 'tdcs brain stimulation headset mave mave health flow halo transcranial direct current neurostimulation neuromodulation focus calm',
     prodscan: 'product scan scanner camera barcode label ingredients supplement facts nutrition facts drug facts medicine water test strip ph nitrate chlorine cleaner chemical disinfectant hazard bleach epa scan food scan supplement',

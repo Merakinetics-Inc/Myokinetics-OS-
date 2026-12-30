@@ -92,6 +92,7 @@
             <p class="fine">You see the whole report before you send it.${to ? ' Add a screenshot in your email app if it helps.' : ''} Please don't include anyone else's health details.</p></form>`}
         </section>
         <div class="stack">
+          <section class="card"><div class="card-h"><h2>Does Myo fit your life?</h2></div><p class="small">After a week or two, take the two-minute survey: what Myo does for you, what to fix, and a review if you like. It’s anonymous unless you choose to be quoted.</p><a class="btn sm" href="${OS.STORE ? 'https://merakinetics-inc.github.io/Myokinetics-OS-/' : ''}survey.html?v=${esc(OS.VERSION)}"${OS.STORE ? ' target="_blank" rel="noopener"' : ''}>Take the survey</a></section>
           ${OS.STORE ? '' : `<section class="card"><div class="card-h"><h2>Know someone who’d like Myo?</h2></div><p class="small">We’re inviting people in small groups through 2027. <a href="waitlist.html?src=friend">Send them the waitlist</a>.</p></section>`}
           <section class="card"><div class="card-h"><h2>How the beta works</h2></div>
             <ul class="small bt-how"><li>A round runs about three weeks, four missions a week.</li><li>The team reads every report each week and fixes what blocks people first.</li>

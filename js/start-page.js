@@ -211,4 +211,7 @@
     }).join('');
     return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="Areas this plan covers: ${body.length} of 12 body systems and ${life.length} of 16 parts of life">${seg(O.BODY, body, 34, 'var(--accent)')}${seg(O.LIFE, life, 50, 'var(--life)')}<text x="60" y="58" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="currentColor">${body.length + life.length}</text><text x="60" y="72" text-anchor="middle" font-size="8" fill="currentColor" opacity=".7">of 28</text></svg>`;
   }
+  // approved words from beta members (js/quotes.js): only from three up, always with any tie to the company in plain sight
+  const Q = (Array.isArray(window.MYO_QUOTES) ? window.MYO_QUOTES : []).filter((x) => x && typeof x.t === 'string' && x.t.trim()).slice(0, 6), said = document.getElementById('said');
+  if (said && Q.length >= 3) { said.querySelector('[data-quotes]').innerHTML = Q.map((x) => `<figure><blockquote>“${esc(x.t)}”</blockquote><figcaption>${esc(x.by || 'Myo beta member')}${x.tie ? `<small>${esc(x.tie)}</small>` : ''}</figcaption></figure>`).join(''); said.hidden = false; }
 })();

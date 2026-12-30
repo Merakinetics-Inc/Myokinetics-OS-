@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://bnunlrbinlssvbycrvps.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Tell us how Myo fits you</title>
+<meta name="description" content="A two-minute survey for people testing Myo.">
+<meta property="og:title" content="Tell us how Myo fits you">
+<meta property="og:description" content="A two-minute survey for people testing Myo.">
+<meta property="og:image" content="https://merakinetics-inc.github.io/Myokinetics-OS-/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050a1a">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<style>
+/* Myokinetics OS brand: navy first, dial colours, gender-neutral figure (art: MARKETING/Branding/Myokinetics OS) */
+:root { --bg: #050a1a; --card: #0b1736; --field: #071026; --fg: #eaf1ff; --muted: #a3b4d3; --line: #5a74ad; --soft: #1b2c58; --accent: #2563eb; --link: #8fc3ff; --on: #fff; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; } @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg) linear-gradient(#040b22, #050a1a 900px) no-repeat; color: var(--fg); font: 17px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 22px 20px 64px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; } header b { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 800; }
+h1 { font-size: clamp(36px, 5.6vw, 60px); line-height: 1.05; letter-spacing: -.025em; font-weight: 800; margin: 0 0 18px; text-wrap: balance; } h2 { font-size: 21px; margin: 0 0 6px; outline: none; }
+.lead { font-size: 19px; max-width: 32em; margin: 0 0 28px; color: #c9d6f2; } ul { padding-left: 20px; margin: 0 0 26px; } li { margin: 6px 0; } a { color: var(--link); }
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px 40px; align-items: center; margin: 12px 0 44px; }
+.hero img { display: block; width: 100%; height: auto; max-height: 640px; object-fit: contain; -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent 100%); mask-image: radial-gradient(closest-side, #000 74%, transparent 100%); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 36px 56px; align-items: start; }
+.card { background: var(--card); border: 1px solid var(--soft); border-radius: 18px; padding: 24px; scroll-margin-top: 16px; }
+.reads { margin: 56px 0 0; } .reads ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; margin: 16px 0 0; padding: 0; } .reads li { margin: 0; background: var(--card); border: 1px solid var(--soft); border-radius: 18px; overflow: hidden; }
+.reads img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; } .reads p { margin: 0; padding: 14px 18px 18px; color: var(--muted); } .reads p b { display: block; color: var(--fg); }
+label, legend { font-weight: 600; } .f { display: block; margin: 16px 0 0; } .f small { font-weight: 400; color: var(--muted); }
+.f input, .f select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--fg); font: inherit; font-weight: 400; }
+.ck { display: flex; gap: 11px; align-items: flex-start; margin: 16px 0 0; font-weight: 400; font-size: 16px; } .ck input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; accent-color: #8fc3ff; }
+button, .btn { display: inline-block; min-height: 50px; padding: 12px 24px; border: 1px solid var(--accent); border-radius: 99px; background: var(--accent); color: var(--on); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; } button[disabled] { opacity: .6; } .ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; } .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; } .small { font-size: 15px; color: var(--muted); } #err { min-height: 26px; margin: 12px 0 0; font-weight: 600; }
+.jump { margin: 0; }
+@media (max-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr); margin: 30px 0 28px; } .hero img { max-height: 400px; } .reads ul { grid-template-columns: minmax(0, 1fr); } .reads li { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; } .reads img { aspect-ratio: 1; height: 100%; } }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; } code { overflow-wrap: anywhere; font-size: 14px; }
+fieldset { border: 0; margin: 26px 0 0; padding: 0; min-width: 0; } legend { padding: 0; font-size: 18px; } legend + .hint { margin: 2px 0 0; } .hint { font-size: 15px; color: var(--muted); }
+.opts { display: grid; gap: 8px; margin: 10px 0 0; } .opts label { display: flex; gap: 11px; align-items: center; min-height: 48px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; font-weight: 400; cursor: pointer; } .opts input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: #8fc3ff; } .opts label:has(input:checked) { border-color: var(--link); box-shadow: 0 0 0 1px var(--link) inset; }
+.stars { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; } .stars label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; font-weight: 400; cursor: pointer; } .stars label:has(input:checked) { border-color: var(--link); box-shadow: 0 0 0 1px var(--link) inset; } .stars input { accent-color: #8fc3ff; width: 18px; height: 18px; margin: 0; }
+textarea { display: block; width: 100%; min-height: 84px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--fg); font: inherit; font-weight: 400; resize: vertical; }
+.one { max-width: 680px; margin: 34px auto 0; } .one h1 { font-size: clamp(32px, 5vw, 46px); } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><b><img src="media/waitlist/myo-mark.webp" alt="" width="40" height="40">Myo</b><a href="./">Open Myo</a></header>
+  <div class="one">
+    <h1>Does Myo fit your life?</h1>
+    <p class="lead">Two minutes, and honest answers help most, including the ones we won’t enjoy. Your answers are anonymous unless you choose to be quoted.</p>
+    <section class="card" id="box" aria-live="polite"><noscript>Turn on JavaScript to answer.</noscript></section>
+  </div>
+</main>
+<script src="js/config.js"></script>
+<script src="js/onboard.js"></script>
+<script src="js/survey-page.js"></script>
+</body>
+</html>

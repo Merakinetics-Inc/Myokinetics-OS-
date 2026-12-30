@@ -18,12 +18,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WdlbY9zq3MNssYCq+yUfoJcYFNJoV9eV9l6xnEU6+Fg=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://storage.googleapis.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" href="js/myo-1.6052ee89a8.js" as="script">
-<link rel="preload" href="js/myo-2.7efd07514a.js" as="script">
+<link rel="preload" href="js/myo-1.cf5806e1b6.js" as="script">
+<link rel="preload" href="js/myo-2.4674314882.js" as="script">
 <link rel="preload" href="js/myo-3.b38f55f8b5.js" as="script">
-<link rel="preload" href="js/myo-4.c43b8369a5.js" as="script">
-<link rel="preload" href="js/myo-5.c94d73cb57.js" as="script">
-<link rel="preload" href="js/myo-6.ea1490249c.js" as="script">
+<link rel="preload" href="js/myo-4.6bd8523d04.js" as="script">
+<link rel="preload" href="js/myo-5.828f8269f5.js" as="script">
+<link rel="preload" href="js/myo-6.9d8caf9b70.js" as="script">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4950,6 +4950,10 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 .fac-flist li, .fac-staff li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .fac-flist li.is-on { border-color: var(--accent); }
 .fac-staff li > span:first-child { flex: 1; }
+/* ══ Fit and reviews (js/fit.js) ══ */
+.fit-bar { display: flex; gap: 3px; height: 22px; margin: 14px 0 8px; border-radius: 99px; overflow: hidden; background: var(--card-2); } .fit-bar i, .fit-key i { background: var(--accent); } .fit-bar i[data-k="some"], .fit-key i[data-k="some"] { background: color-mix(in srgb, var(--accent) 45%, var(--card)); } .fit-bar i[data-k="not"], .fit-key i[data-k="not"] { background: var(--muted); }
+.fit-key { display: flex; flex-wrap: wrap; gap: 4px 18px; } .fit-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; }
+.fit-say { list-style: none; margin: 10px 0 0; padding: 0; } .fit-say li { padding: 9px 0; border-top: 1px solid var(--line); } .fit-say small { display: block; color: var(--muted); font-size: 13px; } .ctl-list small.fit-warn { color: var(--warn); }
 /* ══ Control room (js/control.js) ══ */
 .ctl p { max-width: 74ch; } .ctl .ptb-tiles { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); } .ctl .ptb-tiles small { color: var(--muted); } .ctl h3 { font-size: 16px; margin: 20px 0 4px; }
 .ctl-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px; } .ctl-modes button { display: grid; gap: 4px; align-content: start; text-align: left; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--card-2); color: var(--fg); font: inherit; cursor: pointer; } .ctl-modes span { font-size: 13.5px; color: var(--muted); } .ctl-modes button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--card); } .ctl-modes button:disabled { opacity: .5; cursor: default; }
@@ -5033,9 +5037,9 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" role="status" hidden></div>
 
-<script src="js/myo-1.6052ee89a8.js"></script>
-<script src="js/myo-2.7efd07514a.js"></script>
+<script src="js/myo-1.cf5806e1b6.js"></script>
+<script src="js/myo-2.4674314882.js"></script>
 <script src="js/myo-3.b38f55f8b5.js"></script>
-<script src="js/myo-4.c43b8369a5.js"></script>
-<script src="js/myo-5.c94d73cb57.js"></script>
-<script src="js/myo-6.ea1490249c.js"></script>
+<script src="js/myo-4.6bd8523d04.js"></script>
+<script src="js/myo-5.828f8269f5.js"></script>
+<script src="js/myo-6.9d8caf9b70.js"></script>

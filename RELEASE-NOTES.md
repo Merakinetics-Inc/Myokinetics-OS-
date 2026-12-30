@@ -1,4 +1,4 @@
-# Myo 2.22.1 (build 125) — release notes · Beta 1 · Product scan
+# Myo 2.23.0 (build 126) — release notes · Beta 1 · Product scan
 
 Released 29 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -9,7 +9,7 @@ optimisation for that marker, in neutral words.
 
 ## What is in this release
 
-135 pages on the public site plus the public start page (start.html), installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
+136 pages on the public site plus the public start page (start.html), the waitlist and the survey, installable as an app (PWA) and working offline. Two pages stay out of the public site: X-ray Mirror until its author grants permission, and live ultrasound until a regulatory review.
 
 | Area | Pages |
 |---|---|
@@ -33,6 +33,12 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.23.0 (build 126): a survey, reviews and quotes
+
+- **A two-minute survey** (survey.html), linked from the Beta program page. It asks how disappointed people would be to lose Myo, what it does for them, what to fix, and for a review. It is anonymous unless someone allows a quote, and a private link deletes the answers.
+- **Fit and reviews, for admins.** Shows product-market fit with its likely range, who Myo fits, what fans value and what would win over the rest.
+- **Quotes only with permission.** An admin approves each one. Quotes that make a health claim are held back, and any tie to the company is shown. The start page shows quotes once there are three.
 
 ## New in 2.22.1 (build 125): nothing lost when you close Myo
 

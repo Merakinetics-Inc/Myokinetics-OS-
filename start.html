@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <script src="js/onboard.js"></script>
+<script src="js/quotes.js"></script>
 <script src="js/start-page.js"></script>
 <style>
 /* Layout: Myo's public start page. Dark hero with the "whole you" orbit and a cycling sample day, a fact strip, then the
@@ -271,6 +272,7 @@ footer a:hover { text-decoration: underline; }
   .ring, .slot span { animation: none !important; }
   .btn, .today ol { transition: none; }
 }
+.quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; } .quotes figure { margin: 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); } .quotes blockquote { margin: 0 0 12px; } .quotes figcaption { font-size: 15px; font-weight: 600; } .quotes figcaption small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -434,6 +436,13 @@ footer a:hover { text-decoration: underline; }
         <details><summary>Who can use Myo?</summary><p>Adults aged 18 and over.</p></details>
         <details><summary>Who makes Myo?</summary><p>Merakinetics Inc, a company that designs strength equipment and the software that runs it. Myo is built on Myokinetics OS.</p></details>
       </div>
+    </div>
+  </section>
+
+  <section class="sec" id="said" aria-labelledby="h-said" hidden>
+    <div class="wrap">
+      <div class="sec-h"><p class="eyebrow">From the beta</p><h2 id="h-said">What some beta members say</h2><p class="lead">We chose these comments from our survey. They’re shown with permission, and they aren’t every review. Your experience may differ.</p></div>
+      <div class="quotes" data-quotes></div>
     </div>
   </section>
 
