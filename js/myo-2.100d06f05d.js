@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 2: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[870,"system.js"],[1076,"hub.js"],[1346,"report.js"],[1387,"rights.js"],[1546,"backup.js"],[1626,"palette.js"],[1824,"myoai.js"],[1924,"kitchen.js"],[2191,"motion.js"],[2477,"biochem.js"],[2580,"research.js"],[2684,"score.js"],[2814,"mind.js"],[2966,"mode.js"],[3115,"lifespan.js"],[3313,"pace.js"],[3511,"heart.js"],[4031,"stream.js"],[4390,"logbook.js"],[4519,"bodycomp.js"],[5414,"bci.js"],[6042,"twin.js"],[6545,"surgery.js"],[6810,"atlas.js"],[7081,"flow.js"],[7365,"pregnancy.js"],[7601,"wave.js"],[7709,"food.js"],[8079,"emergency.js"]];
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[870,"system.js"],[1077,"hub.js"],[1348,"report.js"],[1389,"rights.js"],[1548,"backup.js"],[1628,"palette.js"],[1827,"myoai.js"],[1927,"kitchen.js"],[2194,"motion.js"],[2480,"biochem.js"],[2583,"research.js"],[2687,"score.js"],[2817,"mind.js"],[2969,"mode.js"],[3118,"lifespan.js"],[3316,"pace.js"],[3514,"heart.js"],[4034,"stream.js"],[4393,"logbook.js"],[4522,"bodycomp.js"],[5417,"bci.js"],[6045,"twin.js"],[6548,"surgery.js"],[6813,"atlas.js"],[7084,"flow.js"],[7368,"pregnancy.js"],[7604,"wave.js"],[7712,"food.js"],[8082,"emergency.js"]];
 try {
 /* ═══ MYO — AVATAR: Myo, the app's AI brain, drawn as a living cell ═══
    A procedural cell on canvas (original art): membrane bilayer with surface proteins, mitochondria, vesicles,
@@ -933,6 +933,7 @@ try {
     ['Efficacy standard', 'live', 'Published evidence for water, foods, nutrients, supplements, medicines and performance drugs in one format: effect with its range, six checks, harms and the PubMed source. What to measure for each kind, a label check on lab results, and an eight-step product file (contents, purity, permission, safety, same product, a blinded Evidence lab study, independent repeat) that ends in a fact sheet. No doses for medicines or performance drugs, and no promotion of them. This device only.', 'efficacy'],
     ['Evidence lab', 'live', 'A standard way to test a program: repeat tests (typical error, smallest real change, ICC) and device agreement, plans locked with a SHA-256 fingerprint, block randomisation revealed after joining, people needed, CSV in and out, corrections with reasons, nine or ten data checks, interviews with two readers, kappa and saturation, ANCOVA or paired results hidden until collection closes, and claims limited to what the design supports. Follows CONSORT, SPIRIT, TIDieR, COREQ and GRADE ideas. Codes only, this device only.', 'evlab'],
     ['PEMF companion', 'live', 'For a pulsed magnetic field device the member already has: six safety questions that hold sessions until a clinician agrees, a timer and before-and-after log, strength in µT, mT and gauss, a four-week test with weeks drawn at random, and trial evidence with sources. Never controls a device, suggests settings or covers the head. This device only.', 'pemf'],
+    ['Nerve to machine', 'partial', 'Machine recordings with muscle and brain signals on one clock: speed, force, work, power, time under tension, side and range per rep, brain and muscle coherence, motor unit firing, lab results, the next set with reasons, and the rules a machine must check. Works on files and a demo; no machine sends live data yet and the starting values are untested on the machines', 'rig'],
     ['Nervous system overlay', 'live', 'A panel on every page while a session runs: pulse, RMSSD (60 s) and DFA alpha 1 (120 s) from a chest strap, movement and rhythm from the phone, EEG band shares when still, reaction checks, effort and marks over baseline, activity and recovery. Sessions with CSV and JSON export, change against typical error, shuffled rank correlation with other systems, and sealed self-experiments with an exact paired test. Not tested against laboratory equipment', 'cnslab'],
     ['Living cells', 'live', 'Five animated cell scenes: blood, heart muscle, working muscle, nerve and immune cells. Pulse (live with a strap) and blood counts drive them; red cells made each second from red cell count, blood volume (Nadler 1962) and a 120-day lifespan; a USB microscope view of real capillary flow with blood contrast and movement, processed on the device. States what is measured, worked out and only drawn', 'cells'],
     ['Metabolic pathways', 'live', '89 step-by-step lessons across people, plants and microbes, with enzyme numbers checked against ExPASy ENZYME, quizzes that join the Learn biology review, and every KEGG metabolic map covered; not yet reviewed by a biochemist', 'pathways'],
@@ -1088,7 +1089,7 @@ try {
     { k: 'restore', side: 'l', code: 'REC·02', label: 'Sleep and recovery', items: ['sleep', 'recovery', 'wave', 'pt', 'surgery', 'function', 'mind', 'practice', 'mindset', 'neuro', 'journal', 'logbook'] },
     { k: 'data', side: 'l', code: 'NET·03', label: 'Data and devices', items: ['learning', 'engine', 'watch', 'graph', 'wearables', 'stream', 'face', 'brainrec', 'bci', 'chip', 'biocompute', 'brainai', 'cases', 'academy', 'connect', 'office', 'adopt', 'partners', 'consult', 'evidence', 'profile', 'system', 'beta'] },
     { k: 'day', side: 'r', code: 'DAY·04', label: 'Your day', items: ['welcome', 'today', 'dashboard', 'twinsec', 'lifeos', 'whole', 'optimize', 'compass', 'secretary', 'care', 'meds', 'glp', 'insights', 'emergency', 'mode', 'score', 'coach', 'report'] },
-    { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'exercises', 'ar', 'moveanat', 'motion', 'neuromotor', 'symmetry', 'athlete', 'machines', 'gym', 'techlab'] },
+    { k: 'train', side: 'r', code: 'TRN·05', label: 'Training', items: ['training', 'exercises', 'ar', 'moveanat', 'motion', 'neuromotor', 'symmetry', 'athlete', 'machines', 'rig', 'gym', 'techlab'] },
     { k: 'life', side: 'r', code: 'LIF·06', label: 'Fuel, life and looks', items: ['fuel', 'kitchen', 'food', 'digest', 'eatout', 'env', 'life', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'enhance', 'market', 'looks', 'augment'] }
   ];
   // the five Myo Score systems; colours match the flyer and stay the same in every scheme
@@ -1147,6 +1148,7 @@ try {
       case 'record': { const st = OS.record && OS.record.hubStatus(s); return st || ['Every panel and input', 'muted']; }
       case 'dna': { try { return OS.dna ? OS.dna.status(s) : null; } catch { return ['DNA, blood and plan', 'muted']; } }
       case 'symmetry': { try { return OS.symmetry ? OS.symmetry.status(s) : null; } catch { return ['Left and right sides', 'muted']; } }
+      case 'rig': return OS.rig ? OS.rig.status() : null;
       case 'neuromotor': { try { return OS.neuromotor ? OS.neuromotor.status(s) : null; } catch { return ['Nervous system and movement', 'muted']; } }
       case 'livescan': return OS.livescan ? OS.livescan.status(s) : null;
       case 'bodycheck': { try { return OS.bodycheck ? OS.bodycheck.status(s) : null; } catch { return ['Your BMI and full body check', 'muted']; } }
@@ -1396,7 +1398,7 @@ try {
   const LS_PREFIX = /^(myo|myokinetics)/, KEEP = new Set(['myo-look']);
   const IDB = ['mk-imaging', 'mk-scan', 'myo-skin', 'myo-backup'];
   // smaller stores with no reader of their own, copied as they are: the end-of-life plan, learning progress and page notes
-  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent', 'control'];
+  const MORE = ['eol-plan', 'academy', 'aibio', 'brainai', 'biocompute', 'doctor-mode', 'explorer', 'silent', 'control', 'rig'];
   const rawStore = (k) => { try { return JSON.parse(localStorage.getItem(`myo-${k}`)); } catch { return null; } };
 
   function exportJSON() {
@@ -1708,6 +1710,7 @@ try {
     market: 'marketplace market shop store buy tests blood test panel biomarkers lab test apob lpa cgm glucose sensor dexa vo2 max calcium score cac sleep apnea test dna genome microbiome cancer blood test supplements devices ring strap watch blood pressure cuff scale light box oximeter coach dietitian therapist physical therapist sleep specialist doctor sell vendor partner',
     aibio: 'ai in biology alphafold protein structure folding drug discovery drug design medicine molecules isomorphic labs cellgemma cell model gene expression cell sentence crispr cytokine car t cancer research deepmind',
     explorer: 'human body explorer h01 brain tissue cortex connectome neurons glia synapses myelin cortical layers blood vessels 3d electron microscopy neuroglancer harvard google gallery explore',
+    rig: 'nerve to machine adaptive training merakinetics aps machine iso flow load cell force velocity power work time under tension rest emg electrodes motor unit recruitment eeg meg magnetic brain interface bci brain computer interface implant ecog fnirs ear eeg neural wristband tms corticomuscular coherence bias loading eccentric calibration',
     pemf: 'pemf pulsed electromagnetic field magnetic field therapy magnet mat coil magnetotherapy recovery device session timer gauss tesla knee back pain',
     fit: 'fit and reviews product market fit pmf survey reviews testimonials quotes very disappointed feedback answers admin nps rating',
     waitlist: 'beta waitlist admin invite group waiting list early access',
@@ -8537,4 +8540,4 @@ try {
   OS.emergency = { P, proto, guessNumber, num, state: EM, start: (k) => { EM.proto = k; EM.tab = 'now'; OS.go('emergency'); } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.4674314882.js.map
+//# sourceMappingURL=myo-2.100d06f05d.js.map

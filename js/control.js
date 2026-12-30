@@ -43,6 +43,7 @@
     { id: 'dna', n: 'DNA plan', kind: 'Fixed rules', r: 'dna', does: 'Explains well-studied variants beside your blood results.', in: 'A DNA file, on this device', out: 'Educational notes', never: 'Guide a medicine choice', pos: 'ruling' },
     { id: 'neuro', n: 'Brain chemistry', kind: 'Simulation', r: 'neuro', does: 'Models how habits may shift urges and mood.', in: 'Your check-ins', out: 'An illustration, labelled as a model', never: 'Measure your brain or treat a condition', pos: 'limits' },
     { id: 'cnslab', n: 'Nervous system overlay', kind: 'Signal reading', r: 'cnslab', does: 'Follows heart, brain and movement signals through an activity.', in: 'Sensors you connect', out: 'Research readings', never: 'Detect a condition', pos: 'limits' },
+    { id: 'rig', n: 'Nerve to machine', kind: 'Fixed rules', r: 'rig', does: 'Reads a set on a machine and suggests the next load, reps and rest.', in: 'Recordings you open, on this device', out: 'A suggested next set, with reasons', never: 'Move a machine, run a stimulator or raise a load on a brain signal', pos: 'limits' },
     { id: 'brainrec', n: 'Brain recordings', kind: 'Signal reading', r: 'brainrec', does: 'Shows brain-wave shares from open or your own recordings.', in: 'EEG files, on this device', out: 'Charts and summary numbers', never: 'Detect seizures, sleep disorders or ADHD', pos: 'limits' }
   ];
   const core = (id) => CORES.find((c) => c.id === id);

@@ -86,6 +86,7 @@
     control: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1.5 14h5M9.5 8h5M17.5 16h5"/>',
     efficacy: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M9 16l2 2 4-4"/>',
     evlab: '<path d="M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 21h8"/>',
+    rig: '<path d="M4 4v16M20 4v16M4 8h16M12 8v4"/><path d="M7 16h2l1.5-3 3 6 1.5-3h2"/>',
     pemf: '<path d="M5 20V11a7 7 0 0 1 14 0v9h-4v-9a3 3 0 0 0-6 0v9z"/><path d="M5 16h4M15 16h4"/>',
     recovery: '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
     looks: '<path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/><path d="M19 3v4M17 5h4"/>',
@@ -541,7 +542,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.23.0', BUILD: 126, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.24.0', BUILD: 127, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

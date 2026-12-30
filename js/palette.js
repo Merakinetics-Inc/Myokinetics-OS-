@@ -83,6 +83,7 @@
     market: 'marketplace market shop store buy tests blood test panel biomarkers lab test apob lpa cgm glucose sensor dexa vo2 max calcium score cac sleep apnea test dna genome microbiome cancer blood test supplements devices ring strap watch blood pressure cuff scale light box oximeter coach dietitian therapist physical therapist sleep specialist doctor sell vendor partner',
     aibio: 'ai in biology alphafold protein structure folding drug discovery drug design medicine molecules isomorphic labs cellgemma cell model gene expression cell sentence crispr cytokine car t cancer research deepmind',
     explorer: 'human body explorer h01 brain tissue cortex connectome neurons glia synapses myelin cortical layers blood vessels 3d electron microscopy neuroglancer harvard google gallery explore',
+    rig: 'nerve to machine adaptive training merakinetics aps machine iso flow load cell force velocity power work time under tension rest emg electrodes motor unit recruitment eeg meg magnetic brain interface bci brain computer interface implant ecog fnirs ear eeg neural wristband tms corticomuscular coherence bias loading eccentric calibration',
     pemf: 'pemf pulsed electromagnetic field magnetic field therapy magnet mat coil magnetotherapy recovery device session timer gauss tesla knee back pain',
     fit: 'fit and reviews product market fit pmf survey reviews testimonials quotes very disappointed feedback answers admin nps rating',
     waitlist: 'beta waitlist admin invite group waiting list early access',

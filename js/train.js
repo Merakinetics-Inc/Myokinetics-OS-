@@ -438,7 +438,7 @@
     render(s) {
       const m = machineOf(s, selMachine);
       const counts = s.machines.reduce((a, x) => (a[x.status] = (a[x.status] || 0) + 1, a), {});
-      return `${H().head('Equipment ecosystem', 'Machines', `${counts.online || 0} connected · ${counts.beta || 0} in beta · ${counts.planned || 0} planned`, `<button class="btn" data-act="pair">${icon('link', 16)} Pair a device</button>`)}
+      return `${H().head('Equipment ecosystem', 'Machines', `${counts.online || 0} connected · ${counts.beta || 0} in beta · ${counts.planned || 0} planned`, `<button class="btn" data-act="pair">${icon('link', 16)} Pair a device</button>${OS.views.rig ? '<a class="btn ghost" href="#rig">Nerve to machine</a>' : ''}`)}
       ${pairing ? pairCard() : ''}
       <div class="fleet">${s.machines.map((x) => `<button class="mcard ${x.id === selMachine ? 'on' : ''}" data-act="msel" data-id="${x.id}">
           <span class="mcard-top"><span class="dot dot-${x.status}"></span><span class="small">${esc(OS.statusText(x.status))}</span></span>

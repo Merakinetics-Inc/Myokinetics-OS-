@@ -1,443 +1,5 @@
-/* Myo page scripts, bundle 6: 22 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[6] = [[4,"consult.js"],[442,"lifeos.js"],[632,"twinsec.js"],[1371,"strap.js"],[1432,"metab.js"],[1748,"breathlab.js"],[2027,"liftcoach.js"],[2325,"reach.js"],[2545,"cells.js"],[2903,"pathdata.js"],[4168,"pathways.js"],[4320,"twinlive.js"],[4556,"cnslab.js"],[4945,"dashboard.js"],[5297,"techlab.js"],[5668,"genome.js"],[6368,"config.js"],[6388,"auth.js"],[6686,"roles.js"],[6853,"analytics.js"],[7022,"look.js"],[7093,"boot.js"]];
-try {
-/* ═══ MYO — LONGEVITY CONSULTING: Myo as a consulting tool for longevity clinics, programs and their operations ═══
-   For the people who run a longevity clinic, a "deep health" diagnostic program, a concierge practice or a wellness
-   operator. Six tabs:
-   · Program audit  · tick what the program offers: 32 tests and assessments in six groups, plus the recovery services
-                      Performance tech grades (js/techlab.js). Each gets an evidence grade, what it can and can't tell,
-                      what it takes to run and a better-supported swap where the evidence is weak. Gaps: the guideline-
-                      backed measures the program leaves out. Copy the audit or download it as a Word file (js/office.js).
-   · Member journey · eight stages from enquiry to the 12-month re-test (who, a time target, what to write down, the risk
-                      when it's skipped, the Myo pages that carry it) and 14 operating must-haves, as a checklist and a
-                      Word playbook
-   · Outcomes       · the measures that show a program works, and a cohort check: before and after values from a
-                      de-identified CSV, mean change with a bootstrap 90% interval, the share who improved and the
-                      caveats a reader needs (no comparison group, regression to the mean, drop-outs). Files that look
-                      like they identify people are refused.
-   · Claims check   · paste marketing copy; on-device rules flag disease, aging, early-detection, statistic, proof,
-                      absolute, detox, testimonial, genetic, completeness and knocking-standard-care claims, with why and
-                      safer wording (FTC Health Products Compliance Guidance). Not legal advice.
-   · Economics      · price, test and staff costs, payment fees, membership and retention → contribution per member,
-                      margin, break-even and 12-month value. Arithmetic, not financial advice.
-   · Work with Myo  · what Myo offers longevity companies (available, ready to pilot, in design), what it won't do, and
-                      a request that is copied (or emailed once an inbox is set in js/config.js)
-   No company is named, endorsed or partnered with. Nothing is sent anywhere: ticks, inputs and the request draft stay on
-   this device (localStorage "myo-consult"); pasted copy and cohort files are read in memory and never saved. Web only. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey } = OS;
-  const KEY = 'myo-consult';
-  const C = { tab: 'audit', grp: 'all', claims: '', found: null, cohort: null, cohortErr: '', flash: null, reqText: '' };
-  const read = () => { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode: lasts for this visit */ } };
-  const data = () => {
-    const d = read();
-    d.name = typeof d.name === 'string' ? d.name.slice(0, 80) : '';
-    d.picks = Array.isArray(d.picks) ? d.picks.filter((k) => typeof k === 'string') : [];
-    d.ops = d.ops && typeof d.ops === 'object' ? d.ops : {};
-    d.money = d.money && typeof d.money === 'object' ? d.money : {};
-    d.req = d.req && typeof d.req === 'object' ? d.req : {};
-    return d;
-  };
-  const pm = (id) => `https://pubmed.ncbi.nlm.nih.gov/${id}/`;
-  const inbox = () => { const a = String((window.MYO_CONFIG || {}).feedbackEmail || '').trim(); return /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(a) ? a : ''; };
-  const linkBtn = (r, label) => (OS.views[r] ? `<a class="btn ghost sm" href="#${r}">${icon(OS.views[r].icon, 14)} ${esc(label || OS.views[r].title)}</a>` : '');
-  const linkTxt = (r, label) => (OS.views[r] ? `<a href="#${r}">${esc(label || OS.views[r].title)}</a>` : esc(label || r));
-  async function copy(text, ok) { try { await navigator.clipboard.writeText(text); OS.toast(ok); return true; } catch { OS.toast('Couldn’t copy here. Select the text and copy it yourself.'); return false; } }
-  const USPSTF_AB = 'https://www.uspreventiveservicestaskforce.org/uspstf/recommendation-topics/uspstf-a-and-b-recommendations';
-  const FTC_HEALTH = 'https://www.ftc.gov/business-guidance/resources/health-products-compliance-guidance';
-  const FTC_HBNR = 'https://www.ftc.gov/legal-library/browse/rules/health-breach-notification-rule';
-  const CLIA = 'https://www.cms.gov/medicare/quality/clinical-laboratory-improvement-amendments';
-
-  /* ── tests and assessments a longevity program may offer; generic names only ── */
-  const TG = { A: ['good', 'Guideline-backed'], B: ['good', 'Useful in context'], C: ['warn', 'Research grade'], D: ['muted', 'Not supported'] };
-  const SG = { A: ['good', 'Strong evidence'], B: ['good', 'Good evidence'], C: ['warn', 'Limited evidence'], D: ['muted', 'Not supported'] };
-  const GROUPS = [['core', 'Core measures'], ['risk', 'Risk refiners'], ['function', 'Function and fitness'], ['imaging', 'Imaging'], ['genes', 'Genes and aging clocks'], ['weak', 'Often sold, weakly supported'], ['services', 'Services and treatments']];
-  const FLAG = { order: 'Clinician order', lab: 'Certified lab', consent: 'Separate consent and counselling', rad: 'Radiation', find: 'Incidental findings are common', staff: 'Trained staff and equipment' };
-  const ARNETT = ['Arnett 2019, ACC/AHA primary prevention guideline', '30879355'];
-  const PEARSON = ['Pearson 2003, AHA/CDC statement on inflammation markers', '12551878'];
-  const ACMT = ['ACMT 2017, against post-chelator challenge urine testing', '28726084'];
-  const ACMG = ['ACMG 2016, direct-to-consumer genetic testing', '26681314'];
-  const TESTS = [
-    { k: 'apob', g: 'core', n: 'ApoB (or non-HDL cholesterol)', grade: 'A', tells: 'Counts the particles that carry cholesterol into artery walls: the best single blood measure of artery risk from blood fats.', limits: 'One value is a snapshot; repeat after a change in diet or medicine to see its effect. Non-HDL cholesterol from a standard panel is a free stand-in.', ops: 'Any certified lab; no fasting needed.', needs: ['order', 'lab'], src: [['Sniderman 2019, ApoB particles and cardiovascular disease', '31642874']] },
-    { k: 'lipids', g: 'core', n: 'Standard lipid panel', grade: 'A', tells: 'LDL, HDL and triglycerides: the inputs for guideline heart-risk calculators.', limits: 'LDL can mislead when triglycerides are high; ApoB or non-HDL cholesterol fixes that.', ops: 'Any certified lab.', needs: ['order', 'lab'], src: [ARNETT] },
-    { k: 'a1c', g: 'core', n: 'HbA1c or fasting glucose', grade: 'A', tells: 'Finds prediabetes and diabetes. The US Preventive Services Task Force recommends screening adults 35 to 70 with overweight or obesity.', limits: 'HbA1c reads wrong with anaemia, some haemoglobin variants and recent blood loss or transfusion.', ops: 'Any certified lab.', needs: ['order', 'lab'], src: [['USPSTF 2021, prediabetes and type 2 diabetes screening', '34427594']] },
-    { k: 'bp', g: 'core', n: 'Blood pressure, measured properly', grade: 'A', tells: 'The biggest changeable risk for stroke and heart attack.', limits: 'One clinic reading misleads. Use the average of repeated seated readings, or a week of home readings with a validated upper-arm cuff.', ops: 'Validated cuffs in the right sizes and a written measuring routine.', needs: ['staff'], src: [ARNETT], go: 'heart' },
-    { k: 'kidney', g: 'core', n: 'Kidney check: eGFR and urine albumin', grade: 'A', tells: 'Finds early kidney disease, which raises heart risk and changes medicine doses.', limits: 'Creatinine-based eGFR shifts with muscle mass; cystatin C helps in very muscular or frail people.', ops: 'Blood and urine tests at a certified lab.', needs: ['order', 'lab'], src: [['KDIGO 2024, chronic kidney disease guideline', '38490803']], go: 'kidneys' },
-    { k: 'cancer', g: 'core', n: 'Guideline cancer screening, by age', grade: 'A', tells: 'Bowel, breast, cervical and (for heavy smokers) lung screening, plus a prostate discussion, on the US Preventive Services Task Force schedule.', limits: 'Usually done through the member’s own doctor or insurer; the program’s job is to check it’s up to date and refer.', ops: 'A screening checklist at intake and referral paths.', needs: [], links: [['USPSTF A and B recommendations', USPSTF_AB]], go: 'cancer' },
-    { k: 'lpa', g: 'risk', n: 'Lipoprotein(a), once', grade: 'A', tells: 'An inherited particle that raises heart attack, stroke and aortic valve risk. Most people need one test in a lifetime.', limits: 'Diet and exercise barely change it. A high value means every other risk factor needs tighter control, and relatives may want testing.', ops: 'Certified lab; report in nmol/L where possible.', needs: ['order', 'lab'], src: [['Kronenberg 2022, EAS consensus on lipoprotein(a)', '36036785']] },
-    { k: 'crp', g: 'risk', n: 'hs-CRP', grade: 'B', tells: 'A general inflammation marker that can tip a borderline heart-risk estimate.', limits: 'Rises for days after a cold, an injury or hard training and points to no disease in particular. Repeat a high value at least two weeks after any illness. It isn’t a test of “cellular inflammation”.', ops: 'Certified lab.', needs: ['order', 'lab'], src: [PEARSON] },
-    { k: 'cac', g: 'risk', n: 'Coronary artery calcium score', grade: 'B', tells: 'A low-dose heart CT that shows calcified plaque. Guidelines use it when the prevention decision is unclear, mainly from 40 to 75.', limits: 'A small radiation dose. A zero score doesn’t rule out soft plaque, and it adds little for people already at high risk.', ops: 'Clinician order, an imaging centre and a plan for findings elsewhere in the image.', needs: ['order', 'rad', 'find'], src: [ARNETT] },
-    { k: 'vitd', g: 'risk', n: 'Vitamin D level', grade: 'B', tells: 'Useful when there’s a reason: little sun, some gut, kidney or bone conditions, or some medicines.', limits: 'The Task Force found too little evidence to test adults without symptoms or risk factors (2021).', ops: 'Certified lab.', needs: ['order', 'lab'], src: [['USPSTF 2021, vitamin D deficiency screening', '33847711']] },
-    { k: 'metals', g: 'risk', n: 'Blood lead or urine metals after a real exposure', grade: 'B', tells: 'Measures exposure when there’s a reason: work, old paint or pipes, some imported products, or symptoms.', limits: 'Unprovoked samples, read against the lab’s ranges. Not a routine screen for people without an exposure.', ops: 'Clinician order, a certified lab, and a toxicologist for high results.', needs: ['order', 'lab'], src: [ACMT] },
-    { k: 'homocys', g: 'risk', n: 'Homocysteine', grade: 'C', tells: 'An amino acid linked with heart and brain risk in population studies.', limits: 'Lowering it in trials did not prevent heart attacks or deaths, and any effect on stroke was small. Treat it as context, not a target.', ops: 'Certified lab.', needs: ['order', 'lab'], src: [['Martí-Carvajal 2017, Cochrane review of homocysteine lowering', '28816346']], swap: ['apob', 'bp'] },
-    { k: 'fitness', g: 'function', n: 'Cardiorespiratory fitness (VO2max)', grade: 'B', tells: 'One of the strongest predictors of how long people live. A treadmill or bike test measures it; a validated walk test estimates it.', limits: 'Maximal tests need trained staff and a heart-symptom screen first. Watch estimates are rougher; use one method for re-tests.', ops: 'Trained staff, equipment and an emergency plan for maximal tests.', needs: ['staff'], src: [['Mandsager 2018, fitness and long-term mortality', '30646252']], go: 'bodycheck' },
-    { k: 'grip', g: 'function', n: 'Grip strength', grade: 'B', tells: 'A 2-minute test with a hand dynamometer. In about 140,000 adults in 17 countries it predicted death better than systolic blood pressure did.', limits: 'Use the same device and protocol each time, and compare with age and sex norms.', ops: 'A calibrated dynamometer.', needs: ['staff'], src: [['Leong 2015, grip strength in the PURE study', '25982160']], go: 'bodycheck' },
-    { k: 'gait', g: 'function', n: 'Walking speed and chair stands', grade: 'B', tells: 'Walking speed over a short distance predicts survival in older adults; timed chair stands show leg strength.', limits: 'Most informative from about 65.', ops: 'A marked walkway, a chair and a stopwatch.', needs: [], src: [['Studenski 2011, gait speed and survival', '21205966']], go: 'bodycheck' },
-    { k: 'dexa', g: 'function', n: 'DEXA: bone density and body composition', grade: 'B', tells: 'Bone density screening for women 65 and older and younger women after menopause at higher risk; also lean and fat mass to track training.', limits: 'The Task Force found too little evidence to screen men (2025). Body-composition numbers differ between machines, so re-test on the same one; bioimpedance scales are rougher still.', ops: 'Clinician order; a small radiation dose.', needs: ['order', 'rad'], src: [['USPSTF 2025, osteoporosis screening', '39808425']], go: 'bodycomp' },
-    { k: 'sleep', g: 'function', n: 'Sleep check and apnea screening', grade: 'B', tells: 'Sleep questions at intake, and a sleep study when there’s loud snoring, pauses in breathing or daytime sleepiness.', limits: 'The Task Force found too little evidence to screen adults without symptoms for sleep apnea (2022).', ops: 'A questionnaire at intake and referral for sleep studies.', needs: [], src: [['USPSTF 2022, obstructive sleep apnea screening', '36378202']], go: 'sleep' },
-    { k: 'cgm', g: 'function', n: 'Continuous glucose monitor without diabetes', grade: 'C', tells: 'Shows how glucose moves after meals, sleep and exercise, which some people find motivating.', limits: 'Normal patterns in healthy people were described only recently, rises after meals are normal, and no trial shows people without diabetes end up healthier by wearing one.', ops: 'Sensor supply and someone to explain the traces.', needs: [], src: [['Shah 2019, glucose monitor profiles in healthy adults', '31127824']], swap: ['a1c'] },
-    { k: 'wbmri', g: 'imaging', n: 'Whole-body MRI screening', grade: 'C', tells: 'A head-to-toe scan without radiation that can find some tumours and aneurysms.', limits: 'Most people get an incidental finding, many lead to more tests, and no study shows it helps healthy people live longer. The American College of Radiology finds too little evidence to recommend it for people without symptoms, risk factors or family history (2023).', ops: 'A radiologist’s report, a findings policy agreed before the scan, and referral paths.', needs: ['order', 'find'], src: [['Kwee 2019, whole-body MRI for preventive health', '30932247'], ['Gibson 2018, incidental findings on whole-body MRI', '30467245']], links: [['ACR statement on screening total body MRI, 2023', 'https://www.acr.org/News-and-Publications/Media-Center/2023/ACR-Statement-on-Screening-Total-Body-MRI']], swap: ['cancer'], go: 'wbscan' },
-    { k: 'wbct', g: 'imaging', n: 'Whole-body CT screening', grade: 'D', tells: 'A CT of the chest, abdomen and pelvis for people without symptoms.', limits: 'The FDA knows of no scientific evidence that it does more good than harm for people without symptoms, and the radiation dose is far higher than an X-ray.', ops: 'Not recommended.', needs: ['rad', 'find'], src: [['Brenner 2004, radiation risks of full-body CT screening', '15273333']], links: [['FDA: full-body CT scans, what you need to know', 'https://www.fda.gov/radiation-emitting-products/medical-x-ray-imaging/full-body-ct-scans-what-you-need-know']], swap: ['cancer', 'cac'] },
-    { k: 'carotid', g: 'imaging', n: 'Carotid artery ultrasound screening', grade: 'D', tells: 'An ultrasound of the neck arteries in people without symptoms.', limits: 'The Task Force recommends against it (2021): false positives lead to procedures that can cause strokes, heart attacks and death.', ops: 'Not recommended.', needs: ['find'], src: [['USPSTF 2021, asymptomatic carotid stenosis screening', '33528542']], swap: ['bp', 'apob'] },
-    { k: 'clingen', g: 'genes', n: 'Clinical genetic testing with counselling', grade: 'B', tells: 'Targeted tests when family history or results point to an inherited condition, such as familial hypercholesterolaemia or inherited cancer risk.', limits: 'Needs counselling before and after, and a plan for what each result changes, including for relatives.', ops: 'A genetic counsellor or trained clinician and separate written consent.', needs: ['order', 'consent'], src: [ACMG] },
-    { k: 'snp', g: 'genes', n: 'Consumer DNA panels for longevity, metabolism or “detox” genes', grade: 'C', tells: 'Reports common gene variants linked to traits in population studies.', limits: 'Each common variant shifts risk only a little; plans built on them haven’t been shown to work better, and results can falsely reassure or alarm. APOE results need counselling.', ops: 'Separate consent; a plan for results members didn’t expect.', needs: ['consent'], src: [ACMG], swap: ['clingen'], go: 'dna' },
-    { k: 'clock', g: 'genes', n: 'Epigenetic “biological age” clocks', grade: 'C', tells: 'Estimate biological age from chemical tags on DNA.', limits: 'Results can move by years between repeat samples from the same person, and no clock is validated to show that an intervention worked for one person.', ops: 'Label results as research grade.', needs: [], src: [['Higgins-Chen 2022, reliability of epigenetic clocks', '36277076'], ['Moqri 2023, biomarkers of aging for longevity interventions', '37657418']], swap: ['apob', 'a1c', 'bp', 'fitness', 'grip'] },
-    { k: 'telomere', g: 'genes', n: 'Telomere length tests', grade: 'D', tells: 'Measure the protective caps on the ends of chromosomes.', limits: 'Length varies widely between people of the same age and between labs; it isn’t a reliable measure of one person’s aging.', ops: 'Not recommended for individual decisions.', needs: [], src: [['Mather 2011, is telomere length a biomarker of aging?', '21030466']], swap: ['fitness', 'grip'] },
-    { k: 'mced', g: 'genes', n: 'Multi-cancer blood tests', grade: 'C', tells: 'Look for signals from many cancers in one blood draw.', limits: 'None is FDA-approved yet: an FDA advisory panel backed the first in September 2026 and the decision is pending. They aren’t in US screening guidelines, they miss many cancers, especially early ones, and a positive result often isn’t cancer. Whether they lower cancer deaths is still being tested. They don’t replace guideline screening.', ops: 'Clinician order and an imaging pathway for positive results.', needs: ['order', 'find'], links: [['FDA advisory committee meeting, 23 September 2026', 'https://www.fda.gov/advisory-committees/advisory-committee-calendar/september-23-2026-molecular-and-clinical-genetics-panel-medical-devices-advisory-committee-meeting']], swap: ['cancer'], go: 'cancer' },
-    { k: 'skinscan', g: 'weak', n: 'Handheld skin scanners for minerals and heavy metals', grade: 'D', tells: 'A light sensor held to the palm that reports mineral and metal levels in tissue.', limits: 'No peer-reviewed study we could find shows these readings agree with blood or urine tests. A real exposure needs blood or urine testing ordered by a clinician.', ops: 'Not recommended.', needs: [], src: [], swap: ['metals'] },
-    { k: 'hair', g: 'weak', n: 'Hair mineral analysis', grade: 'D', tells: 'Measures minerals and metals in a hair sample.', limits: 'Split samples of the same hair sent to different labs came back with different results and different advice.', ops: 'Not recommended.', needs: [], src: [['Seidel 2001, commercial hair mineral analysis', '11150111']], swap: ['metals'] },
-    { k: 'provoked', g: 'weak', n: 'Provoked urine metal tests (after a chelating drug)', grade: 'D', tells: 'Collects urine after a drug that pulls metals out of the body.', limits: 'Chelating drugs raise metal levels in anyone’s urine, so the result can’t be read against normal ranges. The American College of Medical Toxicology recommends against it.', ops: 'Not recommended.', needs: [], src: [ACMT], swap: ['metals'] },
-    { k: 'oxstress', g: 'weak', n: 'Oxidative stress and “free radical” tests', grade: 'C', tells: 'Blood, urine or saliva markers of oxidative damage.', limits: 'The better markers are research tools without agreed clinical cut-offs, and quick strip tests aren’t validated. A result rarely changes what anyone should do.', ops: 'Label results as research grade.', needs: [], src: [['Frijhoff 2015, clinical relevance of oxidative stress biomarkers', '26415143']], swap: ['crp'] },
-    { k: 'inflam', g: 'weak', n: '“Cellular inflammation” panels', grade: 'C', tells: 'Cytokine panels and inflammation scores beyond hs-CRP.', limits: 'Useful in research and some diseases; in healthy people there are no agreed cut-offs or proven actions. hs-CRP is the inflammation marker with guidance.', ops: 'Label results as research grade.', needs: ['order', 'lab'], src: [PEARSON], swap: ['crp'] },
-    { k: 'igg', g: 'weak', n: 'Food sensitivity (IgG) panels', grade: 'D', tells: 'Measures IgG antibodies to dozens of foods.', limits: 'IgG to a food shows that someone eats it, not that they react to it. European allergy experts advise against these tests, and they lead to needless diets.', ops: 'Not recommended.', needs: [], src: [['Stapel 2008, EAACI report on IgG4 food testing', '18489614']], swapText: 'A food and symptom diary reviewed by a clinician, and allergy testing only when there are allergic reactions.' }
-  ];
-  const byT = (k) => TESTS.find((t) => t.k === k);
-  const services = () => (OS.techlab && Array.isArray(OS.techlab.TECH) ? OS.techlab.TECH : []);
-  const byS = (k) => services().find((t) => t.k === k);
-  // the guideline-backed core every program should cover; [key, satisfied by, why it matters]
-  const CORE = [['apob', ['apob', 'lipids'], 'Blood fats drive artery disease, the most common cause of death.'], ['lpa', ['lpa'], 'One test in a lifetime finds an inherited risk that nothing else shows.'],
-    ['a1c', ['a1c'], 'Prediabetes is common and usually silent.'], ['bp', ['bp'], 'The biggest changeable risk for stroke and heart attack.'], ['kidney', ['kidney'], 'Early kidney disease is silent and changes heart risk and medicine doses.'],
-    ['fitness', ['fitness'], 'Fitness predicts lifespan strongly and responds to training.'], ['grip', ['grip', 'gait'], 'Strength and walking speed track healthy aging and fall risk.'], ['cancer', ['cancer'], 'Guideline screening is the cancer step with proven benefit.']];
-
-  function audit(d) {
-    const T = [], S = [];
-    d.picks.forEach((p) => { const [kind, k] = p.split(':'); if (kind === 't' && byT(k)) T.push(byT(k)); if (kind === 's' && byS(k)) S.push(byS(k)); });
-    const has = new Set(T.map((t) => t.k));
-    const gaps = CORE.filter(([, by]) => !by.some((k) => has.has(k))).map(([k, , why]) => ({ t: byT(k), why }));
-    const all = [...T.map((t) => ({ kind: 't', x: t, grade: t.grade })), ...S.map((t) => ({ kind: 's', x: t, grade: t.grade }))];
-    const by = (gs) => all.filter((i) => gs.includes(i.grade));
-    const flags = {}; T.forEach((t) => (t.needs || []).forEach((f) => { flags[f] = (flags[f] || 0) + 1; }));
-    const strong = by(['A', 'B']).length;
-    return { T, S, all, gaps, keep: by(['A', 'B']), label: by(['C']), rethink: by(['D']), flags, mix: all.length ? Math.round((strong / all.length) * 100) : null };
-  }
-  const gradeOf = (i) => (i.kind === 't' ? TG : SG)[i.grade];
-  const swapOf = (t) => (t.swapText ? t.swapText : (t.swap || []).map((k) => byT(k)).filter(Boolean).map((x) => x.n).join('; '));
-  const srcHtml = (t) => {
-    const a = (t.src || []).map(([l, id]) => `<li><a href="${pm(id)}" target="_blank" rel="noopener">${esc(l)}</a></li>`), b = (t.links || []).map(([l, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a></li>`);
-    return a.length + b.length ? `<ul class="lc-src small">${a.join('')}${b.join('')}</ul>` : '<p class="small muted">No published validation found to cite.</p>';
-  };
-  const testDetail = (t) => `<p class="small"><b>What it tells.</b> ${esc(t.tells)}</p><p class="small"><b>Limits.</b> ${esc(t.limits)}</p>
-    <p class="small"><b>What it takes.</b> ${esc(t.ops)}${(t.needs || []).length ? ` <span class="muted">(${t.needs.map((f) => FLAG[f]).join(' · ')})</span>` : ''}</p>
-    ${swapOf(t) ? `<p class="small"><b>Better-supported instead.</b> ${esc(swapOf(t))}</p>` : ''}${srcHtml(t)}${t.go && OS.views[t.go] ? `<div class="row">${linkBtn(t.go)}</div>` : ''}`;
-  const svcDetail = (t) => `<p class="small">${esc(t.does)}</p><p class="small"><b>Dose.</b> ${esc(t.dose)}</p>${(t.src || []).length ? `<ul class="lc-src small">${t.src.map(([l, id]) => `<li><a href="${pm(id)}" target="_blank" rel="noopener">${esc(l)}</a></li>`).join('')}</ul>` : ''}<div class="row">${linkBtn('techlab')}</div>`;
-  const itemRow = (i) => `<li><details><summary><span>${esc(i.x.n)}</span>${pill(gradeOf(i)[0], gradeOf(i)[1])}</summary>${i.kind === 't' ? testDetail(i.x) : svcDetail(i.x)}</details></li>`;
-
-  /* ── tab: program audit ── */
-  function auditTab() {
-    const d = data(), A = audit(d), on = new Set(d.picks), svc = services();
-    const groups = GROUPS.filter(([g]) => g !== 'services' || svc.length);
-    const opts = (g) => (g === 'services' ? svc.map((t) => ['s:' + t.k, t.n, SG[t.grade]]) : TESTS.filter((t) => t.g === g).map((t) => ['t:' + t.k, t.n, TG[t.grade]]));
-    const picker = `<section class="card"><div class="card-h"><h2>What does the program offer?</h2><span class="small muted">${d.picks.length} ticked</span></div>
-      <label class="lc-name">Program name (optional)<input type="text" maxlength="80" value="${esc(d.name)}" placeholder="For example, Deep check-up" data-change="lc-name"></label>
-      ${groups.map(([g, label]) => `<fieldset class="lc-fs"><legend>${esc(label)}</legend><div class="tl-opts">${opts(g).map(([k, n]) => `<label class="tl-opt"><input type="checkbox" data-change="lc-pick" data-k="${k}"${on.has(k) ? ' checked' : ''}> ${esc(n)}</label>`).join('')}</div></fieldset>`).join('')}
-      <div class="row"><button class="btn ghost sm" data-act="lc-example">Tick a typical deep-health program</button>${d.picks.length ? '<button class="btn ghost sm" data-act="lc-clear">Clear ticks</button>' : ''}</div>
-      <p class="fine">Ticks stay on this device. Service grades come from Performance tech.</p></section>`;
-    if (!A.all.length) return `${picker}${guide()}`;
-    const fl = Object.entries(A.flags).sort((a, b) => b[1] - a[1]);
-    const out = `<section class="card lc-audit"><div class="card-h"><h2>Audit${d.name ? `: ${esc(d.name)}` : ''}</h2>${pill(A.mix >= 70 ? 'good' : A.mix >= 40 ? 'warn' : 'muted', `${A.mix}% well supported`)}</div>
-      <div class="lc-kpis"><div><b class="num">${A.keep.length}</b><span class="small muted">Keep</span></div><div><b class="num">${A.label.length}</b><span class="small muted">Label as research</span></div><div><b class="num">${A.rethink.length}</b><span class="small muted">Rethink</span></div><div><b class="num">${A.gaps.length}</b><span class="small muted">Missing core</span></div></div>
-      ${A.gaps.length ? `<h3 class="lc-h3">Missing guideline-backed measures</h3><ul class="lc-gaps">${A.gaps.map((g) => `<li><b>${esc(g.t.n)}</b> <span class="small muted">${esc(g.why)}</span></li>`).join('')}</ul>` : '<p class="small">Every core measure is covered.</p>'}
-      ${A.rethink.length ? `<h3 class="lc-h3">Rethink: not supported</h3><p class="small muted">Drop these or replace them. If you keep one, don’t make claims from it.</p><ul class="lc-items">${A.rethink.map(itemRow).join('')}</ul>` : ''}
-      ${A.label.length ? `<h3 class="lc-h3">Label as research grade</h3><p class="small muted">Fine to offer if members are told plainly what the result can’t show, and nothing is sold on its strength.</p><ul class="lc-items">${A.label.map(itemRow).join('')}</ul>` : ''}
-      ${A.keep.length ? `<h3 class="lc-h3">Keep</h3><ul class="lc-items">${A.keep.map(itemRow).join('')}</ul>` : ''}
-      ${fl.length ? `<h3 class="lc-h3">What the tests need to run</h3><ul class="lc-flags small">${fl.map(([f, n]) => `<li>${esc(FLAG[f])} <span class="muted">· ${n} test${n === 1 ? '' : 's'}</span></li>`).join('')}</ul>` : ''}
-      <div class="row"><button class="btn sm" data-act="lc-audit-word">${icon('download', 14)} Download as Word</button><button class="btn ghost sm" data-act="lc-audit-copy">Copy as text</button></div>
-      <p class="fine">Grades describe published evidence for adults without symptoms; a test can still be right for one person with a reason. This isn’t legal or medical advice.</p></section>`;
-    return `${picker}${out}${guide()}`;
-  }
-  function guide() {
-    const g = GROUPS.some(([k]) => k === C.grp) ? C.grp : 'all', list = TESTS.filter((t) => g === 'all' || t.g === g);
-    return `<details class="card lc-guide"${C.grp !== 'all' ? ' open' : ''}><summary><h2>Browse all ${TESTS.length} tests and assessments</h2></summary>
-      <div class="row tl-filter" role="group" aria-label="Filter tests">${[['all', 'All'], ...GROUPS.filter(([k]) => k !== 'services')].map(([k, l]) => `<button class="btn ghost sm" aria-pressed="${g === k}" data-act="lc-grp" data-g="${k}">${esc(l)}</button>`).join('')}</div>
-      <div class="tl-grid">${list.map((t) => `<section class="card tl-card"><div class="card-h"><h3>${esc(t.n)}</h3>${pill(TG[t.grade][0], TG[t.grade][1])}</div>${testDetail(t)}</section>`).join('')}</div></details>`;
-  }
-  function auditPlain(d, A) {
-    const L = [`Program audit${d.name ? `: ${d.name}` : ''}`, `Made with Myo ${OS.VERSION || ''} on ${dayKey()}. Grades describe published evidence for adults without symptoms. Not legal or medical advice.`, '', `${A.mix}% of ${A.all.length} items well supported (guideline-backed, useful in context, or strong or good evidence).`, ''];
-    if (A.gaps.length) { L.push('Missing guideline-backed measures:'); A.gaps.forEach((g) => L.push(`- ${g.t.n}: ${g.why}`)); L.push(''); }
-    const sec = (title, list) => { if (!list.length) return; L.push(title); list.forEach((i) => { L.push(`- ${i.x.n} (${gradeOf(i)[1]})`); if (i.kind === 't') { L.push(`  ${i.x.limits}`); if (swapOf(i.x)) L.push(`  Instead: ${swapOf(i.x)}`); } }); L.push(''); };
-    sec('Rethink, not supported:', A.rethink); sec('Label as research grade:', A.label); sec('Keep:', A.keep);
-    return L.join('\n');
-  }
-  function auditBlocks(d, A) {
-    const row = (i) => [i.x.n, gradeOf(i)[1], i.kind === 't' ? i.x.limits : (i.x.does || '').split('. ')[0], i.kind === 't' ? (swapOf(i.x) || i.x.ops) : i.x.dose];
-    const refs = []; A.T.forEach((t) => { (t.src || []).forEach(([l, id]) => refs.push(`${l}: ${pm(id)}`)); (t.links || []).forEach(([l, u]) => refs.push(`${l}: ${u}`)); });
-    return [{ title: `Program audit${d.name ? `: ${d.name}` : ''}` }, { small: `Made with Myo ${OS.VERSION || ''} on ${dayKey()}. Grades describe published evidence for adults without symptoms; a test can still be right for one person with a reason. Not legal or medical advice.` },
-      { h1: 'Summary' }, { table: { cols: [{ h: 'Measure', w: 3 }, { h: 'Count', w: 1 }], rows: [['Items audited', String(A.all.length)], ['Keep', String(A.keep.length)], ['Label as research grade', String(A.label.length)], ['Rethink', String(A.rethink.length)], ['Missing core measures', String(A.gaps.length)], ['Well supported', `${A.mix}%`]] } },
-      { h1: 'Missing guideline-backed measures' }, ...(A.gaps.length ? A.gaps.map((g) => ({ bullet: `${g.t.n}: ${g.why}` })) : [{ p: 'Every core measure is covered.' }]),
-      ...(A.rethink.length ? [{ h1: 'Rethink: not supported' }, { table: { cols: [{ h: 'Item', w: 2 }, { h: 'Grade', w: 1.2 }, { h: 'Why', w: 4 }, { h: 'Instead', w: 3 }], rows: A.rethink.map(row) } }] : []),
-      ...(A.label.length ? [{ h1: 'Label as research grade' }, { table: { cols: [{ h: 'Item', w: 2 }, { h: 'Grade', w: 1.2 }, { h: 'Limits', w: 4 }, { h: 'Instead or what it takes', w: 3 }], rows: A.label.map(row) } }] : []),
-      ...(A.keep.length ? [{ h1: 'Keep' }, { table: { cols: [{ h: 'Item', w: 2 }, { h: 'Grade', w: 1.2 }, { h: 'Limits', w: 4 }, { h: 'What it takes', w: 3 }], rows: A.keep.map(row) } }] : []),
-      ...(refs.length ? [{ h1: 'Sources' }, ...[...new Set(refs)].map((r) => ({ bullet: r }))] : [])];
-  }
-
-  /* ── tab: member journey and operating must-haves ── */
-  // [key, stage, who, target, write down, risk if skipped, Myo pages]
-  const STAGES = [
-    ['enquiry', 'Enquiry and eligibility', 'Coordinator', 'Reply within 1 working day', 'Goals, how they found you, and any symptoms that need care now rather than a program', 'People with chest pain, new weakness or other warning signs wait for a wellness slot instead of getting care.', ['emergency']],
-    ['consent', 'Consent and intake', 'Coordinator and clinician', 'Before any test', 'Consent for each test (genetic tests separately), the incidental-findings policy, data use and sharing, price and refunds; history, medicines and family history', 'Members get results they didn’t agree to, and nobody can show what they were told.', ['record', 'meds']],
-    ['consult', 'Clinician consult', 'Licensed clinician of record', 'Within 2 weeks of enquiry', 'History, exam, and for each test the decision its result could change', 'Tests get ordered because they’re in the package, not because they help this person.', ['doctor']],
-    ['orders', 'Orders and collection', 'Clinician orders; certified lab collects', 'Results within 10 working days', 'Requisitions, the lab’s certificate, sample conditions (fasting, time of day)', 'Wrong samples, uncertified labs and results that can’t be compared later.', ['connect', 'office']],
-    ['review', 'Results review', 'Clinician', 'Critical results by phone the same day; all results within 2 working days', 'Who reviewed, critical-result calls, incidental findings and referrals', 'A dangerous result sits in a portal. Myo doesn’t flag urgent values itself, so this step belongs to your clinician.', ['record', 'scorecard']],
-    ['roadmap', 'Roadmap visit', 'Clinician and coach', 'Within 3 weeks of the first visit', '3 to 5 measurable goals, the date each is re-measured, what is guideline care and what is optional', 'Members get a long report and no plan they can follow.', ['optimize', 'compass']],
-    ['follow', 'Follow-up', 'Coach, with a route to the clinician', 'At 30, 90 and 180 days', 'What was done, side effects, and questions passed to the clinician', 'Most change fades in the first three months without contact.', ['care', 'insights']],
-    ['retest', 'Re-test and outcomes', 'Clinician and operations lead', 'At 12 months', 'Same tests, same lab, same conditions; change from the start; renewal decision', 'No one can say whether the program worked.', ['insights', 'adopt']]
-  ];
-  // [key, must-have, link]
-  const MUSTS = [
-    ['cor', 'A licensed clinician of record who orders tests and owns the results', null],
-    ['lab', 'Tests run by certified labs (CLIA in the US)', CLIA],
-    ['dtc', 'State rules on direct-to-consumer lab testing and telehealth checked for every state you serve', null],
-    ['crit', 'A written critical-results procedure: who is called, how fast, and a back-up when they can’t be reached', null],
-    ['incid', 'An incidental-findings policy members read before any scan or broad panel', null],
-    ['gen', 'Genetic test consent and counselling, including what US law (GINA) doesn’t cover: life, disability and long-term-care insurance', null],
-    ['priv', 'A privacy decision: if you bill insurance electronically you are likely a HIPAA covered entity; if not, the FTC Health Breach Notification Rule can still apply to health records and apps', FTC_HBNR],
-    ['claims', 'Marketing claims reviewed against the FTC’s Health Products Compliance Guidance before they go out', FTC_HEALTH],
-    ['scope', 'Staff working within their licence: coaches coach, clinicians diagnose and prescribe', null],
-    ['ae', 'An adverse-event and complaints log, reviewed every month', null],
-    ['price', 'Clear prices, what’s included and a refund policy before payment', null],
-    ['records', 'Records kept for as long as your state requires, and members can get a copy and an export', null],
-    ['refer', 'Referral paths to primary care and specialists, and the member’s own doctor kept informed with consent', null],
-    ['report', 'Outcomes measured the same way for every member and reported honestly, drop-outs included', null]
-  ];
-  function journeyTab() {
-    const d = data(), st = STAGES.filter(([k]) => d.ops['st:' + k]).length, mu = MUSTS.filter(([k]) => d.ops['m:' + k]).length;
-    return `<section class="card"><div class="card-h"><h2>Member journey</h2>${pill(st === STAGES.length ? 'good' : 'muted', `${st} of ${STAGES.length} in place`)}</div>
-      <p class="small">The eight stages a longevity program runs, from first contact to the 12-month re-test. Tick the ones you already run this way.</p>
-      <ol class="lc-stages">${STAGES.map(([k, n, who, tgt, rec, risk, go]) => `<li><div class="lc-st-h"><h3>${esc(n)}</h3><label class="lc-tick"><input type="checkbox" data-change="lc-op" data-k="st:${k}"${d.ops['st:' + k] ? ' checked' : ''}> We do this</label></div>
-        <dl class="lc-dl small"><dt>Who</dt><dd>${esc(who)}</dd><dt>Target</dt><dd>${esc(tgt)}</dd><dt>Write down</dt><dd>${esc(rec)}</dd><dt>If skipped</dt><dd>${esc(risk)}</dd><dt>In Myo</dt><dd>${go.filter((r) => OS.views[r]).map((r) => linkTxt(r)).join(' · ') || '—'}</dd></dl></li>`).join('')}</ol></section>
-      <section class="card"><div class="card-h"><h2>Operating must-haves</h2>${pill(mu === MUSTS.length ? 'good' : mu >= 10 ? 'warn' : 'muted', `${mu} of ${MUSTS.length}`)}</div>
-      <ul class="tl-ask lc-musts">${MUSTS.map(([k, t, u]) => `<li><label><input type="checkbox" data-change="lc-op" data-k="m:${k}"${d.ops['m:' + k] ? ' checked' : ''}> <span>${esc(t)}${u ? ` <a href="${esc(u)}" target="_blank" rel="noopener" class="small">Official page</a>` : ''}</span></label></li>`).join('')}</ul>
-      <div class="row"><button class="btn sm" data-act="lc-play-word">${icon('download', 14)} Download the playbook (Word)</button></div>
-      <p class="fine">Time targets are suggestions to adapt. Rules differ by state and country; have a healthcare lawyer confirm yours.</p></section>`;
-  }
-  function playBlocks(d) {
-    return [{ title: 'Member journey and operating must-haves' }, { small: `Made with Myo ${OS.VERSION || ''} on ${dayKey()}. Time targets are suggestions to adapt; rules differ by state and country. Not legal advice.` },
-      { h1: 'Member journey' }, { table: { cols: [{ h: 'Stage', w: 2 }, { h: 'Who', w: 2 }, { h: 'Target', w: 2 }, { h: 'Write down', w: 3.5 }, { h: 'If skipped', w: 3 }, { h: 'In place', w: 1 }], rows: STAGES.map(([k, n, who, tgt, rec, risk]) => [n, who, tgt, rec, risk, d.ops['st:' + k] ? 'Yes' : 'Not yet']) } },
-      { h1: 'Operating must-haves' }, ...MUSTS.map(([k, t, u]) => ({ bullet: `${d.ops['m:' + k] ? '[x]' : '[ ]'} ${t}${u ? ` (${u})` : ''}` }))];
-  }
-
-  /* ── tab: outcomes ── */
-  const KPIS = [
-    ['Operations', [['Days from enquiry to roadmap', '21 or fewer'], ['Members who tested and got a roadmap', '95% or more'], ['90-day follow-up attended', '80% or more'], ['12-month re-test done', '60% or more'], ['Critical results called within the target', 'Every one'], ['Complaints and adverse events', 'Logged and reviewed monthly, per 100 members']]],
-    ['Health', [['ApoB or non-HDL cholesterol', 'Mean change, and the share at their clinician’s target'], ['HbA1c', 'Mean change; members moved out of the prediabetes range'], ['Systolic blood pressure', 'Mean change; the share under their target'], ['Waist', 'Mean change in cm'], ['Fitness (VO2max or a walk test)', 'Mean change, same method each time'], ['Grip strength', 'Mean change in kg'], ['Guideline cancer screening', 'The share up to date']]]
-  ];
-  // [key, names it can appear under, label, unit, better direction: -1 lower, 1 higher, 0 no direction]
-  const MK = [['apob', ['apob', 'apo b', 'apolipoprotein b'], 'ApoB', 'mg/dL', -1], ['ldl', ['ldl', 'ldl-c', 'ldl cholesterol'], 'LDL cholesterol', 'mg/dL', -1], ['nonhdl', ['non-hdl', 'nonhdl', 'non hdl', 'non-hdl cholesterol'], 'Non-HDL cholesterol', 'mg/dL', -1],
-    ['hdl', ['hdl', 'hdl-c', 'hdl cholesterol'], 'HDL cholesterol', 'mg/dL', 1], ['tg', ['tg', 'triglycerides', 'trig'], 'Triglycerides', 'mg/dL', -1], ['a1c', ['hba1c', 'a1c', 'hb a1c', 'haemoglobin a1c', 'hemoglobin a1c'], 'HbA1c', '%', -1],
-    ['glucose', ['glucose', 'fasting glucose', 'fbg'], 'Fasting glucose', 'mg/dL', -1], ['sbp', ['sbp', 'systolic', 'systolic bp', 'sys'], 'Systolic blood pressure', 'mmHg', -1], ['dbp', ['dbp', 'diastolic', 'diastolic bp', 'dia'], 'Diastolic blood pressure', 'mmHg', -1],
-    ['waist', ['waist', 'waist cm', 'waist circumference'], 'Waist', 'cm', -1], ['fat', ['body fat', 'fat %', 'bodyfat', 'body fat %'], 'Body fat', '%', -1], ['weight', ['weight', 'body weight'], 'Weight', '', 0], ['bmi', ['bmi'], 'BMI', '', 0],
-    ['crp', ['crp', 'hs-crp', 'hscrp', 'hs crp'], 'hs-CRP', 'mg/L', -1], ['rhr', ['rhr', 'resting hr', 'resting heart rate'], 'Resting heart rate', 'bpm', -1], ['vo2', ['vo2', 'vo2max', 'vo2 max'], 'VO2max', 'mL/kg/min', 1],
-    ['grip', ['grip', 'grip strength'], 'Grip strength', 'kg', 1], ['gait', ['gait', 'gait speed', 'walking speed'], 'Walking speed', 'm/s', 1], ['lpa', ['lpa', 'lp(a)', 'lipoprotein(a)'], 'Lp(a)', '', 0]];
-  const mkOf = (raw) => { const s = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' '); const m = MK.find((x) => x[1].includes(s)); return m ? { k: m[0], label: m[2], unit: m[3], dir: m[4] } : { k: 'x:' + s, label: String(raw).trim().slice(0, 40) || 'Unnamed', unit: '', dir: 0 }; };
-  const BAD_COL = /name|e-?mail|phone|mobile|address|street|zip|post ?code|birth|\bdob\b|\bmrn\b|\bssn\b|social security|nhs number|passport|licen[cs]e/i;
-  function parseCohort(text) {
-    const rows = OS.office && OS.office.csvRows ? OS.office.csvRows(text) : String(text || '').split(/\r?\n/).map((l) => l.split(',').map((c) => c.trim())).filter((r) => r.some((c) => c));
-    if (rows.length < 2) return { err: 'Myo needs a header row and at least one row of values.' };
-    const head = rows[0].map((h) => String(h).trim()), low = head.map((h) => h.toLowerCase());
-    const bad = head.find((h) => BAD_COL.test(h));
-    if (bad) return { err: `This file has a column that could identify people (“${bad.slice(0, 40)}”). Remove it and try again: Myo only needs a code, the marker and the two values.` };
-    if (rows.some((r) => r.some((c) => /@/.test(c)))) return { err: 'This file contains something that looks like an email address. Remove it and try again.' };
-    const num = (v) => { const x = Number(String(v).replace(',', '.').replace(/[^0-9.+-]/g, '')); return v !== '' && v != null && Number.isFinite(x) ? x : null; };
-    const out = {}, add = (mk, b, a) => { const m = mkOf(mk); const o = out[m.k] || (out[m.k] = { ...m, pairs: [], dropped: 0 }); if (b == null) return; if (a == null) o.dropped++; else o.pairs.push([b, a]); };
-    const iM = low.findIndex((h) => /^(marker|test|measure|biomarker|analyte)$/.test(h)), iB = low.findIndex((h) => /^(before|baseline|pre|start|first)$/.test(h)), iA = low.findIndex((h) => /^(after|follow-?up|post|end|last|12 ?m(onths?)?)$/.test(h));
-    if (iM >= 0 && iB >= 0 && iA >= 0) rows.slice(1).forEach((r) => add(r[iM], num(r[iB]), num(r[iA])));
-    else {
-      const pre = /^(.*?)[\s_-]*(before|baseline|pre|start)$/i, post = /^(.*?)[\s_-]*(after|follow-?up|post|end|12 ?m)$/i, pairs = [];
-      head.forEach((h, i) => { const m = h.match(pre); if (!m) return; const j = head.findIndex((x) => { const n = x.match(post); return n && n[1].toLowerCase() === m[1].toLowerCase(); }); if (j >= 0) pairs.push([m[1], i, j]); });
-      if (!pairs.length) return { err: 'Myo couldn’t find the columns. Use either “marker, before, after” (one row per member and marker) or pairs like “ApoB before, ApoB after”.' };
-      rows.slice(1).forEach((r) => pairs.forEach(([mk, i, j]) => add(mk, num(r[i]), num(r[j]))));
-    }
-    const list = Object.values(out).filter((o) => o.pairs.length || o.dropped);
-    if (!list.length) return { err: 'No numbers were found under before and after.' };
-    return { list: list.map(stats), rows: rows.length - 1 };
-  }
-  function stats(o) {
-    const n = o.pairs.length, mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1), diffs = o.pairs.map(([b, a]) => a - b);
-    const r = { ...o, n, before: mean(o.pairs.map((p) => p[0])), after: mean(o.pairs.map((p) => p[1])), change: mean(diffs), ci: null, improved: null };
-    if (n >= 2) { let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, B = []; for (let i = 0; i < 2000; i++) { let s = 0; for (let j = 0; j < n; j++) s += diffs[Math.floor(rnd() * n)]; B.push(s / n); } B.sort((p, q) => p - q); r.ci = [B[100], B[1899]]; }
-    if (o.dir) r.improved = diffs.filter((x) => x * o.dir > 0).length;
-    const clear = r.ci && (r.ci[0] > 0 || r.ci[1] < 0);
-    r.v = n < 10 ? ['muted', 'Too few to say'] : !clear ? ['muted', 'No clear change'] : !o.dir ? ['warn', 'Clear change'] : r.change * o.dir > 0 ? ['good', 'Clear improvement'] : ['bad', 'Clear worsening'];
-    return r;
-  }
-  function exampleCsv() {
-    let seed = 2026; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, norm = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd());
-    const M = [['ApoB', 108, 20, -8, 11, 0], ['HbA1c', 5.8, 0.4, -0.15, 0.25, 1], ['Systolic', 133, 12, -5, 9, 0], ['VO2max', 31, 6, 2, 3, 1], ['Grip', 34, 8, 1, 3, 0]], L = ['member,marker,before,after'];
-    for (let i = 1; i <= 30; i++) M.forEach(([n, mu, sd, dm, dsd, dp]) => { const b = mu + sd * norm(), a = i > 26 ? '' : (b + dm + dsd * norm()).toFixed(dp); L.push(`M${String(i).padStart(3, '0')},${n},${b.toFixed(dp)},${a}`); });
-    return L.join('\n');
-  }
-  const fmt = (x) => (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2));
-  const sgn = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x));
-  function outcomesTab() {
-    const R = C.cohort, dropped = R ? R.list.reduce((s, o) => s + o.dropped, 0) : 0;
-    const table = R ? `<div class="tbl-wrap"><table class="tbl compact lc-tbl"><caption class="sr">Before and after by marker</caption><thead><tr><th scope="col">Marker</th><th scope="col" class="num">Members</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change (90% interval)</th><th scope="col" class="num">Improved</th><th scope="col">Verdict</th></tr></thead>
-      <tbody>${R.list.map((o) => `<tr><th scope="row">${esc(o.label)}${o.unit ? ` <span class="muted small">${esc(o.unit)}</span>` : ''}</th><td class="num">${o.n}</td><td class="num">${o.n ? fmt(o.before) : '—'}</td><td class="num">${o.n ? fmt(o.after) : '—'}</td>
-        <td class="num">${o.n ? `${sgn(o.change)}${o.ci ? ` <span class="muted small">(${sgn(o.ci[0])} to ${sgn(o.ci[1])})</span>` : ''}` : '—'}</td><td class="num">${o.improved != null && o.n ? `${Math.round((o.improved / o.n) * 100)}%` : '—'}</td><td>${pill(o.v[0], o.v[1])}</td></tr>`).join('')}</tbody></table></div>
-      <h3 class="lc-h3">Before you share these numbers</h3><ul class="lc-caveats small">
-        <li><b>No comparison group.</b> A before-and-after change can’t show the program caused it. Seasons, other care and medicine changes move numbers too.</li>
-        <li><b>Regression to the mean.</b> People often join when a number is at its worst, so part of any fall would have happened anyway. Measuring twice before starting, or comparing with members who waited, helps.</li>
-        ${dropped ? `<li><b>Drop-outs.</b> ${dropped} value${dropped === 1 ? ' has' : 's have'} a before but no after. If those members left the program, the results above may look better than the truth.</li>` : ''}
-        <li><b>Same method.</b> Re-test at the same lab, the same time of day and under the same conditions, or the change may be the method.</li></ul>
-      <div class="row"><button class="btn ghost sm" data-act="lc-cohort-clear">Clear results</button></div>` : '';
-    return `<section class="card"><div class="card-h"><h2>Measures that show a program works</h2></div>
-      ${KPIS.map(([g, list]) => `<h3 class="lc-h3">${esc(g)}</h3><ul class="tl-mini lc-kpi">${list.map(([m, t]) => `<li><b>${esc(m)}</b><span class="small muted">${esc(t)}</span></li>`).join('')}</ul>`).join('')}
-      <p class="fine">Targets are suggestions. Pick a few, measure them the same way for everyone, and report them with the drop-outs.</p></section>
-      <section class="card"><div class="card-h"><h2>Check a cohort’s results</h2></div>
-      <p class="small">Load a de-identified file of before and after values: either <code>member, marker, before, after</code> (one row each), or pairs of columns like <code>ApoB before, ApoB after</code>. The file is read on this device and never saved or sent. Files with names, emails, birth dates or record numbers are refused.</p>
-      <div class="row"><label class="btn sm lc-file">${icon('upload', 14)} Choose a CSV file<input type="file" class="sr" accept=".csv,.tsv,.txt" data-change="lc-cohort-file"></label><button class="btn ghost sm" data-act="lc-cohort-example">Load a made-up example</button></div>
-      ${C.cohortErr ? `<p class="lc-err small" role="alert">${esc(C.cohortErr)}</p>` : ''}
-      ${R && R.example ? '<p class="small muted">Made-up example: 30 members, 4 of whom left before re-testing.</p>' : ''}
-      ${table}</section>`;
-  }
-
-  /* ── tab: claims check ── */
-  // [key, rule, label, why, try instead]
-  const RULES = [
-    ['disease', /\b(cure[sd]?|curing|treat(s|ed|ing)?|heal(s|ed|ing)?|prevent(s|ed|ing)?|reverse[sd]?|reversing|eliminat\w*)\b[^.!?]{0,60}\b(diabetes|cancers?|alzheimer'?s|dementia|heart disease|arthritis|depression|autoimmune|diseases?|illness(es)?)\b/gi, 'Disease claim', 'Saying a service treats, cures or prevents a disease needs strong evidence, usually well-run human trials, and can turn a test or product into a regulated medical one.', 'Describe what you measure and the support you give: “We measure blood sugar control and help you work on it with your doctor.”'],
-    ['aging', /\b(revers\w*|turn(s|ing)? back|stop(s|ping)?|slow(s|ing)? down)\b[^.!?]{0,30}\b(aging|ageing|your (biological )?(age|clock))\b|\badd(s|ing)? (\d+ )?(healthy )?years\b|\blive longer\b/gi, 'Aging or lifespan claim', 'No test or program has been shown in trials to reverse aging or add years to a healthy person’s life.', '“Track markers linked to healthy aging, such as fitness, strength and blood pressure.”'],
-    ['early', /\b\d+\s*\+?\s*years? (before|earlier)\b|\bbefore (you get sick|symptoms( appear)?|it'?s too late)\b|\bearly detection\b|\bdetect\w* (it |them |problems |disease )?(early|sooner|years)\b|\bcatch(es)? (it|disease|problems|issues) early\b|\bwaits? until you(’|')?re sick\b/gi, 'Early-detection claim', 'Promising to find disease early implies screening benefit. Most tests in longevity programs haven’t been shown to lower illness or death, and false positives cause harm.', '“Results are reviewed by our clinician, who explains what they mean and what they don’t.”'],
-    ['stat', /\b\d{1,3}(\.\d+)?\s?%|\b\d+\s+(in|of|out of)\s+\d+\b|\+\s?\d[\d,.]*\s+[a-z]+/gi, 'Statistic', 'Every number needs a source a reader can check, and the source must say what you say, about people like your members.', 'Cite the study next to the number, or drop the number.'],
-    ['proven', /\b(clinically|scientifically|medically) (proven|tested|validated)\b|\bdoctor[- ]recommended\b|\bFDA[- ](approved|cleared|registered)\b|\bevidence[- ]based\b/gi, 'Proof or approval claim', 'These words promise a level of evidence or regulatory status. They must be literally true for this exact test or service.', 'Name the evidence: “Recommended by the US Preventive Services Task Force for adults 45 to 75.”'],
-    ['absolute', /\b(guarantee[sd]?|no side effects|completely safe|100\s?% safe|risk[- ]free|never fails|miracle|breakthrough|secret)\b/gi, 'Absolute promise', 'Absolute words promise results that no health service can guarantee.', 'Describe the usual range of results, including people who don’t improve.'],
-    ['detox', /\b(detox\w*|toxins?|toxic load|heavy metals?|cleanse|chelat\w*|free radicals?)\b/gi, 'Detox or toxin claim', 'Claims about toxins and heavy metals need a validated blood or urine test and a real exposure; “detox” treatments for people without poisoning aren’t supported.', 'Offer exposure testing only when there’s a reason, ordered and read by a clinician.'],
-    ['story', /\b(patients?|clients?|members?) (discover|found|report|say|lost|gained|reversed|feel)\w*\b|\btestimonials?\b|\b(\d[\d,.]*\+?|thousands of|hundreds of) (patients|clients|members)\b/gi, 'Testimonial or typical result', 'Stories and counts imply typical results. If most people don’t get that result, you must say what is typical.', '“Results vary. In our last 100 members, the median change in blood pressure was …”'],
-    ['dna', /\b(DNA|genes?|genetic|genome|epigenetic)\b[^.!?]{0,60}\b(personali[sz]ed|tailored|optimi[sz]\w*|predispositions?|longevity)\b|\b(personali[sz]ed|tailored)\b[^.!?]{0,40}\b(DNA|genes?|genetic)\b/gi, 'Genetic personalisation claim', 'Common gene variants explain little of most traits, and plans built on them haven’t been shown to work better.', '“We look at family history and, when it’s indicated, clinical genetic tests with counselling.”'],
-    ['disparage', /\b(conventional|traditional|regular|standard|mainstream|most) (medicine|doctors?|care|check-?ups?|tests?)\b[^.!?]{0,60}\b(waits?|fails?|miss(es)?|ignores?|too late|until you)\b/gi, 'Knocks standard care', 'Implying members can skip their own doctor or guideline screening can cause harm and draws regulators’ attention.', '“We work alongside your own doctor and keep them informed with your consent.”'],
-    ['complete', /\b(complete|full|whole|entire) (picture|map|photo|view) of (your )?(biology|health|body)\b|\b\d{2,}\+? biomarkers\b|\bhundreds of (tests|markers|biomarkers)\b/gi, 'Completeness claim', 'More tests aren’t a fuller picture: each extra test adds false positives, and no panel covers all of biology.', '“A panel of tests chosen for your history and goals.”']
-  ];
-  const EXAMPLE_COPY = 'Conventional medicine waits until you’re sick. We measure first. Our complete picture of your biology covers 120 biomarkers and finds problems 10 years before symptoms. 9 out of 10 members feel more energy in 30 days. Our detox protocol clears heavy metals and free radicals, and your DNA-personalized plan can reverse your biological age. Clinically proven and 100% safe.';
-  function checkClaims(text) {
-    const t = String(text || '').slice(0, 20000), sents = []; let i = 0;
-    t.split(/(?<=[.!?])\s+|\n+/).forEach((s) => { const at = t.indexOf(s, i); sents.push([at, at + s.length, s]); i = at + s.length; });
-    const found = [];
-    RULES.forEach(([k, re, label, why, alt]) => { re.lastIndex = 0; for (const m of t.matchAll(re)) { const s = sents.find(([a, b]) => m.index >= a && m.index < b) || [0, t.length, t]; found.push({ k, label, why, alt, hit: m[0], at: m.index, sent: s[2], off: m.index - s[0] }); } });
-    found.sort((a, b) => a.at - b.at);
-    const seen = new Set(); return found.filter((f) => { const key = f.k + '|' + f.at; if (seen.has(key)) return false; seen.add(key); return true; });
-  }
-  function claimsTab() {
-    const F = C.found;
-    const mark = (f) => `${esc(f.sent.slice(0, f.off))}<mark>${esc(f.hit)}</mark>${esc(f.sent.slice(f.off + f.hit.length))}`;
-    const groups = F ? RULES.map(([k, , label]) => [k, label, F.filter((f) => f.k === k)]).filter((g) => g[2].length) : [];
-    return `<form class="card" data-submit="lc-claims"><div class="card-h"><h2>Check marketing copy</h2></div>
-      <label class="lc-claims-l">Paste a web page, ad, email or brochure text<textarea name="t" rows="7" maxlength="20000" placeholder="Paste your copy here">${esc(C.claims)}</textarea></label>
-      <div class="row"><button class="btn sm">Check the copy</button><button type="button" class="btn ghost sm" data-act="lc-claims-example">Try a made-up example</button>${C.claims ? '<button type="button" class="btn ghost sm" data-act="lc-claims-clear">Clear</button>' : ''}</div>
-      <p class="fine">Checked on this device and not saved. Rules follow the FTC’s <a href="${FTC_HEALTH}" target="_blank" rel="noopener">Health Products Compliance Guidance</a>. A clean result doesn’t mean the copy is compliant; this isn’t legal advice, so have a qualified reviewer sign off.</p></form>
-      ${F ? `<section class="card"><div class="card-h"><h2>${F.length ? `${F.length} thing${F.length === 1 ? '' : 's'} to check` : 'Nothing flagged'}</h2>${pill(F.length ? 'warn' : 'good', F.length ? `${groups.length} kind${groups.length === 1 ? '' : 's'}` : 'Clean by these rules')}</div>
-        ${groups.map(([k, label, list]) => `<div class="lc-claim"><h3 class="lc-h3">${esc(label)}</h3><p class="small">${esc(list[0].why)}</p>
-          <ul class="lc-hits small">${list.map((f) => `<li>${mark(f)}</li>`).join('')}</ul><p class="small"><b>Try instead.</b> ${esc(list[0].alt)}</p></div>`).join('')}</section>` : ''}`;
-  }
-
-  /* ── tab: economics ── */
-  const MONEY = [['price', 'Program price per member ($)', 0, 100000], ['months', 'Program length (months)', 0, 24], ['tests', 'Lab and test costs per member ($)', 0, 50000], ['clinH', 'Clinician hours per member', 0, 100], ['clinR', 'Clinician cost per hour ($)', 0, 2000],
-    ['coachH', 'Coach hours per member', 0, 200], ['coachR', 'Coach cost per hour ($)', 0, 1000], ['fees', 'Payment fees (%)', 0, 20], ['myo', 'Myo cost per member a month ($)', 0, 1000], ['monthly', 'Membership after the program ($ a month)', 0, 10000],
-    ['keep', 'Members who keep the membership each month (%)', 0, 100], ['fixed', 'Fixed costs a month ($)', 0, 10000000], ['newpm', 'New members a month', 0, 100000]];
-  function econ(m) {
-    const v = (k) => (Number.isFinite(+m[k]) ? +m[k] : 0), price = v('price'); if (!price) return null;
-    const months = v('months') || 3, fee = v('fees') / 100, direct = v('tests') + v('clinH') * v('clinR') + v('coachH') * v('coachR') + price * fee + v('myo') * months;
-    const contrib = price - direct, mc = v('monthly') * (1 - fee) - v('myo'), r = Math.min(1, v('keep') / 100), rest = Math.max(0, 12 - months);
-    const expMonths = v('monthly') ? (r >= 1 ? rest : (r * (1 - r ** rest)) / (1 - r)) : 0;
-    const year = contrib + mc * expMonths, fixed = v('fixed'), newpm = v('newpm');
-    return { direct, contrib, margin: contrib / price, mc, expMonths, year, breakeven: fixed && contrib > 0 ? Math.ceil(fixed / contrib) : null, monthly: newpm ? newpm * contrib - fixed : null, fixed, newpm };
-  }
-  const usd = (x) => `${x < 0 ? '−' : ''}$${Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
-  function moneyTab() {
-    const d = data(), E = econ(d.money);
-    return `<section class="card"><div class="card-h"><h2>Program economics</h2></div>
-      <div class="tl-form">${MONEY.map(([k, l, lo, hi]) => `<label>${esc(l)}<input type="number" min="${lo}" max="${hi}" step="any" inputmode="decimal" value="${d.money[k] != null ? esc(String(d.money[k])) : ''}" data-change="lc-money" data-k="${k}"></label>`).join('')}</div>
-      <p class="fine">Myo has no price for organizations yet; leave its line blank or enter a figure to test. Program length defaults to 3 months.</p></section>
-      <section class="card"><div class="card-h"><h2>Per member</h2></div>
-      ${E ? `<div class="lc-kpis"><div><b class="num">${usd(E.direct)}</b><span class="small muted">Direct cost</span></div><div><b class="num">${usd(E.contrib)}</b><span class="small muted">Contribution</span></div><div><b class="num">${Math.round(E.margin * 100)}%</b><span class="small muted">Margin</span></div><div><b class="num">${usd(E.year)}</b><span class="small muted">12-month value</span></div></div>
-        <ul class="tl-mini small">${E.mc && E.expMonths ? `<li><b>Membership</b><span class="muted">${usd(E.mc)} a month after fees and Myo, about ${E.expMonths.toFixed(1)} paid months in the first year</span></li>` : ''}
-        ${E.breakeven != null ? `<li><b>Break-even</b><span class="muted">${E.breakeven} new member${E.breakeven === 1 ? '' : 's'} a month cover ${usd(E.fixed)} of fixed costs from program fees alone</span></li>` : E.fixed && E.contrib <= 0 ? '<li><b>Break-even</b><span class="muted">Each program loses money before fixed costs, so no number of members covers them</span></li>' : ''}
-        ${E.monthly != null ? `<li><b>A month at ${E.newpm} new member${E.newpm === 1 ? '' : 's'}</b><span class="muted">${usd(E.monthly)} after fixed costs, before membership income</span></li>` : ''}</ul>` : '<p class="small muted">Enter a program price to see the numbers.</p>'}
-      <p class="fine">Arithmetic on your numbers, not financial advice. Inputs stay on this device.</p></section>`;
-  }
-
-  /* ── tab: work with Myo ── */
-  const OFFERS = [['audit', 'Program audit', 'Grade your tests and services, find the gaps, and get a Word report. On this page today, free.', 'live'], ['claims', 'Claims check', 'An on-device check of marketing copy against the FTC’s guidance; a qualified reviewer still signs off.', 'live'],
-    ['ops', 'Operations playbook', 'The member journey and must-haves as a checklist and a Word document.', 'live'], ['member', 'Myo for your members', 'Each member keeps their record, plan, reminders and progress in Myo, and can share a FHIR export or a printable chart with your clinician.', 'pilot'],
-    ['outcomes', 'Outcomes reporting', 'The cohort check on this page today; a group dashboard from members who opt in is in design.', 'design'], ['pilot', '90-day pilot', 'A defined group of members, success measures chosen from the Outcomes tab, and a written review at the end.', 'pilot']];
-  const OST = { live: ['good', 'Available now'], pilot: ['good', 'Ready to pilot'], design: ['muted', 'In design'] };
-  const TYPES = ['Longevity clinic', 'Diagnostic or deep-health program', 'Concierge or direct primary care practice', 'Med spa or wellness center', 'Lab or testing company', 'Coach network', 'Employer or insurer program', 'Other'];
-  function engageTab() {
-    const d = data(), q = d.req, want = new Set(Array.isArray(q.want) ? q.want : []);
-    return `<div class="tl-grid">${OFFERS.map(([k, n, t, s]) => `<section class="card tl-card"><div class="card-h"><h3>${esc(n)}</h3>${pill(OST[s][0], OST[s][1])}</div><p class="small">${esc(t)}</p>${k === 'member' ? `<div class="row">${linkBtn('adopt')}</div>` : ''}</section>`).join('')}</div>
-      <section class="card"><div class="card-h"><h2>What Myo won’t do</h2></div><ul class="lc-caveats small">
-        <li>Diagnose, order tests or run a lab.</li><li>Sell or recommend supplements, medicines or treatments.</li><li>Endorse, rank or refer members to a clinic.</li>
-        <li>Sign a HIPAA business associate agreement yet; that’s planned with the hosted record.</li><li>Give legal, regulatory or financial advice.</li><li>See a member’s data unless the member shares it.</li></ul></section>
-      <form class="card" data-submit="lc-req"><div class="card-h"><h2>Ask about working with Myo</h2></div>
-        <div class="tl-form"><label>Company<input name="co" maxlength="80" required value="${esc(q.co || '')}"></label>
-        <label>Type<select name="type">${TYPES.map((t) => `<option${q.type === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-        <label>Country or region<input name="region" maxlength="60" value="${esc(q.region || '')}"></label>
-        <label>Members a year<input name="n" type="number" min="0" max="10000000" inputmode="numeric" value="${q.n != null ? esc(String(q.n)) : ''}"></label></div>
-        <fieldset class="lc-fs"><legend>Interested in</legend><div class="tl-opts">${OFFERS.map(([k, n]) => `<label class="tl-opt"><input type="checkbox" name="want" value="${k}"${want.has(k) ? ' checked' : ''}> ${esc(n)}</label>`).join('')}</div></fieldset>
-        <label class="lc-claims-l">Anything else<textarea name="note" rows="3" maxlength="1000">${esc(q.note || '')}</textarea></label>
-        <div class="row"><button class="btn sm">${inbox() ? 'Email the request' : 'Copy the request'}</button></div>
-        <p class="fine">${inbox() ? 'Opens your email app with the request filled in.' : 'Copies the request so you can paste it into an email; no inbox is set up yet.'} The draft stays on this device. Only counts from your audit are added, never member data.</p></form>
-      ${C.reqText ? `<section class="card"><div class="card-h"><h2>Your request</h2></div><pre class="lc-pre small">${esc(C.reqText)}</pre></section>` : ''}`;
-  }
-  function reqText(q, d) {
-    const A = audit(d), L = ['Myo consulting request', `Company: ${q.co}`, `Type: ${q.type}`];
-    if (q.region) L.push(`Region: ${q.region}`); if (q.n != null) L.push(`Members a year: ${q.n}`);
-    if (q.want.length) L.push(`Interested in: ${q.want.map((k) => (OFFERS.find((o) => o[0] === k) || [k, k])[1]).join(', ')}`);
-    if (A.all.length) L.push(`Program audit so far: ${A.all.length} items (keep ${A.keep.length}, research grade ${A.label.length}, rethink ${A.rethink.length}; ${A.gaps.length} core measures missing)`);
-    if (q.note) L.push('', q.note); L.push('', `Sent from Myo ${OS.VERSION || ''} on ${dayKey()}.`);
-    return L.join('\n');
-  }
-
-  /* ── page ── */
-  function summary() { const d = data(), A = audit(d); return d.picks.length ? { items: A.all.length, keep: A.keep.length, research: A.label.length, rethink: A.rethink.length, gaps: A.gaps.length } : null; }
-  function status() { const d = data(); return d.picks.length ? [`${d.picks.length} item${d.picks.length === 1 ? '' : 's'} audited`, 'good'] : ['For longevity companies', 'muted']; }
-  const TABS = [['audit', 'Program audit'], ['journey', 'Member journey'], ['outcomes', 'Outcomes'], ['claims', 'Claims check'], ['money', 'Economics'], ['engage', 'Work with Myo']];
-  OS.register('consult', {
-    title: 'Longevity consulting', icon: 'consult',
-    render() {
-      const tab = TABS.some((x) => x[0] === C.tab) ? C.tab : 'audit';
-      const body = tab === 'journey' ? journeyTab() : tab === 'outcomes' ? outcomesTab() : tab === 'claims' ? claimsTab() : tab === 'money' ? moneyTab() : tab === 'engage' ? engageTab() : auditTab();
-      return `${OS.ui.head('For longevity companies', 'Longevity consulting', 'Myo as a consulting tool for longevity clinics, programs and their operations: grade what you offer, run the member journey, show outcomes honestly, check your claims and plan the numbers.', `${linkBtn('adopt')}${linkBtn('partners')}`)}
-        <div class="seg kt-tabs" role="tablist" aria-label="Longevity consulting">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="lc-tab" data-t="${k}">${l}</button>`).join('')}</div>
-        ${body}
-        <p class="fine">Myo doesn’t diagnose or treat, and nothing here is legal, regulatory or financial advice; have qualified professionals confirm decisions. No company is named or endorsed. Ticks and inputs stay on this device; pasted copy and cohort files are read in memory and never saved.</p>`;
-    }
-  });
-
-  OS.act('lc-tab', (el) => { C.tab = el.dataset.t; OS.render(); window.scrollTo({ top: 0 }); });
-  OS.act('lc-grp', (el) => { C.grp = el.dataset.g; OS.render(); });
-  OS.change('lc-name', (el) => { const d = data(); d.name = String(el.value || '').trim().slice(0, 80); write(d); OS.render(); });
-  OS.change('lc-pick', (el) => { const d = data(), s = new Set(d.picks); if (el.checked) s.add(el.dataset.k); else s.delete(el.dataset.k); d.picks = [...s]; write(d); OS.render(); });
-  OS.act('lc-example', () => { const d = data(); d.picks = ['t:lipids', 't:a1c', 't:crp', 't:inflam', 't:skinscan', 't:oxstress', 't:snp', 't:clock', 't:vitd', ...(byS('ivdrip') ? ['s:ivdrip'] : []), ...(byS('irsauna') ? ['s:irsauna'] : [])]; if (!d.name) d.name = 'Example deep-health program'; write(d); OS.render(); OS.toast('Ticked a typical program; change any tick'); });
-  OS.act('lc-clear', () => { const d = data(); d.picks = []; d.name = ''; write(d); OS.render(); OS.toast('Ticks cleared'); });
-  OS.act('lc-audit-word', () => { const d = data(), A = audit(d); if (!A.all.length || !OS.office) { OS.toast('Word export isn’t available in this build'); return; } OS.office.save(`myo-program-audit-${dayKey()}.docx`, OS.office.docx(auditBlocks(d, A), `Program audit${d.name ? `: ${d.name}` : ''}`)); });
-  OS.act('lc-audit-copy', () => { const d = data(), A = audit(d); if (A.all.length) copy(auditPlain(d, A), 'Audit copied'); });
-  OS.change('lc-op', (el) => { const d = data(); if (el.checked) d.ops[el.dataset.k] = true; else delete d.ops[el.dataset.k]; write(d); OS.render(); });
-  OS.act('lc-play-word', () => { if (!OS.office) { OS.toast('Word export isn’t available in this build'); return; } OS.office.save(`myo-longevity-playbook-${dayKey()}.docx`, OS.office.docx(playBlocks(data()), 'Member journey and operating must-haves')); });
-  OS.change('lc-cohort-file', async (el) => {
-    const f = el.files && el.files[0]; el.value = ''; if (!f) return;
-    if (f.size > 5e6) { C.cohort = null; C.cohortErr = 'That file is over 5 MB. Split it or keep only the marker columns.'; OS.render(); return; }
-    let text = ''; try { text = await f.text(); } catch { C.cohortErr = 'Couldn’t read that file.'; OS.render(); return; }
-    const R = parseCohort(text); C.cohort = R.err ? null : R; C.cohortErr = R.err || ''; OS.render();
-  });
-  OS.act('lc-cohort-example', () => { const R = parseCohort(exampleCsv()); R.example = true; C.cohort = R; C.cohortErr = ''; OS.render(); });
-  OS.act('lc-cohort-clear', () => { C.cohort = null; C.cohortErr = ''; OS.render(); });
-  OS.act('lc-claims', (f, e) => { if (e) e.preventDefault(); C.claims = String(new FormData(f).get('t') || '').slice(0, 20000); C.found = C.claims.trim() ? checkClaims(C.claims) : null; OS.render(); });
-  OS.act('lc-claims-example', () => { C.claims = EXAMPLE_COPY; C.found = checkClaims(C.claims); OS.render(); });
-  OS.act('lc-claims-clear', () => { C.claims = ''; C.found = null; OS.render(); });
-  OS.change('lc-money', (el) => { const d = data(), lim = MONEY.find((x) => x[0] === el.dataset.k); if (!lim) return; const v = el.value === '' ? null : Number(el.value); d.money[el.dataset.k] = v != null && Number.isFinite(v) ? Math.min(lim[3], Math.max(lim[2], v)) : null; write(d); OS.render(); });
-  OS.act('lc-req', async (f, e) => {
-    if (e) e.preventDefault();
-    const fd = new FormData(f), n = fd.get('n') === '' ? null : Number(fd.get('n'));
-    const q = { co: String(fd.get('co') || '').trim().slice(0, 80), type: TYPES.includes(fd.get('type')) ? fd.get('type') : 'Other', region: String(fd.get('region') || '').trim().slice(0, 60), n: Number.isFinite(n) && n >= 0 ? Math.round(n) : null, want: fd.getAll('want').map(String).filter((k) => OFFERS.some((o) => o[0] === k)), note: String(fd.get('note') || '').trim().slice(0, 1000) };
-    if (!q.co) { OS.toast('Add the company name'); return; }
-    const d = data(); d.req = q; write(d); C.reqText = reqText(q, d); OS.render();
-    const to = inbox(); if (to) { location.href = `mailto:${to}?subject=${encodeURIComponent(`Myo consulting request: ${q.co}`)}&body=${encodeURIComponent(C.reqText)}`; return; }
-    copy(C.reqText, 'Request copied: paste it into an email');
-  });
-
-  OS.consult = { KEY, read, write, TESTS, RULES, audit: () => audit(data()), parseCohort, checkClaims, econ, summary, status };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+/* Myo page scripts, bundle 6: 23 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[6] = [[4,"lifeos.js"],[194,"twinsec.js"],[933,"strap.js"],[994,"metab.js"],[1310,"breathlab.js"],[1589,"liftcoach.js"],[1887,"reach.js"],[2107,"cells.js"],[2465,"pathdata.js"],[3730,"pathways.js"],[3882,"twinlive.js"],[4118,"cnslab.js"],[4507,"rigcore.js"],[4771,"rig.js"],[4963,"dashboard.js"],[5315,"techlab.js"],[5686,"genome.js"],[6386,"config.js"],[6406,"auth.js"],[6704,"roles.js"],[6871,"analytics.js"],[7040,"look.js"],[7111,"boot.js"]];
 try {
 /* ═══ MYO — LIFE OS: one operating system for the body and the rest of life, from the first cell to after death ═══
    The layer that ties every page together. Four views:
@@ -4942,6 +4504,462 @@ try {
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
+/* ═══ MYO — MACHINE ENGINE: the calculations and rules behind Nerve to machine (js/rig.js), with no screens and nothing stored ═══
+   Recordings  · one file format for a machine and body sensors on one clock (time_s, force_left_n, force_right_n, position_m
+                 or angle_rad, emg*_uv, eeg*_uv, ecog*_uv or
+                 lfp*_uv, meg*_ft, hbo*_um), clock matching from shared marks, load cell calibration
+   A set       · reps found from position, then speed, force, work, power, time under tension, left-right share, force by
+                 part of the range, muscle signal per rep
+   Brain and nerve · steady-hold test (force steadiness, muscle-to-force delay, coherence between brain and muscle signals
+                 with a corrected 95% limit), motor unit firing from a decomposed high-density file, voluntary activation
+   Next set    · decide(): load, reps, rest and bias from the set, the goal and today's state, with its reasons
+   Safety      · RIGHTS (what each signal may ask for), validate() for messages and gate(), the reference for the check the
+                 machine itself must run. The gate is a design reference, not certified safety software.
+   Numbers marked "start" are starting values to be tested on the first machines, not proven thresholds. */
+(function () {
+  'use strict';
+  const mean = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : NaN; };
+  const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - m) ** 2; return Math.sqrt(s / (a.length - 1)); };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), fin = (v) => typeof v === 'number' && Number.isFinite(v);
+  const pct = (a, p) => { const b = Float64Array.from(a).sort(); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
+  const maxOf = (a) => { let m = -Infinity; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; };
+
+  /* ── the machines. assist: the stack helps the lift, so less of it is harder. drive: who changes the load ── */
+  const MACHINES = [
+    { id: 'aps', n: 'APS Machine', what: 'Assisted pistol squat', assist: true, first: 'ecc', turn: false, drive: 'manual', minRom: 0.1, bias: ['Side', 'Lowering speed', 'Part of the range'],
+      need: [['Force', 'A load cell under each foot position, and one in line with the assist cable', false], ['Position', 'LiDAR is on the parts list. Add an encoder on the stack for clean speed', true], ['Load in use', 'Magnet and Hall sensor on the stack pin', false], ['Screen', 'On the parts list', true], ['Controller, clock and radio', 'Real-time controller with a shared sync line', false]] },
+    { id: 'iso', n: 'ISO Flow', what: 'Rotational T-bar with a weight stack', assist: false, first: 'con', turn: true, drive: 'manual', minRom: 0.3, bias: ['Turning direction', 'Return speed', 'Part of the turn'],
+      need: [['Torque', 'A torque sensor at the pivot, or a load cell in the bar at a known distance', false], ['Angle', 'An absolute encoder at the pivot', false], ['Load in use', 'Magnet and Hall sensor on the stack pin', false], ['Screen', 'On the parts list', true], ['Controller, clock and radio', 'The same board as the APS Machine', false]] },
+    { id: 'free', n: 'Dumbbells or a rack', what: 'Free weights, including Dumbbell Hangers', assist: false, first: 'ecc', turn: false, drive: 'manual', minRom: 0.1, bias: ['Side', 'Lowering speed'],
+      need: [['Force', 'A force plate under the feet, or work it out from the weight and its motion', false], ['Position', 'A bar sensor or a camera', false]] },
+    { id: 'apex', n: 'AHT Apex', what: 'Powered suit, prototype concept', assist: true, first: 'ecc', turn: false, drive: 'motor', minRom: 0.1, bias: ['Side', 'Joint', 'Lowering', 'Part of the range'],
+      need: [['Joint torque and angle', 'In the suit design', true], ['Muscle sleeves', 'In the suit design, 8 channels each', true], ['Safety controllers', 'In the suit design. The suit can refuse any request', true]] }
+  ];
+  const machine = (id) => MACHINES.find((m) => m.id === id) || MACHINES[0];
+
+  /* ── goals: speed-loss stop (%), rest (s), reps, slowest useful lowering (s). All start values ── */
+  const GOALS = [
+    { id: 'strength', n: 'Strength', vl: 20, rest: 180, reps: 5, ecc: 2 }, { id: 'muscle', n: 'Muscle size', vl: 30, rest: 120, reps: 10, ecc: 2 },
+    { id: 'power', n: 'Speed and power', vl: 10, rest: 180, reps: 4, ecc: 1 }, { id: 'skill', n: 'Control and technique', vl: 10, rest: 90, reps: 6, ecc: 3 }
+  ];
+  const goal = (id) => GOALS.find((g) => g.id === id) || GOALS[0];
+
+  /* ── what each signal may ask for. Anything not listed is refused. A brain signal can stop a set and nothing else ── */
+  const RIGHTS = { machine: ['stop', 'easier', 'harder', 'rest'], member: ['stop', 'easier', 'harder', 'rest'], emg: ['stop', 'easier', 'rest'], motion: ['stop', 'easier'], heart: ['stop', 'easier', 'rest'], eeg: ['stop'], implant: ['stop'], wrist: ['stop', 'easier', 'rest'], meg: [], light: [], sound: [], lab: [], stim: [] };
+  const BCI = ['eeg', 'ear', 'meg', 'light', 'sound', 'wrist', 'implant'];   // kinds a brain or nerve message may carry
+
+  /* ── filters and spectrum ── */
+  function lp(x, fc, fs) {   // second-order Butterworth, run forwards and backwards so nothing shifts in time
+    if (fc >= fs * 0.45) return Float64Array.from(x);
+    const k = Math.tan((Math.PI * fc) / fs), q = Math.SQRT2, a0 = 1 + q * k + k * k, b0 = (k * k) / a0, b1 = 2 * b0, a1 = (2 * (k * k - 1)) / a0, a2 = (1 - q * k + k * k) / a0;
+    const run = (u) => { const y = new Float64Array(u.length); let x1 = u[0], x2 = u[0], y1 = u[0], y2 = u[0]; for (let i = 0; i < u.length; i++) { const v = b0 * u[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = u[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+    return run(run(Float64Array.from(x)).reverse()).reverse();
+  }
+  function fft(re, im) {
+    const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let L = 2; L <= n; L <<= 1) { const a = (-2 * Math.PI) / L, h = L >> 1; for (let s = 0; s < n; s += L) for (let k = 0; k < h; k++) { const c = Math.cos(a * k), d = Math.sin(a * k), p = s + k, q = p + h, xr = re[q] * c - im[q] * d, xi = re[q] * d + im[q] * c; re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; } }
+  }
+  // magnitude-squared coherence, separate Hann windows of about a second; the limit is corrected for every frequency looked at
+  function coherence(a, b, fs, lo = 13, hi = 32) {
+    let N = 64; while (N * 2 <= fs * 1.1) N *= 2; const L = Math.floor(Math.min(a.length, b.length) / N);
+    if (L < 20) return { ok: false, why: 'A steady hold of at least 20 seconds is needed.' };
+    const H = N / 2 + 1, pa = new Float64Array(H), pb = new Float64Array(H), cr = new Float64Array(H), ci = new Float64Array(H);
+    for (let s = 0; s < L; s++) {
+      const f = (x) => { const r = new Float64Array(N), i = new Float64Array(N); let m = 0; for (let k = 0; k < N; k++) m += x[s * N + k]; m /= N; for (let k = 0; k < N; k++) r[k] = (x[s * N + k] - m) * (0.5 - 0.5 * Math.cos((2 * Math.PI * k) / (N - 1))); fft(r, i); return [r, i]; };
+      const [ar, ai] = f(a), [br, bi] = f(b);
+      for (let k = 0; k < H; k++) { pa[k] += ar[k] ** 2 + ai[k] ** 2; pb[k] += br[k] ** 2 + bi[k] ** 2; cr[k] += ar[k] * br[k] + ai[k] * bi[k]; ci[k] += ai[k] * br[k] - ar[k] * bi[k]; }
+    }
+    const df = fs / N, C = [], all = []; let pk = null;
+    for (let k = 1; k < H && k * df <= 60; k++) { const v = pa[k] && pb[k] ? (cr[k] ** 2 + ci[k] ** 2) / (pa[k] * pb[k]) : 0, q = { f: k * df, v }; all.push(q); if (q.f >= lo && q.f <= hi) { C.push(q); if (!pk || v > pk.v) pk = q; } }
+    const limit = 1 - Math.pow(0.05 / C.length, 1 / (L - 1));
+    return { ok: true, L, limit, peak: pk, linked: pk.v > limit, all };
+  }
+
+  /* ── recordings ── */
+  const COLS = [[/^time_s$/, 't'], [/^force_left_n$/, 'L'], [/^force_right_n$/, 'R'], [/^force_n$/, 'F'], [/^torque_nm$/, 'F', true], [/^position_m$/, 'x'], [/^angle_rad$/, 'x', true], [/^emg\w*_uv$/, 'emg'], [/^eeg\w*_uv$/, 'brain'], [/^meg\w*_ft$/, 'brain'], [/^(ecog|lfp|seeg)\w*_uv$/, 'brain'], [/^hbo\w*_um$/, 'light']];
+  const HEAD = 'time_s,force_left_n,force_right_n,position_m,emg_quad_uv,eeg_cz_uv';
+  function recording(T) {   // T: { names, cols } from a table reader
+    const D = { emg: [], brain: [], light: [], turn: false }, extra = [], seen = {};
+    for (let i = 0; i < T.names.length; i++) {
+      const nm = T.names[i].trim().toLowerCase(), m = COLS.find(([r]) => r.test(nm)); if (!m) { extra.push(T.names[i]); continue; }
+      if (['emg', 'brain', 'light'].includes(m[1])) D[m[1]].push({ n: nm.replace(/_(uv|ft|um)$/, '').replace(/_/g, ' '), y: T.cols[i] }); else { if (seen[m[1]]) return { ok: false, why: `Two columns hold the same thing: ${nm}.` }; seen[m[1]] = 1; D[m[1]] = T.cols[i]; if (m[2]) D.turn = true; }
+    }
+    if (!D.t) return { ok: false, why: 'There is no time_s column. Use the column names in the template, units included.' };
+    if (!!D.L !== !!D.R) return { ok: false, why: 'Force from one side only. Add the other side, or name the column force_n.' };
+    const n = D.t.length; if (n < 50) return { ok: false, why: 'The recording is too short.' };
+    let worst = 0; for (let i = 1; i < n; i++) { const d = D.t[i] - D.t[i - 1]; if (!(d > 0)) return { ok: false, why: `Time stops or runs backwards at row ${i + 2}.` }; if (d > worst) worst = d; }
+    const fs0 = (n - 1) / (D.t[n - 1] - D.t[0]);
+    if (worst > Math.max(0.1, 5 / fs0)) return { ok: false, why: `There is a gap of ${worst.toFixed(2)} seconds in the recording.` };
+    if (fs0 < 50) return { ok: false, why: `Only ${Math.round(fs0)} readings a second. At least 50 are needed, and 1,000 for muscle signals.` };
+    const fs = Math.abs(fs0 - Math.round(fs0)) < 0.5 ? Math.round(fs0) : fs0, m = Math.floor((D.t[n - 1] - D.t[0]) * fs) + 1, t0 = D.t[0]; let bad = null;
+    const even = (y, nm) => { const o = new Float64Array(m); let j = 0; for (let i = 0; i < m; i++) { const t = t0 + i / fs; while (j < n - 2 && D.t[j + 1] < t) j++; const u = clamp((t - D.t[j]) / (D.t[j + 1] - D.t[j]), 0, 1), v = y[j] * (1 - u) + y[j + 1] * u; if (!Number.isFinite(v)) { bad = bad || nm; o[i] = 0; } else o[i] = v; } return o; };
+    ['L', 'R', 'F', 'x'].forEach((k) => { if (D[k]) D[k] = even(D[k], k === 'x' ? 'position' : 'force'); }); D.emg.forEach((c) => { c.y = even(c.y, c.n); }); D.brain.concat(D.light).forEach((c) => { c.y = even(c.y, c.n); });
+    if (bad) return { ok: false, why: `Some ${bad} readings are missing or not numbers.` };
+    if (D.L) D.F = D.L.map((v, i) => v + D.R[i]);
+    if (!D.F) return { ok: false, why: 'There is no force column. Position alone can’t show force or tension.' };
+    delete D.t; return Object.assign(D, { ok: true, fs, n: m, dur: m / fs, extra });
+  }
+  // two recorders, the same events marked on both: clock b = rate × clock a + shift
+  function align(a, b) {
+    if (a.length !== b.length || a.length < 3) return { ok: false, why: 'Mark the same three or more events on both recorders.' };
+    const ma = mean(a), mb = mean(b); let sxy = 0, sxx = 0; a.forEach((v, i) => { sxy += (v - ma) * (b[i] - mb); sxx += (v - ma) ** 2; }); if (!sxx) return { ok: false, why: 'The marks are all at the same time.' };
+    const rate = sxy / sxx, shift = mb - rate * ma, off = maxOf(a.map((v, i) => Math.abs(b[i] - rate * v - shift))) * 1000;
+    return { ok: true, rate, shift, off, ppm: (rate - 1) * 1e6, good: off <= 5 && Math.abs(rate - 1) < 0.01 };
+  }
+  // load cell check: known forces against readings, worst error as a share of the largest known force
+  function calibrate(known, read) {
+    if (known.length !== read.length || new Set(known).size < 3) return { ok: false, why: 'Use at least three different known loads, zero included.' };
+    const mk = mean(known), mr = mean(read); let sxy = 0, sxx = 0; read.forEach((v, i) => { sxy += (v - mr) * (known[i] - mk); sxx += (v - mr) ** 2; }); if (!sxx) return { ok: false, why: 'The readings never change.' };
+    const gain = sxy / sxx, zero = mk - gain * mr, err = (maxOf(known.map((k, i) => Math.abs(gain * read[i] + zero - k))) / maxOf(known)) * 100;
+    return { ok: true, gain, zero, err, pass: err <= 2 };
+  }
+
+  /* ── one set ── */
+  function turns(x, thr) {   // alternating lows and highs that differ by at least thr
+    const P = []; let lo = 0, hi = 0, dir = 0;
+    for (let i = 1; i < x.length; i++) {
+      if (x[i] > x[hi]) hi = i; if (x[i] < x[lo]) lo = i;
+      if (dir >= 0 && x[hi] - x[i] >= thr) { P.push([hi, 1]); lo = i; hi = i; dir = -1; } else if (dir <= 0 && x[i] - x[lo] >= thr) { P.push([lo, 0]); hi = i; lo = i; dir = 1; }
+    }
+    if (dir > 0) P.push([hi, 1]); else if (dir < 0) P.push([lo, 0]); return P;
+  }
+  function analyse(D, o = {}) {
+    if (!D.x) return { ok: false, why: 'There is no position column, so reps and speed can’t be found.' };
+    const fs = D.fs, x = lp(D.x, 6, fs), F = lp(D.F, 20, fs), n = x.length, v = new Float64Array(n); for (let i = 1; i < n - 1; i++) v[i] = ((x[i + 1] - x[i - 1]) * fs) / 2;
+    const span = pct(x, 0.98) - pct(x, 0.02), minRom = o.minRom || (D.turn ? 0.3 : 0.1); if (span < minRom) return { ok: false, why: 'Nothing moved far enough to count as a rep.' };
+    const P = turns(x, Math.max(minRom, span * 0.4)), first = o.first || 'ecc', reps = [];
+    const move = (a, b) => { let pk = 0; for (let i = a; i <= b; i++) pk = Math.max(pk, Math.abs(v[i])); let s = a, e = b; while (s < e && Math.abs(v[s]) < pk * 0.05) s++; while (e > s && Math.abs(v[e]) < pk * 0.05) e--; return { s, e, pk, t: (e - s) / fs, d: Math.abs(x[e] - x[s]) }; };
+    const avg = (y, a, b) => { let s = 0; for (let i = a; i <= b; i++) s += y[i]; return s / (b - a + 1); };
+    for (let i = 0; i < P.length - 1; i++) {
+      if (P[i][1] !== 0) continue; const c = move(P[i][0], P[i + 1][0]); if (!(c.t > 0)) continue;
+      const pair = first === 'ecc' ? (i > 0 ? [P[i - 1][0], P[i][0]] : null) : i + 2 < P.length ? [P[i + 1][0], P[i + 2][0]] : null, e = pair ? move(...pair) : null;
+      let work = 0; for (let k = c.s + 1; k <= c.e; k++) work += ((F[k] + F[k - 1]) / 2) * (x[k] - x[k - 1]);
+      const lo = x[P[i][0]], rom = x[P[i + 1][0]] - lo, th = [[0, 0], [0, 0], [0, 0]]; for (let k = c.s; k <= c.e; k++) { const q = clamp(Math.floor(((x[k] - lo) / rom) * 3), 0, 2); th[q][0] += F[k]; th[q][1]++; }
+      const r = { s: c.s, e: c.e, a: Math.min(c.s, e ? e.s : c.s), z: Math.max(c.e, e ? e.e : c.e), v: c.d / c.t, pv: c.pk, rom, con: c.t, ecc: e ? e.t : null, F: avg(F, c.s, c.e), eF: e ? avg(F, e.s, e.e) : null, pF: maxOf(F.subarray(c.s, c.e + 1)), work, power: work / c.t, thirds: th.map((q) => (q[1] ? q[0] / q[1] : null)) };
+      if (D.L) { r.L = avg(D.L, c.s, c.e); r.R = avg(D.R, c.s, c.e); } reps.push(r);
+    }
+    if (!reps.length) return { ok: false, why: 'No complete rep was found.' };
+    const vs = reps.map((r) => r.v), best = maxOf(vs), a = reps[0].a, z = maxOf(reps.map((r) => r.z)), top = maxOf(F.subarray(a, z + 1)), eccs = reps.filter((r) => r.ecc != null).map((r) => r.ecc); let tut = 0, imp = 0; for (let i = a; i <= z; i++) if (F[i] > top * 0.1) { tut += 1 / fs; imp += F[i] / fs; }
+    const S = { ok: true, n: reps.length, reps, x, F, fs, turn: !!D.turn, v: mean(vs), best, first: vs[0], vloss: reps.length > 1 ? ((best - vs[vs.length - 1]) / best) * 100 : null, F0: mean(reps.map((r) => r.F)), pF: maxOf(reps.map((r) => r.pF)), work: reps.reduce((s, r) => s + r.work, 0), power: mean(reps.map((r) => r.power)), tut, imp, rom: mean(reps.map((r) => r.rom)), romCv: reps.length > 1 ? (sd(reps.map((r) => r.rom)) / mean(reps.map((r) => r.rom))) * 100 : null, con: mean(reps.map((r) => r.con)), ecc: eccs.length ? mean(eccs) : null, eccLoad: null, imb: null, weak: null, emg: [] };
+    const ef = reps.filter((r) => r.eF != null); if (ef.length) S.eccLoad = (mean(ef.map((r) => r.eF)) / mean(ef.map((r) => r.F))) * 100;
+    const T3 = [0, 1, 2].map((k) => mean(reps.map((r) => r.thirds[k]).filter(fin))); S.thirds = T3.map((q) => (q / S.F0) * 100);
+    if (D.L) { const l = mean(reps.map((r) => r.L)), r = mean(reps.map((q) => q.R)), b = Math.max(l, r); S.L = l; S.R = r; S.imb = b > 0 ? (Math.abs(l - r) / b) * 100 : null; S.weak = l < r ? 'left' : 'right'; }
+    const E = o.emg; if (E) D.emg.forEach((c) => {
+      const A = E(c.y, fs, c.n); if (!A.ok) return; const ref = (o.ref || {})[c.n], per = reps.map((r) => (avg(A.env, r.s, r.e) / (ref || A.peak)) * 100), k = Math.min(2, per.length >> 1);
+      S.emg.push({ n: c.n, per, ref: !!ref, mean: mean(per), rise: k ? (mean(per.slice(-k)) / mean(per.slice(0, k)) - 1) * 100 : null, mdf: A.change, env: A.env });
+    });
+    return S;
+  }
+  // straight-line force and speed: needs three loads that are clearly apart
+  function profile(pts) {
+    const p = pts.filter((q) => q.F > 0 && q.v > 0); if (p.length < 3) return { ok: false, why: 'Three sets at clearly different loads are needed.' };
+    const f = p.map((q) => q.F), v = p.map((q) => q.v), mf = mean(f), mv = mean(v); if (maxOf(f) < 1.2 * -maxOf(f.map((q) => -q))) return { ok: false, why: 'The loads are too close together. Spread them out by at least 20%.' };
+    let sxy = 0, sxx = 0, syy = 0; p.forEach((q) => { sxy += (q.v - mv) * (q.F - mf); sxx += (q.v - mv) ** 2; syy += (q.F - mf) ** 2; }); const b = sxx ? sxy / sxx : 0; if (!(b < 0)) return { ok: false, why: 'Speed didn’t fall as force rose, so these sets don’t describe a limit. Lift each rep as fast as you can.' };
+    const F0 = mf - b * mv, V0 = -F0 / b; return { ok: true, F0, V0, P: (F0 * V0) / 4, r2: (sxy * sxy) / (sxx * syy), pts: p };
+  }
+
+  /* ── the steady hold, motor units and lab tests ── */
+  function hold(D, emg) {
+    const fs = D.fs, F = lp(D.F, 15, fs), pk = pct(F, 0.98); if (!(pk > 0)) return { ok: false, why: 'No force was recorded.' };
+    let bs = 0, be = 0, s = -1; for (let i = 0; i <= F.length; i++) { const on = i < F.length && F[i] > pk * 0.7; if (on && s < 0) s = i; else if (!on && s >= 0) { if (i - s > be - bs) { bs = s; be = i; } s = -1; } }
+    const a = bs + Math.round(fs), z = be - Math.round(fs * 0.5); if ((z - a) / fs < 5) return { ok: false, why: 'Hold steadily for at least 5 seconds, or 20 to look for a brain-to-muscle link.' };
+    const P = F.slice(a, z), out = { ok: true, dur: (z - a) / fs, F: mean(P), cv: (sd(P) / mean(P)) * 100, peak: pk, delay: null, links: [], linkWhy: '', light: [], lightWhy: '' };
+    // light sensors follow blood oxygen, which lags by seconds: the end of the hold against quiet time before it
+    if ((D.light || []).length) { if (bs < 5 * fs || out.dur < 15) out.lightWhy = 'Light sensors need 5 quiet seconds first and a hold of at least 15.'; else D.light.forEach((c) => out.light.push({ n: c.n, by: mean(c.y.subarray(z - Math.round(8 * fs), z)) - mean(c.y.subarray(0, bs - Math.round(0.5 * fs))) })); }
+    const q = Math.round(fs * 0.5); if (emg && D.emg.length && a > 2 * q) {   // muscle switches on, then force rises
+      const A = emg(D.emg[0].y, fs, D.emg[0].n), base = Array.from(D.F.slice(0, q)), thr = mean(base) + Math.max(3 * sd(base), pk * 0.02); let f = -1; for (let i = q; i < a; i++) if (D.F[i] > thr) { f = i; break; }
+      if (A.ok && fs >= 500 && A.onset != null && f > 0) { const d = f / fs - A.onset; if (d > 0 && d < 0.3) out.delay = d * 1000; }
+    }
+    if (D.brain.length && D.emg.length) {
+      if (fs < 200) out.linkWhy = 'At least 200 readings a second are needed to compare brain and muscle signals.';
+      else D.brain.forEach((b) => D.emg.forEach((m) => { const c = coherence(b.y.slice(a, z), m.y.slice(a, z).map(Math.abs), fs); if (c.ok) out.links.push({ b: b.n, m: m.n, ...c }); else out.linkWhy = c.why; }));
+      // several pairs looked at: share the 5% between them
+      const k = out.links.length; if (k > 1) out.links.forEach((c) => { const bins = c.all.filter((r) => r.f >= 13 && r.f <= 32).length; c.limit = 1 - Math.pow(0.05 / (bins * k), 1 / (c.L - 1)); c.linked = c.peak.v > c.limit; });
+    } else out.linkWhy = 'The file needs a brain channel and a muscle channel on the same clock.';
+    return out;
+  }
+  // spikes: [[unit, seconds]]. D (optional) adds the force at which each unit starts, as a share of peak force or a stored maximum
+  function units(spikes, D, max) {
+    const by = {}; spikes.forEach(([u, t]) => { if (fin(t)) (by[u] = by[u] || []).push(t); }); const F = D && D.F ? lp(D.F, 15, D.fs) : null, top = max || (F ? maxOf(F) : null), out = [];
+    Object.entries(by).forEach(([id, raw]) => { const t = raw.slice().sort((p, q) => p - q), g = t.slice(1).map((q, i) => q - t[i]).filter((q) => q > 0.02 && q < 0.25); if (g.length < 10) return; let st = null; for (let i = 0; i + 2 < t.length; i++) if (t[i + 1] - t[i] < 0.25 && t[i + 2] - t[i + 1] < 0.25) { st = t[i]; break; }
+      const i = F && st != null ? Math.round(st * D.fs) : -1; out.push({ id, n: t.length, rate: 1 / mean(g), cv: (sd(g) / mean(g)) * 100, at: i >= 0 && i < F.length ? (F[i] / top) * 100 : null }); });
+    out.sort((p, q) => (p.at == null ? 0 : p.at - q.at)); return { ok: out.length > 0, why: 'No unit fired steadily enough to read.', list: out, rate: out.length ? mean(out.map((u) => u.rate)) : null };
+  }
+  const activation = (sup, rest) => (rest > 0 && sup >= 0 && sup <= rest ? (1 - sup / rest) * 100 : null);   // twitch interpolation
+
+  /* ── the next set. c: { S, goal, mach, load, unit, target, today (earlier sets at this exercise and side), ready, hold, pain, off, stim, max } ── */
+  function decide(c) {
+    const S = c.S, both = (c.side || 'both') === 'both', G = goal(c.goal), M = machine(c.mach), why = [], bias = [], inc = c.unit === 'kg' ? 2.5 : 5, load = +c.load || 0, target = +c.target || G.reps, word = M.assist ? 'assistance' : 'load', same = { stop: false, load, reps: target, rest: G.rest, dir: 0, why, bias };
+    if (c.hold) return { stop: true, why: ['Training is paused while you recover from surgery.'], bias, dir: 0 };
+    if (c.pain) return { stop: true, why: ['You marked pain. Leave this exercise for today, and get it checked if it’s sharp, new or doesn’t settle.'], bias, dir: 0 };
+    if (c.off) return { stop: true, off: true, why: [c.off], bias, dir: 0 };
+    const past = (c.today || []).filter((q) => !(q.stim || []).length && q.load === load), ref = past.length ? maxOf(past.map((q) => q.first)) : null, rec = ref ? (S.first / ref) * 100 : null, short = S.n < target, lost = S.vloss;
+    // rest: longer when the first rep hadn't come back, or on a low day
+    let rest = G.rest; if (rec != null && rec < 95) { rest *= 1.25; why.push(`Your first rep was ${Math.round(100 - rec)}% slower than your best start today at this ${word}, so rest longer.`); } if (c.ready === 'rest') { rest *= 1.25; why.push('Your nervous system signs are low today: longer rest, and nothing gets harder.'); }
+    same.rest = clamp(Math.round(rest / 15) * 15, 45, 300);
+    if (lost != null && lost > G.vl + 10 || short) { same.dir = -1; why.push(short ? `You did ${S.n} of ${target} reps, so the next set is easier.` : `Speed fell ${Math.round(lost)}%, well past the ${G.vl}% stop for this goal, so the next set is easier.`); }
+    else if (lost != null && lost > G.vl) why.push(`Speed fell ${Math.round(lost)}%, past the ${G.vl}% stop for this goal. Keep the ${word} and stop a rep sooner.`), same.reps = Math.max(1, target - 1);
+    else {
+      const no = c.ready === 'rest' ? '' : (c.stim || []).length ? `This set followed ${c.stim.join(' and ')}, so it can’t show you’re ready for more.` : both && S.imb != null && S.imb > 15 ? `Left and right differ by ${Math.round(S.imb)}%. Even that out first.` : S.romCv != null && S.romCv > 10 ? 'Your range changed from rep to rep. Make it steady first.' : rec != null && rec < 95 ? '' : lost == null ? 'One rep isn’t enough to judge speed loss.' : null;
+      if (no === null && lost <= G.vl / 2) { same.dir = 1; why.push(`All ${S.n} reps done with only ${Math.max(0, Math.round(lost))}% speed loss, so there is room to make it harder.`); } else if (no) why.push(no); else if (no === null) why.push(`Speed loss of ${Math.round(lost)}% is where this goal wants it. Repeat the set.`);
+    }
+    // turn "harder" or "easier" into a number: with an assisting stack, less weight is harder
+    if (same.dir && load > 0) {
+      const sign = same.dir * (M.assist ? -1 : 1), stepBy = Math.max(inc, Math.round((load * (same.dir > 0 ? 0.025 : 0.05)) / inc) * inc);
+      let nx = Math.max(0, load + sign * stepBy); const cap = +c.max || 0;
+      if (same.dir > 0 && (stepBy / load) * 100 > 10) { nx = load; same.reps = target + 1; why.push(`The smallest step is more than 10%, so add a rep before changing the ${word}.`); }
+      if (cap && (M.assist ? nx < cap : nx > cap)) { nx = cap === load || (M.assist ? load < cap : load > cap) ? load : cap; why.push(`Held at your own ${M.assist ? 'lowest assistance' : 'highest load'}, ${cap} ${c.unit}.`); }
+      same.load = nx;
+    }
+    // bias loading: which side, which phase, which part of the range
+    if (both && S.imb != null && S.imb > 10) bias.push(['Side', `Your ${S.weak} side gave ${Math.round(S.imb)}% less force. Start with it, and add one set for that side only if you see this on another day too.`]);
+    if (c.other && c.other.F0 > 0) { const d = (1 - Math.min(S.F0, c.other.F0) / Math.max(S.F0, c.other.F0)) * 100; if (d > 10) bias.push([M.id === 'iso' ? 'Turning direction' : 'Side', `The ${S.F0 < c.other.F0 ? c.side : c.other.side} side gave ${Math.round(d)}% less force at the same setting. Start with it next time.`]); }
+    if (S.ecc != null && S.ecc < G.ecc * 0.75 && c.goal !== 'power') bias.push(['Lowering', `You lowered in ${S.ecc.toFixed(1)} seconds. Aim for about ${G.ecc}.`]);
+    if (c.goal === 'muscle' && S.thirds && S.thirds[0] < 85) bias.push(['Part of the range', 'Force was lowest at the bottom, where the working muscle is longest. Pause there for a second instead of bouncing.']);
+    const rise = S.emg.filter((e) => e.rise != null && e.rise > 15 && lost > 10); if (rise.length) why.push(`The muscle signal rose while speed fell (${rise.map((e) => e.n).join(', ')}), a usual sign of fatigue.`);
+    same.ratio = S.tut > 0 ? same.rest / S.tut : null; return same;
+  }
+
+  /* ── messages between a machine, its sensors and Myo ── */
+  const TYPES = { 'mk.hello': ['machine', 'fw', 'cal_day'], 'mk.frame': ['fs', 'x', 'fl', 'fr'], 'mk.state': ['phase', 'load', 'estop', 'fault'], 'sig.emg': ['fs', 'ch'], 'sig.brain': ['fs', 'ch', 'kind'], 'sig.intent': ['kind', 'cls', 'conf'], 'sig.heart': ['bpm'], 'sig.mark': ['label'], 'myo.request': ['ask', 'by'], 'myo.plan': ['load', 'reps', 'rest_s'] };
+  function validate(m) {
+    if (!m || typeof m !== 'object') return 'not a message'; if (m.v !== 1) return 'unknown version'; if (!Object.prototype.hasOwnProperty.call(TYPES, m.type)) return 'unknown type'; if (!Number.isInteger(m.seq) || m.seq < 0) return 'bad sequence number'; if (!Number.isInteger(m.t_us) || m.t_us < 0) return 'bad time';
+    const b = m.body; if (!b || typeof b !== 'object') return 'no body'; const miss = TYPES[m.type].find((k) => b[k] === undefined); if (miss) return `missing ${miss}`;
+    if (m.type === 'mk.frame') { if (!(b.fs >= 50 && b.fs <= 4000)) return 'bad sample rate'; const n = Array.isArray(b.x) ? b.x.length : 0; if (!n || n > 4000 || ![b.x, b.fl, b.fr].every((q) => Array.isArray(q) && q.length === n && q.every(fin))) return 'bad samples'; }
+    if ((m.type === 'sig.brain' || m.type === 'sig.intent') && !BCI.includes(b.kind)) return 'unknown kind of interface'; if (m.type === 'sig.intent' && !(b.conf >= 0 && b.conf <= 1 && typeof b.cls === 'string')) return 'bad intent';
+    if (m.type === 'sig.heart' && !(b.bpm > 25 && b.bpm < 240)) return 'bad pulse'; if (m.type === 'myo.request' && !['stop', 'easier', 'harder', 'rest'].includes(b.ask)) return 'unknown request'; return '';
+  }
+  // a decoded intention, from any interface: stop is passed on, everything else is only recorded. Easy to trigger on purpose
+  const intent = (b) => { const by = b.kind === 'ear' ? 'eeg' : b.kind; return b.cls === 'stop' && b.conf >= 0.5 && (RIGHTS[by] || []).includes('stop') ? { ask: 'stop', by } : null; };
+  /* The check the machine runs on every request. q: { ask, by, load, seq, t }  s: { now, last, load, phase, estop, fault, ok (the
+     member agreed), assist, drive, helped (set followed stimulation) }  lim: { machine, member }. Stop always wins. */
+  function gate(q, s, lim = {}) {
+    const no = (why) => ({ do: 'refuse', load: s.load, why }); if (!q || !Object.prototype.hasOwnProperty.call(RIGHTS, q.by)) return no('Unknown source'); if (!RIGHTS[q.by].includes(q.ask)) return no(`${q.by} may not ask for ${q.ask}`);
+    if (q.ask === 'stop') return { do: 'stop', load: s.load, why: 'Stop always wins' };
+    if (s.estop) return no('Stop button is pressed'); if (s.fault) return no('The machine reports a fault'); if (!s.ok) return no('The member hasn’t agreed');
+    if (!(s.now - q.t >= 0 && s.now - q.t <= 500)) return no('Too old'); if (!(q.seq > s.last)) return no('Repeated or out of order'); if (q.ask === 'rest') return { do: 'show', load: s.load, why: 'Rest shown' };
+    if (!fin(q.load) || q.load < 0) return no('Not a load'); const harder = s.assist ? q.load < s.load : q.load > s.load; if (q.load === s.load) return no('Already set'); if (harder !== (q.ask === 'harder')) return no('The request and the load disagree');
+    if (harder && s.helped) return no('Never harder after stimulation'); if (s.phase !== 'rest' && (harder || s.drive !== 'motor')) return no('Only between sets');
+    let v = q.load, lim2 = ''; if (harder) { const step = s.load * 0.1; if (Math.abs(v - s.load) > step + 1e-9) { v = s.load + (s.assist ? -step : step); lim2 = 'Limited to a 10% step'; } if (fin(lim.member) && (s.assist ? v < lim.member : v > lim.member)) { v = lim.member; lim2 = 'Held at the member’s limit'; } if ((s.assist ? v >= s.load : v <= s.load)) return no('Already at the member’s limit'); }
+    if (fin(lim.machine) && v > lim.machine) { v = lim.machine; lim2 = 'Held at the machine’s rating'; }
+    return { do: s.drive === 'motor' ? 'drive' : 'show', load: v, why: lim2 || 'Allowed' };
+  }
+
+  /* ── made-up recordings, for the demo and the tests ── */
+  function rng(s) { return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const norm = (r) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  function demoSet(o = {}) {   // squat-like: down, up, short pause. Each lift is a little slower than the last
+    const fs = o.fs || 1000, N = o.reps || 6, rom = o.rom || 0.45, base = o.F || 780, left = o.left == null ? 0.46 : o.left, loss = o.loss == null ? 0.16 : o.loss, seg = [], r = rng(o.seed || 7); seg.push([1, 0]);
+    for (let i = 0; i < N; i++) { const up = (o.con || 0.9) / (1 - (loss * i) / Math.max(1, N - 1)); seg.push([o.ecc || 1.7, -1], [0.15, 0], [up, 1], [0.6, 0]); } seg.push([0.6, 0]);
+    const n = Math.round(seg.reduce((s, q) => s + q[0], 0) * fs), x = new Float64Array(n), act = new Float64Array(n); let i = 0, p = rom, rep = 0;
+    seg.forEach(([T, d]) => { const k = Math.round(T * fs), p0 = p; for (let j = 0; j < k && i < n; j++, i++) { const u = j / k; x[i] = p0 + d * rom * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI)); act[i] = d > 0 ? 0.6 + 0.04 * rep : d < 0 ? 0.3 : 0.08; } if (d) p = p0 + d * rom; if (d > 0) rep++; }); while (i < n) { x[i] = p; act[i++] = 0.08; }
+    const xs = lp(x, 8, fs), F = new Float64Array(n), L = new Float64Array(n), R = new Float64Array(n), y = new Float64Array(n); let h1 = 0, h0 = 0; const as = lp(act, 5, fs);
+    for (let j = 0; j < n; j++) { const a = j && j < n - 1 ? (xs[j + 1] - 2 * xs[j] + xs[j - 1]) * fs * fs : 0; F[j] = base + (base / 9.81) * a + norm(r) * 2; L[j] = F[j] * left; R[j] = F[j] - L[j]; const w = norm(r); h1 = 0.75 * h1 + 0.25 * w; h0 = 0.95 * h0 + 0.05 * h1; y[j] = (h1 - h0) * 600 * as[j] + norm(r) * 2; }
+    return { ok: true, fs, n, dur: n / fs, x: xs, F, L, R, emg: [{ n: 'thigh', y }], brain: [], turn: false, extra: [] };
+  }
+  function demoHold(o = {}) {   // a 40-second push with a shared 21 Hz rhythm in the brain and muscle signals
+    const fs = 1000, n = 44 * fs, r = rng(o.seed || 5), link = o.link == null ? 1 : o.link, F = new Float64Array(n), e = new Float64Array(n), b = new Float64Array(n); let q1 = 0, q2 = 0; const k = 2 * Math.cos((2 * Math.PI * 21) / fs) * 0.985, k2 = -0.985 * 0.985;
+    for (let i = 0; i < n; i++) { const t = i / fs, s = k * q1 + k2 * q2 + norm(r); q2 = q1; q1 = s; const on = t < 2 ? 0 : 1, f = t < 2.06 ? 0 : 1 - Math.exp(-(t - 2.06) / 0.25); F[i] = f * 300 + Math.sin(2 * Math.PI * 0.7 * t) * 4 * f + norm(r) * 0.6; e[i] = norm(r) * (on * 60 * Math.max(0.1, 1 + link * 0.05 * s) + 2); b[i] = link * s * 0.06 + norm(r) * 12; }
+    return { ok: true, fs, n, dur: 44, F, emg: [{ n: 'thigh', y: e }], brain: [{ n: 'eeg cz', y: b }], turn: false, extra: [] };
+  }
+  function demoUnits() { const r = rng(3), S = []; [[2.3, 14], [2.5, 12.5], [2.8, 11], [3.1, 9.5]].forEach(([t0, hz], u) => { for (let t = t0; t < 40; t += (1 / hz) * (1 + 0.12 * norm(r))) S.push([`unit ${u + 1}`, t]); }); return S; }
+
+  OS.rigcore = { MACHINES, GOALS, RIGHTS, BCI, TYPES, intent, HEAD, machine, goal, lp, coherence, recording, align, calibrate, analyse, profile, hold, units, activation, decide, validate, gate, demoSet, demoHold, demoUnits, mean };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — NERVE TO MACHINE: the training layer for Merakinetics machines, from brain signal to load on the stack ═══
+   Set         · one set from a machine recording: speed, force, work, power, time under tension, side, range and muscle
+                 signal for every rep, then the next set (load, reps, rest, bias) with its reasons
+   Brain to muscle · a steady hold read for a shared brain and muscle rhythm (EEG or MEG with EMG), motor unit firing from
+                 high-density electrodes, and results from a lab (magnetic stimulation, nerve tests)
+   Signals     · every device that can feed a set, whether it works today, and what it may ask the machine to do
+   Machines    · what each machine needs to measure, load cell checks, clock matching and the safety rules
+   The calculations and rules are in js/rigcore.js. Myo suggests and the person sets the machine. Myo never starts, sets or
+   times a stimulator (magnetic, PEMF, electrical): their sessions are only noted beside a set, and a set done after one
+   never leads to a harder one. No diagnosis. No Merakinetics machine sends live data yet: files and a demo work today.
+   Privacy: this device only (localStorage "myo-rig"), in "Download my data", removed by "Delete my data". Raw recordings are
+   read in memory and never stored or sent. Never sent to Myo AI. Web only. */
+(function () {
+  'use strict';
+  const { esc, dayKey, uid } = OS, C = OS.rigcore, KEY = 'myo-rig', today = () => dayKey();
+  const txt = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n), num = (v) => { const s = String(v == null ? '' : v).trim().replace(',', '.'); return s !== '' && Number.isFinite(+s) ? +s : null; };
+  const f0 = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-US') : '–'), f1 = (v) => (Number.isFinite(v) ? v.toFixed(1) : '–'), f2 = (v) => (Number.isFinite(v) ? v.toFixed(2) : '–'), r3 = (v) => (Number.isFinite(v) ? +v.toFixed(3) : null), n1 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, fd = (d) => (OS.fmtDate ? OS.fmtDate(d) : d), pm = (id) => `https://pubmed.ncbi.nlm.nih.gov/${id}/`;
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const SIDES = { aps: [['left', 'Left leg'], ['right', 'Right leg']], iso: [['left', 'Turning left'], ['right', 'Turning right']], free: [['both', 'Both sides'], ['left', 'Left'], ['right', 'Right']], apex: [['both', 'Both sides'], ['left', 'Left'], ['right', 'Right']] };
+  const blank = () => ({ v: 1, mach: 'aps', goal: 'strength', load: 60, unit: 'lb', reps: 6, side: 'left', max: null, sets: [], labs: [], ref: {}, cal: {}, max_n: null });
+  const pick = (v, L, d) => (L.includes(v) ? v : d);
+  function shape(o) {
+    const b = blank(); if (!o || typeof o !== 'object') return b; const d = { ...b };
+    d.mach = pick(o.mach, C.MACHINES.map((m) => m.id), b.mach); d.goal = pick(o.goal, C.GOALS.map((g) => g.id), b.goal); d.unit = o.unit === 'kg' ? 'kg' : 'lb'; d.side = pick(o.side, SIDES[d.mach].map((s) => s[0]), SIDES[d.mach][0][0]);
+    d.load = Math.min(2000, Math.max(0, num(o.load) || 0)); d.reps = Math.min(50, Math.max(1, Math.round(num(o.reps) || b.reps))); d.max = num(o.max) > 0 ? num(o.max) : null;
+    d.sets = (Array.isArray(o.sets) ? o.sets : []).filter((s) => s && /^\d{4}-\d\d-\d\d$/.test(s.d) && s.n > 0 && Number.isFinite(s.v) && Number.isFinite(s.first) && Number.isFinite(s.F0)).slice(-400).map((s) => ({ ...s, stim: (Array.isArray(s.stim) ? s.stim : []).map((x) => txt(x, 30)) }));
+    d.labs = (Array.isArray(o.labs) ? o.labs : []).filter((l) => l && /^\d{4}-\d\d-\d\d$/.test(l.d)).slice(-100);
+    ['ref', 'cal'].forEach((k) => { d[k] = o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? { ...o[k] } : {}; }); d.max_n = num(o.max_n) > 0 ? num(o.max_n) : null; return d;
+  }
+  const read = () => { try { return shape(JSON.parse(localStorage.getItem(KEY))); } catch { return blank(); } };
+  const edit = (fn, msg) => { const d = read(); if (fn(d) === false) return; try { localStorage.setItem(KEY, JSON.stringify(d)); if (msg) OS.toast(msg); } catch { OS.toast('This device is out of room, so that wasn’t saved.'); } OS.render(); };
+  const U = { tab: 'set', D: null, S: null, demo: false, pain: false, saved: null, err: '', H: null, hD: null, hDemo: false, un: null, spikes: null, uDemo: false, berr: '', al: null, live: null };
+  const emg = (y, fs, n) => OS.neuromotor.emg(y, fs, n);
+
+  /* ── today's state, and any stimulation earlier today ── */
+  const logOf = (o) => { try { return (o ? o.read().log : []).filter((l) => l && l.d === today()); } catch { return []; } };
+  const stimToday = (d) => [[logOf(OS.pemf).length, 'a PEMF session'], [logOf(OS.tdcs).length, 'a brain stimulation (tDCS) session'], [d.labs.some((l) => l.d === today() && (l.mep != null || l.rmt != null || l.csp != null)), 'magnetic stimulation tests']].filter((x) => x[0]).map((x) => x[1]);
+  const recovering = () => { const R = OS.procedure ? OS.procedure.recovery(OS.state) : null; return !!(R && R.phase === 'recovering'); };
+  const ready = () => { try { return OS.neuromotor.readiness(OS.state).state; } catch { return null; } };
+  const stopped = () => (OS.control && !OS.control.on('rig') ? `This model is stopped in the Control room. ${OS.control.why('rig')}` : '');
+  const mine = (d) => d.sets.filter((s) => s.mach === d.mach && s.side === d.side && s.unit === d.unit);
+  function nextSet(d) {
+    if (U.demo) return C.decide({ S: U.S, goal: d.goal, mach: d.mach, load: d.load, unit: d.unit, target: U.S.n, side: d.side, today: [], pain: U.pain, off: stopped(), hold: recovering() });   // the demo stands alone
+    const seen = d.sets.filter((s) => s.id !== U.saved), other = seen.filter((s) => s.mach === d.mach && s.d === today() && s.side !== d.side && s.side !== 'both' && s.load === d.load && s.unit === d.unit).slice(-1)[0];
+    return C.decide({ S: U.S, goal: d.goal, mach: d.mach, load: d.load, unit: d.unit, target: d.reps, side: d.side, other: d.side === 'both' ? null : other, today: mine(d).filter((s) => s.d === today() && s.id !== U.saved), ready: ready(), hold: recovering(), pain: U.pain, off: stopped(), stim: stimToday(d), max: d.max });
+  }
+
+  /* ── a live machine: the only way in, for the demo today and a machine's gateway later ── */
+  function receive(m) {
+    const bad = C.validate(m), L = U.live; if (bad) return bad; if (!L) return 'no set is running'; if (m.seq <= (L.seq[m.type] == null ? -1 : L.seq[m.type])) return 'repeated or out of order'; L.seq[m.type] = m.seq;
+    if (m.type === 'mk.frame') { if (L.fs && L.fs !== m.body.fs) return 'the sample rate changed'; if (L.n > 3e6) return 'the set is too long'; L.fs = m.body.fs; L.x.push(m.body.x); L.l.push(m.body.fl); L.r.push(m.body.fr); L.n += m.body.x.length; }
+    else if (m.type === 'sig.emg') { if (m.body.fs !== L.fs || !m.body.ch || typeof m.body.ch !== 'object') return 'muscle signal isn’t on the machine’s clock'; Object.entries(m.body.ch).forEach(([k, y]) => { if (Array.isArray(y) && y.every(Number.isFinite)) (L.e[k] = L.e[k] || []).push(y); }); }
+    else if (m.type === 'sig.brain') { if (m.body.fs !== L.fs || !m.body.ch || typeof m.body.ch !== 'object') return 'brain signal isn’t on the machine’s clock'; const to = m.body.kind === 'wrist' ? L.e : m.body.kind === 'light' ? L.o : L.b; Object.entries(m.body.ch).forEach(([k, y]) => { if (Array.isArray(y) && y.every(Number.isFinite)) (to[k] = to[k] || []).push(y); }); }
+    else if (m.type === 'sig.intent') { const q = C.intent(m.body); if (q) { U.stopBy = m.body.kind; liveEnd(); return ''; } }
+    return '';
+  }
+  const flat = (a) => Float64Array.from(a.flat());
+  function liveEnd() {
+    const L = U.live; U.live = null; if (!L) return; clearInterval(L.tick); if (!L.n) { OS.render(); return; }
+    const chan = (o) => Object.entries(o).map(([n, y]) => ({ n: txt(n, 30), y: flat(y) })).filter((c) => c.y.length === L.n), l = flat(L.l), r = flat(L.r), D = { ok: true, fs: L.fs, n: L.n, dur: L.n / L.fs, x: flat(L.x), L: l, R: r, F: l.map((v, i) => v + r[i]), emg: chan(L.e), brain: chan(L.b), light: chan(L.o), turn: false, extra: [] }; load(D, L.demo);
+  }
+  function load(D, demo) {
+    const d = read(), M = C.machine(d.mach); U.err = ''; U.saved = null; U.pain = false; U.demo = !!demo; const S = C.analyse(D, { first: demo ? 'ecc' : M.first, emg, ref: demo ? {} : d.ref });
+    if (!S.ok) { U.S = null; U.D = null; U.err = S.why; } else { U.S = S; U.D = D; } OS.render();
+  }
+  function play() {
+    const d = read(), fs = 500, D = C.demoSet({ fs, reps: d.reps > 12 ? 12 : d.reps, F: 700 }), step = fs / 10, L = U.live = { fs: 0, n: 0, x: [], l: [], r: [], e: {}, b: {}, o: {}, seq: {}, demo: true, tick: 0, at: 0 }; let k = 0; U.S = null; U.err = ''; U.saved = null; U.stopBy = '';
+    L.feed = () => { if (k * step >= D.n) return false; const a = k * step, z = Math.min(D.n, a + step), c = (y) => Array.from(y.subarray(a, z)), env = { v: 1, seq: k, t_us: Math.round((a / fs) * 1e6) }; receive({ ...env, type: 'mk.frame', body: { fs, x: c(D.x), fl: c(D.L), fr: c(D.R) } }); receive({ ...env, type: 'sig.emg', body: { fs, ch: { thigh: c(D.emg[0].y) } } }); k++; return true; };
+    const lo = Math.min(...D.x), hi = Math.max(...D.x), t0 = performance.now(); let up = false, reps = 0;
+    L.tick = setInterval(() => {
+      if (U.live !== L) { clearInterval(L.tick); return; } let on = true; while (on && k * 100 < performance.now() - t0) on = L.feed(); if (!on) { liveEnd(); return; }
+      const x = L.x[L.x.length - 1].slice(-1)[0], F = L.l[L.l.length - 1].slice(-1)[0] + L.r[L.r.length - 1].slice(-1)[0], u = (x - lo) / (hi - lo); if (u < 0.2) up = true; if (up && u > 0.95) { reps++; up = false; }
+      const g = (i) => document.getElementById(i), a = g('rig-lf'), b = g('rig-ln'), m = g('rig-lx'); if (a) a.textContent = `${f0(F)} N`; if (b) b.textContent = reps; if (m) m.style.transform = `scaleX(${u.toFixed(3)})`;
+    }, 100); OS.render();
+  }
+
+  /* ── drawing ── */
+  const btn = (a, l, x = '', c = 'btn sm') => `<button type="button" class="${c}" data-act="rig-${a}" ${x}>${l}</button>`, card = (h, b, s = '') => `<section class="card"><div class="card-h"><h2>${h}</h2>${s}</div>${b}</section>`;
+  const fld = (l, n, v, x = '') => `<label class="field"><span>${l}</span><input name="${n}" value="${esc(v == null ? '' : String(v))}" ${x}></label>`, sel = (l, n, L, v) => `<label class="field"><span>${l}</span><select name="${n}">${L.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const tiles = (L) => `<div class="ptb-tiles">${L.map(([a, b, s]) => `<div><span>${a}</span><b class="num">${b}</b>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>`, file = (a, l) => `<label class="btn ghost sm">${l}<input type="file" accept=".csv,.txt,.tsv" hidden data-change="rig-${a}"></label>`;
+  const W = 640;
+  function line(y, h, label, unit, marks) {   // one measure per strip, so nothing shares an axis it shouldn't
+    const n = y.length, N = Math.min(420, n), p = []; let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { if (y[i] < lo) lo = y[i]; if (y[i] > hi) hi = y[i]; } const g = hi - lo || 1; for (let i = 0; i < N; i++) { const k = Math.floor((i / (N - 1)) * (n - 1)); p.push(`${((i / (N - 1)) * W).toFixed(1)},${(h - 4 - ((y[k] - lo) / g) * (h - 8)).toFixed(1)}`); }
+    return `<figure class="rig-fig"><figcaption>${label} <small>${unit}</small></figcaption><svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" role="img" aria-label="${label}, from ${unit}">${(marks || []).map(([a, b, t]) => `<rect class="rig-band" x="${((a / n) * W).toFixed(1)}" y="0" width="${(((b - a) / n) * W).toFixed(1)}" height="${h}"><title>${t}</title></rect>`).join('')}<polyline class="rig-line" points="${p.join(' ')}"/></svg></figure>`;
+  }
+  function fvPlot(P) {
+    const X = Math.max(P.V0, ...P.pts.map((p) => p.v)) * 1.05, Y = Math.max(P.F0, ...P.pts.map((p) => p.F)) * 1.08, x = (v) => 46 + (v / X) * 460, y = (f) => 210 - (f / Y) * 190;
+    return `<div class="rig-wide"><svg class="rig-fv" viewBox="0 0 520 246" role="img" aria-label="Force falls as speed rises, across ${P.pts.length} sets"><path class="rig-ax" d="M46 14V210H510"/><line class="rig-line" x1="${x(0)}" y1="${y(P.F0)}" x2="${x(P.V0)}" y2="${y(0)}"/>${P.pts.map((p) => `<circle class="rig-dot" cx="${x(p.v)}" cy="${y(p.F)}" r="6"><title>${f0(p.F)} N at ${f2(p.v)} m/s, ${esc(fd(p.d))}</title></circle>`).join('')}<text x="46" y="230">0</text><text x="510" y="230" text-anchor="end">${f2(X)} m/s</text><text x="40" y="24" text-anchor="end">${f0(Y)}</text><text x="52" y="24">Force (N)</text></svg></div>`;
+  }
+  function repTable(S) {
+    const e = S.emg[0], u = S.turn ? 'rad/s' : 'm/s', best = S.best; return `<div class="rig-wide"><table class="tbl"><thead><tr><th>Rep</th><th>Speed (${u})</th><th></th><th>${S.turn ? 'Torque (Nm)' : 'Force (N)'}</th><th>Power (W)</th><th>Work (J)</th><th>Lift (s)</th><th>Lower (s)</th>${e ? '<th>Muscle signal</th>' : ''}</tr></thead><tbody>${S.reps.map((r, i) => `<tr><td>${i + 1}</td><td class="num">${f2(r.v)}</td><td class="rig-barc"><i style="width:${((r.v / best) * 100).toFixed(0)}%"></i></td><td class="num">${f0(r.F)}</td><td class="num">${f0(r.power)}</td><td class="num">${f0(r.work)}</td><td class="num">${f1(r.con)}</td><td class="num">${r.ecc == null ? '–' : f1(r.ecc)}</td>${e ? `<td class="num">${f0(e.per[i])}%</td>` : ''}</tr>`).join('')}</tbody></table></div>${e ? `<p class="small">Muscle signal is a share of ${e.ref ? 'your best hold' : 'this set’s own peak. Save a best hold on Brain to muscle to compare days'}. It shows how strongly the muscle is driven. It doesn’t count motor units.</p>` : ''}`;
+  }
+  function nextCard(d) {
+    const N = nextSet(d), M = C.machine(d.mach), word = M.assist ? 'Assistance' : 'Load'; if (N.stop) return card(N.off ? 'No next set' : 'Stop here', `<p>${esc(N.why[0])}</p>${N.off ? '<a class="btn ghost sm" href="#control">Control room</a>' : ''}`);
+    return card('Your next set', `${tiles([[word, d.load ? `${N.load} ${d.unit}` : 'Not set', N.load !== d.load ? `was ${d.load} ${d.unit}${M.assist ? N.load < d.load ? ', so harder' : ', so easier' : ''}` : 'no change'], ['Reps', N.reps, ''], ['Rest', mmss(N.rest), N.ratio ? `${f1(N.ratio)} times the work` : '']])}<ul class="ptb-todo">${N.why.map((w) => `<li><span>${esc(w)}</span></li>`).join('')}</ul>${N.bias.length ? `<h3 class="ptb-day">Bias loading</h3><ul class="ptb-todo">${N.bias.map(([a, b]) => `<li><span><b>${esc(a)}</b><small>${esc(b)}</small></span></li>`).join('')}</ul>` : ''}<p class="small">You set the machine. Myo doesn’t change it.</p>`);
+  }
+  function setTab(d) {
+    const M = C.machine(d.mach), S = U.S, L = U.live, G = C.goal(d.goal);
+    const plan = card('Set up', `<form data-submit="rig-plan" class="ptb-form"><div class="ptb-two">${sel('Machine', 'mach', C.MACHINES.map((m) => [m.id, `${m.n}: ${m.what.toLowerCase()}`]), d.mach)}${sel('Goal', 'goal', C.GOALS.map((g) => [g.id, g.n]), d.goal)}${sel('Side', 'side', SIDES[d.mach], d.side)}${fld(M.assist ? 'Assistance' : 'Load', 'load', d.load, 'inputmode="decimal"')}${sel('Unit', 'unit', [['lb', 'lb'], ['kg', 'kg']], d.unit)}${fld('Reps to aim for', 'reps', d.reps, 'inputmode="numeric"')}${fld(M.assist ? 'Never go below (optional)' : 'Never go above (optional)', 'max', d.max, 'inputmode="decimal"')}</div><button class="btn sm">Save</button></form>${M.assist ? '<p class="small">The weight helps you up, so less of it is harder.</p>' : ''}<p class="small">For ${G.n.toLowerCase()}, Myo ends a set at about ${G.vl}% speed loss and starts from ${mmss(G.rest)} rest.</p>`);
+    if (L) return `${card('Set running', `<p class="banner">Demo: made-up numbers, sent the way a machine will send them.</p>${tiles([['Force', '<span id="rig-lf">–</span>'], ['Reps', '<span id="rig-ln">0</span>']])}<div class="rig-pos" aria-hidden="true"><i id="rig-lx"></i></div>${btn('skip', 'Skip to the result')}`)}`;
+    const from = card('Add a set', `<p>Live machine data starts when the first units have their sensors. Until then, bring in a recording from the test rig, or run the demo.</p><div class="row">${btn('play', 'Run the demo set')}${file('file', 'Open a recording')}${btn('tmpl', 'Get the file template', '', 'btn ghost sm')}</div>${U.err ? `<p class="banner" role="alert">${esc(U.err)}</p>` : ''}`);
+    if (!S) return `${from}${plan}${history(d)}`;
+    const u = S.turn ? 'rad/s' : 'm/s', marks = S.reps.map((r, i) => [r.s, r.e, `Rep ${i + 1}: ${f2(r.v)} ${u}`]);
+    const res = card(U.demo ? 'Demo set' : 'This set', `${U.demo ? '<p class="banner">Made-up numbers. A demo set is never saved.</p>' : ''}${U.stopBy ? '<p class="banner">A brain-computer interface asked to stop, so the set ended there.</p>' : ''}${U.D.extra.length ? `<p class="small">Columns not used: ${U.D.extra.map((x) => esc(txt(x, 30))).join(', ')}.</p>` : ''}${tiles([['Reps', S.n], ['Average speed', `${f2(S.v)} ${u}`, S.vloss == null ? '' : `${f0(S.vloss)}% speed loss`], [S.turn ? 'Average torque' : 'Average force', `${f0(S.F0)} ${S.turn ? 'Nm' : 'N'}`, `peak ${f0(S.pF)}`], ['Average power', `${f0(S.power)} W`], ['Work', `${f0(S.work)} J`], ['Time under tension', `${f0(S.tut)} s`], ['Range', `${f2(S.rom)} ${S.turn ? 'rad' : 'm'}`, S.romCv == null ? '' : `varies ${f0(S.romCv)}%`], ...(S.imb != null ? [['Left and right', `${f0(S.L)} / ${f0(S.R)} N`, `${f0(S.imb)}% apart`]] : [])])}
+      <div class="rig-figs">${line(S.x, 70, S.turn ? 'Angle' : 'Position', `${f2(Math.min(...S.reps.map((r) => S.x[r.s])))} to ${f2(Math.max(...S.reps.map((r) => S.x[r.e])))} ${S.turn ? 'rad' : 'm'}, lifts shaded`, marks)}${line(S.F, 90, S.turn ? 'Torque' : 'Force', `up to ${f0(S.pF)} ${S.turn ? 'Nm' : 'N'}`, marks)}${S.emg.map((e) => line(e.env, 70, `Muscle signal, ${esc(e.n)}`, e.rise == null ? 'microvolts' : `${e.rise >= 0 ? 'up' : 'down'} ${f0(Math.abs(e.rise))}% from first reps to last`, marks)).join('')}</div>${repTable(S)}
+      <h3 class="ptb-day">Force through the range</h3>${tiles([['Bottom third', `${f0(S.thirds[0])}%`, 'of the average'], ['Middle third', `${f0(S.thirds[1])}%`], ['Top third', `${f0(S.thirds[2])}%`], ...(S.eccLoad ? [['Lowering', `${f0(S.eccLoad)}%`, 'of the lifting force']] : [])])}<p class="small">This is force on the machine. The tension inside a muscle also depends on your joint angles and limb lengths, which this recording doesn’t include.</p>
+      <div class="row"><label class="ptb-ck"><input type="checkbox" data-change="rig-pain" ${U.pain ? 'checked' : ''}> This set hurt</label></div><div class="row">${U.demo ? '' : U.saved ? '<span class="chip">Saved</span>' : btn('save', 'Save this set')}${btn('clear', 'Close', '', 'btn ghost sm')}</div>`);
+    return `${nextCard(d)}${res}${plan}${history(d)}`;
+  }
+  function history(d) {
+    const L = mine(d), M = C.machine(d.mach); if (!L.length) return ''; const P = C.profile(L.filter((s) => !s.turn && !s.stim.length).map((s) => ({ F: s.bF, v: s.best, d: s.d }))), days = {}; L.filter((s) => s.d === today()).forEach((s) => { days.n = (days.n || 0) + 1; days.w = (days.w || 0) + s.work; days.t = (days.t || 0) + s.tut; });
+    return `${days.n ? card('Today', tiles([['Sets', days.n], ['Work', `${f0(days.w)} J`], ['Time under tension', `${f0(days.t)} s`]])) : ''}${card('Your force and speed line', P.ok ? `${fvPlot(P)}${tiles([['Force at zero speed', `${f0(P.F0)} N`, 'estimate'], ['Speed at zero force', `${f2(P.V0)} m/s`, 'estimate'], ['Peak power', `${f0(P.P)} W`, 'estimate'], ['Fit', f2(P.r2), '1 is a perfect line']])}<p class="small">Over months, more force at the same speed means you’re stronger. The ends of the line are estimates past what you lifted.</p>` : `<p>${esc(P.why)}</p>`)}${card('Saved sets', `<ul class="ptb-hist">${L.slice(-12).reverse().map((s) => `<li><div class="row"><b>${esc(fd(s.d))}</b><span>${s.n} reps, ${s.load} ${s.unit}${M.assist ? ' assistance' : ''}</span><span class="muted">${f2(s.v)} ${s.turn ? 'rad/s' : 'm/s'}${s.vloss == null ? '' : `, ${f0(s.vloss)}% speed loss`}${s.rest ? `, after ${mmss(s.rest)} rest` : ''}${s.stim.length ? ', after stimulation' : ''}</span>${btn('del', 'Remove', `data-id="${esc(s.id)}"`, 'btn ghost sm')}</div></li>`).join('')}</ul><div class="row">${btn('csv', 'Download as CSV', '', 'btn ghost sm')}</div>`)}`;
+  }
+
+  const LAB = [['mep', 'Response to a magnetic pulse, MEP (mV)', 0, 50], ['mmax', 'Largest muscle response, Mmax (mV)', 0, 100], ['rmt', 'Resting motor threshold (% of the machine)', 1, 100], ['csp', 'Silent period (ms)', 0, 500], ['h', 'H-reflex (mV)', 0, 100], ['sup', 'Twitch during your hardest push (N or Nm)', 0, 2000], ['rest', 'Twitch at rest (N or Nm)', 0, 2000]];
+  const derive = (l) => [['Voluntary activation', C.activation(l.sup, l.rest), '%'], ['MEP to Mmax', l.mep != null && l.mmax > 0 ? (l.mep / l.mmax) * 100 : null, '%'], ['H to Mmax', l.h != null && l.mmax > 0 ? (l.h / l.mmax) * 100 : null, '%'], ['Motor threshold', l.rmt, '%'], ['Silent period', l.csp, ' ms']].filter((x) => x[1] != null);
+  function brainTab(d) {
+    const H = U.H, N = U.un;
+    return `${card('Steady hold', `<p>Push against a locked machine at a level you can hold for 40 seconds, with a brain sensor (EEG, ear EEG, MEG or a study implant) and a muscle sensor recording on the same clock. Myo looks for a rhythm they share.</p><div class="row">${btn('hdemo', 'Try the demo hold')}${file('hfile', 'Open a hold recording')}</div>${U.berr ? `<p class="banner" role="alert">${esc(U.berr)}</p>` : ''}
+      ${H ? `${U.hDemo ? '<p class="banner">Made-up signals with a shared rhythm built in.</p>' : ''}${tiles([['Average force', `${f0(H.F)} N`], ['Steadiness', `${f1(H.cv)}%`, 'lower is steadier'], ['Held for', `${f0(H.dur)} s`], ...(H.delay != null ? [['Muscle to force', `${f0(H.delay)} ms`, 'signal on to force on']] : [])])}${H.links.map((l) => `<h3 class="ptb-day">${esc(l.b)} and ${esc(l.m)}</h3><p>${l.linked ? `<b>Shared rhythm found</b> at ${f0(l.peak.f)} Hz: strength ${f2(l.peak.v)}, above the ${f2(l.limit)} that chance alone would reach.` : `<b>No shared rhythm found.</b> The strongest was ${f2(l.peak.v)}, below the ${f2(l.limit)} that chance alone would reach.`}</p>${line(Float64Array.from(l.all.map((q) => q.v)), 80, 'Shared rhythm by frequency', `0 to 60 Hz, peak ${f2(l.peak.v)}`)}`).join('')}${H.light.length ? `<h3 class="ptb-day">Light sensors</h3>${tiles(H.light.map((c) => [esc(c.n), `${c.by >= 0 ? '+' : '−'}${f1(Math.abs(c.by))} µM`, 'oxygen-rich blood, end of hold against rest']))}<p class="small">Breathing, blood pressure and blood flow in the scalp change this too.</p>` : H.lightWhy ? `<p class="small">${esc(H.lightWhy)}</p>` : ''}${!H.links.length && H.linkWhy ? `<p class="small">${esc(H.linkWhy)}</p>` : ''}${U.hDemo ? '' : btn('max', 'Keep this as my best hold', '', 'btn ghost sm')}<p class="small">Many healthy people show no shared rhythm, so not finding one isn’t a problem. Its strength isn’t a score of skill or brain health. Wires, mains hum or one recorder picking up another can fake one.</p>` : ''}`)}
+      ${card('Motor units', `<p>High-density electrodes and their own software can pick out single motor units: one nerve cell and the muscle fibers it drives. Bring in the firing times to see how fast each fires, and at what force it joins in.</p><div class="row">${btn('udemo', 'Try demo units')}${file('ufile', 'Open firing times')}</div><p class="small">Two columns: unit, time_s. Open the matching hold first to see the force each unit starts at.</p>${N ? N.ok ? `${U.uDemo ? '<p class="banner">Made-up firing times.</p>' : ''}<div class="rig-wide"><table class="tbl"><thead><tr><th>Unit</th><th>Firing rate</th><th>Variation</th><th>Joins at</th></tr></thead><tbody>${N.list.map((u) => `<tr><td>${esc(txt(u.id, 24))}</td><td class="num">${f1(u.rate)} a second</td><td class="num">${f0(u.cv)}%</td><td class="num">${u.at == null ? '–' : `${f0(u.at)}% of ${d.max_n && !U.uDemo ? 'best' : 'peak'} force`}</td></tr>`).join('')}</tbody></table></div><p class="small">These are the ${n1(N.list.length, 'unit')} the software could separate, not every unit working.</p>` : `<p>${esc(N.why)}</p>` : ''}`)}
+      ${card('Results from a lab', `<p>Magnetic stimulation and nerve tests are done by trained staff in a lab or clinic. Copy the numbers here to follow them beside your training.</p><form data-submit="rig-lab" class="ptb-form"><div class="ptb-two"><label class="field"><span>Date</span><input type="date" name="d" value="${today()}" max="${today()}" required></label>${LAB.map(([k, l]) => fld(l, k, '', 'inputmode="decimal"')).join('')}</div><button class="btn sm">Save results</button></form>${d.labs.length ? `<ul class="ptb-hist">${d.labs.slice().sort((a, b) => (a.d < b.d ? 1 : -1)).map((l) => `<li><div class="row"><b>${esc(fd(l.d))}</b><span>${derive(l).map(([a, v, u]) => `${a} ${f1(v)}${u}`).join(' · ') || 'Saved'}</span>${btn('labdel', 'Remove', `data-id="${esc(l.id)}"`, 'btn ghost sm')}</div></li>`).join('')}</ul>` : ''}<p class="small">Compare only tests from the same lab, muscle and method. Myo doesn’t say whether a result is normal.</p>`)}`;
+  }
+
+  const SIG = [
+    ['On the machine', [['Force', 'mach', 'Load cells or a torque sensor: force, work, power, left and right', 'Machine or file'], ['Position and speed', 'mach', 'Encoder or LiDAR: range, speed, tempo, reps', 'Machine or file'], ['Movement sensors', 'motion', 'Worn or on the bar: speed and path', 'Lift coach, today', 'liftcoach']]],
+    ['On the muscle', [['Surface electrodes (EMG)', 'emg', 'How strongly a muscle is driven, timing, fatigue', 'File, today'], ['High-density electrodes', 'emg', 'Firing of single motor units, after its own software', 'File, today']]],
+    ['Brain-computer interfaces you wear', [['EEG headset', 'eeg', 'Brain rhythms at the scalp', 'Live in BCI lab, file here', 'bci'], ['Ear EEG', 'eeg', 'Brain rhythms from inside the ear. Fewer channels, less in the way', 'File, today'], ['Magnetic reading (MEG, OPM)', 'meg', 'The brain’s own magnetic field. Needs a shielded room away from steel, so use a non-magnetic hold rig, not the machine', 'File, today'], ['Light (fNIRS)', 'light', 'Blood oxygen near the brain’s surface. It lags by seconds, so it’s too slow to stop a set', 'File, today'], ['Wrist nerve and muscle band', 'wrist', 'The signal reaching the hand, read through the skin', 'File, today'], ['Ultrasound through the skull', 'sound', 'Blood flow deep in the brain. Still research, and adult bone blocks much of it', 'Not connected']]],
+    ['Implanted brain-computer interfaces', [['Grids on the brain’s surface (ECoG)', 'implant', 'Clear, fast signals from the area under the grid', 'File from the study team'], ['Fine electrodes in the brain', 'implant', 'Single nerve cells and the small area around them', 'File from the study team'], ['Electrodes inside a blood vessel', 'implant', 'Movement intention, without open brain surgery', 'Maker’s output only, not connected'], ['Electrodes on a nerve', 'implant', 'Signals to and from one limb', 'Maker’s output only, not connected']]],
+    ['On the heart', [['Heart strap', 'heart', 'Pulse and beat timing, a view of the body’s automatic nerves', 'Live, today', 'cnslab']]],
+    ['Devices that stimulate', [['Magnetic brain stimulation (TMS)', 'stim', 'Lab results only: how strongly the path from brain to muscle responds', 'Lab results, today'], ['PEMF', 'stim', 'Sessions on your own device, noted beside your sets', 'Session log, today', 'pemf'], ['Brain stimulation headset (tDCS)', 'stim', 'Sessions noted beside your sets', 'Session log, today', 'tdcs'], ['Focused ultrasound', 'stim', 'Research on changing brain activity', 'Not connected'], ['Implanted stimulators', 'stim', 'In the brain, spinal cord or a nerve. Ask the clinic that looks after it before training near magnets', 'Not connected'], ['Muscle stimulation (EMS)', 'stim', 'Hides the muscle signal while it runs', 'Not connected']]]
+  ];
+  const ASK = { mach: 'machine' }, SAY = { stop: 'stop', easier: 'easier', harder: 'harder', rest: 'longer rest' };
+  function sigTab() {
+    return `${card('Who can ask for what', `<p>Any signal that can ask for something may stop a set. Only force and position measured on the machine, or you, can make the next one harder. A brain signal never changes a load.</p><p>Every brain-computer interface here follows one rule: if it can send a clear “stop”, the set stops. Anything else it reads is recorded.</p><p class="small">An implant comes in only through its maker’s approved system or a study team’s file. Myo gives no advice on getting one. The eyes-closed switch in BCI lab isn’t used here, because nobody should close their eyes under a load.</p><p class="small">Stimulators are never started, set or timed by Myo or a machine. Keep magnetic ones off the machine: their field disturbs electrodes and position sensors, and can affect pacemakers and other implants.</p>`)}${SIG.map(([h, L]) => card(h, `<ul class="ptb-todo">${L.map(([n, k, t, st, go]) => { const R = C.RIGHTS[ASK[k] || k]; return `<li><span><b>${n}</b> <span class="chip">${st}</span><small>${t}.</small><small>${R.length ? `May ask for: ${R.map((r) => SAY[r]).join(', ')}` : 'Recorded only'}</small></span>${go && OS.views[go] ? `<a class="btn ghost sm" href="#${go}">Open</a>` : ''}</li>`; }).join('')}</ul>`)).join('')}`;
+  }
+  const RULES = [['Stop always wins', 'From the button, you or any signal allowed to ask. The stop button is wired to the machine, not sent by radio.'], ['Harder only between sets', 'One step of at most 10%, never past your own limit or the machine’s rating.'], ['Easier during a lift only with a motor', 'A weight stack can’t change safely mid-rep.'], ['Late or repeated messages are ignored', 'Anything older than half a second is refused.'], ['If the link drops', 'The machine keeps its current setting, works by hand and never gets harder.'], ['The machine has the last word', 'It can refuse any request. Myo can’t clear a fault or raise a limit.']];
+  function machTab(d) {
+    const M = C.machine(d.mach), c = d.cal[d.mach], A = U.al, pairs = (n, l) => `<label class="field"><span>${l}</span><input name="${n}" placeholder="0, 200, 400" inputmode="text" required></label>`;
+    return `${card(`${M.n}: what it must measure`, `<p>${esc(M.what)}.</p><ul class="ptb-todo">${M.need.map(([a, b, ok]) => `<li><span><b>${a}</b><small>${b}.</small></span><span class="chip">${ok ? M.id === 'apex' ? 'In the design' : 'In the parts list' : 'To add'}</span></li>`).join('')}</ul><p class="small">Ways to bias the load: ${M.bias.map((b) => b.toLowerCase()).join(', ')}. Change machine under Set.</p>`)}
+      ${card('Check a load cell', `<p>Hang at least three known loads, zero included. Enter the true force and what the cell read, in the same order.</p><form data-submit="rig-cal" class="ptb-form"><div class="ptb-two">${pairs('known', 'True force (N)')}${pairs('read', 'Reading')}</div><button class="btn sm">Check it</button></form>${c ? `<p><b>${c.pass ? 'Passed' : 'Failed'}</b> on ${esc(fd(c.d))}: worst error ${f1(c.err)}% of the largest load. Multiply readings by ${(+c.gain).toPrecision(5)} and add ${(+c.zero).toPrecision(4)}.</p>` : '<p class="small">Not checked yet. Until it is, treat force as unproven.</p>'}<p class="small">Passing means within 2%, a starting target. A test lab sets the final figure.</p>`)}
+      ${card('Line up two recorders', `<p>Brain and muscle systems often keep their own clocks. Tap both three times or more, spread over the recording, and enter the times.</p><form data-submit="rig-align" class="ptb-form"><div class="ptb-two">${pairs('a', 'Machine clock (s)')}${pairs('b', 'Other clock (s)')}</div><button class="btn sm">Line them up</button></form>${A ? A.ok ? `<p><b>${A.good ? 'Good match' : 'Not close enough'}</b>: worst mark ${f1(A.off)} ms off. Machine time = (other time ${A.shift >= 0 ? '−' : '+'} ${Math.abs(A.shift).toFixed(4)}) ÷ ${A.rate.toFixed(6)}.</p>` : `<p>${esc(A.why)}</p>` : ''}<p class="small">Aim for 5 ms or better. Comparing brain and muscle rhythms needs one shared clock, not just matched marks.</p>`)}
+      ${card('Safety rules', `<ul class="ptb-todo">${RULES.map(([a, b]) => `<li><span><b>${a}</b><small>${b}</small></span></li>`).join('')}</ul><p class="small">These are design rules for the machine’s own controller. They need a hazard review and testing before anyone trains on a powered machine.</p>`)}
+      ${card('Where the numbers come from', `<ul class="ptb-todo">${[['Stopping a set by speed loss: 20% gave similar strength gains to 40%, with less muscle growth', 27038416], ['Resting 3 minutes beat 1 minute for strength and size in trained men', 26605807], ['Force falls in a near-straight line as speed rises in whole-body lifts', 25806588], ['Muscle tension is the best-supported trigger for growth', 30335577], ['Smaller motor units join in before larger ones', 14328454], ['Four weeks of strength training made motor units start earlier and fire faster', 30727028], ['What surface muscle signals can and can’t show', 25277737], ['How single motor units are read from high-density electrodes', 32438235], ['Brain and muscle share a rhythm during a steady hold', 8788955], ['Wearable magnetic brain scanning', 29562238], ['Safety of magnetic brain stimulation', 33243615], ['Measuring how fully you can switch on a muscle', 15049717]].map(([t, i]) => `<li><span>${t} <a href="${pm(i)}" target="_blank" rel="noopener">PubMed</a></span></li>`).join('')}</ul><p class="small">The exact stops, steps and rests in Myo are starting values. They haven’t been tested on these machines.</p>`)}`;
+  }
+
+  const TABS = [['set', 'Set'], ['brain', 'Brain to muscle'], ['sig', 'Signals'], ['mach', 'Machines and safety']];
+  OS.register('rig', {
+    title: 'Nerve to machine', icon: 'rig',
+    render() {
+      const d = read(), off = stopped();
+      return `${OS.ui.head('Merakinetics machines', 'Nerve to machine', 'Force, speed, muscle and brain signals from each set, and what they mean for your next one.')}<div class="cel ptb rig"><div class="seg kt-tabs" role="tablist" aria-label="Nerve to machine">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${U.tab === k}" class="${U.tab === k ? 'on' : ''}" data-act="rig-tab" data-t="${k}">${l}</button>`).join('')}</div>${off && OS.control ? OS.control.note('rig') : ''}${{ set: setTab, brain: brainTab, sig: sigTab, mach: machTab }[U.tab](d)}</div>`;
+    }
+  });
+  if (OS.on) OS.on('route', (n) => { if (n !== 'rig' && U.live) { clearInterval(U.live.tick); U.live = null; } });
+
+  /* ── actions ── */
+  const act = (n, f) => OS.act(`rig-${n}`, f), val = (f, k) => (f.elements[k] ? f.elements[k].value : '');
+  const give = (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv' })); a.download = n; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); };
+  const table = async (el) => { const f = el.files && el.files[0]; if (!f) return null; if (f.size > 8e7) return { ok: false, why: 'The file is over 80 MB. Export one set at a time.' }; return OS.neuromotor.parseTable(await f.text()); };
+  const list = (s) => String(s).split(/[,;\s]+/).filter(Boolean).map(Number);
+  function saveSet() {
+    const S = U.S, d = read(); if (!S || U.demo || U.saved) return; const id = uid(), last = d.sets.filter((s) => s.mach === d.mach).slice(-1)[0], gap = last && last.at ? (Date.now() - Date.parse(last.at)) / 1000 - U.D.dur : null, bi = S.reps.findIndex((r) => r.v === S.best);
+    const row = { id, d: today(), at: new Date().toISOString(), mach: d.mach, side: d.side, goal: d.goal, load: d.load, unit: d.unit, turn: S.turn, n: S.n, v: r3(S.v), best: r3(S.best), first: r3(S.first), vloss: r3(S.vloss), F0: r3(S.F0), bF: r3(S.reps[bi].F), pF: r3(S.pF), work: r3(S.work), power: r3(S.power), tut: r3(S.tut), rom: r3(S.rom), con: r3(S.con), ecc: r3(S.ecc), eccLoad: r3(S.eccLoad), imb: r3(S.imb), weak: S.weak, thirds: S.thirds.map(r3), emg: S.emg.map((e) => ({ n: e.n, mean: r3(e.mean), rise: r3(e.rise), mdf: r3(e.mdf), ref: e.ref })), pain: U.pain, stim: stimToday(d), rest: gap > 10 && gap < 1200 ? Math.round(gap) : null };
+    U.saved = id; edit((q) => { q.sets.push(row); }, 'Set saved');
+    if (!S.turn) { const M = C.machine(d.mach), rec = OS.neuromotor.record({ n: S.n, mcv: S.v, best: S.best, vloss: S.vloss, rom: S.rom, con: S.con, ecc: S.ecc, romCv: S.romCv, hitches: 0, vertical: true, fam: ['machine', M.what], reps: S.reps.map((r) => ({ mcv: r.v, rom: r.rom, con: r.con, ecc: r.ecc, peaks: 1 })) }, `${M.n}, ${d.side}`, today(), 'machine'); OS.update((s) => { const N = OS.neuromotor.ensure(s); N.sets = N.sets.concat([rec]).slice(-200); }, { render: false }); }
+  }
+  act('tab', (el) => { U.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'set'; OS.render(); });
+  act('plan', (f) => { const L = num(val(f, 'load')), R = num(val(f, 'reps')), x = val(f, 'max').trim(); if (L == null || L < 0 || !(R >= 1) || (x && !(num(x) > 0))) { OS.toast('Type the weight, reps and limit as numbers.'); return; } edit((d) => { d.mach = val(f, 'mach'); d.goal = val(f, 'goal'); d.side = val(f, 'side'); d.load = L; d.unit = val(f, 'unit'); d.reps = R; d.max = x ? num(x) : null; }, 'Saved'); });
+  act('play', play); act('skip', () => { const L = U.live; if (!L) return; while (L.feed()); liveEnd(); });
+  OS.change('rig-file', async (el) => { const T = await table(el); if (!T) return; const D = T.ok ? C.recording(T) : T; U.stopBy = ''; if (!D.ok) { U.S = null; U.err = D.why; OS.render(); return; } load(D, false); });
+  OS.change('rig-pain', (el) => { U.pain = el.checked; if (U.saved) edit((d) => { const s = d.sets.find((q) => q.id === U.saved); if (s) s.pain = U.pain; }); else OS.render(); });
+  act('save', saveSet); act('clear', () => { U.S = null; U.stopBy = ''; U.D = null; U.saved = null; U.err = ''; OS.render(); });
+  act('del', (el) => { if (window.confirm('Remove this set?')) edit((d) => { d.sets = d.sets.filter((s) => s.id !== el.dataset.id); }, 'Removed'); });
+  act('tmpl', () => give('myo-machine-recording-template.csv', `${C.HEAD}\n0.000,358,421,0.450,3.1,-12.0\n0.001,358,422,0.450,-2.4,-11.6\n`));
+  act('csv', () => { const K = ['d', 'at', 'mach', 'side', 'goal', 'load', 'unit', 'n', 'v', 'best', 'vloss', 'F0', 'pF', 'work', 'power', 'tut', 'rom', 'con', 'ecc', 'eccLoad', 'imb', 'weak', 'rest', 'pain']; give('myo-machine-sets.csv', [K.concat('after_stimulation').join(','), ...read().sets.map((s) => K.map((k) => (s[k] == null ? '' : s[k])).concat(s.stim.length ? 'yes' : 'no').join(','))].join('\n')); });
+  const doHold = (D, demo) => { const H = C.hold(D, emg); U.berr = H.ok ? '' : H.why; U.H = H.ok ? H : null; U.hD = H.ok ? D : null; U.hDemo = demo; if (U.spikes && U.uDemo === demo) U.un = C.units(U.spikes, U.hD, demo ? null : read().max_n); OS.render(); };
+  act('hdemo', () => doHold(C.demoHold(), true));
+  OS.change('rig-hfile', async (el) => { const T = await table(el); if (!T) return; const D = T.ok ? C.recording(T) : T; if (!D.ok) { U.berr = D.why; U.H = null; OS.render(); return; } doHold(D, false); });
+  act('max', () => { const H = U.H, D = U.hD; if (!H || U.hDemo) return; edit((d) => { d.max_n = r3(H.peak); D.emg.forEach((c) => { const A = emg(c.y, D.fs, c.n); if (A.ok) d.ref[c.n] = r3(A.peak); }); }, 'Kept as your best hold'); });
+  const doUnits = (S, demo) => { U.spikes = S; U.uDemo = demo; U.un = C.units(S, U.hDemo === demo ? U.hD : null, demo ? null : read().max_n); OS.render(); };
+  act('udemo', () => { if (!U.hDemo || !U.hD) { const D = C.demoHold(); U.H = C.hold(D, emg); U.hD = D; U.hDemo = true; } doUnits(C.demoUnits(), true); });
+  OS.change('rig-ufile', async (el) => { const f = el.files && el.files[0]; if (!f || f.size > 2e7) return; const S = (await f.text()).split(/\r?\n/).map((l) => l.split(/[,;\t]/)).filter((r) => r.length >= 2 && r[1].trim() !== '' && Number.isFinite(+r[1])).map((r) => [txt(r[0], 24) || 'unit', +r[1]]); doUnits(S, false); });
+  act('lab', (f) => { const l = { id: uid(), d: val(f, 'd') }; if (!/^\d{4}-\d\d-\d\d$/.test(l.d) || l.d > today()) { OS.toast('Pick the date of the test.'); return; } for (const [k, n, lo, hi] of LAB) { const s = val(f, k).trim(); if (!s) continue; const v = num(s); if (v == null || v < lo || v > hi) { OS.toast(`Check this number: ${n}.`); return; } l[k] = v; } if (Object.keys(l).length < 3) { OS.toast('Add at least one result.'); return; } if (l.sup != null && l.rest != null && l.sup > l.rest) { OS.toast('The twitch during a push can’t be larger than the one at rest.'); return; } edit((d) => { d.labs.push(l); }, 'Results saved'); });
+  act('labdel', (el) => { if (window.confirm('Remove these results?')) edit((d) => { d.labs = d.labs.filter((l) => l.id !== el.dataset.id); }, 'Removed'); });
+  act('cal', (f) => { const a = list(val(f, 'known')), b = list(val(f, 'read')); if (a.concat(b).some((v) => !Number.isFinite(v))) { OS.toast('Use numbers with commas between them.'); return; } const c = C.calibrate(a, b); if (!c.ok) { OS.toast(c.why); return; } edit((d) => { d.cal[d.mach] = { d: today(), gain: c.gain, zero: c.zero, err: c.err, pass: c.pass }; }, c.pass ? 'Load cell passed' : 'Load cell failed'); });
+  act('align', (f) => { const a = list(val(f, 'a')), b = list(val(f, 'b')); U.al = a.concat(b).some((v) => !Number.isFinite(v)) ? { ok: false, why: 'Use numbers with commas between them.' } : C.align(a, b); OS.render(); });
+
+  OS.rig = { KEY, read, shape, receive, load, next: () => nextSet(read()), state: U, stimToday, SIG, status() { const n = read().sets.length; return n ? [`${n1(n, 'set')} saved`, 'good'] : ['Files and demo today, machines later', 'muted']; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
 /* ═══ MYO — HEALTH DASHBOARD: your body today on one screen ═══
    One page that brings together what other pages already hold, laid out like a monitoring screen:
    · Vitals           · latest heart rate, HRV against your baseline, blood pressure, blood oxygen, breathing rate and
@@ -7099,12 +7117,12 @@ try {
     { k: 'intro', label: 'Intro', items: ['welcome'] },
     { k: 'today', label: 'Today', items: ['today'] },
     { k: 'body', label: 'Body', items: ['whole', 'record', 'dna', 'scorecard', 'body', 'atlas', 'doctor', 'cells', 'explorer', 'aibio', 'learn', 'pathways', 'heart', 'flow', 'lungs', 'immune', 'gut', 'kidneys', 'oral', 'senses', 'sexual', 'bodycomp', 'bodyscan', 'bodycheck', 'livescan', 'biology', 'biochem', 'metab', 'sleep', 'looks', 'recovery', 'pemf', 'wave', 'pt', 'surgery', 'imaging', 'wbscan', 'ultrasound', 'mirror', 'function', 'longevity', 'wearables'] },
-    { k: 'training', label: 'Training', items: [ 'training', 'liftcoach', 'exercises', 'ar', 'moveanat', 'motion', 'biomech', 'neuromotor', 'symmetry', 'athlete', 'machines', 'gym', 'techlab'] },
+    { k: 'training', label: 'Training', items: [ 'training', 'liftcoach', 'exercises', 'ar', 'moveanat', 'motion', 'biomech', 'neuromotor', 'symmetry', 'athlete', 'machines', 'rig', 'gym', 'techlab'] },
     { k: 'myo', label: 'Myo', items: ['myo', 'dashboard', 'twinlive', 'twinsec', 'lifeos', 'optimize', 'compass', 'secretary', 'learning', 'engine', 'watch', 'twin', 'insights', 'graph', 'mode', 'score', 'stream', 'face', 'cnslab', 'brainrec', 'tdcs', 'bci', 'chip', 'reach', 'biocompute', 'brainai', 'coach'] },
     { k: 'life', label: 'Life', items: ['fuel', 'kitchen', 'food', 'digest', 'eatout', 'prodscan', 'life', 'mind', 'emotions', 'practice', 'breathlab', 'mindset', 'design', 'neuro', 'social', 'substances', 'work', 'family', 'cycle', 'pregnancy', 'env', 'journal', 'logbook', 'enhance'] },
     { k: 'more', label: 'More', items: ['education', 'governance', 'control', 'emergency', 'afterdeath', 'meds', 'glp', 'care', 'market', 'cancer', 'cases', 'academy', 'connect', 'office', 'adopt', 'ptbiz', 'facility', 'partners', 'consult', 'evlab', 'efficacy', 'evidence', 'report', 'augment', 'system', 'beta', 'waitlist', 'fit'] }
   ];
-  const DESC = { fit: 'For admins: whether people would miss Myo, who it fits, what to fix next, and reviews they let you share', control: 'Steer, limit or stop every model in Myo, approve what it learns from, run safety checks and hand a reviewer the record', tdcs: 'For a brain stimulation (tDCS) headset you already own, such as Mave: a safety check, session notes, your days with and without it, and what trials found', waitlist: 'For admins: who is waiting for the Myo beta, and inviting them in groups through 2027', prodscan: 'Scan a barcode, a label, a water test strip or a cleaner with your camera, and see what’s known about what’s in it and what a picture can’t tell you', efficacy: 'What works, in one format, for water, food, nutrients, supplements, medicines and performance drugs, and an eight-step process to prove a product before you make a claim', evlab: 'Find out whether a health or wellness program works: measures you can trust, fair group studies, interviews, data checks, and what you may honestly claim', pemf: 'For a pulsed magnetic field (PEMF) device you already have: a safety check, a session timer and log, a fair four-week test, and what trials found', ptbiz: 'For personal trainers: clients, coaching years, weekly check-ins, coaching messages, bookings, a session log, packages, payments, invoices and business numbers, kept on your device', cnslab: 'A nervous system overlay that follows you through any activity: heart nerves, brain waves, movement and reactions, with adaptation over time and self-experiments', cells: 'Watch blood, heart, muscle, nerve and immune cells at work, moving with your pulse and blood count, and see real blood flow through a USB microscope', pathways: 'Every metabolic pathway, step by step: sugars, fats, amino acids, vitamins, photosynthesis and microbes, with quizzes', reach: 'Every route into and out of the body, what Myo reads through each one, and what reaching further would take', liftcoach: 'A coach in your ear: your phone counts reps and speed, times your rest and sets the next weight; brings in sets from other lifting wearables', metab: 'VO₂max, thresholds, fat and carbohydrate use and resting calories, from a mask test file or report', breathlab: 'Paced breathing by eye, ear or clock, your own best pace, and a routine for big moments', twinlive: 'Your hologram twin, moved by your wearables and with you on every page; watch, glasses and hologram-stand views', biomech: 'Joint angles from an OpenCap or OpenSim motion file: every joint’s range, charts, and left against right', emotions: 'Log an emotion as it happens, see your patterns, and steer what you do next; stays on this device', education: 'Learning paths, your progress, every teaching page and how Myo keeps what it teaches honest', governance: 'Where your data lives, who can see it, the safety rules every page follows, how AI is used and how Myo checks itself', facility: 'For staff at hospitals, clinics, rehab and wellness centers, gyms and clubs: the recovery suite, member safety screens, sessions sent to members’ own Myo, and integrations', design: 'A Human Design–style chart from your birth date, time and place, for reflection; kept on this device', afterdeath: 'The first hours, caring for the body, burial and cremation choices, how faiths honour the dead, and your own wishes', dashboard: 'Vitals, sleep, glucose, training load, biomarkers and readiness on one screen, each number with where it came from', twinsec: 'Your digital twin as a hologram and life secretary: a briefing from every desk, tasks in plain words, coaching, learning and your week, by text or voice', techlab: 'Which training, recovery and brain technologies are worth your time and money: a 2-minute plan, 27 technologies graded by evidence, a center-menu grader, and whether each works for you', lifeos: 'One view of everything Myo looks after: where you are in life from the first cell to after death, every body system and part of life, the wellness industry sector by sector, and how Myo learns about you', oral: 'Dental check-ups, gums, your daily routine and the signs that need a dentist', office: 'Export your record to Excel, Word, PowerPoint and Outlook, and import lab results, vitals, appointments and contacts from Microsoft 365 files', consult: 'Myo as a consulting tool for longevity clinics and programs: grade tests, run the member journey, check outcomes and claims, plan the numbers', partners: 'Where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan to grow', livescan: 'One live scan with every input on this device: face-camera pulse and breathing, balance, hand steadiness, taps, voice, Bluetooth health devices and skin spots, mapped onto your body systems', adopt: 'Markets that can adopt Myo, the health-data standards each asks for, connect a health record (SMART on FHIR) and FHIR export', engine: 'How Myo trains itself: graded research, your own normal, forecasts it scores every day, and what to test next', watch: 'New research, retractions, new trials, recalls and device clearances, read every day and matched to you on this device', digest: 'Breath readings, meals and symptoms, then bring foods back one group at a time', eatout: 'Good orders in 16 cuisines and a menu checker, for your goals and your gut', glp: 'For a GLP-1 medicine your clinician prescribed: keep muscle, eat well, spot warning signs', wbscan: 'Whether a whole-body scan suits you, how scans and providers compare, and your results and follow-ups', brainrec: 'EEG, MEG, fMRI and fNIRS explained, how one AI model learns from them all, and your own EEG file', moveanat: 'Inside five lifts: the muscle, its tendon and the levers, live as the joint moves', mindset: 'Change beliefs and habits that hold you back, with graded methods and real steps', doctor: 'Every body system in clinical depth, cell to after death, and your record as a clinician reads it', whole: 'All 12 body systems and 16 parts of life, and where you have data', lungs: 'Oxygen, breathlessness, cough, air and smoking', immune: 'Illness log, inflammation, vaccines and allergies', gut: 'Stool chart, symptoms, fibre, teeth and gums', kidneys: 'Kidney labs, hydration, urine colour and symptoms', senses: 'Amsler grid, hearing check, eye and ear care', sexual: 'Testing, vaccines, contraception; stays on this device', social: 'Loneliness, well-being, people, nature and purpose', substances: 'AUDIT-C, drinks, nicotine, cannabis and caffeine', work: 'Burnout, hours, money stress and the cost of care', family: 'Caregiving strain, family history, planning ahead', secretary: 'Your personal secretary: tasks, bills, renewals, money and habits', compass: 'Goals in every part of life, a planned week and a guide for big decisions', neuro: 'What your inputs push on in your brain, urge forecasts, habit change', practice: 'Meditation, yoga, breath and sound in one daily practice, and how consciousness works', beta: 'Beta missions, feedback and bug reports, and what is not live yet', market: 'Tests, supplements, devices and people, matched to your data', brainai: 'Spiking networks that learn like synapses, brains that compute with rhythm, a live brain to teach, and an API', biocompute: 'Computing with lab-grown neurons: a simulated organoid and an API', journal: 'Notes with #tags and [[links]] to the rest of Myo', graph: 'Everything you log, drawn as one connected network', scorecard: 'Every marker, where it sits, when to retest', meds: 'Tick doses, see refills; tracking only', explorer: 'Real human brain tissue in 3D, a guided tour', aibio: 'How AI predicts proteins, designs medicines and models cells', mode: 'Full-screen neuro and body dashboard with a full scan', score: 'Your five systems, trend and QR sharing', kitchen: 'Food search, recipes, week plan, supplements, partners', mind: 'Check-ins, self-checks, strategies and support', motion: 'XR vector analysis: jumps and movement screens', dna: 'Your raw DNA file read on this device, checked against your blood tests, turned into a plan', symmetry: 'Left-right imbalances, your dominant and non-dominant sides, and retraining the weaker side', exercises: 'Every exercise with cues, the camera form check and recommendations', neuromotor: 'How your nervous system learns and adapts movement: readiness, rep capture, skill learning, EMG and force', biochem: 'Metabolic pathways mapped to your labs', evidence: 'New studies and the review queue', myo: 'Every function around the living cell', coach: 'Ask Myo by voice or text', report: 'A printable summary for you or your clinician', profile: 'Account, sync and your data rights', today: "Today's protocol and scores", connect: 'MedTech devices, Bluetooth and the Ingest API', looks: 'Physique, skin, face and procedures build', sleep: '14-night study, sleep reports and recordings', recovery: 'Sonosphere sound, heat, cold, red light', pt: 'Exercise plans for common aches, with pain monitoring', body: 'Real 3D anatomy, and your life dashboard from embryo to end of life', biology: 'Biomarkers against optimal ranges', imaging: 'CT, MRI, X-ray, ultrasound and DEXA viewer', heart: 'Anatomy, one heartbeat, ECG rhythm, coronary views', stream: 'Camera pulse, heart sounds, breathing, Bluetooth strap', logbook: 'Every input on one timeline, plus symptoms', bodycomp: 'Smart scale, DEXA and your scale-to-DEXA offset', bodyscan: 'Measure your shape from two photos or a 3D scan; it shapes your twin', bodycheck: 'Your BMI, body fat and every vital, fitness, blood and mind reading against published cut-offs', twin: 'A 3D model of you: systems, what-if plans, AI', surgery: 'Surgery companion and OR workflow board', atlas: 'Every system, how they connect, embryo to end of life', flow: 'Circulation, Doppler monitor, perfusion, vascular scans', ultrasound: 'Live view, freeze and measure from any scanner', pregnancy: 'Dates, scans, growth chart and red flags', wave: 'StemWave and shockwave sessions by area', food: 'Grow, harvest, pantry, barcode scanner, additives and pesticides', chip: 'Implant concept: architecture, power, protocol, server, safety', emergency: 'Call, first-aid steps, CPR coach, seizure timer, medical ID', insights: 'Your week, what moves together, experiments, does a protocol work', cycle: 'Periods, phases, symptoms and menopause', env: 'Air quality, UV, heat and the best time to train outside', care: 'Care team, appointments, visit prep, routines, one calendar', cases: 'For providers: assess a member step by step, with sources', academy: 'Internal training: lessons, practice cases, certificate', face: 'Silent commands, face scan, voice in noise', bci: 'EEG lab, decoders, implant design, neural API', mirror: 'Live x-ray of head and hands', function: 'Movement, cognition and mood tests', longevity: 'Biological age and healthspan plan', wearables: 'Oura and WHOOP sync', training: "Today's session and program", athlete: 'Build toward an athlete type', ar: 'Form coaching on camera', machines: 'APS, ISO Flow and connected gear', gym: 'Plan a facility', fuel: 'Meals, protein and water', life: 'Habits, schedule and goals', enhance: 'Supplements, graded by evidence', augment: 'Ascend tiers and devices', system: 'How Myo is built and MVP status', welcome: 'Introduction and setup', record: 'Every panel and input: labs, hormones, history, intrinsic, extrinsic, vitals', optimize: 'Goals turned into a 12-week personal process', learning: 'How Myo learns you: baselines, patterns, responses, stages', learn: 'Twelve biology units with quizzes and spaced review', cancer: 'Screening plan, warning signs, results; no diagnosis' };
+  const DESC = { rig: 'Force, speed, muscle and brain signals from one set on a Merakinetics machine, and the load, reps, rest and side bias for the next one', fit: 'For admins: whether people would miss Myo, who it fits, what to fix next, and reviews they let you share', control: 'Steer, limit or stop every model in Myo, approve what it learns from, run safety checks and hand a reviewer the record', tdcs: 'For a brain stimulation (tDCS) headset you already own, such as Mave: a safety check, session notes, your days with and without it, and what trials found', waitlist: 'For admins: who is waiting for the Myo beta, and inviting them in groups through 2027', prodscan: 'Scan a barcode, a label, a water test strip or a cleaner with your camera, and see what’s known about what’s in it and what a picture can’t tell you', efficacy: 'What works, in one format, for water, food, nutrients, supplements, medicines and performance drugs, and an eight-step process to prove a product before you make a claim', evlab: 'Find out whether a health or wellness program works: measures you can trust, fair group studies, interviews, data checks, and what you may honestly claim', pemf: 'For a pulsed magnetic field (PEMF) device you already have: a safety check, a session timer and log, a fair four-week test, and what trials found', ptbiz: 'For personal trainers: clients, coaching years, weekly check-ins, coaching messages, bookings, a session log, packages, payments, invoices and business numbers, kept on your device', cnslab: 'A nervous system overlay that follows you through any activity: heart nerves, brain waves, movement and reactions, with adaptation over time and self-experiments', cells: 'Watch blood, heart, muscle, nerve and immune cells at work, moving with your pulse and blood count, and see real blood flow through a USB microscope', pathways: 'Every metabolic pathway, step by step: sugars, fats, amino acids, vitamins, photosynthesis and microbes, with quizzes', reach: 'Every route into and out of the body, what Myo reads through each one, and what reaching further would take', liftcoach: 'A coach in your ear: your phone counts reps and speed, times your rest and sets the next weight; brings in sets from other lifting wearables', metab: 'VO₂max, thresholds, fat and carbohydrate use and resting calories, from a mask test file or report', breathlab: 'Paced breathing by eye, ear or clock, your own best pace, and a routine for big moments', twinlive: 'Your hologram twin, moved by your wearables and with you on every page; watch, glasses and hologram-stand views', biomech: 'Joint angles from an OpenCap or OpenSim motion file: every joint’s range, charts, and left against right', emotions: 'Log an emotion as it happens, see your patterns, and steer what you do next; stays on this device', education: 'Learning paths, your progress, every teaching page and how Myo keeps what it teaches honest', governance: 'Where your data lives, who can see it, the safety rules every page follows, how AI is used and how Myo checks itself', facility: 'For staff at hospitals, clinics, rehab and wellness centers, gyms and clubs: the recovery suite, member safety screens, sessions sent to members’ own Myo, and integrations', design: 'A Human Design–style chart from your birth date, time and place, for reflection; kept on this device', afterdeath: 'The first hours, caring for the body, burial and cremation choices, how faiths honour the dead, and your own wishes', dashboard: 'Vitals, sleep, glucose, training load, biomarkers and readiness on one screen, each number with where it came from', twinsec: 'Your digital twin as a hologram and life secretary: a briefing from every desk, tasks in plain words, coaching, learning and your week, by text or voice', techlab: 'Which training, recovery and brain technologies are worth your time and money: a 2-minute plan, 27 technologies graded by evidence, a center-menu grader, and whether each works for you', lifeos: 'One view of everything Myo looks after: where you are in life from the first cell to after death, every body system and part of life, the wellness industry sector by sector, and how Myo learns about you', oral: 'Dental check-ups, gums, your daily routine and the signs that need a dentist', office: 'Export your record to Excel, Word, PowerPoint and Outlook, and import lab results, vitals, appointments and contacts from Microsoft 365 files', consult: 'Myo as a consulting tool for longevity clinics and programs: grade tests, run the member journey, check outcomes and claims, plan the numbers', partners: 'Where Myo can be listed, marketplaces Myo could run for partners, the partner program and a ranked plan to grow', livescan: 'One live scan with every input on this device: face-camera pulse and breathing, balance, hand steadiness, taps, voice, Bluetooth health devices and skin spots, mapped onto your body systems', adopt: 'Markets that can adopt Myo, the health-data standards each asks for, connect a health record (SMART on FHIR) and FHIR export', engine: 'How Myo trains itself: graded research, your own normal, forecasts it scores every day, and what to test next', watch: 'New research, retractions, new trials, recalls and device clearances, read every day and matched to you on this device', digest: 'Breath readings, meals and symptoms, then bring foods back one group at a time', eatout: 'Good orders in 16 cuisines and a menu checker, for your goals and your gut', glp: 'For a GLP-1 medicine your clinician prescribed: keep muscle, eat well, spot warning signs', wbscan: 'Whether a whole-body scan suits you, how scans and providers compare, and your results and follow-ups', brainrec: 'EEG, MEG, fMRI and fNIRS explained, how one AI model learns from them all, and your own EEG file', moveanat: 'Inside five lifts: the muscle, its tendon and the levers, live as the joint moves', mindset: 'Change beliefs and habits that hold you back, with graded methods and real steps', doctor: 'Every body system in clinical depth, cell to after death, and your record as a clinician reads it', whole: 'All 12 body systems and 16 parts of life, and where you have data', lungs: 'Oxygen, breathlessness, cough, air and smoking', immune: 'Illness log, inflammation, vaccines and allergies', gut: 'Stool chart, symptoms, fibre, teeth and gums', kidneys: 'Kidney labs, hydration, urine colour and symptoms', senses: 'Amsler grid, hearing check, eye and ear care', sexual: 'Testing, vaccines, contraception; stays on this device', social: 'Loneliness, well-being, people, nature and purpose', substances: 'AUDIT-C, drinks, nicotine, cannabis and caffeine', work: 'Burnout, hours, money stress and the cost of care', family: 'Caregiving strain, family history, planning ahead', secretary: 'Your personal secretary: tasks, bills, renewals, money and habits', compass: 'Goals in every part of life, a planned week and a guide for big decisions', neuro: 'What your inputs push on in your brain, urge forecasts, habit change', practice: 'Meditation, yoga, breath and sound in one daily practice, and how consciousness works', beta: 'Beta missions, feedback and bug reports, and what is not live yet', market: 'Tests, supplements, devices and people, matched to your data', brainai: 'Spiking networks that learn like synapses, brains that compute with rhythm, a live brain to teach, and an API', biocompute: 'Computing with lab-grown neurons: a simulated organoid and an API', journal: 'Notes with #tags and [[links]] to the rest of Myo', graph: 'Everything you log, drawn as one connected network', scorecard: 'Every marker, where it sits, when to retest', meds: 'Tick doses, see refills; tracking only', explorer: 'Real human brain tissue in 3D, a guided tour', aibio: 'How AI predicts proteins, designs medicines and models cells', mode: 'Full-screen neuro and body dashboard with a full scan', score: 'Your five systems, trend and QR sharing', kitchen: 'Food search, recipes, week plan, supplements, partners', mind: 'Check-ins, self-checks, strategies and support', motion: 'XR vector analysis: jumps and movement screens', dna: 'Your raw DNA file read on this device, checked against your blood tests, turned into a plan', symmetry: 'Left-right imbalances, your dominant and non-dominant sides, and retraining the weaker side', exercises: 'Every exercise with cues, the camera form check and recommendations', neuromotor: 'How your nervous system learns and adapts movement: readiness, rep capture, skill learning, EMG and force', biochem: 'Metabolic pathways mapped to your labs', evidence: 'New studies and the review queue', myo: 'Every function around the living cell', coach: 'Ask Myo by voice or text', report: 'A printable summary for you or your clinician', profile: 'Account, sync and your data rights', today: "Today's protocol and scores", connect: 'MedTech devices, Bluetooth and the Ingest API', looks: 'Physique, skin, face and procedures build', sleep: '14-night study, sleep reports and recordings', recovery: 'Sonosphere sound, heat, cold, red light', pt: 'Exercise plans for common aches, with pain monitoring', body: 'Real 3D anatomy, and your life dashboard from embryo to end of life', biology: 'Biomarkers against optimal ranges', imaging: 'CT, MRI, X-ray, ultrasound and DEXA viewer', heart: 'Anatomy, one heartbeat, ECG rhythm, coronary views', stream: 'Camera pulse, heart sounds, breathing, Bluetooth strap', logbook: 'Every input on one timeline, plus symptoms', bodycomp: 'Smart scale, DEXA and your scale-to-DEXA offset', bodyscan: 'Measure your shape from two photos or a 3D scan; it shapes your twin', bodycheck: 'Your BMI, body fat and every vital, fitness, blood and mind reading against published cut-offs', twin: 'A 3D model of you: systems, what-if plans, AI', surgery: 'Surgery companion and OR workflow board', atlas: 'Every system, how they connect, embryo to end of life', flow: 'Circulation, Doppler monitor, perfusion, vascular scans', ultrasound: 'Live view, freeze and measure from any scanner', pregnancy: 'Dates, scans, growth chart and red flags', wave: 'StemWave and shockwave sessions by area', food: 'Grow, harvest, pantry, barcode scanner, additives and pesticides', chip: 'Implant concept: architecture, power, protocol, server, safety', emergency: 'Call, first-aid steps, CPR coach, seizure timer, medical ID', insights: 'Your week, what moves together, experiments, does a protocol work', cycle: 'Periods, phases, symptoms and menopause', env: 'Air quality, UV, heat and the best time to train outside', care: 'Care team, appointments, visit prep, routines, one calendar', cases: 'For providers: assess a member step by step, with sources', academy: 'Internal training: lessons, practice cases, certificate', face: 'Silent commands, face scan, voice in noise', bci: 'EEG lab, decoders, implant design, neural API', mirror: 'Live x-ray of head and hands', function: 'Movement, cognition and mood tests', longevity: 'Biological age and healthspan plan', wearables: 'Oura and WHOOP sync', training: "Today's session and program", athlete: 'Build toward an athlete type', ar: 'Form coaching on camera', machines: 'APS, ISO Flow and connected gear', gym: 'Plan a facility', fuel: 'Meals, protein and water', life: 'Habits, schedule and goals', enhance: 'Supplements, graded by evidence', augment: 'Ascend tiers and devices', system: 'How Myo is built and MVP status', welcome: 'Introduction and setup', record: 'Every panel and input: labs, hormones, history, intrinsic, extrinsic, vitals', optimize: 'Goals turned into a 12-week personal process', learning: 'How Myo learns you: baselines, patterns, responses, stages', learn: 'Twelve biology units with quizzes and spaced review', cancer: 'Screening plan, warning signs, results; no diagnosis' };
   OS.navDesc = DESC;
   const TABS = ['today', 'myo', 'body', 'training'];
   const chev = '<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
@@ -7237,4 +7255,4 @@ try {
   offline();
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-6.9d8caf9b70.js.map
+//# sourceMappingURL=myo-6.0ce1fef70d.js.map
