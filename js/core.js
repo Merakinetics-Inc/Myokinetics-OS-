@@ -495,18 +495,28 @@
       } catch (e) { this.ref = null; }
       return null;
     },
+    // a save waits 0.7 s for the next one, but never longer than 3 s in all, and never past closing Myo (flush, below)
+    pending: null, since: 0, off: false,
     save(state) {
-      clearTimeout(this.timer);
-      this.timer = setTimeout(async () => {
-        state._savedAt = Date.now();
-        const json = JSON.stringify(state), cloudJson = window.OS && OS.privacy ? JSON.stringify(OS.privacy.strip(state)) : json;   // device-only data never leaves the device (js/record.js)
-        try { localStorage.setItem(LS_KEY, json); } catch {}
-        if (this.ref) { try { await this.ref.set({ json: cloudJson, updatedAt: new Date().toISOString() }); } catch (e) { /* keep device copy */ } }
-        if (this.cloud) { try { await this.cloud.save(state); } catch (e) { /* auth.js reports sync errors */ } }
-        OS.emit('saved');
-      }, 700);
+      if (this.off) return;
+      clearTimeout(this.timer); this.pending = state; if (!this.since) this.since = Date.now();
+      this.timer = setTimeout(() => this.flush(), clamp(3000 - (Date.now() - this.since), 0, 700));
+    },
+    async flush() {
+      const state = this.pending; clearTimeout(this.timer); if (!state || this.off) return;
+      this.pending = null; this.since = 0; state._savedAt = Date.now();
+      const json = JSON.stringify(state), cloudJson = window.OS && OS.privacy ? JSON.stringify(OS.privacy.strip(state)) : json;   // device-only data never leaves the device (js/record.js)
+      try { localStorage.setItem(LS_KEY, json); } catch {}   // this device first, before anything that waits
+      if (this.ref) { try { await this.ref.set({ json: cloudJson, updatedAt: new Date().toISOString() }); } catch (e) { /* keep device copy */ } }
+      if (this.cloud) { try { await this.cloud.save(state); } catch (e) { /* auth.js reports sync errors */ } }
+      OS.emit('saved');
     }
   };
+  // closing Myo, locking the phone or switching apps right after typing something must not lose it
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', () => Persist.flush());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Persist.flush(); });
+  }
 
   /* ── diagnostics: the last 25 errors, kept for this tab only, with no member data ── */
   const errors = [];
@@ -531,7 +541,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.22.0', BUILD: 124, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.22.1', BUILD: 125, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

@@ -1,4 +1,4 @@
-# Myo 2.22.0 (build 124) — release notes · Beta 1 · Product scan
+# Myo 2.22.1 (build 125) — release notes · Beta 1 · Product scan
 
 Released 29 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -33,6 +33,11 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.22.1 (build 125): nothing lost when you close Myo
+
+- **Fixed: an entry made just before closing Myo could be lost.** Myo waited 0.7 seconds before saving. It now also saves the moment it is closed, hidden or the phone locks, and never puts a save off for more than 3 seconds.
+- Deleting your data still removes everything: nothing is saved while a delete runs.
 
 ## New in 2.22.0 (build 124): Control room
 

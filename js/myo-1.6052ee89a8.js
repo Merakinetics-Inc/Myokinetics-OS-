@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 1: 29 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[618,"native.js"],[719,"anatomy.js"],[814,"health.js"],[1420,"sections.js"],[1430,"modmenu.js"],[1496,"coremenu.js"],[1667,"train.js"],[2201,"videos.js"],[2325,"formrules.js"],[3085,"exlib.js"],[3338,"ar.js"],[3733,"scan.js"],[4195,"athlete.js"],[4516,"enhance.js"],[4686,"longevity.js"],[4988,"wearables.js"],[5488,"imaging.js"],[6160,"function.js"],[6340,"augment.js"],[6540,"anatomy3d.js"],[7150,"onboard.js"],[7343,"welcome.js"],[7484,"setup.js"],[7817,"recovery.js"],[8095,"pt.js"],[8232,"sleep.js"],[8565,"looks.js"],[9007,"connect.js"]];
+(self.__myoParts = self.__myoParts || {})[1] = [[4,"core.js"],[628,"native.js"],[729,"anatomy.js"],[824,"health.js"],[1430,"sections.js"],[1440,"modmenu.js"],[1506,"coremenu.js"],[1677,"train.js"],[2211,"videos.js"],[2335,"formrules.js"],[3095,"exlib.js"],[3348,"ar.js"],[3743,"scan.js"],[4205,"athlete.js"],[4526,"enhance.js"],[4696,"longevity.js"],[4998,"wearables.js"],[5498,"imaging.js"],[6170,"function.js"],[6350,"augment.js"],[6550,"anatomy3d.js"],[7160,"onboard.js"],[7353,"welcome.js"],[7494,"setup.js"],[7827,"recovery.js"],[8105,"pt.js"],[8242,"sleep.js"],[8575,"looks.js"],[9017,"connect.js"]];
 try {
 /* ═══════════════════════════════════════════════════════════════════
    MYOKINETICS OS v4 — CORE
@@ -498,18 +498,28 @@ try {
       } catch (e) { this.ref = null; }
       return null;
     },
+    // a save waits 0.7 s for the next one, but never longer than 3 s in all, and never past closing Myo (flush, below)
+    pending: null, since: 0, off: false,
     save(state) {
-      clearTimeout(this.timer);
-      this.timer = setTimeout(async () => {
-        state._savedAt = Date.now();
-        const json = JSON.stringify(state), cloudJson = window.OS && OS.privacy ? JSON.stringify(OS.privacy.strip(state)) : json;   // device-only data never leaves the device (js/record.js)
-        try { localStorage.setItem(LS_KEY, json); } catch {}
-        if (this.ref) { try { await this.ref.set({ json: cloudJson, updatedAt: new Date().toISOString() }); } catch (e) { /* keep device copy */ } }
-        if (this.cloud) { try { await this.cloud.save(state); } catch (e) { /* auth.js reports sync errors */ } }
-        OS.emit('saved');
-      }, 700);
+      if (this.off) return;
+      clearTimeout(this.timer); this.pending = state; if (!this.since) this.since = Date.now();
+      this.timer = setTimeout(() => this.flush(), clamp(3000 - (Date.now() - this.since), 0, 700));
+    },
+    async flush() {
+      const state = this.pending; clearTimeout(this.timer); if (!state || this.off) return;
+      this.pending = null; this.since = 0; state._savedAt = Date.now();
+      const json = JSON.stringify(state), cloudJson = window.OS && OS.privacy ? JSON.stringify(OS.privacy.strip(state)) : json;   // device-only data never leaves the device (js/record.js)
+      try { localStorage.setItem(LS_KEY, json); } catch {}   // this device first, before anything that waits
+      if (this.ref) { try { await this.ref.set({ json: cloudJson, updatedAt: new Date().toISOString() }); } catch (e) { /* keep device copy */ } }
+      if (this.cloud) { try { await this.cloud.save(state); } catch (e) { /* auth.js reports sync errors */ } }
+      OS.emit('saved');
     }
   };
+  // closing Myo, locking the phone or switching apps right after typing something must not lose it
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', () => Persist.flush());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Persist.flush(); });
+  }
 
   /* ── diagnostics: the last 25 errors, kept for this tab only, with no member data ── */
   const errors = [];
@@ -534,7 +544,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.22.0', BUILD: 124, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.22.1', BUILD: 125, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -9575,4 +9585,4 @@ try {
   OS.connect = { open(k) { tab = k; try { localStorage.setItem('myo-connect-tab', k); } catch (e) { /* ok */ } if (OS.current === 'connect') OS.render(); else OS.go('connect'); }, parseInput, target, applyItems, LOINC, VITAL_LOINC, VITALS, sfloat, float32, parseHR, parseBP, parseWeight, parsePLX, parseTemp, rmssd, convert };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.df1d270116.js.map
+//# sourceMappingURL=myo-1.6052ee89a8.js.map

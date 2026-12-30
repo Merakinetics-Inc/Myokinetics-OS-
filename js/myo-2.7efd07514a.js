@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 2: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[870,"system.js"],[1075,"hub.js"],[1345,"report.js"],[1386,"rights.js"],[1544,"backup.js"],[1624,"palette.js"],[1821,"myoai.js"],[1921,"kitchen.js"],[2188,"motion.js"],[2474,"biochem.js"],[2577,"research.js"],[2681,"score.js"],[2811,"mind.js"],[2963,"mode.js"],[3112,"lifespan.js"],[3310,"pace.js"],[3508,"heart.js"],[4028,"stream.js"],[4387,"logbook.js"],[4516,"bodycomp.js"],[5411,"bci.js"],[6039,"twin.js"],[6542,"surgery.js"],[6807,"atlas.js"],[7078,"flow.js"],[7362,"pregnancy.js"],[7598,"wave.js"],[7706,"food.js"],[8076,"emergency.js"]];
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"avatar.js"],[177,"voice.js"],[335,"gym.js"],[532,"coach.js"],[870,"system.js"],[1075,"hub.js"],[1345,"report.js"],[1386,"rights.js"],[1545,"backup.js"],[1625,"palette.js"],[1822,"myoai.js"],[1922,"kitchen.js"],[2189,"motion.js"],[2475,"biochem.js"],[2578,"research.js"],[2682,"score.js"],[2812,"mind.js"],[2964,"mode.js"],[3113,"lifespan.js"],[3311,"pace.js"],[3509,"heart.js"],[4029,"stream.js"],[4388,"logbook.js"],[4517,"bodycomp.js"],[5412,"bci.js"],[6040,"twin.js"],[6543,"surgery.js"],[6808,"atlas.js"],[7079,"flow.js"],[7363,"pregnancy.js"],[7599,"wave.js"],[7707,"food.js"],[8077,"emergency.js"]];
 try {
 /* ═══ MYO — AVATAR: Myo, the app's AI brain, drawn as a living cell ═══
    A procedural cell on canvas (original art): membrane bilayer with surface proteins, mitochondria, vesicles,
@@ -1530,7 +1530,8 @@ try {
     try {
       if (OS.auth && OS.auth.user && OS.auth.deleteAccount) await OS.auth.deleteAccount();
     } catch (e) { busy = false; msg = (e && e.message) || "Your account couldn't be deleted. Nothing was removed; try again."; return OS.render(); }
-    OS.Persist.cloud = null; clearTimeout(OS.Persist.timer);
+    // nothing may be written back while everything is deleted, not even the save that runs as the page closes
+    OS.Persist.off = true; OS.Persist.pending = null; OS.Persist.cloud = null; clearTimeout(OS.Persist.timer);
     await wipeDevice();
     location.hash = 'welcome';
     location.reload();
@@ -8534,4 +8535,4 @@ try {
   OS.emergency = { P, proto, guessNumber, num, state: EM, start: (k) => { EM.proto = k; EM.tab = 'now'; OS.go('emergency'); } };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.91d2bfebff.js.map
+//# sourceMappingURL=myo-2.7efd07514a.js.map

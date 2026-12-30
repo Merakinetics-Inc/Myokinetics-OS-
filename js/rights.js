@@ -145,7 +145,8 @@
     try {
       if (OS.auth && OS.auth.user && OS.auth.deleteAccount) await OS.auth.deleteAccount();
     } catch (e) { busy = false; msg = (e && e.message) || "Your account couldn't be deleted. Nothing was removed; try again."; return OS.render(); }
-    OS.Persist.cloud = null; clearTimeout(OS.Persist.timer);
+    // nothing may be written back while everything is deleted, not even the save that runs as the page closes
+    OS.Persist.off = true; OS.Persist.pending = null; OS.Persist.cloud = null; clearTimeout(OS.Persist.timer);
     await wipeDevice();
     location.hash = 'welcome';
     location.reload();
