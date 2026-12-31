@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 6: 23 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[6] = [[4,"lifeos.js"],[194,"twinsec.js"],[933,"strap.js"],[994,"metab.js"],[1310,"breathlab.js"],[1589,"liftcoach.js"],[1891,"reach.js"],[2111,"cells.js"],[2469,"pathdata.js"],[3734,"pathways.js"],[3886,"twinlive.js"],[4122,"cnslab.js"],[4511,"rigcore.js"],[4795,"rig.js"],[5002,"dashboard.js"],[5354,"techlab.js"],[5725,"genome.js"],[6425,"config.js"],[6445,"auth.js"],[6743,"roles.js"],[6910,"analytics.js"],[7079,"look.js"],[7150,"boot.js"]];
+(self.__myoParts = self.__myoParts || {})[6] = [[4,"lifeos.js"],[194,"twinsec.js"],[933,"strap.js"],[994,"metab.js"],[1310,"breathlab.js"],[1589,"liftcoach.js"],[1891,"reach.js"],[2111,"cells.js"],[2469,"pathdata.js"],[3734,"pathways.js"],[3886,"twinlive.js"],[4122,"cnslab.js"],[4511,"rigcore.js"],[4795,"rig.js"],[5002,"dashboard.js"],[5354,"techlab.js"],[5725,"genome.js"],[6425,"config.js"],[6445,"auth.js"],[6749,"roles.js"],[6916,"analytics.js"],[7085,"look.js"],[7156,"boot.js"]];
 try {
 /* ═══ MYO — LIFE OS: one operating system for the body and the rest of life, from the first cell to after death ═══
    The layer that ties every page together. Four views:
@@ -6509,6 +6509,8 @@ try {
       A.sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => onSession(session), 0); });
       const { data } = await A.sb.auth.getSession();
       await onSession(data && data.session);
+      // a link opened in another browser (or a mail app's own viewer) comes back with a code this browser can't use: say so
+      if (!(data && data.session) && !native()) { const u = new URL(location.href); if (u.searchParams.get('code') && !u.searchParams.get('state')) { u.searchParams.delete('code'); history.replaceState(null, '', u.href); A.err = LINK_ELSEWHERE; OS.toast(LINK_ELSEWHERE); } }
     } catch (e) { A.err = friendly(e); }
     A.ready = true; refresh();
     if (pendingRedirect && A.sb) { const u = pendingRedirect; pendingRedirect = null; finishRedirect(u); }
@@ -6551,9 +6553,13 @@ try {
   function detach() { OS.Persist.cloud = null; if (OS.Persist.mode === 'cloud') OS.Persist.mode = A.prevMode || 'device'; A.conflict = null; A.syncedAt = null; A.syncErr = ''; OS.emit('header'); }
 
   /* ── messages ────────────────────────────────────────────────────── */
+  const LINK_ELSEWHERE = 'That sign-in link only works in the browser that asked for it. Ask for a new email here, then open its link in this same browser.';
   function friendly(e) {
     const m = String((e && (e.message || e.error_description || e.msg)) || e || '');
     if (/failed to fetch|networkerror|load failed|fetch/i.test(m)) return IN_CLAUDE ? "Claude's viewer blocks connections to Supabase. Open Myo at its own web address to sign in." : "Couldn't reach Supabase. Check your connection and the project URL.";
+    if (/not authorized/i.test(m)) return "Myo can't email this address yet, so an account isn't available for it today. You can use Myo without one: everything you enter is saved in this browser.";
+    if (/email rate limit/i.test(m)) return 'Myo has sent all the sign-in emails it can for now. Try again in an hour. You can keep using Myo without an account.';
+    if (/code verifier/i.test(m)) return LINK_ELSEWHERE;
     if (/rate limit|too many|security purposes/i.test(m)) return 'Too many requests. Wait a minute, then try again.';
     if (/invalid api key|no api key|apikey/i.test(m)) return 'Supabase rejected the publishable key. Copy it again from Project Settings → API Keys.';
     if (/signups? not allowed|otp.*disabled/i.test(m)) return 'New sign-ups are turned off. Enable email sign-ups in Supabase → Authentication → Sign In / Providers.';
@@ -6666,7 +6672,7 @@ try {
     try { ({ error } = await A.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: here() } })); } catch (e) { error = e; }
     A.busy = false;
     if (error) { A.err = friendly(error); return refresh(); }
-    A.email = email; A.step = 'code'; A.msg = `We sent a sign-in code to ${email}. Enter it below.`;
+    A.email = email; A.step = 'code'; A.msg = `We sent a sign-in email to ${email}. Enter the code from it below. If it has a link instead of a code, open the link in this same browser. Check your spam folder too.`;
     refresh(); focusLater('acct-otp');
   }
   OS.act('acct-code', (f) => {
@@ -6720,7 +6726,7 @@ try {
   OS.auth = {
     get user() { return A.user; },
     get ready() { return A.ready; },
-    rpc, finishRedirect,
+    rpc, finishRedirect, friendly,
     // the signed-in account's staff role (coach, clinician, admin) or null for a member (migration 20261128090000)
     async staffRole() { const { data, error } = await rpc('my_staff_role'); return { role: error ? null : data || null, error }; },
     get url() { const c = cfg(); return c ? c.url : ''; },   // the Supabase project, for the Ingest API and other functions
@@ -7294,4 +7300,4 @@ try {
   offline();
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-6.f35fdbaf78.js.map
+//# sourceMappingURL=myo-6.04cbf6b51c.js.map

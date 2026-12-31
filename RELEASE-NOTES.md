@@ -1,4 +1,4 @@
-# Myo 2.27.3 (build 134) — release notes · Beta 1 · The beta build
+# Myo 2.27.4 (build 135) — release notes · Beta 1 · The beta build
 
 Released 31 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -34,6 +34,10 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## Fixed in 2.27.4 (build 135)
+
+- **Clearer sign-in.** Myo now says what to do when the sign-in email holds a link instead of a code, when a link is opened in a different browser, and when no more sign-in emails can be sent for now.
 
 ## New in 2.27.3 (build 134): clinic body scans
 

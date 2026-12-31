@@ -65,6 +65,8 @@
       A.sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => onSession(session), 0); });
       const { data } = await A.sb.auth.getSession();
       await onSession(data && data.session);
+      // a link opened in another browser (or a mail app's own viewer) comes back with a code this browser can't use: say so
+      if (!(data && data.session) && !native()) { const u = new URL(location.href); if (u.searchParams.get('code') && !u.searchParams.get('state')) { u.searchParams.delete('code'); history.replaceState(null, '', u.href); A.err = LINK_ELSEWHERE; OS.toast(LINK_ELSEWHERE); } }
     } catch (e) { A.err = friendly(e); }
     A.ready = true; refresh();
     if (pendingRedirect && A.sb) { const u = pendingRedirect; pendingRedirect = null; finishRedirect(u); }
@@ -107,9 +109,13 @@
   function detach() { OS.Persist.cloud = null; if (OS.Persist.mode === 'cloud') OS.Persist.mode = A.prevMode || 'device'; A.conflict = null; A.syncedAt = null; A.syncErr = ''; OS.emit('header'); }
 
   /* ── messages ────────────────────────────────────────────────────── */
+  const LINK_ELSEWHERE = 'That sign-in link only works in the browser that asked for it. Ask for a new email here, then open its link in this same browser.';
   function friendly(e) {
     const m = String((e && (e.message || e.error_description || e.msg)) || e || '');
     if (/failed to fetch|networkerror|load failed|fetch/i.test(m)) return IN_CLAUDE ? "Claude's viewer blocks connections to Supabase. Open Myo at its own web address to sign in." : "Couldn't reach Supabase. Check your connection and the project URL.";
+    if (/not authorized/i.test(m)) return "Myo can't email this address yet, so an account isn't available for it today. You can use Myo without one: everything you enter is saved in this browser.";
+    if (/email rate limit/i.test(m)) return 'Myo has sent all the sign-in emails it can for now. Try again in an hour. You can keep using Myo without an account.';
+    if (/code verifier/i.test(m)) return LINK_ELSEWHERE;
     if (/rate limit|too many|security purposes/i.test(m)) return 'Too many requests. Wait a minute, then try again.';
     if (/invalid api key|no api key|apikey/i.test(m)) return 'Supabase rejected the publishable key. Copy it again from Project Settings → API Keys.';
     if (/signups? not allowed|otp.*disabled/i.test(m)) return 'New sign-ups are turned off. Enable email sign-ups in Supabase → Authentication → Sign In / Providers.';
@@ -222,7 +228,7 @@
     try { ({ error } = await A.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: here() } })); } catch (e) { error = e; }
     A.busy = false;
     if (error) { A.err = friendly(error); return refresh(); }
-    A.email = email; A.step = 'code'; A.msg = `We sent a sign-in code to ${email}. Enter it below.`;
+    A.email = email; A.step = 'code'; A.msg = `We sent a sign-in email to ${email}. Enter the code from it below. If it has a link instead of a code, open the link in this same browser. Check your spam folder too.`;
     refresh(); focusLater('acct-otp');
   }
   OS.act('acct-code', (f) => {
@@ -276,7 +282,7 @@
   OS.auth = {
     get user() { return A.user; },
     get ready() { return A.ready; },
-    rpc, finishRedirect,
+    rpc, finishRedirect, friendly,
     // the signed-in account's staff role (coach, clinician, admin) or null for a member (migration 20261128090000)
     async staffRole() { const { data, error } = await rpc('my_staff_role'); return { role: error ? null : data || null, error }; },
     get url() { const c = cfg(); return c ? c.url : ''; },   // the Supabase project, for the Ingest API and other functions

@@ -3,12 +3,12 @@
    with the cached copy when offline. Large models (anatomy meshes, MoveNet): cache first, they rarely change.
    Pinned libraries and fonts from CDNs: cache first (their URLs carry versions).
    Supabase, wearables, the Ingest API, Myo AI and anything else: straight to the network, never stored. */
-const VERSION = 'myo-2.27.3-134-202612311731';            // tools/build-site.ps1 appends the build time
+const VERSION = 'myo-2.27.4-135-202612311824';            // tools/build-site.ps1 appends the build time
 const APP = `${VERSION}-app`, MODELS = 'myo-models-v1', LIBS = 'myo-libs-v1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'privacy.html', 'terms.html', 'oauth-done.html', 'share.html', 'js/share-view.js',
-  'checkin.html', 'js/checkin-view.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'js/myo-1.503ca307f1.js', 'js/myo-2.6594bc7dd0.js',
-  'js/myo-3.333078e318.js', 'js/myo-4.aa83678ab7.js', 'js/myo-5.d6c6de8275.js', 'js/myo-6.f35fdbaf78.js'
+  'checkin.html', 'js/checkin-view.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'js/myo-1.ef0524ac56.js', 'js/myo-2.6594bc7dd0.js',
+  'js/myo-3.333078e318.js', 'js/myo-4.aa83678ab7.js', 'js/myo-5.d6c6de8275.js', 'js/myo-6.04cbf6b51c.js'
 ];
 const LIB_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'storage.googleapis.com'];
 
