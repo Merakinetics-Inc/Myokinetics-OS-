@@ -239,6 +239,7 @@
     fhirOut: ['The member shares their record with you', 'FHIR R4 Bundle export, printable report', 'live', 'The member downloads it from Myo and sends it to you.'],
     webhooks: ['Events from the member’s Myo', 'Signed webhooks: session.logged, score.updated, marker.out_of_range', 'live', 'The member subscribes your HTTPS endpoint; HMAC-SHA256 signatures.'],
     wearables: ['Wearables and phone health', 'Oura, WHOOP, Apple Health, Health Connect', 'live', 'On the member’s side; their readiness and sleep reach you through what they share.'],
+    scanner: ['Body composition scanners', 'ANOVATOR test record (JSON) → member’s Body composition page', 'live', 'By file, one member at a time: save that member’s record with the maker’s developer access and give it to them; they open it in Body composition › Smart scale. An automatic feed isn’t built. Myo isn’t affiliated with the maker.'],
     ble: ['Bluetooth sensors', 'Heart-rate straps and standard health devices (Web Bluetooth)', 'live', 'Live readings on the member’s device during a session.'],
     office: ['Microsoft 365 files', 'Excel, Word, PowerPoint, Outlook', 'live', 'Import and export from Myo › Microsoft 365 files; CSV exports from this page.'],
     booking: ['Booking and membership systems', 'Your scheduler or club software', 'planned', 'Today: export a roster CSV and log sessions here. A direct connection needs that vendor’s API program.'],

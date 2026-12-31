@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 5: 30 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[5] = [[4,"facility.js"],[559,"ptbiz.js"],[871,"ptcoach.js"],[1046,"ptyear.js"],[1193,"pemf.js"],[1376,"evstats.js"],[1446,"evlab.js"],[1769,"efficacy.js"],[1982,"barcode.js"],[2044,"prodscan.js"],[2191,"waitlist.js"],[2243,"fit.js"],[2325,"tdcs.js"],[2419,"education.js"],[2559,"governance.js"],[2642,"control.js"],[3069,"biomech.js"],[3211,"emotions.js"],[3327,"engine.js"],[3824,"gut.js"],[4076,"eatout.js"],[4210,"glp.js"],[4326,"wbscan.js"],[4524,"citations.js"],[4529,"watch.js"],[4947,"adopt.js"],[5260,"livescan.js"],[5663,"office.js"],[6372,"partners.js"],[6608,"consult.js"]];
+(self.__myoParts = self.__myoParts || {})[5] = [[4,"facility.js"],[560,"ptbiz.js"],[872,"ptcoach.js"],[1047,"ptyear.js"],[1194,"pemf.js"],[1377,"evstats.js"],[1447,"evlab.js"],[1770,"efficacy.js"],[1983,"barcode.js"],[2045,"prodscan.js"],[2192,"waitlist.js"],[2244,"fit.js"],[2326,"tdcs.js"],[2420,"education.js"],[2561,"governance.js"],[2644,"control.js"],[3071,"biomech.js"],[3213,"emotions.js"],[3329,"engine.js"],[3826,"gut.js"],[4078,"eatout.js"],[4212,"glp.js"],[4328,"wbscan.js"],[4526,"citations.js"],[4531,"watch.js"],[4949,"adopt.js"],[5262,"livescan.js"],[5665,"office.js"],[6374,"partners.js"],[6610,"consult.js"]];
 try {
 /* ═══ MYO — FACILITY OS: Myo for hospitals, clinics, therapy and rehab centers, wellness centers, gyms and clubs ═══
    For the staff who run a facility. Five tabs:
@@ -242,6 +242,7 @@ try {
     fhirOut: ['The member shares their record with you', 'FHIR R4 Bundle export, printable report', 'live', 'The member downloads it from Myo and sends it to you.'],
     webhooks: ['Events from the member’s Myo', 'Signed webhooks: session.logged, score.updated, marker.out_of_range', 'live', 'The member subscribes your HTTPS endpoint; HMAC-SHA256 signatures.'],
     wearables: ['Wearables and phone health', 'Oura, WHOOP, Apple Health, Health Connect', 'live', 'On the member’s side; their readiness and sleep reach you through what they share.'],
+    scanner: ['Body composition scanners', 'ANOVATOR test record (JSON) → member’s Body composition page', 'live', 'By file, one member at a time: save that member’s record with the maker’s developer access and give it to them; they open it in Body composition › Smart scale. An automatic feed isn’t built. Myo isn’t affiliated with the maker.'],
     ble: ['Bluetooth sensors', 'Heart-rate straps and standard health devices (Web Bluetooth)', 'live', 'Live readings on the member’s device during a session.'],
     office: ['Microsoft 365 files', 'Excel, Word, PowerPoint, Outlook', 'live', 'Import and export from Myo › Microsoft 365 files; CSV exports from this page.'],
     booking: ['Booking and membership systems', 'Your scheduler or club software', 'planned', 'Today: export a roster CSV and log sessions here. A direct connection needs that vendor’s API program.'],
@@ -2458,6 +2459,7 @@ try {
       ['BioMed Explorer', 'https://biomedexplorer.org/', 'Follow 30 medicines through the body in 3D: how each is absorbed, carried, broken down and cleared.', 'Students', 'Free', 'meds'],
       ['AlphaFold Protein Structure Database', 'https://alphafold.ebi.ac.uk/', 'AI-predicted 3D structures for more than 200 million proteins, from Google DeepMind and EMBL-EBI.', 'Students, researchers', 'Free', 'aibio'],
       ['The Human Protein Atlas', 'https://www.proteinatlas.org/', 'Where each protein is made and found, organ by organ and inside the cell.', 'Students, researchers', 'Free', 'aibio'],
+      ['AlphaGenome Atlas', 'https://alphagenome.google/atlas', 'Google DeepMind’s AI predictions of what every possible single-letter change in human DNA might do to nearby genes, with one score to compare them. For non-commercial research only: don’t use it to read your own DNA results or make health decisions.', 'Students, researchers', 'Free, Google sign-in needed', 'aibio'],
       ['Cellucid', 'https://www.cellucid.com/', 'A browser viewer for single-cell datasets of up to 100 million cells; files stay on your computer.', 'Researchers', 'Free, open source', 'aibio'],
       ['CZ CELLxGENE Discover', 'https://cellxgene.cziscience.com/', 'Single-cell data from human and animal tissues: look up a cell type, or see which genes a cell uses, in your browser. From the Chan Zuckerberg Initiative.', 'Students, researchers', 'Free', 'cells'],
       ['RCSB Protein Data Bank', 'https://www.rcsb.org/', '3D structures of proteins, DNA and RNA worked out by experiment, to turn and zoom in your browser. Its Molecule of the Month explains one at a time.', 'Students, researchers', 'Free, no sign-up', 'aibio']]],
@@ -7042,4 +7044,4 @@ try {
   OS.consult = { KEY, read, write, TESTS, RULES, audit: () => audit(data()), parseCohort, checkClaims, econ, summary, status };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-5.eaaef1e4de.js.map
+//# sourceMappingURL=myo-5.d6c6de8275.js.map

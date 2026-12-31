@@ -43,6 +43,7 @@
     const p = s.profile || {}, sex = p.sex === 'F' ? 'F' : 'M', h = +p.heightCm || 175, age = +p.age || 35;
     if (OS.bodycomp && OS.bodycomp.ensure) OS.bodycomp.ensure(s);
     const bc = OS.bodycomp ? (s.bodycomp && s.bodycomp.scans ?s.bodycomp.scans.slice().sort((a, b) => a.d.localeCompare(b.d)) : []) : [];
+    const first = OS.bodycomp && bc.length ? bc.find((x) => OS.bodycomp.devKey(x) === OS.bodycomp.devKey(bc[bc.length - 1])) : null; // then and now come from the same device
     const last = bc[bc.length - 1] || null, D = last && OS.bodycomp ? OS.bodycomp.derive(last, h) : null;
     const segScan = [...bc].reverse().find((x) => x.seg && ['la', 'ra', 'll', 'rl'].every((k) => x.seg[k] && x.seg[k].lean != null)) || null;
     const w = (D && D.w) || +p.weightKg || 75;
@@ -52,7 +53,7 @@
     const vt = s.vitals || {}, scan = OS.bodyscan && OS.bodyscan.latest ? OS.bodyscan.latest(s) : null, scanW = scan && scan.g.waist && scan.d >= dayKey(addDays(new Date(), -120)) ? scan.g.waist : null;
     return { sex, h, age, w, bf, bfKnown: !!(D && D.bf != null), ffm: w * (1 - bf / 100), waist: scanW || +lg.waist || +looksW || null, scan: scan && Object.keys(scan.g).length ? scan : null, vo2: L && L.vo2 ? L.vo2.v : null, vo2src: L && L.vo2 ? L.vo2.src : '',
       rhr: +vt.rhr || null, hrv: +vt.hrv || null, sleep: +vt.sleepH || null, steps: +vt.steps || null, myoAge: L ? L.myoAge : null, seg: segScan ? segScan.seg : null, vat: last && last.vat != null ? +last.vat : null,
-      tscore: [...bc].reverse().find((x) => x.t != null)?.t ?? null, first: bc[0] || null, firstD: bc[0] && OS.bodycomp ? OS.bodycomp.derive(bc[0], h) : null };
+      tscore: [...bc].reverse().find((x) => x.t != null)?.t ?? null, first, firstD: first && OS.bodycomp ? OS.bodycomp.derive(first, h) : null };
   }
   function scoreMetric(k, B, sc, s) {
     const age = B.age, F = B.sex === 'F';

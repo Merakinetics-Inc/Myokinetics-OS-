@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 2: 33 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[2] = [[4,"voice.js"],[162,"gym.js"],[359,"coach.js"],[697,"system.js"],[908,"hub.js"],[1183,"report.js"],[1224,"rights.js"],[1383,"backup.js"],[1463,"palette.js"],[1666,"myoai.js"],[1766,"kitchen.js"],[2033,"motion.js"],[2319,"biochem.js"],[2422,"research.js"],[2526,"score.js"],[2656,"mind.js"],[2808,"mode.js"],[2957,"lifespan.js"],[3155,"pace.js"],[3353,"heart.js"],[3873,"stream.js"],[4232,"logbook.js"],[4361,"bodycomp.js"],[5256,"bci.js"],[5884,"twin.js"],[6387,"surgery.js"],[6652,"atlas.js"],[6923,"flow.js"],[7207,"pregnancy.js"],[7443,"wave.js"],[7551,"food.js"],[7921,"emergency.js"],[8384,"chip.js"]];
+(self.__myoParts = self.__myoParts || {})[2] = [[4,"voice.js"],[162,"gym.js"],[359,"coach.js"],[697,"system.js"],[908,"hub.js"],[1183,"report.js"],[1224,"rights.js"],[1383,"backup.js"],[1463,"palette.js"],[1666,"myoai.js"],[1766,"kitchen.js"],[2033,"motion.js"],[2319,"biochem.js"],[2422,"research.js"],[2526,"score.js"],[2656,"mind.js"],[2808,"mode.js"],[2957,"lifespan.js"],[3155,"pace.js"],[3353,"heart.js"],[3873,"stream.js"],[4232,"logbook.js"],[4361,"bodycomp.js"],[5303,"bci.js"],[5931,"twin.js"],[6435,"surgery.js"],[6700,"atlas.js"],[6971,"flow.js"],[7255,"pregnancy.js"],[7491,"wave.js"],[7599,"food.js"],[7969,"emergency.js"],[8432,"chip.js"]];
 try {
 /* ═══ MYO — VOICE: speech in and out in any browser ═══
    Inside Claude, Coach uses the viewer's dictation and tts. On the public site and the installed app, the
@@ -4425,7 +4425,15 @@ try {
       const gap = (a, b) => (Math.abs(a - b) / ((a + b) / 2)) * 100;
       sym = { arm: gap(+sg.la.lean, +sg.ra.lean), leg: gap(+sg.ll.lean, +sg.rl.lean) };
     }
-    return { w, fat, bf, ffm, lst, bmc, alm, almi: alm != null ? alm / (h * h) : null, ffmi: ffm != null ? ffm / (h * h) : null, fmi: fat != null ? fat / (h * h) : null, sym };
+    return { w, fat, bf, ffm, lst, bmc, alm, almi: alm != null && (x.src !== 'file' || x.kind === 'dexa') ? alm / (h * h) : null, ffmi: ffm != null ? ffm / (h * h) : null, fmi: fat != null ? fat / (h * h) : null, sym };
+  }
+  // Two machines can differ by several points of body fat on the same day, so changes are only worked out within one device.
+  const devKey = (x) => `${x.kind}|${x.src === 'csv' ? 'csv' : (x.dev || '').toLowerCase()}`;
+  // the newest device with at least two body-fat readings, or the newest device
+  function oneDevice(list) {
+    const L = list.filter((x) => ok(x.bf) || ok(x.fat)), n = {}; L.forEach((x) => { n[devKey(x)] = (n[devKey(x)] || 0) + 1; });
+    const pick = [...L].reverse().find((x) => n[devKey(x)] >= 2) || L[L.length - 1];
+    return pick ? L.filter((x) => devKey(x) === devKey(pick)) : [];
   }
   function syncProfile(st) { const last = scans(st).filter((x) => ok(x.w) && !x.sample).pop(); if (last && st.profile) st.profile.weightKg = rd(+last.w, 1); }
 
@@ -4518,7 +4526,7 @@ try {
     const dexa = scans(s, 'dexa'), bia = scans(s, 'bia'), last = all[all.length - 1], Lx = derive(last, h);
     const lastD = dexa[dexa.length - 1], D = lastD ? derive(lastD, h) : null;
     const segScan = [...dexa].reverse().find((x) => x.seg) || [...bia].reverse().find((x) => x.seg);
-    const prev = (x) => { const same = scans(s, x.kind), i = same.indexOf(x); return i > 0 ? same[i - 1] : null; };
+    const prev = (x) => { const same = scans(s, x.kind).filter((y) => devKey(y) === devKey(x)), i = same.indexOf(x); return i > 0 ? same[i - 1] : null; };
     const pv = prev(last), P = pv ? derive(pv, h) : null, src = (x) => `${x.kind === 'dexa' ? 'DEXA' : 'Scale'} · ${fmtDate(x.d)}`;
     const dl = (a, b, u, d = 1) => (P && ok(a) && ok(b) ? `${sgn(a - b, d, u)} since ${fmtDate(pv.d)}` : src(last));
     const tiles = [tile('Weight', f(Lx.w), 'kg', dl(Lx.w, P && P.w, ' kg')), tile('Body fat', f(Lx.bf), '%', dl(Lx.bf, P && P.bf, ' pts')), tile('Fat mass', f(Lx.fat), 'kg', dl(Lx.fat, P && P.fat, ' kg')), tile('Fat-free mass', f(Lx.ffm), 'kg', dl(Lx.ffm, P && P.ffm, ' kg'))];
@@ -4530,15 +4538,16 @@ try {
     else if (ok(last.bmc)) tiles.push(tile('Bone mass', f(+last.bmc), 'kg', src(last)));
     // trend
     if (!BC.src || !scans(s, BC.src).length) BC.src = bia.length >= 2 ? 'bia' : 'dexa';
-    const rows = scans(s, BC.src).map((x) => ({ x, D: derive(x, h) })).filter((r) => ok(r.D.fat) && ok(r.D.ffm));
-    let trend = '<p class="small muted">Two or more scans from one source draw a trend.</p>', said = '';
+    const srcAll = scans(s, BC.src), oneD = oneDevice(srcAll), mixed = new Set(srcAll.map(devKey)).size > 1;
+    const rows = oneD.map((x) => ({ x, D: derive(x, h) })).filter((r) => ok(r.D.fat) && ok(r.D.ffm));
+    let trend = '<p class="small muted">Two or more scans from the same device draw a trend.</p>', said = '';
     if (rows.length >= 2) {
       const a = rows[0].D, b = rows[rows.length - 1].D, dF = b.fat - a.fat, dL = b.ffm - a.ffm, mk = rows.length <= 30 ? (BC.src === 'dexa' ? 'dia' : 'dot') : null;
       const ser = [{ cls: 'fat', name: 'Fat mass', pts: rows.map((r) => ({ t: day(r.x.d), v: r.D.fat - a.fat, mark: mk })) }, { cls: 'lean', name: 'Fat-free mass', pts: rows.map((r) => ({ t: day(r.x.d), v: r.D.ffm - a.ffm, mark: mk })) }];
       trend = `<ul class="bc-key"><li><i class="bc-sw bc-fat"></i>Fat mass</li><li><i class="bc-sw bc-lean"></i>Fat-free mass</li></ul>
         ${lineChart('ov', ser, rows.map((r) => ({ t: day(r.x.d), html: tipHtml(r.x, r.D) })), { zero: true, unit: '', r: 118, label: `Change in fat mass and fat-free mass since ${fmtDate(rows[0].x.d)}`, ends: [{ v: dF, text: `Fat ${sgn(dF, 1, ' kg')}` }, { v: dL + (Math.abs(dL - dF) < 0.6 ? (dL >= dF ? 0.5 : -0.5) : 0), text: `Fat-free ${sgn(dL, 1, ' kg')}` }] })}
-        <p class="fine">Change in kilograms since ${fmtDate(rows[0].x.d)}. Hover or tap for each scan.</p>`;
-      said = dF < -0.5 && dL > -0.5 ? `You lost ${f(-dF)} kg of fat and ${dL > 0.5 ? `gained ${f(dL)} kg of` : 'kept your'} fat-free mass. That is the recomposition pattern.` : dF > 0.5 && dL > 0.5 ? `You gained ${f(dF)} kg of fat and ${f(dL)} kg of fat-free mass.` : dF < -0.5 && dL < -0.5 ? `You lost ${f(-dF)} kg of fat and ${f(-dL)} kg of fat-free mass. Strength training and enough protein help keep muscle while losing weight.` : dF > 0.5 ? `Fat mass is up ${f(dF)} kg while fat-free mass held within half a kilogram.` : 'Fat and fat-free mass are within about half a kilogram of where they started.';
+        <p class="fine">Change in kilograms since ${fmtDate(rows[0].x.d)}. Hover or tap for each scan.${mixed ? ` Only ${esc(oneD[0].dev || 'one device')} is shown: different machines can read several points apart, so Myo doesn’t compare them.` : ''}</p>`;
+      said = dF < -0.5 && dL > -0.5 ? `You lost ${f(-dF)} kg of fat and ${dL > 0.5 ? `gained ${f(dL)} kg of` : 'kept your'} fat-free mass. That is the recomposition pattern.` : dF > 0.5 && dL > 0.5 ? `You gained ${f(dF)} kg of fat and ${f(dL)} kg of fat-free mass.` : dF < -0.5 && dL < -0.5 ? `You lost ${f(-dF)} kg of fat and ${f(-dL)} kg of fat-free mass. Strength training and enough protein help keep muscle while losing weight.` : dF > 0.5 && dL < -0.5 ? `Fat mass is up ${f(dF)} kg and fat-free mass is down ${f(-dL)} kg. Water changes can cause part of this, so check again under the same conditions before reading much into it.` : dF > 0.5 ? `Fat mass is up ${f(dF)} kg while fat-free mass held within half a kilogram.` : dL < -0.5 ? `Fat-free mass is down ${f(-dL)} kg while fat mass held within half a kilogram. Water changes can cause part of this, so check again under the same conditions.` : dL > 0.5 ? `Fat-free mass is up ${f(dL)} kg while fat mass held within half a kilogram.` : 'Fat and fat-free mass are within about half a kilogram of where they started.';
     }
     const ref = [];
     if (AL && ok(AL.almi)) ref.push(`<li><b>ALMI ${f(AL.almi, 2)} kg/m².</b> Lean mass in your arms and legs for your height. The European sarcopenia group (EWGSOP2) uses below ${sex === 'F' ? '5.5' : '7.0'} as one sign of low muscle mass${AL.almi < (sex === 'F' ? 5.5 : 7.0) ? '. Yours is below it: worth raising with your clinician, and strength training with enough protein is the main lever.' : '.'}</li>`);
@@ -4561,7 +4570,7 @@ try {
   /* ── smart scale ── */
   function scaleTab(s) {
     const rows = scans(s, 'bia').slice().reverse(), V = BC.view;
-    const ways = [['ble', 'Bluetooth scale', 'Standard Weight Scale and Body Composition services', 'Bluetooth'], ['apple', 'Hume Pod and app-based scales', "Through the scale app's Apple Health sync", 'export.zip'], ['csv', 'CSV export', 'Any scale app or spreadsheet', 'CSV'], ['manual', 'Quick entry', "Type in today's reading", 'By hand']];
+    const ways = [['ble', 'Bluetooth scale', 'Standard Weight Scale and Body Composition services', 'Bluetooth'], ['apple', 'Hume Pod and app-based scales', "Through the scale app's Apple Health sync", 'export.zip'], ['csv', 'File from an app or clinic', 'Scale apps, spreadsheets, ANOVATOR scans', 'CSV, JSON'], ['manual', 'Quick entry', "Type in today's reading", 'By hand']];
     return `<section class="card"><div class="card-h"><h2>Connect a scale</h2><span class="muted small">Everything is read on this device</span></div>
         <div class="st-srcs">${ways.map(([k, t, d, i]) => `<button class="st-src ${V === k ? 'on' : ''}" data-act="bc-view" data-k="${k}" aria-pressed="${V === k}"><b>${t}</b><span>${d}</span><em>${i}</em></button>`).join('')}</div>
         <div class="bc-panel">${V === 'ble' ? blePanel() : V === 'csv' ? csvPanel() : V === 'manual' ? manualPanel() : applePanel()}</div></section>
@@ -4604,15 +4613,17 @@ try {
       <p class="fine">Android: Health Connect keeps data on the phone and has no file export yet. Use your scale app's CSV export if it has one, or quick entry.</p>`;
   }
   function csvPanel() {
-    return `<p class="small">Export a CSV from your scale's app or a spreadsheet. Myo recognises columns named like <i>Date, Weight, Body fat %, Muscle mass, Body water, Bone mass, Visceral fat, BMR, Metabolic age</i>. Pounds are converted when the header says lb.</p>
-      <label class="btn bc-file">${icon('upload', 16)} Choose a CSV file<input class="sr" type="file" accept=".csv,text/csv,.txt" data-change="bc-csv"></label>
+    return `<p class="small"><b>From a clinic or gym scanner:</b> Myo reads the test record saved from an ANOVATOR body analyzer (a .json file), with muscle and fat for each arm, leg and your trunk. Ask the staff for a file with only your scans. For any other scanner, type the report in under Quick entry.</p>
+      <p class="small"><b>From an app:</b> Export a CSV from your scale's app or a spreadsheet. Myo recognises columns named like <i>Date, Weight, Body fat %, Muscle mass, Body water, Bone mass, Visceral fat, BMR, Metabolic age</i>. Pounds are converted when the header says lb.</p>
+      <label class="btn bc-file">${icon('upload', 16)} Choose a file<input class="sr" type="file" accept=".csv,text/csv,.txt,.json,application/json" data-change="bc-csv"></label>
+      <p class="fine">The file is read on this device. Myo doesn’t keep the name or phone number in it, and isn’t affiliated with ANOVATOR.</p>
       ${BC.snote ? `<p class="small" role="status">${esc(BC.snote)}</p>` : ''}`;
   }
   function manualPanel() {
     const u = BC.su, inp = (n, l, unit, step = '0.1', mn = 0, mx = 999) => `<label>${l} <span class="muted">(${unit})</span><input name="${n}" type="number" inputmode="decimal" step="${step}" min="${mn}" max="${mx}"></label>`;
     return `<form class="lb-grid bc-form" data-submit="bc-man">
         <label>Date<input name="d" type="date" value="${dayKey()}" max="${dayKey()}" required></label>
-        <label>Device<input name="dev" list="bc-devs" maxlength="40" placeholder="e.g. Hume Pod 2.0"><datalist id="bc-devs"><option>Hume Pod 2.0</option><option>Hume Pod</option><option>Clinic bioimpedance</option><option>Other smart scale</option></datalist></label>
+        <label>Device<input name="dev" list="bc-devs" maxlength="40" placeholder="e.g. Hume Pod 2.0"><datalist id="bc-devs"><option>Hume Pod 2.0</option><option>Hume Pod</option><option>ANOVATOR scan</option><option>Clinic bioimpedance</option><option>Other smart scale</option></datalist></label>
         <label>Units<select name="u" data-change="bc-su"><option value="kg" ${u === 'kg' ? 'selected' : ''}>kg</option><option value="lb" ${u === 'lb' ? 'selected' : ''}>lb</option></select></label>
         ${inp('w', 'Weight', u, '0.1', 20, 700)}${inp('bf', 'Body fat', '%', '0.1', 2, 75)}${inp('smm', 'Muscle mass', u)}${inp('water', 'Body water', '%', '0.1', 20, 80)}${inp('bmc', 'Bone mass', u)}${inp('vatR', 'Visceral fat', 'rating', '1', 1, 60)}${inp('bmr', 'BMR', 'kcal', '1', 500, 5000)}${inp('mage', 'Metabolic age', 'years', '1', 10, 110)}
         <details class="lb-wide"><summary class="small">Segmental results (arms, legs, trunk)</summary><div class="lb-grid">${REG.map(([k, n]) => `${inp(`${k}_lean`, `${n} lean`, u)}${inp(`${k}_fat`, `${n} fat`, u)}`).join('')}</div></details>
@@ -4684,7 +4695,12 @@ try {
 
   /* ── scale vs DEXA ── */
   function pairs(s) {
-    const B = scans(s, 'bia').filter((x) => ok(x.bf)), out = [];
+    const groups = {}; scans(s, 'bia').filter((x) => ok(x.bf)).forEach((x) => { (groups[devKey(x)] = groups[devKey(x)] || []).push(x); });
+    // one scale at a time: the one with the most pairs, then the one with the most readings
+    return Object.values(groups).map((g) => [pairsFor(s, g), g.length]).sort((a, b) => b[0].length - a[0].length || b[1] - a[1]).map((r) => r[0])[0] || [];
+  }
+  function pairsFor(s, B) {
+    const out = [];
     scans(s, 'dexa').filter((x) => ok(derive(x, hOf(s)).bf)).forEach((d) => {
       const t = day(d.d); let best = null, bd = Infinity;
       B.forEach((b) => { const dt = Math.abs(day(b.d) - t); if (dt < bd) { bd = dt; best = b; } });
@@ -4693,7 +4709,7 @@ try {
     return out;
   }
   function compareTab(s) {
-    const P = pairs(s), bia = scans(s, 'bia').filter((x) => ok(x.bf)), dexa = scans(s, 'dexa').filter((x) => ok(derive(x, hOf(s)).bf));
+    const P = pairs(s), bia = scans(s, 'bia').filter((x) => ok(x.bf) && (!P.length || devKey(x) === devKey(P[0].b))), dexa = scans(s, 'dexa').filter((x) => ok(derive(x, hOf(s)).bf));
     if (!P.length) return `<section class="card"><div class="card-h"><h2>Scale vs DEXA</h2></div>
       <p class="small">Myo pairs each DEXA scan with a scale reading taken within 3 days of it. ${dexa.length ? `You have ${dexa.length} DEXA scan${dexa.length > 1 ? 's' : ''} and ${bia.length} scale reading${bia.length === 1 ? '' : 's'}, but none fall within 3 days of each other.` : 'Add a DEXA scan and step on your scale the same morning.'}</p>
       <p class="small">Why it helps: a home scale estimates body fat from electrical resistance, which shifts with hydration and the maker's formula. DEXA measures tissue directly. Your own pairs show how far your scale sits from DEXA, so the daily scale trend can be read at DEXA's level.</p></section>`;
@@ -4877,6 +4893,30 @@ try {
       out.push({ d, w: rd(w, 2), bf: rd(bf, 1), smm: rd(mass(g('smm'), 'smm'), 2), water: rd(water, 1), bmc: rd(mass(g('bmc'), 'bmc'), 2), vatR: rd(g('vatR'), 0), bmr: rd(g('bmr'), 0), mage: rd(g('mage'), 0) });
     });
     return { rows: out, lbs, dmy, cols: Object.keys(map) };
+  }
+  // A test record from an ANOVATOR body analyzer, as its published Open API guide (v2.1) lays it out: percentages for fat,
+  // muscle and water, kilograms for masses. 0 or a missing field means not tested. Names and phone numbers are only
+  // compared, to refuse a file that covers more than one person; they are never kept.
+  function clinicRows(text) {
+    let J; try { J = JSON.parse(text); } catch { throw new Error('This file isn’t a complete scan record. Ask for it again.'); }
+    if (J && J.STATUS === false) throw new Error('This file holds an error message, not a scan. Ask the clinic or gym to save it again.');
+    const src = J && (J.examData || J.DATA || J), list = (Array.isArray(src) ? src : [src]).filter((r) => r && typeof r === 'object' && 'weight' in r && 'fat' in r);
+    if (!list.length) throw new Error('Myo couldn’t find a body scan in this file.');
+    const vals = (k) => list.map((r) => String(r[k] == null ? '' : r[k]).trim()), many = (k) => new Set(vals(k).filter(Boolean)).size > 1;
+    if (many('name') || many('phone') || many('customerId') || many('sex')) throw new Error('This file holds scans of more than one person. Ask for a file with only yours.');
+    if (list.length > 1 && !['phone', 'customerId'].some((k) => vals(k).every(Boolean))) throw new Error('Myo can’t tell whether these scans are all yours. Add one scan per file.');
+    if (list.some((r) => r.unitType && String(r.unitType).toLowerCase() !== 'metric')) throw new Error('This scan isn’t in metric units, so Myo won’t guess. Type the numbers in under Quick entry.');
+    const rows = list.map((r) => {
+      const g = (k, lo, hi) => { const v = num(r[k]); return ok(v) && v >= lo && v <= hi ? v : null; };
+      const t = num(r.gmtCreate), w = g('weight', 20, 350), bf = g('fat', 2, 75), mus = g('muscle', 5, 95), seg = {};
+      if (!(t > 9e11 && t < Date.now() + 864e5) || (!ok(w) && !ok(bf))) return null;
+      [['la', 'LeftArm'], ['ra', 'RightArm'], ['tr', 'Trunk'], ['ll', 'LeftLeg'], ['rl', 'RightLeg']].forEach(([k, n]) => { const l = g('muscle' + n, 0.1, 100), fa = g('fat' + n, 0.01, 150); if (ok(l) || ok(fa)) seg[k] = { lean: rd(l, 2), fat: rd(fa, 2) }; });
+      const x = { d: dayKey(new Date(t)), dev: 'ANOVATOR scan', w: rd(w, 2), bf: rd(bf, 1), smm: ok(w) && ok(mus) ? rd((w * mus) / 100, 2) : null, water: rd(g('water', 20, 80), 1), bmc: rd(g('bone', 0.5, 10), 2), vatR: rd(g('inFat', 1, 60), 0), bmr: rd(g('bmr', 500, 5000), 0), mage: rd(g('bodyAge', 10, 110), 0) };
+      if (Object.keys(seg).length) x.seg = seg;
+      return x;
+    }).filter(Boolean);
+    if (!rows.length) throw new Error('No scan in this file has a date and a possible weight or body fat.');
+    return rows;
   }
   function addBatch(rows, base) {
     const batch = uid(); let n = 0;
@@ -5194,7 +5234,14 @@ try {
   OS.change('bc-csv', async (el) => {
     const file = el.files && el.files[0]; el.value = ''; if (!file) return;
     try {
-      const R = csvRows(await file.text()); if (!R.rows.length) throw new Error('No rows with a date and a weight or body fat.');
+      const text = await file.text();
+      if (/^\uFEFF?\s*[[{]/.test(text)) {
+        const rows = clinicRows(text), n = addBatch(rows, { src: 'file', kind: 'bia' });
+        BC.snote = n ? `Added ${n} scan${n === 1 ? '' : 's'}${rows.some((r) => r.seg) ? ', with each arm, leg and your trunk' : ''}. Check the numbers against your report. If they aren’t yours, use “Undo last import”.` : 'These scans are already saved.';
+        if (n) OS.logEvent('scan', 'Clinic body scan', `${n} scan${n === 1 ? '' : 's'} from a file`, { src: 'file', go: 'bodycomp' });
+        OS.render(); return;
+      }
+      const R = csvRows(text); if (!R.rows.length) throw new Error('No rows with a date and a weight or body fat.');
       const n = addBatch(R.rows.map((r) => ({ ...r, dev: file.name.replace(/\.[^.]+$/, '').slice(0, 40) })), { src: 'csv', kind: 'bia' });
       BC.snote = `Imported ${n} reading${n === 1 ? '' : 's'} (${R.cols.length} columns recognised${R.lbs ? ', weights read as pounds' : ''}${R.dmy ? ', dates read as day/month' : ''}).`;
       if (n) OS.logEvent('scan', 'Scale CSV import', `${n} readings from ${file.name}`, { src: 'file', go: 'bodycomp' });
@@ -5248,7 +5295,7 @@ try {
   });
 
   // ensure is shared so the twin and the hub see the sample member's scans before this page is opened
-  OS.bodycomp = { ensure, derive, parseDexa, pdfText, parseWM, parseBCM, zipEntry, scanHealthXml, groupHealth, parseCSV, csvRows, pairs, sampleScans, state: BC };
+  OS.bodycomp = { ensure, derive, parseDexa, pdfText, parseWM, parseBCM, oneDevice, devKey, zipEntry, scanHealthXml, groupHealth, parseCSV, csvRows, clinicRows, pairs, sampleScans, state: BC };
   OS.pdfText = pdfText;
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
@@ -5926,6 +5973,7 @@ try {
     const p = s.profile || {}, sex = p.sex === 'F' ? 'F' : 'M', h = +p.heightCm || 175, age = +p.age || 35;
     if (OS.bodycomp && OS.bodycomp.ensure) OS.bodycomp.ensure(s);
     const bc = OS.bodycomp ? (s.bodycomp && s.bodycomp.scans ?s.bodycomp.scans.slice().sort((a, b) => a.d.localeCompare(b.d)) : []) : [];
+    const first = OS.bodycomp && bc.length ? bc.find((x) => OS.bodycomp.devKey(x) === OS.bodycomp.devKey(bc[bc.length - 1])) : null; // then and now come from the same device
     const last = bc[bc.length - 1] || null, D = last && OS.bodycomp ? OS.bodycomp.derive(last, h) : null;
     const segScan = [...bc].reverse().find((x) => x.seg && ['la', 'ra', 'll', 'rl'].every((k) => x.seg[k] && x.seg[k].lean != null)) || null;
     const w = (D && D.w) || +p.weightKg || 75;
@@ -5935,7 +5983,7 @@ try {
     const vt = s.vitals || {}, scan = OS.bodyscan && OS.bodyscan.latest ? OS.bodyscan.latest(s) : null, scanW = scan && scan.g.waist && scan.d >= dayKey(addDays(new Date(), -120)) ? scan.g.waist : null;
     return { sex, h, age, w, bf, bfKnown: !!(D && D.bf != null), ffm: w * (1 - bf / 100), waist: scanW || +lg.waist || +looksW || null, scan: scan && Object.keys(scan.g).length ? scan : null, vo2: L && L.vo2 ? L.vo2.v : null, vo2src: L && L.vo2 ? L.vo2.src : '',
       rhr: +vt.rhr || null, hrv: +vt.hrv || null, sleep: +vt.sleepH || null, steps: +vt.steps || null, myoAge: L ? L.myoAge : null, seg: segScan ? segScan.seg : null, vat: last && last.vat != null ? +last.vat : null,
-      tscore: [...bc].reverse().find((x) => x.t != null)?.t ?? null, first: bc[0] || null, firstD: bc[0] && OS.bodycomp ? OS.bodycomp.derive(bc[0], h) : null };
+      tscore: [...bc].reverse().find((x) => x.t != null)?.t ?? null, first, firstD: first && OS.bodycomp ? OS.bodycomp.derive(first, h) : null };
   }
   function scoreMetric(k, B, sc, s) {
     const age = B.age, F = B.sex === 'F';
@@ -8705,4 +8753,4 @@ try {
   OS.chip = { DOCK, nmSim, budget, encodeVitals, decodeVitals, header, ivOf, state: CH, sendFrame, ota, simStart, simStop };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-2.7856adf8c1.js.map
+//# sourceMappingURL=myo-2.6594bc7dd0.js.map

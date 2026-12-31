@@ -1,4 +1,4 @@
-# Myo 2.27.2 (build 133) — release notes · Beta 1 · The beta build
+# Myo 2.27.3 (build 134) — release notes · Beta 1 · The beta build
 
 Released 31 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -34,6 +34,13 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.27.3 (build 134): clinic body scans
+
+- **Scans from a clinic or gym.** Body composition reads the test record saved from an ANOVATOR body analyzer: weight, fat, muscle, water, and muscle and fat for each arm, leg and the trunk. It is read on the device. Files covering more than one person are refused, and names and phone numbers are never kept.
+- **Fixed: scans from different machines are no longer compared.** Machines can read several points apart, so a new device could look like a sudden change in body fat. Trends, the DEXA offset, the proof page and the twin's then-and-now now stay within one device. A drop in fat-free mass is also no longer described as holding steady.
+- **Facility OS** lists body composition scanners under integrations: by file today, no automatic feed.
+- **AlphaGenome Atlas** joins the Education library, as a link for research only. Myo isn't affiliated with either company.
 
 ## Fixed in 2.27.2 (build 133)
 

@@ -1,5 +1,5 @@
 /* Myo page scripts, bundle 3: 29 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[3] = [[4,"organoid.js"],[412,"biocompute.js"],[801,"spikebrain.js"],[1266,"brainai.js"],[1871,"insights.js"],[2065,"proof.js"],[2357,"cycle.js"],[2499,"env.js"],[2642,"care.js"],[2854,"cases.js"],[3117,"academy.js"],[3269,"face.js"],[3574,"cancer.js"],[3827,"learn.js"],[4215,"explorer.js"],[4409,"lifedash.js"],[4616,"aibio.js"],[4835,"record.js"],[5304,"scorecard.js"],[5527,"meds.js"],[5687,"journal.js"],[5899,"graph.js"],[6180,"optimize.js"],[6511,"learning.js"],[6716,"areas.js"],[7406,"whole.js"],[7554,"neuro.js"],[7955,"market.js"],[8151,"compass.js"]];
+(self.__myoParts = self.__myoParts || {})[3] = [[4,"organoid.js"],[412,"biocompute.js"],[801,"spikebrain.js"],[1266,"brainai.js"],[1871,"insights.js"],[2065,"proof.js"],[2359,"cycle.js"],[2501,"env.js"],[2644,"care.js"],[2856,"cases.js"],[3119,"academy.js"],[3271,"face.js"],[3576,"cancer.js"],[3829,"learn.js"],[4217,"explorer.js"],[4411,"lifedash.js"],[4618,"aibio.js"],[4837,"record.js"],[5306,"scorecard.js"],[5529,"meds.js"],[5689,"journal.js"],[5901,"graph.js"],[6182,"optimize.js"],[6513,"learning.js"],[6718,"areas.js"],[7408,"whole.js"],[7556,"neuro.js"],[7957,"market.js"],[8153,"compass.js"]];
 try {
 /* ═══ MYO — ORGANOID ENGINE + BIOCOMPUTE API (OS.biocompute) ═══
    Engine  · a simulated brain organoid on an 8-electrode array: 160 Izhikevich neurons (80% excitatory), placed in a
@@ -2119,7 +2119,9 @@ try {
     const put = (d, k, v, avg) => { if (!d || v == null || !Number.isFinite(+v)) return; const key = String(d).slice(0, 10), r = (D[key] = D[key] || {}); if (avg && r[k] != null) { r['_' + k] = (r['_' + k] || 1) + 1; r[k] += (+v - r[k]) / r['_' + k]; } else r[k] = +v; };
     // pulse (camera and live sensors) and pain (surgery recovery and rehab logs) now come from Insights' table
     ((s.flow && s.flow.log) || []).forEach((r) => put(r.at, 'psv', r.psv, true));
-    ((s.bodycomp && s.bodycomp.scans) || []).forEach((x) => { put(x.d, 'weight', x.w); put(x.d, 'bf', x.bf); });
+    ((s.bodycomp && s.bodycomp.scans) || []).forEach((x) => put(x.d, 'weight', x.w));
+    // body fat from one device only: two machines can differ by more than a real change
+    if (OS.bodycomp) { const all = ((s.bodycomp && s.bodycomp.scans) || []).slice().sort((a, b) => a.d.localeCompare(b.d)), bia = OS.bodycomp.oneDevice(all.filter((x) => x.kind === 'bia')); (bia.length > 1 ? bia : OS.bodycomp.oneDevice(all)).forEach((x) => put(x.d, 'bf', x.bf)); }
     ((s.wave && s.wave.sessions) || []).forEach((r) => { put(r.d, 'pain', r.before, true); if (r.after != null && r.d) put(plus(String(r.d).slice(0, 10), 1), 'pain', r.after, true); });
     return D;
   }
@@ -8828,4 +8830,4 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-3.4274e90e6a.js.map
+//# sourceMappingURL=myo-3.333078e318.js.map

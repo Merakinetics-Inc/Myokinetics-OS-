@@ -55,7 +55,9 @@
     const put = (d, k, v, avg) => { if (!d || v == null || !Number.isFinite(+v)) return; const key = String(d).slice(0, 10), r = (D[key] = D[key] || {}); if (avg && r[k] != null) { r['_' + k] = (r['_' + k] || 1) + 1; r[k] += (+v - r[k]) / r['_' + k]; } else r[k] = +v; };
     // pulse (camera and live sensors) and pain (surgery recovery and rehab logs) now come from Insights' table
     ((s.flow && s.flow.log) || []).forEach((r) => put(r.at, 'psv', r.psv, true));
-    ((s.bodycomp && s.bodycomp.scans) || []).forEach((x) => { put(x.d, 'weight', x.w); put(x.d, 'bf', x.bf); });
+    ((s.bodycomp && s.bodycomp.scans) || []).forEach((x) => put(x.d, 'weight', x.w));
+    // body fat from one device only: two machines can differ by more than a real change
+    if (OS.bodycomp) { const all = ((s.bodycomp && s.bodycomp.scans) || []).slice().sort((a, b) => a.d.localeCompare(b.d)), bia = OS.bodycomp.oneDevice(all.filter((x) => x.kind === 'bia')); (bia.length > 1 ? bia : OS.bodycomp.oneDevice(all)).forEach((x) => put(x.d, 'bf', x.bf)); }
     ((s.wave && s.wave.sessions) || []).forEach((r) => { put(r.d, 'pain', r.before, true); if (r.after != null && r.d) put(plus(String(r.d).slice(0, 10), 1), 'pain', r.after, true); });
     return D;
   }
