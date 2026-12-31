@@ -565,7 +565,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.27.0', BUILD: 131, fixMachines, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.27.1', BUILD: 132, fixMachines, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -9794,4 +9794,4 @@ try {
   OS.act('myo-voice', (el) => { A.toggleVoice(); el.setAttribute('aria-pressed', A.voice); el.classList.toggle('on', A.voice); el.lastChild.textContent = A.voice ? ' Voice on' : ' Voice off'; });
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.85ace73734.js.map
+//# sourceMappingURL=myo-1.4a47010cd0.js.map

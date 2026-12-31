@@ -1,4 +1,4 @@
-# Myo 2.27.0 (build 131) — release notes · Beta 1 · Fatigue manager
+# Myo 2.27.1 (build 132) — release notes · Beta 1 · The beta build
 
 Released 30 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
@@ -34,6 +34,12 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## New in 2.27.1 (build 132): seven more learning tools
+
+- **Hormones, pregnancy and development.** A new group in the Education library with six free tools: the menstrual cycle, the embryo from fertilization to birth, hormones, IVF, a zoomable body atlas, and an atlas of the first eight weeks.
+- **TRIBE v2 demo** joins the brain tools: a Meta research model that predicts an average brain's response.
+- Links only. Myo sends these sites nothing and isn't affiliated with them.
 
 ## New in 2.27.0 (build 131): Fatigue manager, and Care and coverage
 
