@@ -299,7 +299,7 @@
     OS.update((s) => { s.org = { rel, type, name: E.name.value.trim().slice(0, 80), at: dayKey() }; }, { keepSample: true });
     OS.toast(rel === 'staff' ? 'Saved. Your staff tools are below.' : 'Saved. Here’s what you can do with them.');
   });
-  OS.act('su-finish', () => { OS.update((s) => { s.welcomed = s.welcomed || new Date().toISOString(); s.access = Object.assign({}, s.access, { level: S.level || 'device', done: dayKey() }); }, { keepSample: true, render: false }); OS.go('today'); });
+  OS.act('su-finish', () => { OS.update((s) => { s.welcomed = s.welcomed || new Date().toISOString(); s.access = Object.assign({}, s.access, { level: S.level || 'device', done: dayKey() }); }, { keepSample: true, render: false }); /* saved at once: closing Myo right after setup must not bring setup back */ OS.Persist.flush(); OS.go('today'); });
 
   // signing in on the Sign in step: a returning member's data comes back; a new account starts with the member's own empty Myo
   OS.on('auth', () => {

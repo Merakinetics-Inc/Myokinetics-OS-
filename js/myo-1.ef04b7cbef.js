@@ -565,7 +565,7 @@ try {
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.27.1', BUILD: 132, fixMachines, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.27.2', BUILD: 133, fixMachines, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),
@@ -7513,7 +7513,7 @@ try {
     }
   });
   OS.act('wl-ask', (el) => { const q = el.dataset.q; OS.go('coach'); setTimeout(() => { if (OS.coachSend) OS.coachSend(q); }, 80); });
-  OS.act('wl-done', () => { OS.update((s) => { s.welcomed = new Date().toISOString(); }, { keepSample: true, render: false }); OS.go('today'); });
+  OS.act('wl-done', () => { OS.update((s) => { s.welcomed = new Date().toISOString(); }, { keepSample: true, render: false }); OS.Persist.flush(); OS.go('today'); });
   OS.act('ob-clear', () => { if (MO) MO.write(null); OS.render(); });
   OS.act('ob-share', async () => {
     const pl = plan(), st = document.querySelector('[data-ob-status]');
@@ -7828,7 +7828,7 @@ try {
     OS.update((s) => { s.org = { rel, type, name: E.name.value.trim().slice(0, 80), at: dayKey() }; }, { keepSample: true });
     OS.toast(rel === 'staff' ? 'Saved. Your staff tools are below.' : 'Saved. Here’s what you can do with them.');
   });
-  OS.act('su-finish', () => { OS.update((s) => { s.welcomed = s.welcomed || new Date().toISOString(); s.access = Object.assign({}, s.access, { level: S.level || 'device', done: dayKey() }); }, { keepSample: true, render: false }); OS.go('today'); });
+  OS.act('su-finish', () => { OS.update((s) => { s.welcomed = s.welcomed || new Date().toISOString(); s.access = Object.assign({}, s.access, { level: S.level || 'device', done: dayKey() }); }, { keepSample: true, render: false }); /* saved at once: closing Myo right after setup must not bring setup back */ OS.Persist.flush(); OS.go('today'); });
 
   // signing in on the Sign in step: a returning member's data comes back; a new account starts with the member's own empty Myo
   OS.on('auth', () => {
@@ -9794,4 +9794,4 @@ try {
   OS.act('myo-voice', (el) => { A.toggleVoice(); el.setAttribute('aria-pressed', A.voice); el.classList.toggle('on', A.voice); el.lastChild.textContent = A.voice ? ' Voice on' : ' Voice off'; });
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-1.4a47010cd0.js.map
+//# sourceMappingURL=myo-1.ef04b7cbef.js.map

@@ -1,6 +1,6 @@
-# Myo 2.27.1 (build 132) — release notes · Beta 1 · The beta build
+# Myo 2.27.2 (build 133) — release notes · Beta 1 · The beta build
 
-Released 30 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
+Released 31 December 2026 · live at https://merakinetics-inc.github.io/Myokinetics-OS-/
 
 Myo, built on Myokinetics OS, is a wellness and performance system to use alongside your own care. It measures, scores and
 optimises physiology toward peak ranges and runs the member's protocol. It does not diagnose or treat disease, and it
@@ -34,6 +34,10 @@ This is the first beta build. It goes to the beta group with twelve test mission
 - **Not live yet.** The page lists every feature that is not fully live (from the System page's readiness list), plus the phone apps and sample data, so testers know what to expect.
 - **Feature freeze.** After 31 December 2026, beta builds take fixes only. New features wait for launch.
 - **The gate to launch.** No open "Blocks me" reports (data loss, crash, a wrong health number or warning, can't sign in), and testers coming back week after week.
+
+## Fixed in 2.27.2 (build 133)
+
+- **Setup stays finished.** Closing Myo within a second of finishing setup could bring setup back the next time. It is now saved at once.
 
 ## New in 2.27.1 (build 132): seven more learning tools
 

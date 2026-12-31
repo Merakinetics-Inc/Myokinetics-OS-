@@ -125,7 +125,7 @@
     }
   });
   OS.act('wl-ask', (el) => { const q = el.dataset.q; OS.go('coach'); setTimeout(() => { if (OS.coachSend) OS.coachSend(q); }, 80); });
-  OS.act('wl-done', () => { OS.update((s) => { s.welcomed = new Date().toISOString(); }, { keepSample: true, render: false }); OS.go('today'); });
+  OS.act('wl-done', () => { OS.update((s) => { s.welcomed = new Date().toISOString(); }, { keepSample: true, render: false }); OS.Persist.flush(); OS.go('today'); });
   OS.act('ob-clear', () => { if (MO) MO.write(null); OS.render(); });
   OS.act('ob-share', async () => {
     const pl = plan(), st = document.querySelector('[data-ob-status]');
