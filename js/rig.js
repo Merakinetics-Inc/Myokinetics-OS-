@@ -37,7 +37,7 @@
   const logOf = (o) => { try { return (o ? o.read().log : []).filter((l) => l && l.d === today()); } catch { return []; } };
   const stimToday = (d) => [[logOf(OS.pemf).length, 'a PEMF session'], [logOf(OS.tdcs).length, 'a brain stimulation (tDCS) session'], [d.labs.some((l) => l.d === today() && (l.mep != null || l.rmt != null || l.csp != null)), 'magnetic stimulation tests']].filter((x) => x[0]).map((x) => x[1]);
   const recovering = () => { const R = OS.procedure ? OS.procedure.recovery(OS.state) : null; return !!(R && R.phase === 'recovering'); };
-  const ready = () => { try { return OS.neuromotor.readiness(OS.state).state; } catch { return null; } };
+  const ready = () => { try { return OS.fatigue && OS.fatigue.today(OS.state) === 'rest' ? 'rest' : OS.neuromotor.readiness(OS.state).state; } catch { return null; } };
   const stopped = () => (OS.control && !OS.control.on('rig') ? `This model is stopped in the Control room. ${OS.control.why('rig')}` : '');
   const mine = (d) => d.sets.filter((s) => s.mach === d.mach && s.side === d.side && s.unit === d.unit);
   function nextSet(d) {

@@ -159,6 +159,8 @@
     family: '<circle cx="8" cy="6.5" r="2.5"/><circle cx="16" cy="6.5" r="2.5"/><circle cx="12" cy="13" r="1.8"/><path d="M4 19.5c0-3.5 1.6-6.5 4-6.5M20 19.5c0-3.5-1.6-6.5-4-6.5M9.5 20c0-2 1.1-3.6 2.5-3.6s2.5 1.6 2.5 3.6"/>',
     bag: '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
     compass: '<circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/><circle cx="12" cy="12" r="0.9"/>',
+    fatigue: '<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M22 11v3M6 11v3M9.500 11v3"/>',
+    careplan: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M12 8.500v7M8.500 12h7"/>',
     world: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
     unload: '<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1.5 2.5h3L15 13h5M12 3v7M9.500 7.500L12 10l2.500-2.500"/>',
     secretary: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12l2 2 4-4"/><path d="M9 17h6"/>',
@@ -560,7 +562,7 @@
   /* ── OS kernel: store, bus, router ───────────────────────────────── */
   const listeners = {};
   const OS = {
-    VERSION: '2.26.0', BUILD: 130, fixMachines, CHANNEL: 'beta', errors, logError,
+    VERSION: '2.27.0', BUILD: 131, fixMachines, CHANNEL: 'beta', errors, logError,
     // App Store / Google Play builds (tools/build-site.ps1 -Store): pages in data-omit are left out of the build
     STORE: document.documentElement.dataset.build === 'store',
     OMITTED: (document.documentElement.dataset.omit || '').split(/\s+/).filter(Boolean),

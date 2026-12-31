@@ -47,7 +47,7 @@
     }
     return { w: o.w, dir: 0, why: o.vloss != null && o.vloss > o.limit ? 'You slowed past your limit. Same weight, and stop a rep or two sooner.' : 'On target. Same weight.' };
   }
-  const holdLoad = (s) => { const sc = OS.scores(s); return !!recovering(s) || (sc.readiness != null && sc.readiness < 60); };
+  const holdLoad = (s) => { const sc = OS.scores(s); return !!recovering(s) || (sc.readiness != null && sc.readiness < 60) || !!(OS.fatigue && ['rest', 'steady'].includes(OS.fatigue.today(s))); };
 
   /* ── sets from another device, as CSV ── */
   function rows(text) {

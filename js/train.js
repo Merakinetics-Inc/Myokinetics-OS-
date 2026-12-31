@@ -78,6 +78,8 @@
   function nextLoad(e, d, form) {
     const T = e.target, inc = step(e), load = T.prev != null ? T.prev : T.load;
     if (!d.length) return { load, why: '', dir: 0 };
+    // a session Myo eased today (js/fatigue.js) says nothing about being ready for more or less
+    if (e.eased && e.eased.d === dayKey()) return { load, why: 'Myo eased today, so the plan picks up where it was', dir: 0 };
     const r = nextLoad0(e, d, T, inc, load);
     if (r.dir > 0 && form && form.score < 70) return { load, why: `the reps were there but your form check scored ${form.score}/100, so the same weight until the form is clean`, dir: 0 };
     // after surgery, hard training stays paused: the weight never steps up until the surgical team clears training (mode.js)
@@ -184,7 +186,7 @@
       <div class="tbl-wrap"><table class="tbl compact"><thead><tr><th>Date</th><th>Sets</th><th>${help ? 'Least help' : hold ? 'Longest' : 'e1RM'}</th></tr></thead><tbody>${H2.slice().reverse().slice(0, 8).map((h) => `<tr><td>${fmtY(h.d)}</td><td class="mono small">${esc(setsTxt(h.sets, hold))}</td><td class="num">${help ? (Number.isFinite(helpOf(h)) ? fw(helpOf(h)) : '–') : fw(Math.round(h.best * 10) / 10)}${h === rec && !help ? ' ' + pill('good', 'Record') : ''}</td></tr>`).join('')}</tbody></table></div></details>` : '';
     return `<section class="ex ${allDone ? 'ex-done' : ''}">
       <div class="ex-h">
-        <div><p class="ex-n">${esc(e.name)}</p><p class="muted small">${m.status ? `<span class="dot dot-${m.status}"></span> ` : ''}${esc(m.status || !['machine', 'cable'].includes(kit) ? m.name : kit === 'cable' ? 'Cable machine' : 'Gym machine')} · ${saved ? 'today' : 'target'} ${tgt}${saved ? ` · next time ${fw(e.target.load)} ${esc(u)}` : ''}</p></div>
+        <div><p class="ex-n">${esc(e.name)}</p><p class="muted small">${m.status ? `<span class="dot dot-${m.status}"></span> ` : ''}${esc(m.status || !['machine', 'cable'].includes(kit) ? m.name : kit === 'cable' ? 'Cable machine' : 'Gym machine')} · ${saved ? 'today' : 'target'} ${tgt}${e.eased && e.eased.d === d ? ' · eased today' : ''}${saved ? ` · next time ${fw(e.target.load)} ${esc(u)}` : ''}</p></div>
         <div class="ex-r">${best ? `<span class="hstat sm"><span>${hold ? 'Longest' : 'e1RM'}</span><b class="num">${fmt(best)}</b></span>` : ''}${OS.Videos && !e.own ? OS.Videos.videoBtn(e.name) : ''}${xd && OS.exlib.checkable(xd) ? `<button class="btn ghost sm" data-act="fc-open" data-ex="${xd.id}">${icon('ar', 14)} Form check</button>` : xd && xd.motion ? `<button class="btn ghost sm" data-act="xd-motion" data-t="${xd.motion}">${icon('motion', 14)} Motion Lab</button>` : ''}</div>
       </div>
       ${lastLine}${fx ? formLine(e, xd, fx) : ''}
@@ -278,7 +280,7 @@
       <div class="tr-bar" id="tr-bar" data-sig="${esc(barSig(s))}" aria-label="Session clock and timers">${barHTML(s)}</div>
       ${opCard}
       <div class="grid g-2-1">
-        <div class="stack">${exRows}${addCard(s)}</div>
+        <div class="stack">${OS.fatigue ? OS.fatigue.banner(s) : ''}${exRows}${addCard(s)}</div>
         <div class="stack">
           ${OS.Videos ? OS.Videos.card() : ''}
           ${formCard(s)}
@@ -366,7 +368,7 @@
   });
   OS.act('tr-new', () => {
     TM.rest = null; TM.hold = null; TM.over = 0;
-    OS.update((s) => { const S = s.training.session; S.date = dayKey(); S.startedAt = null; S.finishedAt = null; S.saved = null; S.exercises.forEach((e) => { delete e.target.prev; e.sets = Array.from({ length: e.target.sets }, () => ({ w: e.target.load, r: '', rpe: '', done: false })); }); });
+    OS.update((s) => { const S = s.training.session; S.date = dayKey(); S.startedAt = null; S.finishedAt = null; S.saved = null; S.exercises.forEach((e) => { delete e.eased; delete e.target.prev; e.sets = Array.from({ length: e.target.sets }, () => ({ w: e.target.load, r: '', rpe: '', done: false })); }); });
     OS.toast('New session ready. Weights are set from last time.');
   });
   OS.act('tr-start', () => { unlock(); OS.update((s) => { const S = s.training.session; S.startedAt = Date.now(); S.finishedAt = null; S.date = dayKey(); }); loop(); });

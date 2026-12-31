@@ -1,882 +1,5 @@
-/* Myo page scripts, bundle 4: 16 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[4] = [[4,"market.js"],[200,"compass.js"],[881,"secretary.js"],[1642,"unload.js"],[1766,"worlddata.js"],[2065,"world.js"],[2204,"bodyscan.js"],[2998,"bodycheck.js"],[3610,"neuromotor.js"],[4585,"symmetry.js"],[5173,"doctor.js"],[5618,"practice.js"],[6379,"beta.js"],[6537,"brainrec.js"],[7241,"moveanat.js"],[7718,"mindset.js"]];
-try {
-/* ═══ MYO — MARKETPLACE: tests, supplements, devices and people, matched to your data and graded by evidence ═══
-   Four shelves plus "For you", which matches listings to what Myo already knows (labs and their age, lab values
-   under the supplement gates on the Stack page, training, wearables, age, blood pressure readings, Mind and
-   Substances check-ins) and says why. Every listing carries an evidence grade, a rough price band and honest ways
-   to get it today. Inspired by membership health-testing services (a full-body blood panel, add-on tests, a
-   protocol and a store); Myo isn't affiliated with any of them.
-   Myo sells nothing yet and has no store partners: listings describe what to buy and where, and partner offers will
-   appear only after review against the standards on the Sell on Myo tab. No paid placement: matches come from
-   your data and the evidence. Never sold here: prescription medicines, peptides, hormones, SARMs, or anything that
-   claims to diagnose, treat, cure or prevent disease. Myo never suggests a medicine or an interaction.
-   Ahmed's rule (2026-12-23): Myo gives guidance and access to marketplaces and never sells a medicine or drug. The
-   online clinic and pharmacy listing helps a member check one; it names no company and no medicine, is never picked
-   from a member's data, and earns nothing.
-   Privacy: saved items stay on this device (localStorage "myo-market"). */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey } = OS;
-  const KEY = 'myo-market';
-  const CONTACT = 'hahmed035@gmail.com'; // the business contact the website and start page already publish
-  const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode */ } };
-  const TABS = [['you', 'For you'], ['tests', 'Tests'], ['supps', 'Supplements'], ['devices', 'Devices'], ['people', 'People'], ['sell', 'Sell on Myo']];
-  const K = { tab: 'you' };
-  const GRADE = { A: ['good', 'Strong evidence'], B: ['good', 'Good evidence'], C: ['warn', 'Limited evidence'], D: ['bad', 'Weak or unproven'], own: ['muted', 'Made by Merakinetics'] };
-  const PRICE = { $: 'Under $100', $$: '$100 to $500', $$$: '$500 to $1,000', $$$$: 'Over $1,000' };
-
-  // [id, shelf, name, what it is, grade, price band, ways to get it, Myo page, caution, link]
-  const L = (id, shelf, name, what, grade, price, get, route, caution, link) => ({ id, shelf, name, what, grade, price, get, route, caution, link });
-  const LIST = [
-    L('panel', 'tests', 'Full-body blood panel', 'About 100 markers from one blood draw: heart, blood sugar, inflammation, hormones, thyroid, nutrients, liver, kidneys and blood count. Every result lands in your Health record and scorecard.', 'A', '$$',
-      ['Ask your doctor: much of it may be covered by insurance', 'A direct-to-consumer lab-testing service: one visit to a lab, results in about a week', 'Already tested? Upload the PDF to your Health record'], 'record'),
-    L('apob', 'tests', 'ApoB and Lp(a)', 'The two strongest blood markers of heart risk alongside LDL. Lp(a) is set by your genes, so one test in your life is usually enough.', 'A', '$',
-      ['Ask your doctor to add them to your next blood test', 'Most lab-testing services offer both'], 'record'),
-    L('cgm', 'tests', '14-day glucose sensor (CGM)', 'See how meals, sleep, stress and training move your blood sugar. In the US, some sensors are sold without a prescription.', 'C', '$$',
-      ['Over the counter in the US, or through your doctor'], 'fuel', 'In people without diabetes the health benefit is still being studied. Use it to learn, not to chase a flat line.'),
-    L('dexa', 'tests', 'DEXA body composition scan', 'Fat, lean mass and bone density by body region: the reference Myo checks your smart scale against.', 'B', '$$',
-      ['Imaging centres, sports-science labs and some gyms; a doctor can order one for bone density'], 'bodycomp', 'Uses a very small dose of X-rays.'),
-    L('vo2', 'tests', 'VO₂ max test', 'Your aerobic ceiling, one of the strongest predictors of a long life. Done on a treadmill or bike with a mask.', 'B', '$$',
-      ['Sports-medicine clinics, university labs and performance centres'], 'training'),
-    L('cac', 'tests', 'Coronary calcium scan (CAC)', 'A low-dose CT that shows calcified plaque in the heart’s arteries. Helps decide on prevention from about age 40.', 'B', '$',
-      ['Ask your doctor; many imaging centres offer it for a set price'], 'heart', 'Uses a small dose of radiation. Not useful if you already know you have heart disease.'),
-    L('sleeptest', 'tests', 'Home sleep apnea test', 'For loud snoring, gasping at night or heavy daytime sleepiness. Untreated sleep apnea strains the heart and brain.', 'A', '$$',
-      ['Needs a doctor’s order in the US; a sleep specialist can arrange it'], 'sleep'),
-    L('dna', 'tests', 'Genome or DNA test', 'Worth it for a few medical genes (such as BRCA1/2 and Lynch syndrome), ideally with a genetic counsellor. Diet and fitness reports from DNA are weak.', 'C', '$$',
-      ['Through a doctor or genetic counsellor for medical genes', 'Consumer DNA services for ancestry and general reports'], 'record', 'Results can affect your relatives and some kinds of insurance. Read who can see your data before you test.'),
-    L('gut', 'tests', 'Gut microbiome stool test', 'Interesting to see, but results don’t yet guide treatment for most people.', 'D', '$$',
-      ['Consumer testing services'], 'gut'),
-    L('mced', 'tests', 'Multi-cancer blood test', 'Looks for signals of many cancers in one blood draw. Not yet shown to save lives; it misses many early cancers and can raise false alarms.', 'D', '$$$',
-      ['Some doctors and testing services offer it'], 'cancer', 'It doesn’t replace the screening on your Cancer screening plan.'),
-    L('ring', 'devices', 'Sleep and recovery ring', 'Sleep, HRV, resting heart rate and skin temperature every night, with no screen to distract you. Myo syncs the rings listed on Wearables.', 'B', '$$$',
-      ['Online or from electronics shops; check Wearables for the ones Myo syncs'], 'wearables', 'Many charge a monthly fee for full data.'),
-    L('strap', 'devices', 'Recovery strap or smartwatch', 'All-day heart rate, sleep and training load from the wrist.', 'B', '$$',
-      ['Online or from electronics shops'], 'wearables'),
-    L('chest', 'devices', 'Chest-strap heart rate monitor', 'The most accurate heart rate during hard training. Pairs over Bluetooth with Myo’s live sensors.', 'A', '$',
-      ['Sports and electronics shops'], 'stream'),
-    L('bp', 'devices', 'Validated blood pressure cuff', 'An upper-arm cuff that has passed accuracy testing. Home readings spot high blood pressure better than one clinic reading.', 'A', '$',
-      ['Pharmacies and online; check the model is on the US validated device list first'], 'record', null, ['US validated device list', 'https://www.validatebp.org']),
-    L('scale', 'devices', 'Smart scale', 'Your weight trend every morning. Body-fat numbers are rough, so Myo offsets them against a DEXA.', 'B', '$',
-      ['Online or from electronics shops'], 'bodycomp'),
-    L('lightbox', 'devices', 'Light therapy box (10,000 lux)', 'Bright morning light for winter low mood and for shifting your body clock.', 'B', '$',
-      ['Online or pharmacies'], 'sleep', 'Ask a doctor first if you have bipolar disorder or an eye condition.'),
-    L('oxi', 'devices', 'Pulse oximeter', 'Your oxygen level at home when you’re ill.', 'B', '$',
-      ['Pharmacies'], 'lungs', 'Readings can be less accurate on darker skin. Trust symptoms like breathlessness over the number.'),
-    L('mk', 'devices', 'Merakinetics machines', 'APS Machine, ISO Flow and Dumbbell Hangers send every rep, force and range of motion to Myo.', 'own', 'Preorder',
-      ['Preorder from Merakinetics'], 'machines', null, ['Merakinetics website', 'https://merakinetics-inc.github.io/MERAKINETICS/']),
-    L('coach', 'people', 'Myo-certified coach', 'Coaches who have passed Myo Academy can read your plan and adjust it with you.', null, null,
-      ['Certified coaches will be listed here once the first cohort finishes'], 'care'),
-    L('rd', 'people', 'Registered dietitian', 'Food plans for weight, gut problems, diabetes, sport or eating difficulties. Look for RD or RDN after the name.', null, null,
-      ['Find one by location and speciality'], 'fuel', null, ['Find a nutrition expert (eatright.org)', 'https://www.eatright.org/find-a-nutrition-expert']),
-    L('therapist', 'people', 'Licensed therapist', 'CBT and similar talking therapies for anxiety, low mood, stress and habits. Look for a licence: psychologist (PhD or PsyD), LCSW, LPC or LMFT.', null, null,
-      ['Search by state and speciality'], 'mind', null, ['Psychologist locator (APA)', 'https://locator.apa.org/']),
-    L('treat', 'people', 'Substance use treatment', 'Counselling and, for alcohol or opioids, medicines prescribed by doctors that make recovery more likely.', null, null,
-      ['SAMHSA helpline 1-800-662-4357, free and confidential', 'Search licensed providers near you'], 'neuro', null, ['findtreatment.gov', 'https://findtreatment.gov']),
-    L('pt', 'people', 'Physical therapist', 'Pain, injuries, surgery recovery and movement problems. Look for DPT after the name.', null, null,
-      ['Search by location'], 'pt', null, ['Find a PT (ChoosePT)', 'https://www.choosept.com/find-a-pt']),
-    L('sleepdoc', 'people', 'Sleep specialist', 'Insomnia that lasts, snoring with tiredness, or a body clock that won’t shift.', null, null,
-      ['Accredited sleep centres'], 'sleep', null, ['Find a sleep centre (AASM)', 'https://sleepeducation.org/sleep-center/']),
-    L('doctor', 'people', 'Primary care doctor', 'Brings your labs, scans and prescriptions together. Myo’s visit sheet helps you make the most of the visit.', null, null,
-      ['Your insurer’s directory, or a direct primary care or concierge practice'], 'care'),
-    L('onlinerx', 'people', 'Online clinic or pharmacy: how to check one', 'If you and a licensed prescriber decide on a medicine, you may use an online clinic or pharmacy. Myo doesn’t sell medicines, recommend one or take a fee. It helps you check who you’re dealing with.', null, null,
-      ['It asks for a prescription from your doctor, or a licensed clinician reviews you properly first', 'The pharmacy is licensed where you live: look it up with your state board of pharmacy', 'It gives a physical address and phone number in the US, and a licensed pharmacist can answer questions'], 'meds', 'Leave any site that skips the prescription, or sells medicines, peptides or SARMs “for research”: what’s in them isn’t checked for people.', ['Check an online pharmacy (FDA BeSafeRx)', 'https://www.fda.gov/drugs/buying-using-medicine-safely/besaferx-your-source-online-pharmacy-information'])
-  ];
-  const byId = Object.fromEntries(LIST.map((x) => [x.id, x]));
-
-  /* ── matching ── */
-  const mk = (s, id) => (s.markers || []).find((m) => m.id === id && m.value != null && m.value !== '');
-  function medsCount(s) { return ((s.record && s.record.hist && s.record.hist.meds) || []).length; }
-  function matches(s) {
-    const out = [], add = (id, why, kind) => { if (!out.some((x) => x.id === id)) out.push({ id, why, kind: kind || 'list' }); };
-    const age = s.labsDate ? Math.round((Date.now() - Date.parse(s.labsDate + 'T12:00:00')) / 864e5) : null, every = s.retestDays || 90;
-    if (age == null) add('panel', 'Myo has no lab results for you yet. One panel fills most of your Health record.');
-    else if (age > every) add('panel', `Your last labs were ${age} days ago; you retest every ${every} days.`);
-    if (!mk(s, 'apob') || !mk(s, 'lpa')) add('apob', `Your record has no ${!mk(s, 'apob') && !mk(s, 'lpa') ? 'ApoB or Lp(a)' : !mk(s, 'apob') ? 'ApoB' : 'Lp(a)'} result.`);
-    const S = (OS.stack && OS.stack.SUPPS) || [];
-    S.filter((x) => x.lab && x.lab[1] === 'lt').forEach((x) => { const m = mk(s, x.lab[0]); if (m && +m.value < x.lab[2]) add('s:' + x.id, `Your ${m.name} is ${m.value}${m.unit === '%' ? '%' : m.unit ? ' ' + m.unit : ''}, under ${x.lab[2]}. Retest in about 3 months.`, 'supp'); });
-    const T = s.training || {}, per = (T.program && T.program.perWeek) || 0;
-    if ((T.log || []).length && per) add('s:creatine', `You train about ${per} times a week. Creatine is the best-supported strength supplement.`, 'supp');
-    const W = s.wearables || {};
-    if (!Object.values(W).some(Boolean)) add('ring', 'No wearable is connected, so Myo can’t see your sleep or recovery.');
-    if (!((s.record && s.record.vitals) || []).some((v) => v && v.sbp)) add('bp', 'There are no blood pressure readings in your record.');
-    const yrs = s.profile && +s.profile.age;
-    if (yrs >= 40) { add('cac', `At ${yrs}, a calcium score can help you and your doctor decide on heart prevention.`); add('vo2', `At ${yrs}, aerobic fitness is one of the strongest levers on a long life.`); }
-    if (s.profile && ['cut', 'recomp'].includes(s.profile.goal)) add('dexa', 'Your goal is to change body composition. A DEXA gives a true starting point.');
-    try { const M = OS.mind && OS.mind.latest(); if (M && M.status !== 'good') add('therapist', `Your latest ${M.label} was ${M.band.toLowerCase()}.`); } catch { /* no Mind */ }
-    try { const st = OS.neuro && OS.neuro.read(), U = (st && st.urges) || [], w = U.filter((u) => Date.parse(u.at) >= Date.now() - 7 * 864e5); if (w.length >= 4 && w.filter((u) => u.acted).length / w.length >= 0.5) add('treat', 'You acted on most of the urges you logged this week.'); } catch { /* no Brain chemistry */ }
-    return out;
-  }
-
-  /* ── cards ── */
-  const saved = () => read().saved || {};
-  function card(x, why) {
-    const g = x.grade && GRADE[x.grade], sv = !!saved()[x.id];
-    return `<article class="card mk-card">
-      <div class="card-h"><h3>${esc(x.name)}</h3><button class="btn ghost sm" data-act="mk-save" data-id="${x.id}" aria-pressed="${sv}">${sv ? 'Saved' : 'Save'}</button></div>
-      ${why ? `<p class="mk-why">${icon('target', 14)} ${esc(why)}</p>` : ''}
-      <p class="small">${esc(x.what)}</p>
-      <div class="row">${g ? pill(g[0], x.grade === 'own' ? g[1] : `${x.grade} · ${g[1]}`) : ''}${x.price ? `<span class="pill pill-muted">${esc(PRICE[x.price] || x.price)}</span>` : ''}</div>
-      <details class="mk-get"><summary>How to get it</summary><ul>${x.get.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        ${x.caution ? `<p class="small mk-caution">${esc(x.caution)}</p>` : ''}
-        <div class="row">${x.link ? `<a class="btn ghost sm" href="${esc(x.link[1])}" target="_blank" rel="noopener">${esc(x.link[0])}</a>` : ''}${x.route && OS.views[x.route] ? `<a class="btn ghost sm" href="#${x.route}">Open ${esc(OS.views[x.route].title)}</a>` : ''}</div></details></article>`;
-  }
-  function suppCard(x, why) {
-    const g = GRADE[x.grade] || GRADE.C, sv = !!saved()['s:' + x.id];
-    return `<article class="card mk-card">
-      <div class="card-h"><h3>${esc(x.name)}</h3><button class="btn ghost sm" data-act="mk-save" data-id="s:${x.id}" aria-pressed="${sv}">${sv ? 'Saved' : 'Save'}</button></div>
-      ${why ? `<p class="mk-why">${icon('target', 14)} ${esc(why)}</p>` : ''}
-      <p class="small">${esc(x.does)}</p>
-      <div class="row">${pill(g[0], `${x.grade} · ${g[1]}`)}<span class="pill pill-muted">Under $100</span></div>
-      <details class="mk-get"><summary>How to get it</summary><ul><li>Choose a product certified by NSF Certified for Sport, Informed Sport or USP Verified: independent labs check what’s in it.</li><li>Dose and timing are on the Stack page.</li></ul>
-        ${x.id === 'iron' ? '<p class="small mk-caution">Only take iron if a blood test shows you’re low. Too much iron is harmful.</p>' : ''}
-        <div class="row"><a class="btn ghost sm" href="#enhance">Open Stack</a></div></details></article>`;
-  }
-  const medsNote = (s) => { const n = medsCount(s); return `<div class="banner mk-meds">${n ? `<strong>You have ${n} medicine${n > 1 ? 's' : ''} in your Health record.</strong> ` : ''}Ask a pharmacist before starting any supplement: some change how medicines work. Myo doesn’t check interactions or suggest medicines.</div>`; };
-
-  function you(s) {
-    const M = matches(s), sv = Object.keys(saved()), S = (OS.stack && OS.stack.SUPPS) || [];
-    const show = (m) => m.kind === 'supp' ? (() => { const x = S.find((y) => 's:' + y.id === m.id); return x ? suppCard(x, m.why) : ''; })() : byId[m.id] ? card(byId[m.id], m.why) : '';
-    const savedCards = sv.map((id) => id.startsWith('s:') ? (() => { const x = S.find((y) => 's:' + y.id === id); return x ? suppCard(x) : ''; })() : byId[id] ? card(byId[id]) : '').join('');
-    return `${M.length ? `<h2 class="mk-h">Picked for you <span class="muted small">${M.length} from your data</span></h2><div class="mk-grid">${M.map(show).join('')}</div>` : '<section class="card"><p class="small">Nothing stands out from your data right now. Browse the shelves, or add labs and a wearable so Myo can match more.</p></section>'}
-      ${M.some((m) => m.kind === 'supp') ? medsNote(s) : ''}
-      <h2 class="mk-h">Saved <span class="muted small">${sv.length ? `${sv.length} on this device` : 'nothing yet'}</span></h2>
-      ${sv.length ? `<div class="mk-grid">${savedCards}</div>` : '<p class="small muted">Tap Save on anything you want to come back to.</p>'}`;
-  }
-  const shelf = (name) => () => `<div class="mk-grid">${LIST.filter((x) => x.shelf === name).map((x) => card(x)).join('')}</div>`;
-  function supps(s) {
-    const S = ((OS.stack && OS.stack.SUPPS) || []).filter((x) => ['A', 'B'].includes(x.grade));
-    return `${medsNote(s)}<div class="mk-grid">${S.map((x) => suppCard(x)).join('')}</div>
-      <p class="fine">Only supplements with strong or good evidence are listed. The rest, and what each grade means, are on the Stack page.</p>`;
-  }
-  function sell() {
-    const body = encodeURIComponent('Company:\nWebsite:\nWhat you would list:\nEvidence or third-party testing:\nPrices and shipping regions:\n');
-    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Listing standards</h2></div>
-        <ul class="nr-list">
-          <li>Every listing shows its evidence grade, set by Myo, not the seller.</li>
-          <li>Supplements must be third-party tested (NSF Certified for Sport, Informed Sport or USP Verified).</li>
-          <li>Devices must say what they measure and how accurate they are. Blood pressure cuffs must be on the validated device list.</li>
-          <li>Tests must be run by a CLIA-certified lab (US) with results a member can upload to Myo.</li>
-          <li>People must hold a current licence or certificate, which Myo checks.</li>
-          <li>Clear prices, shipping and refund terms. HSA or FSA eligibility only where it’s true.</li>
-          <li>Any referral fee is shown on the listing. No paid placement: matches come from the member’s data and the evidence.</li>
-          <li>Sellers never receive a member’s data. A member chooses what to share with each order.</li></ul></section>
-      <section class="card"><div class="card-h"><h2>Never sold or advertised on Myo</h2></div>
-        <ul class="nr-list"><li>Prescription medicines, peptides, hormones (including testosterone and growth hormone) and SARMs</li>
-          <li>Anything that claims to diagnose, treat, cure or prevent a disease</li>
-          <li>Food-sensitivity (IgG) tests, and “toxin” panels without a known exposure</li>
-          <li>IV drips and “detox” products</li>
-          <li>Anything that stimulates the brain or body</li></ul>
-        <p class="fine">Myo never starts, stops or doses medicines, so it doesn’t sell them either.</p>
-        <div class="card-h"><h2>Apply</h2></div>
-        <p class="small">Myo reviews every seller and every listing by hand. Tell us what you’d list and how it’s tested.</p>
-        <a class="btn sm" href="mailto:${CONTACT}?subject=${encodeURIComponent('Sell on Myo')}&body=${body}">Email us to apply</a></section></div>`;
-  }
-
-  OS.register('market', {
-    title: 'Marketplace', icon: 'bag',
-    render(s) {
-      const body = { you, tests: shelf('tests'), supps, devices: shelf('devices'), people: shelf('people'), sell }[K.tab](s);
-      return `${OS.ui.head('Tests · supplements · devices · people', 'Marketplace', 'What’s worth buying for your health, matched to your data and graded by evidence, with honest ways to get it.')}
-        <div class="banner mk-honest"><strong>Myo guides you and points you to marketplaces. It never sells medicines or drugs.</strong> Nothing is sold here yet: each listing says what to look for and how to get it today. Partner offers will appear here only after they pass Myo’s review. Nothing is paid placement.</div>
-        <div class="seg kt-tabs" role="tablist" aria-label="Marketplace">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${K.tab === k}" data-act="mk-tab" data-t="${k}">${l}</button>`).join('')}</div>
-        ${body}`;
-    }
-  });
-  OS.act('mk-tab', (el) => { K.tab = el.dataset.t; OS.render(); });
-  OS.act('mk-save', (el) => {
-    const d = read(), S = d.saved || {}, id = el.dataset.id;
-    if (S[id]) delete S[id]; else S[id] = dayKey();
-    d.saved = S; write(d); OS.render(); OS.toast(S[id] ? 'Saved on this device' : 'Removed');
-  });
-  OS.market = {
-    read, LIST, matches,
-    status(s) { try { const n = matches(s).length; return n ? [`${n} picked for you`, 'good'] : ['Tests, devices, people', 'muted']; } catch { return null; } }
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-try {
-/* ═══ MYO — GOALS AND DECISIONS: a life compass built from everything Myo knows ═══
-   Compass · all 16 parts of life with what Myo sees in each (from Whole you and every page behind it), where a goal
-             would help most, whether today is a good day for big decisions (sleep, HRV, stress, mood, alcohol and,
-             where the page exists, brain-chemistry strain), goals at a glance, today's plan and a note from future you.
-   Goals   · goals in any part of life, set with WOOP (wish, outcome, obstacle, plan: mental contrasting with
-             implementation intentions), a motive check (self-concordance), approach wording, a measure Myo reads by
-             itself (Optimize's measures) or a number you update, weekly actions, goal-gradient progress and a habit clock.
-   Week    · places every weekly action in the next seven days: the free time you set, your energy curve (chronotype
-             from the Health record or your sleep times), readiness from HRV and sleep, spacing, balance across life,
-             and the hours Brain chemistry flags for urges. The search is simulated quantum annealing (path-integral
-             Monte Carlo): a classical algorithm that imitates how a quantum annealer searches, run on this device next
-             to classical simulated annealing and a greedy pass; Myo keeps the best plan any of them finds. No quantum
-             computer is involved, and nothing about your brain or your goals is quantum.
-   Decide  · options against criteria from your own values, weighted scores, a robustness check over 5,000 plausible
-             weightings, the smallest change that flips the answer, bias checks, 10/10/10, a pre-mortem and a body-state
-             check, then a decision journal whose confidence is scored when you record how it went (Brier score).
-   Privacy: everything here stays on this device (localStorage "myo-compass"): never synced, never sent to Myo AI.
-   It is in "Download my data" and removed by "Delete my data". Myo gives no financial, legal or medical advice. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, dayKey, addDays, clamp, uid } = OS;
-  const KEY = 'myo-compass';
-  const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
-  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode: lasts for this visit */ } };
-  const save = (fn) => { const d = read(); fn(d); write(d); };
-  const num = (v) => (v == null || v === '' ? null : Number.isFinite(+v) ? +v : null);
-  const r1 = (v) => Math.round(v * 10) / 10;
-  const TABS = [['compass', 'Compass'], ['goals', 'Goals'], ['week', 'Plan my week'], ['decide', 'Decide'], ['how', 'How it works']];
-  const C = { tab: 'compass', area: null, draft: null, busy: false };
-
-  const VALUES = ['Health', 'Family', 'Freedom', 'Being present', 'Strength', 'A clear mind', 'Faith', 'Money', 'Self-respect', 'Adventure', 'A craft or skill', 'Helping others'];
-  const MOTIVE = [['enjoy', 'I enjoy it or find it interesting', true], ['value', 'It matters to me and fits my values', true], ['guilt', 'I’d feel guilty or anxious if I didn’t', false], ['others', 'Someone else wants it, or there’s a reward', false]];
-  const PRIO = { high: ['Top priority', 1.6], mid: ['Normal', 1], low: ['When there’s room', 0.6] };
-  const EN = { high: ['Hard: needs focus or effort', 0.75], med: ['Medium effort', 0.5], low: ['Easy', 0.25] };
-  // [key, name, from hour, to hour, default start time]
-  const PARTS = [['m', 'Morning', 6, 12, '07:30'], ['md', 'Midday', 12, 14, '12:30'], ['a', 'Afternoon', 14, 18, '15:30'], ['e', 'Evening', 18, 22, '19:00']];
-  const AVAIL = { wd: [30, 15, 0, 45], we: [60, 30, 45, 45] };
-  const CURVE = { lark: [0.9, 0.75, 0.6, 0.4], mid: [0.75, 0.7, 0.72, 0.55], owl: [0.5, 0.65, 0.8, 0.8] };
-  const CHRONO = { lark: 'Morning type', mid: 'In between', owl: 'Evening type' };
-  const AVOID = /^\s*(stop|quit|no|not|never|don[’']?t|avoid)\b/i;
-
-  // example goals per part of life: [title, measure kind, key or unit, target, actions [name, minutes, times a week, effort, best time]]
-  const EX = {
-    sleep: [['Sleep 7.5 hours on most nights', 'myo', 'sleepH', 7.5, [['Lights out on time', 5, 5, 'low', 'e'], ['Daylight walk after waking', 15, 5, 'low', 'm']]]],
-    move: [['Walk 8,000 steps a day', 'myo', 'steps', 8000, [['Brisk 20-minute walk', 20, 5, 'med', 'any']]], ['Train three times a week', 'myo', 'sessions', 3, [['Strength session', 50, 3, 'high', 'any']]]],
-    food: [['Eat 120 g of protein a day', 'myo', 'protein', 120, [['Cook a protein-first dinner', 40, 3, 'med', 'e']]]],
-    mind: [['Lift my mood to 4 out of 5', 'myo', 'mood', 4, [['Ten minutes of journaling', 10, 4, 'low', 'e'], ['Walk outside at lunch', 20, 3, 'low', 'md']]]],
-    people: [['An unhurried catch-up every week', 'acts', null, null, [['Call or see a friend', 45, 1, 'low', 'e']]]],
-    purpose: [['Volunteer twice a month', 'acts', null, null, [['Volunteer shift', 120, 1, 'med', 'any']]]],
-    work: [['Finish a course in my field', 'own', 'lessons', 12, [['Study block, phone away', 45, 3, 'high', 'any']]]],
-    money: [['Build a $2,000 emergency fund', 'own', '$', 2000, [['Weekly money check-in', 20, 1, 'med', 'any']]]],
-    home: [['A calm, clear bedroom', 'acts', null, null, [['Clear one area', 30, 2, 'med', 'any']]]],
-    subst: [['Two alcohol-free days every week', 'acts', null, null, [['Plan an alcohol-free evening', 5, 2, 'low', 'e']]]],
-    sex: [['Book my next sexual health check', 'acts', null, null, [['Book the appointment', 10, 1, 'low', 'any']]]],
-    family: [['Write down our family health history', 'acts', null, null, [['Ask one relative about family health', 30, 1, 'low', 'e']]]],
-    play: [['Two hours in nature every week', 'acts', null, null, [['Walk somewhere green', 60, 2, 'low', 'any']]]],
-    safety: [['Set up my medical ID and emergency contacts', 'acts', null, null, [['Fill in my medical ID', 15, 1, 'low', 'any']]]],
-    prevent: [['Get my check-up and due screenings booked', 'acts', null, null, [['Book one appointment', 15, 1, 'low', 'any']]]],
-    ahead: [['Lower my Myo age by one year', 'myo', 'myoAge', null, [['Zone 2 cardio', 40, 2, 'med', 'any']]]]
-  };
-
-  /* ── what Myo already knows ── */
-  const LIFE = () => (OS.whole && OS.whole.LIFE) || [];
-  const AREA = () => Object.fromEntries(LIFE().map(([k, n]) => [k, n]));
-  const KPI = () => (OS.optimize && OS.optimize.KPI) || {};
-  function kpiNow(s, key) { const K = KPI()[key]; if (!K) return null; try { const v = K[2](s); return v == null || !Number.isFinite(+v) ? null : r1(+v); } catch { return null; } }
-  const goalsOf = (d) => (d.goals || []).filter((g) => !g.done);
-  const lastDays = (n) => Array.from({ length: n }, (_, i) => dayKey(addDays(new Date(), -i)));
-  const doneWeek = (g) => lastDays(7).reduce((t, k) => t + ((g.log || {})[k] || []).length, 0);
-  const planned = (g) => (g.acts || []).reduce((t, a) => t + (a.per || 0), 0);
-  const unitOf = (g) => (g.m && g.m.kind === 'myo' ? (KPI()[g.m.key] || [])[1] || '' : (g.m && g.m.unit) || '');
-  const fmtV = (v, u) => (v == null ? '–' : u === '$' ? `$${Number(v).toLocaleString()}` : u === '%' ? `${v}%` : `${Number(v).toLocaleString()}${u ? ` ${u}` : ''}`);
-  // measures where lower is better; weight follows the target you set
-  const LOWER = new Set(['bf', 'waist', 'rhr', 'apob', 'a1c', 'crp', 'sbp', 'stress', 'alcohol', 'myoAge']);
-  const dirOf = (m) => (m.kind === 'myo' ? (LOWER.has(m.key) ? 'down' : m.key === 'weight' && num(m.start) != null && num(m.target) != null && m.target < m.start ? 'down' : 'up') : num(m.start) != null && num(m.target) != null && m.target < m.start ? 'down' : 'up');
-  function prog(s, g) {
-    const m = g.m || {};
-    if (m.kind === 'myo' || m.kind === 'own') {
-      const now = m.kind === 'myo' ? kpiNow(s, m.key) : num(m.now), a = num(m.start), b = num(m.target);
-      if (now == null || b == null) return { now, pct: null };
-      const up = (m.dir || dirOf(m)) === 'up', met = up ? now >= b : now <= b;
-      // already at the target when the goal was set: the goal is to keep it there
-      if (a == null || (up ? a >= b : a <= b)) return { now, met, keep: true, pct: met ? 1 : clamp(up ? now / b : b / now, 0, 1) };
-      return { now, met, pct: clamp((now - a) / (b - a), 0, 1) };
-    }
-    const p = planned(g), n = doneWeek(g);
-    return { now: n, pct: p ? clamp(n / p, 0, 1) : null, weekly: true };
-  }
-  // goal gradient: early on, count what's done; past halfway, count what's left (Koo and Fishbach 2008)
-  const gradient = (p) => { if (p.pct == null) return ''; if (p.keep) return p.met ? 'On target: keep it there.' : 'Off target right now.'; const x = Math.round(p.pct * 100); return x >= 100 ? (p.weekly ? 'Every action done this week.' : 'Target reached.') : x === 0 ? 'Just starting.' : x < 50 ? `${x}% done already.` : `Only ${100 - x}% to go.`; };
-  const habitDays = (g) => Object.keys(g.log || {}).filter((k) => (g.log[k] || []).length).length;
-  const milestone = (a, b) => { if (a == null || b == null || b <= a) return null; const m = [1, 0.75, 0.5, 0.25].find((x) => a < x && b >= x); return m === 1 ? 'All the way there. Well done.' : m ? `Milestone: ${m * 100}% of the way.` : null; };
-
-  const toMin = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ''); if (!m) return null; const t = +m[1] * 60 + +m[2]; return t < 720 ? t + 1440 : t; };
-  function chrono(s) {
-    const I = (s.record && s.record.intr) || {};
-    if (CURVE[I.chrono]) return { k: I.chrono, src: 'your Health record' };
-    const M = ((s.sleep && s.sleep.diary) || []).slice(-14).map((n) => { const b = toMin(n.bed), w = toMin(n.wake); return b != null && w != null && w > b ? (b + w) / 2 : null; }).filter((x) => x != null);
-    if (M.length >= 3) { const m = M.reduce((a, b) => a + b, 0) / M.length; return { k: m < 1620 ? 'lark' : m > 1710 ? 'owl' : 'mid', src: `the middle of your sleep (about ${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')})` }; }
-    return { k: 'mid', src: 'a default until you add sleep times or set it in your Health record' };
-  }
-  function readiness(s) {
-    const V = s.vitals || {}, out = { f: 1, dip: 0, why: [] };
-    if (num(V.hrv) != null && num(V.hrvBase) && V.hrv < V.hrvBase * 0.85) { out.f = 0.75; out.dip = 0.15; out.why.push(`HRV ${V.hrv} ms, below your ${V.hrvBase} ms baseline`); }
-    if (num(V.sleepH) != null && V.sleepH < 6) { out.f = Math.min(out.f, 0.8); out.dip = Math.max(out.dip, 0.15); out.why.push(`${V.sleepH} h of sleep`); }
-    return out;
-  }
-  // urge-risk hours from Brain chemistry (web only): a risky window is a good place for an easy action that serves a goal
-  function riskByPart(s) {
-    const R = [0, 0, 0, 0];
-    if (!OS.neuro) return R;
-    try {
-      if (!(OS.neuro.read().targets || []).length) return R;
-      OS.neuro.forecast(s).blocks.forEach((b) => { const h = b.b * 3, p = h >= 6 && h < 12 ? 0 : h >= 12 && h < 15 ? 1 : h >= 15 && h < 18 ? 2 : h >= 18 ? 3 : -1; if (p >= 0) R[p] = Math.max(R[p], b.r); });
-    } catch { /* the plan never depends on another page */ }
-    return R;
-  }
-  function stateCheck(s) {
-    const V = s.vitals || {}, M = ((s.life && s.life.mood) || {})[dayKey()] || {}, F = [];
-    let known = 0;
-    if (num(V.sleepH) != null) { known++; if (V.sleepH < 6) F.push([`Slept ${V.sleepH} h`, 'After short sleep, people expect bigger gains and feel losses less, so risky options look better than they are.']); }
-    if (num(V.hrv) != null && num(V.hrvBase)) { known++; if (V.hrv < V.hrvBase * 0.85) F.push(['HRV below your baseline', 'Your body is carrying more load than usual today.']); }
-    if (num(M.stress) != null) { known++; if (M.stress >= 4) F.push(['High stress today', 'Stress shifts choices toward habit and quick relief.']); }
-    if (num(M.mood) != null) { known++; if (M.mood <= 2) F.push(['Low mood today', 'Low mood makes the future look worse than it usually turns out.']); }
-    try { const L = ((OS.areas && OS.areas.read().logs) || {}).substances || [], t = L.filter((e) => e.d === dayKey()).reduce((a, e) => a + (num(e.drinks) || 0), 0); if (L.length) known++; if (t > 0) F.push([`${t} drink${t > 1 ? 's' : ''} today`, 'Alcohol blunts how risk and consequences are weighed.']); } catch { /* optional */ }
-    if (OS.neuro) { try { const N = OS.neuro.model(s); if (N.used) { known++; const n = N.sys.filter((x) => x.band[0] === 'warn').length; if (n >= 2) F.push([`${n} brain systems under strain (Brain chemistry model)`, 'A model, not a measurement, but it points the same way.']); } } catch { /* optional */ } }
-    const h = new Date().getHours(); if (h >= 23 || h < 5) F.push(['It’s late at night', 'Big choices made late often look different in the morning.']);
-    return { F, known };
-  }
-
-  /* ── the week as an optimisation problem ── */
-  function problem(s, d) {
-    const av = d.avail || AVAIL, ch = chrono(s), cv = CURVE[ch.k], R = readiness(s), now = new Date(), H = now.getHours() + now.getMinutes() / 60, risk = riskByPart(s);
-    const slots = [];
-    for (let day = 0; day < 7; day++) {
-      const dt = addDays(now, day), we = [0, 6].includes(dt.getDay());
-      PARTS.forEach(([, , h0, h1], p) => {
-        let cap = Math.max(0, +((we ? av.we : av.wd)[p]) || 0), en = cv[p];
-        if (day === 0) { cap = H >= h1 ? 0 : H > h0 ? Math.floor((cap * (h1 - H)) / (h1 - h0) / 5) * 5 : cap; cap = Math.floor((cap * R.f) / 5) * 5; en = Math.max(0.1, en - R.dip); }
-        slots.push({ day, p, d: dayKey(dt), cap, en, risk: risk[p] });
-      });
-    }
-    const acts = [], areas = [], items = [];
-    goalsOf(d).forEach((g) => (g.acts || []).forEach((a) => {
-      const ai = acts.push({ g, a }) - 1; let ar = areas.indexOf(g.area); if (ar < 0) ar = areas.push(g.area) - 1;
-      for (let i = 0; i < clamp(+a.per || 0, 0, 14); i++) items.push({ ai, ar, mins: clamp(+a.mins || 15, 5, 240), need: (EN[a.en] || EN.med)[1], when: PARTS.findIndex((x) => x[0] === a.when), w: (PRIO[g.prio] || PRIO.mid)[1] });
-    }));
-    items.splice(60);
-    items.forEach((it) => { it.miss = 10 * it.w * (1 + it.mins / 60); });
-    return { slots, items, acts, areas, ch, R, risk, sig: `${items.map((x) => `${acts[x.ai].a.id}:${x.mins}:${x.need}:${x.when}`).join(',')}|${JSON.stringify(av)}` };
-  }
-  // the plan's cost: lower is better. Missing an action costs most; then overfull time, effort at a low-energy time,
-  // the wrong time of day, the same action twice in a day, one part of life crowding a day, and very long days.
-  function energy(x, P) {
-    const { items, slots } = P, K = slots.length, used = new Float64Array(K), dayMin = new Float64Array(7), ad = new Int16Array(P.acts.length * 7), rd = new Int16Array(Math.max(1, P.areas.length) * 7), rk = new Uint8Array(K);
-    let E = 0;
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i], k = x[i];
-      if (k >= K) { E += it.miss; continue; }
-      const sl = slots[k];
-      used[k] += it.mins; dayMin[sl.day] += it.mins;
-      if (sl.en < it.need) E += (it.need - sl.en) * 12;
-      if (it.when >= 0 && it.when !== sl.p) E += 2;
-      if (sl.risk >= 1 && it.need < 0.7 && !rk[k]) { rk[k] = 1; E -= Math.min(sl.risk, 2); }
-      if (++ad[it.ai * 7 + sl.day] > 1) E += 8;
-      if (++rd[it.ar * 7 + sl.day] > 2) E += 2;
-    }
-    for (let k = 0; k < K; k++) { const o = used[k] - slots[k].cap; if (o > 0) E += o * 0.6; }
-    for (let d = 0; d < 7; d++) if (dayMin[d] > 120) E += (dayMin[d] - 120) * 0.05;
-    return E;
-  }
-  const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  // Simulated quantum annealing (path-integral Monte Carlo): R copies ("Trotter slices") of the week, each coupled to
-  // its neighbours by J, which grows as the transverse field G falls. Early on the copies explore almost freely, as
-  // if tunnelling between arrangements; by the end they are forced to agree on one plan.
-  const SQ = { R: 8, S: 120, T: 0.05, G0: 3, G1: 0.01 };
-  function sqa(P, rnd) {
-    const N = P.items.length, K = P.slots.length + 1, { R, S, T } = SQ;
-    const X = Array.from({ length: R }, () => Int16Array.from({ length: N }, () => Math.floor(rnd() * K)));
-    const E = X.map((x) => energy(x, P));
-    let best = Math.min(...E), bx = Int16Array.from(X[E.indexOf(best)]);
-    const hist = [];
-    for (let sw = 0; sw < S; sw++) {
-      const G = SQ.G0 * Math.pow(SQ.G1 / SQ.G0, sw / (S - 1)), J = -((R * T) / 2) * Math.log(Math.tanh(G / (R * T)));
-      for (let k = 0; k < R; k++) {
-        const x = X[k], up = X[(k + 1) % R], dn = X[(k + R - 1) % R];
-        for (let n = 0; n < N; n++) {
-          const i = Math.floor(rnd() * N), o = x[i];
-          let v = Math.floor(rnd() * (K - 1)); if (v >= o) v++;
-          const dc = 2 * J * ((v !== up[i]) + (v !== dn[i]) - (o !== up[i]) - (o !== dn[i]));
-          x[i] = v;
-          const e = energy(x, P), dH = (e - E[k]) / R + dc;
-          if (dH <= 0 || rnd() < Math.exp(-dH / T)) { E[k] = e; if (e < best) { best = e; bx = Int16Array.from(x); } } else x[i] = o;
-        }
-      }
-      // global moves: the same change in every copy at once, so the search can still move once the copies agree
-      for (let n = 0; n < N; n++) {
-        const i = Math.floor(rnd() * N), v = Math.floor(rnd() * K), o = X.map((x) => x[i]);
-        let dc = 0; for (let k = 0; k < R; k++) dc += 2 * J * ((o[k] !== o[(k + 1) % R]) ? -1 : 0);
-        const e2 = X.map((x) => { x[i] = v; return energy(x, P); }), dH = e2.reduce((t, e, k) => t + (e - E[k]), 0) / R + dc;
-        if (dH <= 0 || rnd() < Math.exp(-dH / T)) { e2.forEach((e, k) => { E[k] = e; if (e < best) { best = e; bx = Int16Array.from(X[k]); } }); } else X.forEach((x, k) => { x[i] = o[k]; });
-      }
-      hist.push(best);
-    }
-    return { E: best, x: bx, hist };
-  }
-  // classical simulated annealing, given the same number of plan evaluations
-  function sa(P, rnd) {
-    const N = P.items.length, K = P.slots.length + 1, x = Int16Array.from({ length: N }, () => Math.floor(rnd() * K));
-    let e = energy(x, P), best = e, bx = Int16Array.from(x);
-    const hist = [];
-    for (let sw = 0; sw < SQ.S; sw++) {
-      const T = 20 * Math.pow(0.05 / 20, sw / (SQ.S - 1));
-      for (let n = 0; n < 2 * N * SQ.R; n++) {
-        const i = Math.floor(rnd() * N), o = x[i];
-        let v = Math.floor(rnd() * (K - 1)); if (v >= o) v++;
-        x[i] = v;
-        const e2 = energy(x, P);
-        if (e2 <= e || rnd() < Math.exp((e - e2) / T)) { e = e2; if (e < best) { best = e; bx = Int16Array.from(x); } } else x[i] = o;
-      }
-      hist.push(best);
-    }
-    return { E: best, x: bx, hist };
-  }
-  // greedy: most valuable actions first, each into the slot that costs least right now
-  function greedy(P) {
-    const N = P.items.length, K = P.slots.length, x = new Int16Array(N).fill(K), order = [...Array(N).keys()].sort((a, b) => P.items[b].miss - P.items[a].miss);
-    let e = energy(x, P);
-    order.forEach((i) => { let bk = K, be = e; for (let k = 0; k < K; k++) { x[i] = k; const e2 = energy(x, P); if (e2 < be) { be = e2; bk = k; } } x[i] = bk; e = be; });
-    return { E: e, x };
-  }
-  const thin = (h) => h.filter((_, i) => i % 4 === 3 || i === h.length - 1);
-  const qual = (E, empty) => clamp(Math.round(100 * (1 - E / empty)), 0, 100);
-  function makePlan(s, d, seed) {
-    const P = problem(s, d);
-    if (!P.items.length) return null;
-    const empty = energy(new Int16Array(P.items.length).fill(P.slots.length), P), t0 = performance.now();
-    const q = sqa(P, rng(seed)), c = sa(P, rng(seed + 7919)), g = greedy(P);
-    const ms = Math.round(performance.now() - t0), win = [['sqa', q], ['sa', c], ['greedy', g]].sort((a, b) => a[1].E - b[1].E)[0];
-    return { at: new Date().toISOString(), start: dayKey(), seed, sig: P.sig, ms, n: P.items.length, x: Array.from(win[1].x), win: win[0], Q: { sqa: qual(q.E, empty), sa: qual(c.E, empty), greedy: qual(g.E, empty) }, hist: { sqa: thin(q.hist).map((e) => qual(e, empty)), sa: thin(c.hist).map((e) => qual(e, empty)) } };
-  }
-
-  /* ── Compass ── */
-  function compass(s, sc) {
-    const d = read(), G = goalsOf(d), S = OS.whole ? OS.whole.summary(s, sc) : null, st = stateCheck(s), by = {};
-    G.forEach((g) => { by[g.area] = (by[g.area] || 0) + 1; });
-    const L = S ? S.l : [], rated = L.filter((x) => x.rate != null);
-    const focus = (rated.length ? rated.filter((x) => !by[x.k]).sort((a, b) => a.rate - b.rate) : L.filter((x) => x.st === 'none' && !by[x.k])).slice(0, 3);
-    const opt = OS.optimize ? OS.optimize.status(s) : null, T = todayItems(s, d);
-    return `<div class="banner cp-intro"><strong>One compass for your whole life.</strong> Myo reads what you already track across its pages (sleep, training, food, mood, labs, money and work, people, substances and more) to show where you stand, where a goal would help, and whether today is a good day for a big choice. What you write here stays on this device.</div>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Big decisions today?</h2><span class="muted small">From your body and mind today</span></div>${stateCard(st)}</section>
-      <section class="card"><div class="card-h"><h2>Where a goal would help most</h2><span class="muted small">${rated.length ? 'From your life ratings' : 'Parts of life with no data yet'}</span></div>
-        ${focus.length ? `<ul class="nr-list">${focus.map((x) => `<li><b>${esc(x.n)}</b>${x.rate != null ? `<span class="small">rated ${x.rate} of 10</span>` : ''}<button class="btn ghost sm" data-act="cp-set" data-k="${esc(x.k)}">Set a goal</button></li>`).join('')}</ul>` : '<p class="small">Every part of life you rated low already has a goal.</p>'}
-        ${rated.length ? '' : '<p class="fine"><a href="#whole">Rate your parts of life</a> on Whole you and Myo will point to the ones that need it most.</p>'}
-        ${opt ? `<p class="small">Body goals: <a href="#optimize">${esc(opt[0])}</a> on Optimize, Myo’s 12-week health process.</p>` : ''}</section></div>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Your goals</h2><button class="btn ghost sm" data-act="cp-tab" data-t="goals">${icon('plus', 14)} New goal</button></div>
-        ${G.length ? `<ul class="cp-mini">${G.map((g) => { const p = prog(s, g); return `<li><span>${esc(g.title)}</span><span class="cp-bar" role="img" aria-label="${p.pct == null ? 'no reading yet' : `${Math.round(p.pct * 100)}%`}"><i style="width:${p.pct == null ? 0 : Math.round(p.pct * 100)}%"></i></span><span class="small muted">${p.pct == null ? '–' : `${Math.round(p.pct * 100)}%`}</span></li>`; }).join('')}</ul>` : '<p class="small">No goals yet. Pick a part of life below, or start from an example on the Goals tab.</p>'}
-        ${T.length ? `<h3 class="cp-sub">Today from your week plan</h3><ul class="cp-today">${T.map((t) => `<li><span class="small muted">${esc(t.part)}</span><span>${esc(t.name)} <small class="muted">${t.mins} min</small></span>${tickBtn(t.g, t.a)}</li>`).join('')}</ul>` : G.length ? '<p class="fine"><button class="linklike" data-act="cp-tab" data-t="week">Plan your week</button> to see today’s actions here.</p>' : ''}</section>
-      <section class="card"><div class="card-h"><h2>A note from future you</h2><span class="muted small">Five years from now</span></div>
-        <p class="small">People who feel closer to their future self make more choices that help it. Write a few lines as you, five years on: what are you glad you started?</p>
-        <form data-submit="cp-future" class="stack-sm"><label class="field" for="cp-fut"><span class="sr">Note from future you</span><textarea id="cp-fut" name="t" rows="4" maxlength="800" placeholder="I’m glad I started…">${esc((d.future && d.future.t) || '')}</textarea></label>
-          <div class="row"><button class="btn sm">Save</button>${d.future && d.future.d ? `<span class="fine">Saved ${esc(OS.fmtDate ? OS.fmtDate(d.future.d) : d.future.d)}</span>` : ''}</div></form></section></div>
-      <section class="card"><div class="card-h"><h2>Myo across your life</h2><span class="muted small">${S ? `${S.lifeOn} of 16 parts of life tracked` : '16 parts of life'}</span></div>
-        ${L.length ? `<ul class="cp-life">${L.map((x) => `<li><span>${x.pages[0] ? `<a href="#${x.pages[0]}">${esc(x.n)}</a>` : esc(x.n)}</span>
-          <span class="cp-rate">${x.rate != null ? `<span class="cp-bar" role="img" aria-label="Rated ${x.rate} of 10"><i style="width:${x.rate * 10}%"></i></span><span class="small num">${x.rate}</span>` : '<span class="small muted">Not rated</span>'}</span>
-          <span class="cp-sig small">${x.v ? esc(x.v) : `<span class="muted">${esc(x.act || 'No data yet')}</span>`}</span>
-          <span class="cp-act">${by[x.k] ? `<span class="pill pill-good">${by[x.k]} goal${by[x.k] > 1 ? 's' : ''}</span>` : `<button class="btn ghost sm" data-act="cp-set" data-k="${esc(x.k)}">Set a goal</button>`}</span></li>`).join('')}</ul>` : '<p class="small muted">The Whole you page isn’t in this build.</p>'}</section>`;
-  }
-  function stateCard(st) {
-    if (!st.known && !st.F.length) return '<p>' + pill('muted', 'Not enough data today') + '</p><p class="small">Add last night’s sleep, a Mind check-in or a wearable, and Myo can tell you whether today is a good day for a choice you can’t undo.</p>';
-    if (!st.F.length) return `<p>${pill('good', 'A good day for big decisions')}</p><p class="small">Nothing Myo sees today (sleep, HRV, stress, mood, alcohol${OS.neuro ? ', brain chemistry' : ''}) argues for waiting.</p>`;
-    return `<p>${pill('warn', 'Sleep on the big ones')}</p><ul class="nr-list">${st.F.map(([t, w]) => `<li><b>${esc(t)}</b><span class="small block">${esc(w)}</span></li>`).join('')}</ul>
-      <p class="small">For choices you can’t easily undo, wait for a rested, calmer day if you can. Small choices you can reverse are fine.</p>`;
-  }
-  function tickBtn(gid, aid) {
-    const g = goalsOf(read()).find((x) => x.id === gid), on = !!(g && ((g.log || {})[dayKey()] || []).includes(aid));
-    return `<button class="btn ${on ? '' : 'ghost '}sm" data-act="cp-tick" data-g="${esc(gid)}" data-a="${esc(aid)}" aria-pressed="${on}">${on ? `${icon('check', 14)} Done` : 'Done today'}</button>`;
-  }
-  function todayItems(s, d) {
-    const W = d.week; if (!W || W.start !== dayKey()) return [];
-    const P = problem(s, d); if (W.sig !== P.sig || W.x.length !== P.items.length) return [];
-    return W.x.map((k, i) => ({ k, it: P.items[i] })).filter(({ k }) => k < P.slots.length && P.slots[k].day === 0).sort((a, b) => a.k - b.k)
-      .map(({ k, it }) => { const A = P.acts[it.ai]; return { part: PARTS[P.slots[k].p][1], name: A.a.n, mins: it.mins, g: A.g.id, a: A.a.id }; })
-      .filter((t, i, arr) => arr.findIndex((y) => y.a === t.a) === i);
-  }
-
-  /* ── Goals ── */
-  function goalsTab(s) {
-    const d = read(), G = goalsOf(d), done = (d.goals || []).filter((g) => g.done);
-    return `${G.length ? `<div class="cp-goals">${G.map((g) => goalCard(s, g)).join('')}</div>` : ''}
-      ${goalForm(s)}
-      ${done.length ? `<section class="card"><div class="card-h"><h2>Achieved</h2><span class="muted small">${done.length}</span></div><ul class="nr-list">${done.slice().reverse().map((g) => `<li>${pill('good', 'Done')} <b>${esc(g.title)}</b><span class="muted small">${esc(OS.fmtDate ? OS.fmtDate(g.done) : g.done)}</span></li>`).join('')}</ul></section>` : ''}`;
-  }
-  function goalCard(s, g) {
-    const p = prog(s, g), u = unitOf(g), A = AREA(), K = KPI(), m = g.m || {};
-    const days = Array.from({ length: 7 }, (_, i) => dayKey(addDays(new Date(), i - 6)));
-    const left = g.due ? Math.ceil((Date.parse(`${g.due}T12:00:00`) - Date.now()) / 864e5) : null, mot = MOTIVE.find((x) => x[0] === g.mot), hd = habitDays(g);
-    const measure = p.keep ? `${m.kind === 'myo' ? `${esc((K[m.key] || [m.key])[0])}: ` : ''}<b>${esc(fmtV(p.now, u))}</b> now; target ${(m.dir || dirOf(m)) === 'up' ? 'at least' : 'at most'} ${esc(fmtV(m.target, u))}, already met when you set it.`
-      : m.kind === 'myo' ? `${esc((K[m.key] || [m.key])[0])}: <b>${esc(fmtV(p.now, u))}</b> now, from ${esc(fmtV(m.start, u))}, target ${esc(fmtV(m.target, u))}.`
-      : m.kind === 'own' ? `<b>${esc(fmtV(p.now, u))}</b> now, from ${esc(fmtV(m.start, u))}, target ${esc(fmtV(m.target, u))}.`
-      : `<b>${p.now}</b> of ${planned(g)} actions done in the last 7 days.`;
-    return `<article class="card cp-goal"><div class="card-h"><div><span class="cp-area">${esc(A[g.area] || 'Life')}</span><h3>${esc(g.title)}</h3></div>${g.prio === 'high' ? pill('good', PRIO.high[0]) : ''}</div>
-      ${p.pct != null ? `<div class="cp-prog" role="img" aria-label="${Math.round(p.pct * 100)}% of the way"><i style="width:${Math.round(p.pct * 100)}%"></i><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span></div>
-        <p class="small"><b>${esc(gradient(p))}</b> ${measure}</p>` : `<p class="small">${measure}${m.kind === 'myo' && p.now == null ? ' Myo has no reading for this yet.' : ''}</p>`}
-      ${left != null ? `<p class="fine">${left > 0 ? `${left} day${left > 1 ? 's' : ''} left` : left === 0 ? 'Due today' : 'Past its date: keep going, or set a new date'}.</p>` : ''}
-      ${(g.acts || []).length ? `<ul class="cp-acts">${g.acts.map((a) => `<li><span><b>${esc(a.n)}</b> <span class="small muted">${a.mins} min · ${a.per}× a week</span></span>
-        <span class="cp-dots" role="img" aria-label="${days.filter((k) => ((g.log || {})[k] || []).includes(a.id)).length} of the last 7 days">${days.map((k) => `<i class="${((g.log || {})[k] || []).includes(a.id) ? 'on' : ''}"></i>`).join('')}</span>${tickBtn(g.id, a.id)}</li>`).join('')}</ul>` : ''}
-      ${m.kind === 'own' ? `<form data-submit="cp-own" data-g="${esc(g.id)}" class="row cp-own"><label class="sr" for="cp-own-${esc(g.id)}">New value</label><input id="cp-own-${esc(g.id)}" name="v" type="number" step="any" inputmode="decimal" placeholder="New value${u ? ` (${esc(u)})` : ''}" required><button class="btn ghost sm">Update</button></form>` : ''}
-      ${AVOID.test(g.title) ? '<p class="fine">Tip: try wording it as what you’ll do instead (“walk after dinner” rather than “stop snacking at night”). Goals you move toward are easier to keep than goals you move away from.</p>' : ''}
-      <details class="cp-woop"><summary>Your plan</summary><dl>
-        <dt>Wish</dt><dd>${esc(g.title)}</dd>${g.out ? `<dt>Best outcome</dt><dd>${esc(g.out)}</dd>` : ''}${g.obs ? `<dt>Obstacle</dt><dd>${esc(g.obs)}</dd>` : ''}
-        ${g.if && g.then ? `<dt>Plan</dt><dd>If ${esc(g.if)}, then I will ${esc(g.then)}.</dd>` : ''}${mot ? `<dt>Why</dt><dd>${esc(mot[1])}</dd>` : ''}${(g.vals || []).length ? `<dt>Values</dt><dd>${esc(g.vals.join(', '))}</dd>` : ''}</dl>
-        ${mot && !mot[2] ? '<p class="fine">Goals held for guilt or for someone else are harder to keep. Is there a reason of your own in it? If so, write it into your plan.</p>' : ''}
-        <p class="fine">${hd ? `${hd} day${hd > 1 ? 's' : ''} with a tick so far. ` : ''}New habits took 18 to 254 days to feel automatic in one study, 66 on average: keep going after it stops feeling new.</p></details>
-      <div class="row"><button class="btn ghost sm" data-act="cp-goal-done" data-g="${esc(g.id)}">${icon('check', 14)} Achieved</button><button class="btn ghost sm" data-act="cp-goal-x" data-g="${esc(g.id)}">Remove</button></div></article>`;
-  }
-  function goalForm(s) {
-    const L = LIFE(), a = C.area || (L[0] && L[0][0]) || 'sleep', X = C.draft || {}, K = KPI(), ex = EX[a] || [];
-    const v = (k, dflt = '') => esc(String(X[k] != null ? X[k] : dflt));
-    const due = X.due || dayKey(addDays(new Date(), 84)), acts = X.acts || [];
-    const mt = X.mt || 'acts', kpis = Object.keys(K);
-    const arow = (i) => { const r = acts[i] || []; return `<div class="cp-arow">
-        <label class="field" for="cp-an${i}"><span>Action ${i + 1}</span><input id="cp-an${i}" name="an${i}" maxlength="60" value="${esc(r[0] || '')}" placeholder="${i ? 'Optional' : 'e.g. 20-minute walk'}"></label>
-        <label class="field" for="cp-am${i}"><span>Minutes</span><input id="cp-am${i}" name="am${i}" type="number" min="5" max="240" step="5" value="${esc(String(r[1] || 20))}"></label>
-        <label class="field" for="cp-ap${i}"><span>Times a week</span><input id="cp-ap${i}" name="ap${i}" type="number" min="1" max="14" value="${esc(String(r[2] || 3))}"></label>
-        <label class="field" for="cp-ae${i}"><span>Effort</span><select id="cp-ae${i}" name="ae${i}">${Object.entries(EN).map(([k, [l]]) => `<option value="${k}" ${(r[3] || 'med') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-        <label class="field" for="cp-aw${i}"><span>Best time</span><select id="cp-aw${i}" name="aw${i}"><option value="any">Any time</option>${PARTS.map(([k, l]) => `<option value="${k}" ${r[4] === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`; };
-    return `<section class="card cp-form" id="cp-new"><div class="card-h"><h2>Set a goal</h2><span class="muted small">Wish, outcome, obstacle, plan</span></div>
-      <label class="field" for="cp-area"><span>Part of life</span><select id="cp-area" data-change="cp-area">${L.map(([k, n]) => `<option value="${k}" ${k === a ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      ${ex.length ? `<p class="small">Start from an example: ${ex.map((e, i) => `<button type="button" class="chip-btn" data-act="cp-ex" data-i="${i}">${esc(e[0])}</button>`).join(' ')}</p>` : ''}
-      <form data-submit="cp-goal-add" class="stack-sm"><input type="hidden" name="area" value="${esc(a)}">
-        <fieldset><legend>Wish</legend><label class="field" for="cp-title"><span>What do you want? Say what you’ll move toward.</span><input id="cp-title" name="title" maxlength="90" required value="${v('title')}"></label></fieldset>
-        <fieldset><legend>Outcome and obstacle</legend><div class="form-grid">
-          <label class="field" for="cp-out"><span>Picture the best outcome. What will it look and feel like?</span><textarea id="cp-out" name="out" rows="2" maxlength="300">${v('out')}</textarea></label>
-          <label class="field" for="cp-obs"><span>What in you is most likely to get in the way?</span><textarea id="cp-obs" name="obs" rows="2" maxlength="300">${v('obs')}</textarea></label></div></fieldset>
-        <fieldset><legend>Plan</legend><div class="form-grid"><label class="field" for="cp-if"><span>If…</span><input id="cp-if" name="if" maxlength="90" value="${v('if')}" placeholder="I’m tired after work"></label>
-          <label class="field" for="cp-then"><span>then I will…</span><input id="cp-then" name="then" maxlength="90" value="${v('then')}" placeholder="do 10 minutes and stop"></label></div></fieldset>
-        <fieldset class="nr-checks"><legend>Why does it matter? Pick the closest</legend>${MOTIVE.map(([k, l], i) => `<label class="nr-check"><input type="radio" name="mot" value="${k}" ${i === 1 ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</fieldset>
-        <fieldset class="nr-checks"><legend>Values it serves (up to three)</legend>${VALUES.map((x, i) => `<label class="nr-check"><input type="checkbox" name="v${i}"> ${esc(x)}</label>`).join('')}</fieldset>
-        <fieldset><legend>Measure and date</legend><div class="form-grid">
-          <label class="field" for="cp-mt"><span>How will you know?</span><select id="cp-mt" name="mt"><option value="acts" ${mt === 'acts' ? 'selected' : ''}>Tick off my actions each week</option>${kpis.map((k) => `<option value="myo:${k}" ${mt === `myo:${k}` ? 'selected' : ''}>Myo reads it: ${esc(K[k][0])}${K[k][1] ? ` (${esc(K[k][1])})` : ''}${kpiNow(s, k) != null ? `, now ${kpiNow(s, k)}` : ''}</option>`).join('')}<option value="own" ${mt === 'own' ? 'selected' : ''}>A number I update</option></select></label>
-          <label class="field" for="cp-tg"><span>Target</span><input id="cp-tg" name="target" type="number" step="any" inputmode="decimal" value="${v('target')}"></label>
-          <label class="field" for="cp-st"><span>Starting value (your own number)</span><input id="cp-st" name="start" type="number" step="any" inputmode="decimal" value="${v('start')}"></label>
-          <label class="field" for="cp-un"><span>Unit (your own number)</span><input id="cp-un" name="unit" maxlength="12" value="${v('unit')}" placeholder="$, pages, km"></label>
-          <label class="field" for="cp-due"><span>By</span><input id="cp-due" name="due" type="date" value="${esc(due)}"></label>
-          <label class="field" for="cp-pr"><span>Priority</span><select id="cp-pr" name="prio">${Object.entries(PRIO).map(([k, [l]]) => `<option value="${k}" ${k === 'mid' ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
-          <p class="fine">Myo reads its own measures from the pages you already use, and takes today’s value as your starting point.</p></fieldset>
-        <fieldset><legend>Weekly actions</legend>${arow(0)}${arow(1)}${arow(2)}<p class="fine">Plan my week fits these into your free time.</p></fieldset>
-        <div class="row"><button class="btn">Save goal</button>${C.draft ? '<button type="button" class="btn ghost" data-act="cp-ex-x">Clear</button>' : ''}</div></form></section>`;
-  }
-
-  /* ── Plan my week ── */
-  function weekTab(s) {
-    const d = read(), av = d.avail || AVAIL, P = problem(s, d), W = d.week, fresh = W && W.start === dayKey() && W.sig === P.sig && W.x.length === P.items.length;
-    const inp = (k, i) => `<input name="${k}${i}" type="number" min="0" max="480" step="5" value="${esc(String(av[k][i] ?? 0))}" aria-label="${k === 'wd' ? 'Weekdays' : 'Weekends'}, ${PARTS[i][1]}, free minutes">`;
-    const ways = P.items.length ? Math.round(P.items.length * Math.log10(P.slots.length + 1)) : 0;
-    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Your free time</h2><span class="muted small">Minutes for your goals</span></div>
-        <form data-submit="cp-avail" class="stack-sm"><div class="cp-avail"><span></span>${PARTS.map(([, l]) => `<span class="small muted">${l}</span>`).join('')}
-          <span class="small">Weekdays</span>${[0, 1, 2, 3].map((i) => inp('wd', i)).join('')}<span class="small">Weekends</span>${[0, 1, 2, 3].map((i) => inp('we', i)).join('')}</div>
-          <div class="row"><button class="btn ghost sm">Save free time</button></div></form></section>
-      <section class="card"><div class="card-h"><h2>What Myo takes into account</h2></div><ul class="nr-auto">
-        <li><span>Your energy through the day</span><b>${esc(CHRONO[P.ch.k])}</b></li><li class="fine">From ${esc(P.ch.src)}.</li>
-        <li><span>Readiness today</span><b>${P.R.why.length ? 'Lighter day' : 'Normal'}</b></li>${P.R.why.length ? `<li class="fine">${esc(P.R.why.join(' and '))}: today gets less and easier work.</li>` : ''}
-        <li><span>Urge-risk hours</span><b>${P.risk.some((r) => r >= 1) ? PARTS.filter((_, i) => P.risk[i] >= 1).map((x) => x[1]).join(', ') : OS.neuro ? 'None flagged' : 'On the website'}</b></li>${P.risk.some((r) => r >= 1) ? '<li class="fine">From Brain chemistry: an easy goal action in a risky window gives the habit loop something better to do.</li>' : ''}
-        <li><span>Actions to place</span><b>${P.items.length}</b></li></ul></section></div>
-      ${!P.items.length ? `<section class="card"><p class="small">Add weekly actions to a goal and Myo will plan your week. <button class="linklike" data-act="cp-tab" data-t="goals">Set a goal</button></p></section>`
-        : `<section class="card"><div class="card-h"><h2>Plan the next 7 days</h2><span class="muted small">About 10<sup>${ways}</sup> possible arrangements</span></div>
-          <div class="row"><button class="btn" data-act="cp-plan" ${C.busy ? 'disabled' : ''}>${C.busy ? 'Searching…' : fresh ? 'Find another plan' : 'Find my best week'}</button>${fresh && OS.care ? `<button class="btn ghost" data-act="cp-ics">${icon('calendar', 16)} Add to my calendar</button>` : ''}</div>
-          ${W && !fresh ? '<p class="fine">Your goals, free time or the day changed since the last plan. Plan again to update it.</p>' : ''}</section>
-          ${fresh ? weekGrid(s, P, W) + algoCard(W) : ''}`}`;
-  }
-  function weekGrid(s, P, W) {
-    const K = P.slots.length, by = P.slots.map(() => []), miss = {};
-    W.x.forEach((k, i) => { if (k < K) by[k].push(i); else miss[P.items[i].ai] = (miss[P.items[i].ai] || 0) + 1; });
-    const label = (dd, i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : new Date(`${dd}T12:00:00`).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }));
-    const days = Array.from({ length: 7 }, (_, day) => P.slots.map((sl, k) => [sl, k]).filter(([sl]) => sl.day === day));
-    return `<div class="cp-week">${days.map((sl, day) => `<section class="card cp-day${day === 0 ? ' today' : ''}"><h3>${esc(label(sl[0][0].d, day))}</h3>
-        ${sl.filter(([x, k]) => x.cap > 0 || by[k].length).map(([x, k]) => { const used = by[k].reduce((t, i) => t + P.items[i].mins, 0); return `<div class="cp-part"><span>${PARTS[x.p][1]} · ${used} of ${x.cap} min</span>
-          ${by[k].map((i) => { const A = P.acts[P.items[i].ai]; return `<div class="cp-item"><span>${esc(A.a.n)}<small>${esc(A.g.title)} · ${P.items[i].mins} min</small></span>${day === 0 ? tickBtn(A.g.id, A.a.id) : ''}</div>`; }).join('') || '<span class="fine">Free</span>'}</div>`; }).join('') || `<p class="fine">${day === 0 ? 'No free time left today.' : 'No free time set.'}</p>`}</section>`).join('')}</div>
-      ${Object.keys(miss).length ? `<section class="card"><div class="card-h"><h2>Didn’t fit</h2></div><ul class="nr-list">${Object.entries(miss).map(([ai, n]) => { const A = P.acts[ai]; return `<li><b>${esc(A.a.n)}</b><span class="small">${n} of ${A.a.per} times (${A.a.mins} min each), for “${esc(A.g.title)}”</span></li>`; }).join('')}</ul><p class="fine">Add free time above, shorten the action, or lower how often. A plan you can keep beats a full one.</p></section>` : ''}`;
-  }
-  function algoCard(W) {
-    const rows = [['sqa', 'Quantum-inspired search', 'simulated quantum annealing'], ['sa', 'Classical annealing', 'simulated annealing'], ['greedy', 'Greedy', 'most valuable first']];
-    return `<section class="card cp-chart-wrap"><div class="card-h"><h2>How the plan was found</h2><span class="muted small">${W.n} actions · ${W.ms} ms on this device</span></div>
-      <ul class="cp-algos">${rows.map(([k, l, h]) => `<li><span>${esc(l)} <span class="muted small">${esc(h)}</span></span><b class="num">${W.Q[k]}</b>${k === W.win ? pill('good', 'Kept') : '<span class="cp-pillgap"></span>'}</li>`).join('')}</ul>
-      <p class="fine">Plan score out of 100: 0 is an empty week, 100 fits every action at a good time with nothing overfull. Myo keeps the best plan any method finds. Neither annealing method always wins; on small weeks they often tie.</p>
-      ${chart(W.hist.sqa, W.hist.sa)}</section>`;
-  }
-  // two lines, one axis: plan score as each search runs
-  function chart(A, B) {
-    if (!A || !A.length || !B || !B.length) return '';
-    const w = 560, h = 200, l = 34, r = 96, t = 12, b = 26, all = A.concat(B), lo = Math.max(0, Math.floor((Math.min(...all) - 5) / 10) * 10), hi = 100;
-    const X = (i, n) => l + (i / Math.max(1, n - 1)) * (w - l - r), Y = (v) => t + (1 - (v - lo) / (hi - lo)) * (h - t - b);
-    const path = (S) => S.map((v, i) => `${i ? 'L' : 'M'}${X(i, S.length).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
-    const ticks = []; for (let v = lo; v <= hi; v += (hi - lo) / 4) ticks.push(Math.round(v));
-    let ya = Y(A[A.length - 1]), yb = Y(B[B.length - 1]); if (Math.abs(ya - yb) < 14) { const m = (ya + yb) / 2; if (ya <= yb) { ya = m - 7; yb = m + 7; } else { ya = m + 7; yb = m - 7; } }
-    const pick = (S) => [0, 0.25, 0.5, 0.75, 1].map((f) => S[Math.round(f * (S.length - 1))]);
-    return `<div class="cp-legend" aria-hidden="true"><span><i class="c1"></i>Quantum-inspired</span><span><i class="c2"></i>Classical annealing</span></div>
-      <svg class="cp-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Best plan score as each search ran: quantum-inspired reached ${A[A.length - 1]}, classical annealing reached ${B[B.length - 1]}" data-a="${esc(JSON.stringify(A))}" data-b="${esc(JSON.stringify(B))}" data-geo="${esc(JSON.stringify({ w, l, r }))}">
-        <g class="cp-grid">${ticks.map((v) => `<line x1="${l}" x2="${w - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${l - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}</g>
-        <text x="${l}" y="${h - 6}">Start</text><text x="${w - r}" y="${h - 6}" text-anchor="end">End of search</text>
-        <path class="c2" d="${path(B)}"/><path class="c1" d="${path(A)}"/>
-        <text class="cp-end" x="${w - r + 6}" y="${(ya + 4).toFixed(1)}">Quantum ${A[A.length - 1]}</text><text class="cp-end" x="${w - r + 6}" y="${(yb + 4).toFixed(1)}">Classical ${B[B.length - 1]}</text>
-        <line class="cp-x" x1="0" x2="0" y1="${t}" y2="${h - b}"/></svg>
-      <p class="cp-tip small" aria-live="polite"></p>
-      <details class="small"><summary>Show as a table</summary><table class="cp-tbl"><thead><tr><th>Search</th><th>Quantum-inspired</th><th>Classical</th></tr></thead><tbody>${['Start', '25%', '50%', '75%', 'End'].map((x, i) => `<tr><td>${x}</td><td class="num">${pick(A)[i]}</td><td class="num">${pick(B)[i]}</td></tr>`).join('')}</tbody></table></details>`;
-  }
-
-  /* ── Decide ── */
-  const DEF_CRIT = ['Health and energy', 'Money', 'Time and stress', 'People I care about', 'Growth and meaning', 'Moves my goals'];
-  const BIAS = [
-    ['Sunk cost', 'Would you still choose this if you hadn’t already put time or money into it?'],
-    ['Status quo', 'Is “no change” getting a free pass? Score it like any other option.'],
-    ['Loss aversion', 'Losses feel about twice as big as equal gains. Are you over-weighting what you might lose?'],
-    ['Present bias', 'Is something close in time pulling harder than it deserves?'],
-    ['Confirmation', 'Have you looked for the best case against your favourite?'],
-    ['Outside view', 'How do decisions like this usually turn out for other people?']
-  ];
-  const REV = { yes: 'Easy to undo', partly: 'Partly', no: 'Hard to undo' };
-  const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
-  function critDefaults() {
-    let V = []; try { V = OS.neuro ? (OS.neuro.read().plan || {}).values || [] : []; } catch { V = []; }
-    return [...V, ...DEF_CRIT].filter((x, i, a) => a.indexOf(x) === i).slice(0, 6).map((n, i) => ({ n, w: i < 2 ? 5 : 3 }));
-  }
-  function analyse(D) {
-    const O = D.opts.length, W = D.crit.map((c) => c.w), S = D.sc, Cn = W.length;
-    const val = (w, j) => { const tw = w.reduce((a, b) => a + b, 0) || 1; return S.map((row, o) => (row.reduce((t, v, c) => t + w[c] * clamp(v + (j ? j[o * Cn + c] : 0), 1, 5), 0) / (tw * 5)) * 100); };
-    const top = (v) => v.reduce((bi, x, i) => (x > v[bi] ? i : bi), 0);
-    const b = val(W), win = top(b), rnd = rng(hash(JSON.stringify([D.opts, D.crit, D.sc]))), wins = new Array(O).fill(0), M = 5000;
-    for (let m = 0; m < M; m++) { const w = W.map((x) => x * Math.exp(0.5 * gauss(rnd))), j = Array.from({ length: O * Cn }, () => rnd() - 0.5); wins[top(val(w, j))]++; }
-    let flip = null;
-    W.forEach((_, ci) => [0.5, 2, 0, 3].forEach((f) => { const w = W.slice(); w[ci] = W[ci] * f; const o = top(val(w)); if (o !== win) { const cost = Math.abs(Math.log(f || 0.2)); if (!flip || cost < flip.cost) flip = { ci, f, o, cost }; } }));
-    return { b, win, share: wins.map((x) => x / M), flip };
-  }
-  function decide(s) {
-    const d = read(), D = d.dec || null, st = stateCheck(s), crit = (D && D.crit && D.crit.length ? D.crit : critDefaults()), opts = D && D.opts ? D.opts : [];
-    const scored = D && D.sc && D.sc.length === opts.length && opts.length >= 2 && D.sc.every((r) => r.length === crit.length), R = scored ? analyse({ ...D, crit }) : null;
-    const FL = { 0: 'didn’t matter at all', 0.5: 'mattered half as much', 2: 'mattered twice as much', 3: 'mattered three times as much' };
-    return `${D && D.rev === 'no' && st.F.length ? `<div class="banner cp-intro">${pill('warn', 'Sleep on it')} This one is hard to undo, and today ${esc(st.F.map((x) => x[0].toLowerCase()).join(', '))}. If it can wait a day, let it.</div>` : ''}
-      <section class="card cp-form"><div class="card-h"><h2>1. The choice</h2>${D ? '<button class="btn ghost sm" data-act="cp-dec-reset">Start over</button>' : ''}</div>
-        <form data-submit="cp-dec-1" class="stack-sm"><div class="form-grid">
-          <label class="field" for="cp-q"><span>What are you deciding?</span><input id="cp-q" name="q" maxlength="120" required value="${esc((D && D.q) || '')}" placeholder="Take the new job or stay"></label>
-          <label class="field" for="cp-rev"><span>Can you undo it?</span><select id="cp-rev" name="rev">${Object.entries(REV).map(([k, l]) => `<option value="${k}" ${(D && D.rev) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-          <fieldset><legend>Options (two to four; include doing nothing if it’s real)</legend><div class="form-grid">${[0, 1, 2, 3].map((i) => `<label class="field" for="cp-o${i}"><span class="sr">Option ${i + 1}</span><input id="cp-o${i}" name="o${i}" maxlength="50" value="${esc(opts[i] || '')}" placeholder="Option ${i + 1}${i > 1 ? ' (optional)' : ''}" ${i < 2 ? 'required' : ''}></label>`).join('')}</div></fieldset>
-          <fieldset><legend>What matters, and how much (0 to 5)</legend><div class="cp-crit">${[0, 1, 2, 3, 4, 5].map((i) => { const c = crit[i] || { n: '', w: 3 }; return `<label class="field" for="cp-c${i}"><span class="sr">Criterion ${i + 1}</span><input id="cp-c${i}" name="c${i}" maxlength="40" value="${esc(c.n)}" placeholder="Criterion"></label>
-            <label class="field" for="cp-w${i}"><span class="sr">Weight for criterion ${i + 1}</span><select id="cp-w${i}" name="w${i}">${[0, 1, 2, 3, 4, 5].map((x) => `<option value="${x}" ${x === c.w ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`; }).join('')}</div>
-            <p class="fine">${OS.neuro ? 'Prefilled from the values you picked on Brain chemistry, where you have, plus common ones.' : 'Common ones to start with.'} Change them freely.</p></fieldset>
-          <div class="row"><button class="btn sm">${D ? 'Update' : 'Next'}</button></div></form></section>
-      ${D && opts.length >= 2 ? `<section class="card cp-form"><div class="card-h"><h2>2. Score each option</h2><span class="muted small">1 poor · 5 great</span></div>
-        <form data-submit="cp-dec-2" class="stack-sm"><div class="cp-score">${opts.map((o, oi) => `<fieldset><legend>${esc(o)}</legend>${crit.map((c, ci) => { const cur = D.sc && D.sc[oi] && D.sc[oi][ci] != null ? D.sc[oi][ci] : 3; return `<label class="field cp-sc" for="cp-s${oi}-${ci}"><span>${esc(c.n)}</span><select id="cp-s${oi}-${ci}" name="s${oi}_${ci}">${[1, 2, 3, 4, 5].map((x) => `<option value="${x}" ${x === cur ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`; }).join('')}</fieldset>`).join('')}</div>
-          <div class="row"><button class="btn sm">See the result</button></div></form></section>` : ''}
-      ${R ? `<section class="card"><div class="card-h"><h2>3. What your own weights say</h2><span class="muted small">Robustness over 5,000 weightings</span></div>
-        <ul class="cp-rank">${R.b.map((v, o) => [o, v]).sort((x, y) => y[1] - x[1]).map(([o, v]) => `<li><b>${esc(opts[o])}</b><span class="cp-bar" role="img" aria-label="Score ${Math.round(v)} of 100"><i style="width:${Math.round(v)}%"></i></span><span class="small num">${Math.round(v)}</span><span class="small">comes out on top in ${Math.round(R.share[o] * 100)}% of plausible weightings</span></li>`).join('')}</ul>
-        <p class="small">${R.flip ? `Closest call: if <b>${esc(crit[R.flip.ci].n)}</b> ${FL[R.flip.f]}, <b>${esc(opts[R.flip.o])}</b> would come out ahead. Ask yourself honestly how much it matters.` : 'No single thing you care about changes the answer, even at zero or three times its weight.'}</p>
-        <p class="fine">Myo varies your weights (and nudges each score by up to half a point) 5,000 times to see how solid the answer is. It only knows what you told it: this is your own reasoning, laid out, not a prediction.</p></section>
-      <section class="card cp-form"><div class="card-h"><h2>4. Check your thinking</h2></div>
-        <form data-submit="cp-dec-3" class="stack-sm"><ul class="nr-env">${BIAS.map(([t, q], i) => `<li><label class="nr-check"><input type="checkbox" name="b${i}" ${D.chk && D.chk.b && D.chk.b[i] ? 'checked' : ''}> <span><b>${esc(t)}.</b> ${esc(q)}</span></label></li>`).join('')}</ul>
-          <fieldset><legend>10 / 10 / 10: how will you feel about it in…</legend><div class="form-grid">${[['m', '10 minutes'], ['mo', '10 months'], ['y', '10 years']].map(([k, l]) => `<label class="field" for="cp-t${k}"><span>${l}</span><input id="cp-t${k}" name="t${k}" maxlength="120" value="${esc((D.chk && D.chk[`t${k}`]) || '')}"></label>`).join('')}</div></fieldset>
-          <label class="field" for="cp-pre"><span>Pre-mortem: it’s a year from now and it went badly. What most likely happened?</span><textarea id="cp-pre" name="pre" rows="2" maxlength="300">${esc((D.chk && D.chk.pre) || '')}</textarea></label>
-          <label class="field" for="cp-reg"><span>Looking back in old age, which would you regret more not having chosen?</span><select id="cp-reg" name="reg"><option value="">Not sure</option>${opts.map((o, i) => `<option value="${i}" ${D.chk && D.chk.reg === String(i) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
-          <div class="row"><button class="btn ghost sm">Save notes</button></div></form>
-        ${D.chk && D.chk.reg !== '' && D.chk.reg != null && +D.chk.reg !== R.win ? `<p class="small">${pill('warn', 'Worth a pause')} Your scores favour <b>${esc(opts[R.win])}</b>, but you’d regret not choosing <b>${esc(opts[+D.chk.reg])}</b> more. Something you care about may be missing from your criteria.</p>` : ''}</section>
-      <section class="card cp-form"><div class="card-h"><h2>5. Decide and write it down</h2><span class="muted small">${esc(REV[D.rev] || '')}</span></div>
-        <div class="cp-state">${stateCard(st)}</div>
-        <form data-submit="cp-dec-4" class="stack-sm"><div class="form-grid">
-          <label class="field" for="cp-pick"><span>Your choice</span><select id="cp-pick" name="pick">${opts.map((o, i) => `<option value="${i}" ${i === R.win ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
-          <label class="field" for="cp-conf"><span>How sure are you it will work out? (50 to 99%)</span><input id="cp-conf" name="conf" type="number" min="50" max="99" value="70" required></label>
-          <label class="field" for="cp-revd"><span>Look back on</span><input id="cp-revd" name="review" type="date" value="${dayKey(addDays(new Date(), D.rev === 'no' ? 90 : 30))}"></label></div>
-          <label class="field" for="cp-note"><span>One line on why</span><input id="cp-note" name="note" maxlength="160"></label>
-          <div class="row"><button class="btn sm">Save to my decision journal</button></div></form></section>` : ''}
-      ${journal(d)}`;
-  }
-  function journal(d) {
-    const J = d.decisions || [], today = dayKey(), res = J.filter((x) => x.out != null);
-    let cal = '';
-    if (res.length >= 3) {
-      const br = res.reduce((t, x) => t + Math.pow(x.conf / 100 - x.out, 2), 0) / res.length, conf = Math.round(res.reduce((t, x) => t + x.conf, 0) / res.length), hit = Math.round((res.filter((x) => x.out).length / res.length) * 100);
-      cal = `<p class="small">Across ${res.length} decisions you were on average <b>${conf}%</b> sure, and <b>${hit}%</b> worked out: ${hit < conf - 10 ? 'you tend to be <b>overconfident</b>' : hit > conf + 10 ? 'you tend to be <b>underconfident</b>' : 'well calibrated'}. Brier score <b class="num">${br.toFixed(2)}</b> (0 is perfect; always saying 50% scores 0.25).</p>`;
-    }
-    return `<section class="card"><div class="card-h"><h2>Decision journal</h2><span class="muted small">${J.length ? `${J.length} saved` : 'Stays on this device'}</span></div>
-      ${J.length ? `${cal || '<p class="fine">After three decisions have played out, Myo shows how well your confidence matches what happens.</p>'}<ul class="cp-jr">${J.slice().reverse().map((x) => `<li><div><b>${esc(x.q)}</b><span class="small block">Chose ${esc(x.pick)} · ${x.conf}% sure · ${esc(OS.fmtDate ? OS.fmtDate(x.d) : x.d)}${x.note ? ` · ${esc(x.note)}` : ''}</span></div>
-        ${x.out != null ? pill(x.out ? 'good' : 'warn', x.out ? 'Worked out' : 'Didn’t work out') : x.review <= today ? `<span class="row"><button class="btn ghost sm" data-act="cp-dec-out" data-id="${esc(x.id)}" data-o="1">It worked out</button><button class="btn ghost sm" data-act="cp-dec-out" data-id="${esc(x.id)}" data-o="0">It didn’t</button><button class="btn ghost sm" data-act="cp-dec-out" data-id="${esc(x.id)}" data-o="later">Too early</button></span>` : `<span class="small muted">Look back ${esc(OS.fmtDate ? OS.fmtDate(x.review) : x.review)}</span>`}</li>`).join('')}</ul>` : '<p class="small">Decisions you save appear here with a date to look back. Writing down how sure you were, then checking, is how forecasters get better.</p>'}
-      <p class="fine">Myo gives no financial, legal or medical advice. For those, talk to a qualified professional.</p></section>`;
-  }
-
-  /* ── How it works ── */
-  const SOURCES = [
-    ['Wang, Wang and Gai 2021: mental contrasting with implementation intentions, a meta-analysis (Front Psychol)', 'A Meta-Analysis of the Effects of Mental Contrasting With Implementation Intentions on Goal Attainment', 'pm'],
-    ['Gollwitzer and Sheeran 2006: if-then plans, a meta-analysis (Adv Exp Soc Psychol)', 'Implementation intentions and goal achievement: a meta-analysis of effects and processes', 'gs'],
-    ['Locke and Latham 2002: specific, hard goals (Am Psychol)', 'Building a practically useful theory of goal setting and task motivation. A 35-year odyssey', 'pm'],
-    ['Sheldon and Elliot 1999: goals that fit your own reasons (J Pers Soc Psychol)', 'Goal striving, need satisfaction, and longitudinal well-being: the self-concordance model', 'pm'],
-    ['Elliot and Sheldon 1997: avoidance goals (J Pers Soc Psychol)', 'Avoidance achievement motivation: a personal goals analysis', 'pm'],
-    ['Koo and Fishbach 2008: done so far versus still to do (J Pers Soc Psychol)', 'Dynamics of self-regulation: how (un)accomplished goal actions affect motivation', 'pm'],
-    ['Kivetz, Urminsky and Zheng 2006: the goal-gradient effect (J Mark Res)', 'The goal-gradient hypothesis resurrected: purchase acceleration, illusionary goal progress, and customer retention', 'gs'],
-    ['Schultz, Dayan and Montague 1997: dopamine and reward prediction (Science)', 'A neural substrate of prediction and reward', 'pm'],
-    ['Lally et al. 2010: how long habits take to form (Eur J Soc Psychol)', 'How are habits formed: Modelling habit formation in the real world', 'gs'],
-    ['Schmidt et al. 2007: time of day, chronotype and thinking (Cogn Neuropsychol)', 'A time to think: circadian rhythms in human cognition', 'pm'],
-    ['Hershfield et al. 2011: closeness to your future self (J Mark Res)', 'Increasing saving behavior through age-progressed renderings of the future self', 'pm'],
-    ['McClure et al. 2004: now versus later in the brain (Science)', 'Separate neural systems value immediate and delayed monetary rewards', 'pm'],
-    ['Venkatraman et al. 2007: sleep loss and risky choices (Sleep)', 'Sleep deprivation elevates expectation of gains and attenuates response to losses following risky decisions', 'pm'],
-    ['Schwabe and Wolf 2009: stress shifts behaviour to habit (J Neurosci)', 'Stress prompts habit behavior in humans', 'pm'],
-    ['Kahneman and Tversky 1979: prospect theory and loss aversion (Econometrica)', 'Prospect theory: an analysis of decision under risk', 'gs'],
-    ['Gilovich and Medvec 1995: what people regret (Psychol Rev)', 'The experience of regret: what, when, and why', 'pm'],
-    ['Klein 2007: the pre-mortem (Harv Bus Rev)', 'Performing a project premortem', 'gs'],
-    ['Mellers et al. 2014: how forecasters improve (Psychol Sci)', 'Psychological strategies for winning a geopolitical forecasting tournament', 'pm'],
-    ['Brier 1950: scoring probability forecasts (Mon Weather Rev)', 'Verification of forecasts expressed in terms of probability', 'gs'],
-    ['Kirkpatrick, Gelatt and Vecchi 1983: simulated annealing (Science)', 'Optimization by simulated annealing', 'pm'],
-    ['Kadowaki and Nishimori 1998: quantum annealing (Phys Rev E)', 'Quantum annealing in the transverse Ising model', 'gs'],
-    ['Santoro et al. 2002: simulated quantum annealing by path-integral Monte Carlo (Science)', 'Theory of quantum annealing of an Ising spin glass', 'pm']
-  ];
-  const link = ([l, t, w]) => `<li><a href="${w === 'pm' ? 'https://pubmed.ncbi.nlm.nih.gov/?term=' : 'https://scholar.google.com/scholar?q='}${encodeURIComponent(t)}" target="_blank" rel="noopener">${esc(l)}</a> <span class="muted small">${w === 'pm' ? 'PubMed' : 'Google Scholar'}</span></li>`;
-  const how = () => `<div class="grid g-2"><section class="card"><div class="card-h"><h2>The brain science, in use</h2></div><ul class="nr-list">
-        <li><span><b>Wish, outcome, obstacle, plan.</b> Picturing the outcome and then the obstacle in your way, followed by an if-then plan, beats positive thinking alone.</span></li>
-        <li><span><b>If-then plans</b> hand the decision to a cue, so in the moment you don’t need willpower to choose.</span></li>
-        <li><span><b>Your own reasons.</b> Goals you hold because you enjoy them or because they fit your values last longer than goals held from guilt or for others.</span></li>
-        <li><span><b>Toward, not away.</b> Goals worded as something to move toward are easier to keep.</span></li>
-        <li><span><b>Progress you can see.</b> The brain’s reward system responds to progress signals, and effort rises as a goal gets close. Early on Myo shows what you’ve done; past halfway, what’s left.</span></li>
-        <li><span><b>Habits take time.</b> 66 days on average to feel automatic, with a wide range, so Myo counts days rather than streaks.</span></li>
-        <li><span><b>Right task, right hour.</b> Thinking is sharper at your body clock’s peak, so hard actions go where your energy is.</span></li>
-        <li><span><b>Your state shapes your choices.</b> Short sleep, stress, low mood and alcohol all shift how risk and reward are weighed, so Myo checks them before a big decision.</span></li></ul></section>
-      <section class="card"><div class="card-h"><h2>The quantum part, honestly</h2></div>
-        <p class="small">Fitting a week of actions into your free time is a puzzle with a huge number of possible arrangements. <b>Quantum annealing</b> is a physics method for puzzles like this: a quantum system can pass through the barriers between arrangements instead of climbing over them.</p>
-        <p class="small">Myo runs a classical simulation of that process, called <b>simulated quantum annealing</b> (path-integral Monte Carlo). Eight copies of your week search together, linked the way the time slices of a quantum particle are linked; the link tightens as the search goes on until the copies agree on one plan. It runs on this device in a fraction of a second.</p>
-        <p class="small">To keep it honest, Myo also runs ordinary simulated annealing and a simple greedy pass, shows all three scores and keeps whichever plan is best. There’s no quantum computer here, and nothing about your brain, your goals or your future is quantum.</p></section></div>
-    <div class="grid g-2"><section class="card"><div class="card-h"><h2>How Decide works</h2></div><ul class="nr-list">
-        <li><span><b>Your weights, your scores.</b> Each option gets a score from what matters to you and how much.</span></li>
-        <li><span><b>How solid is it?</b> Myo re-runs the sum 5,000 times with your weights shifted and your scores nudged, and counts how often each option comes out on top. It also finds the single change that would flip the answer.</span></li>
-        <li><span><b>Thinking traps.</b> Six questions for the biases that most often tilt real decisions, plus 10/10/10, a pre-mortem and a regret check.</span></li>
-        <li><span><b>Your journal scores you.</b> Write down how sure you are, then record what happened. Over time Myo shows whether your confidence matches reality.</span></li></ul></section>
-      <section class="card"><div class="card-h"><h2>What it can’t do</h2></div><ul class="nr-list">
-        <li>It can’t predict your future or tell you what’s right for you. It lays out your own reasoning.</li>
-        <li>It gives no financial, legal or medical advice.</li>
-        <li>Its energy curve and readiness are estimates from your data, not measurements of your brain.</li>
-        <li>Everything you write here stays on this device and is never sent to Myo AI.</li></ul></section></div>
-    <section class="card"><div class="card-h"><h2>Sources</h2><span class="muted small">Each opens a search for the paper</span></div><ul class="nr-src">${SOURCES.map(link).join('')}</ul></section>`;
-
-  OS.register('compass', {
-    title: 'Goals and decisions', icon: 'compass',
-    render(s, sc) {
-      const body = { compass, goals: goalsTab, week: weekTab, decide, how }[C.tab](s, sc);
-      return `${OS.ui.head('Goals · life · decisions', 'Goals and decisions', 'Set goals in any part of life, let Myo fit them into your week, and think big choices through with your own values. Built on brain science and everything Myo already knows about you. It stays on this device.')}
-        <div class="seg kt-tabs" role="tablist" aria-label="Goals and decisions">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${C.tab === k}" data-act="cp-tab" data-t="${k}">${l}</button>`).join('')}</div>
-        ${body}`;
-    },
-    mount(root) {
-      const svg = root.querySelector('.cp-chart'); if (!svg) return undefined;
-      const A = JSON.parse(svg.dataset.a || '[]'), B = JSON.parse(svg.dataset.b || '[]'), g = JSON.parse(svg.dataset.geo || '{}'), line = svg.querySelector('.cp-x'), tip = root.querySelector('.cp-tip');
-      const n = Math.max(A.length, B.length);
-      const move = (e) => {
-        const r = svg.getBoundingClientRect(), vx = ((e.clientX - r.left) / r.width) * g.w, i = clamp(Math.round(((vx - g.l) / (g.w - g.l - g.r)) * (n - 1)), 0, n - 1), x = g.l + (i / Math.max(1, n - 1)) * (g.w - g.l - g.r);
-        line.setAttribute('x1', x.toFixed(1)); line.setAttribute('x2', x.toFixed(1)); line.style.opacity = 1;
-        if (tip) tip.textContent = `${Math.round((i / Math.max(1, n - 1)) * 100)}% through the search: quantum-inspired ${A[i] ?? '–'}, classical ${B[i] ?? '–'}`;
-      };
-      const out = () => { line.style.opacity = 0; if (tip) tip.textContent = ''; };
-      svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', out);
-      return () => { svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerdown', move); svg.removeEventListener('pointerleave', out); };
-    }
-  });
-
-  /* ── actions ── */
-  OS.act('cp-tab', (el, e) => { if (e) e.preventDefault(); C.tab = el.dataset.t; OS.render(); });
-  OS.act('cp-set', (el) => { C.tab = 'goals'; C.area = el.dataset.k; C.draft = null; OS.render(); const f = document.getElementById('cp-new'); if (f) f.scrollIntoView({ block: 'start' }); });
-  OS.change('cp-area', (el) => { C.area = el.value; C.draft = null; OS.render(); const f = document.getElementById('cp-area'); if (f) f.focus(); });
-  OS.act('cp-ex', (el) => {
-    const L = LIFE(), a = C.area || (L[0] && L[0][0]), e = (EX[a] || [])[+el.dataset.i]; if (!e) return;
-    const [title, kind, key, target, acts] = e;
-    C.draft = { title, mt: kind === 'myo' ? `myo:${key}` : kind, target: target ?? '', unit: kind === 'own' ? key : '', start: kind === 'own' ? 0 : '', acts };
-    OS.render(); const f = document.getElementById('cp-title'); if (f) f.focus();
-  });
-  OS.act('cp-ex-x', () => { C.draft = null; OS.render(); });
-  OS.act('cp-goal-add', (f) => {
-    const fd = new FormData(f), s = OS.state, title = String(fd.get('title') || '').trim().slice(0, 90); if (!title) return;
-    const mt = String(fd.get('mt') || 'acts'), m = { kind: mt.startsWith('myo:') ? 'myo' : mt === 'own' ? 'own' : 'acts' };
-    if (m.kind === 'myo') { m.key = mt.slice(4); m.start = kpiNow(s, m.key); m.target = num(fd.get('target')); if (m.target == null && m.key === 'myoAge' && m.start != null) m.target = r1(m.start - 1); }
-    if (m.kind === 'own') { m.unit = String(fd.get('unit') || '').trim().slice(0, 12); m.start = num(fd.get('start')) ?? 0; m.now = m.start; m.target = num(fd.get('target')); m.hist = [{ d: dayKey(), v: m.now }]; }
-    if (m.kind !== 'acts') m.dir = dirOf(m);
-    const acts = [0, 1, 2].map((i) => ({ id: uid(), n: String(fd.get(`an${i}`) || '').trim().slice(0, 60), mins: clamp(Math.round(num(fd.get(`am${i}`)) || 20), 5, 240), per: clamp(Math.round(num(fd.get(`ap${i}`)) || 1), 1, 14), en: EN[fd.get(`ae${i}`)] ? String(fd.get(`ae${i}`)) : 'med', when: PARTS.some((p) => p[0] === fd.get(`aw${i}`)) ? String(fd.get(`aw${i}`)) : 'any' })).filter((a) => a.n);
-    const txt = (k, n) => String(fd.get(k) || '').trim().slice(0, n);
-    const g = { id: uid(), area: txt('area', 20) || 'purpose', title, out: txt('out', 300), obs: txt('obs', 300), if: txt('if', 90), then: txt('then', 90), mot: txt('mot', 10), vals: VALUES.filter((_, i) => fd.get(`v${i}`)).slice(0, 3), prio: PRIO[fd.get('prio')] ? String(fd.get('prio')) : 'mid', m, due: /^\d{4}-\d{2}-\d{2}$/.test(txt('due', 10)) ? txt('due', 10) : '', acts, log: {}, at: new Date().toISOString(), done: null };
-    save((d) => { d.goals = (d.goals || []).concat([g]).slice(-40); });
-    C.draft = null; OS.render(); OS.toast('Goal saved on this device');
-  });
-  const tick = (gid, aid) => {
-    const s = OS.state; let msg = null;
-    save((d) => { const g = (d.goals || []).find((x) => x.id === gid); if (!g) return; const before = prog(s, g).pct, k = dayKey(), L = (g.log = g.log || {}), T = new Set(L[k] || []); if (T.has(aid)) T.delete(aid); else T.add(aid); if (T.size) L[k] = [...T]; else delete L[k]; msg = milestone(before, prog(s, g).pct); });
-    OS.render(); if (msg) OS.toast(msg);
-  };
-  OS.act('cp-tick', (el) => tick(el.dataset.g, el.dataset.a));
-  OS.act('cp-own', (f) => {
-    const v = num(new FormData(f).get('v')), s = OS.state; if (v == null) return; let msg = null;
-    save((d) => { const g = (d.goals || []).find((x) => x.id === f.dataset.g); if (!g || !g.m) return; const before = prog(s, g).pct; g.m.now = v; g.m.hist = (g.m.hist || []).concat([{ d: dayKey(), v }]).slice(-200); msg = milestone(before, prog(s, g).pct); });
-    OS.render(); OS.toast(msg || 'Updated');
-  });
-  OS.act('cp-goal-done', (el) => { save((d) => { const g = (d.goals || []).find((x) => x.id === el.dataset.g); if (g) g.done = dayKey(); }); OS.render(); OS.toast('Achieved. Take a moment with that.'); });
-  OS.act('cp-goal-x', (el) => { if (!confirm('Remove this goal and its ticks from this device?')) return; save((d) => { d.goals = (d.goals || []).filter((x) => x.id !== el.dataset.g); }); OS.render(); });
-  OS.act('cp-future', (f) => { const t = String(new FormData(f).get('t') || '').trim().slice(0, 800); save((d) => { d.future = t ? { t, d: dayKey() } : null; }); OS.render(); OS.toast('Saved on this device'); });
-  OS.act('cp-avail', (f) => {
-    const fd = new FormData(f), g = (k) => [0, 1, 2, 3].map((i) => clamp(Math.round((num(fd.get(`${k}${i}`)) || 0) / 5) * 5, 0, 480));
-    save((d) => { d.avail = { wd: g('wd'), we: g('we') }; }); OS.render(); OS.toast('Free time saved');
-  });
-  OS.act('cp-plan', () => {
-    if (C.busy) return;
-    C.busy = true; OS.render();
-    setTimeout(() => {
-      try { const d = read(), seed = ((d.week && d.week.seed) || 0) + 1, W = makePlan(OS.state, d, seed); save((x) => { x.week = W; }); }
-      catch (e) { console.error('[Myo] week plan failed', e); OS.toast('Couldn’t plan the week. Try again.'); }
-      C.busy = false; OS.render();
-    }, 30);
-  });
-  OS.act('cp-ics', () => {
-    const s = OS.state, d = read(), W = d.week; if (!W || !OS.care) return;
-    const P = problem(s, d), off = {}, evs = [], nowM = new Date().getHours() * 60 + new Date().getMinutes();
-    W.x.forEach((k, i) => {
-      if (k >= P.slots.length) return;
-      const sl = P.slots[k], it = P.items[i], A = P.acts[it.ai], [h, m] = PARTS[sl.p][4].split(':').map(Number);
-      let t = h * 60 + m; if (sl.day === 0) t = Math.max(t, Math.ceil((nowM + 5) / 15) * 15);
-      t += off[k] || 0; off[k] = (off[k] || 0) + it.mins;
-      evs.push({ d: sl.d, time: `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, dur: it.mins, title: `${A.a.n} · ${A.g.title}`, alarm: 10 });
-    });
-    const text = OS.care.ics(evs), dl = OS.caps && OS.caps.downloads;
-    if (dl) { dl.save({ filename: 'myo-week-plan.ics', data: text }).then(() => OS.toast('Calendar file saved'), () => {}); return; }
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), a = document.createElement('a'); a.href = url; a.download = 'myo-week-plan.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-    OS.toast('Calendar file downloaded: open it to add the week');
-  });
-  OS.act('cp-dec-1', (f) => {
-    const fd = new FormData(f), opts = [0, 1, 2, 3].map((i) => String(fd.get(`o${i}`) || '').trim().slice(0, 50)).filter(Boolean);
-    const crit = [0, 1, 2, 3, 4, 5].map((i) => ({ n: String(fd.get(`c${i}`) || '').trim().slice(0, 40), w: clamp(Math.round(num(fd.get(`w${i}`)) || 0), 0, 5) })).filter((c) => c.n && c.w > 0);
-    if (opts.length < 2) { OS.toast('Add at least two options'); return; }
-    if (!crit.length) { OS.toast('Give at least one thing that matters a weight above 0'); return; }
-    save((d) => {
-      const old = d.dec || {}, sc = opts.map((o) => crit.map((c) => { const oi = (old.opts || []).indexOf(o), ci = (old.crit || []).findIndex((x) => x.n === c.n); return oi >= 0 && ci >= 0 && old.sc && old.sc[oi] && old.sc[oi][ci] != null ? old.sc[oi][ci] : null; }));
-      d.dec = { q: String(fd.get('q') || '').trim().slice(0, 120), rev: REV[fd.get('rev')] ? String(fd.get('rev')) : 'partly', opts, crit, sc: sc.every((r) => r.every((v) => v != null)) ? sc : null, chk: old.chk || null, at: old.at || new Date().toISOString() };
-    });
-    OS.render();
-  });
-  OS.act('cp-dec-2', (f) => {
-    const fd = new FormData(f);
-    save((d) => { const D = d.dec; if (!D) return; D.sc = D.opts.map((_, oi) => D.crit.map((_, ci) => clamp(Math.round(num(fd.get(`s${oi}_${ci}`)) || 3), 1, 5))); });
-    OS.render();
-  });
-  OS.act('cp-dec-3', (f) => {
-    const fd = new FormData(f);
-    save((d) => { const D = d.dec; if (!D) return; D.chk = { b: BIAS.map((_, i) => !!fd.get(`b${i}`)), tm: String(fd.get('tm') || '').slice(0, 120), tmo: String(fd.get('tmo') || '').slice(0, 120), ty: String(fd.get('ty') || '').slice(0, 120), pre: String(fd.get('pre') || '').slice(0, 300), reg: String(fd.get('reg') || '') }; });
-    OS.render(); OS.toast('Saved on this device');
-  });
-  OS.act('cp-dec-4', (f) => {
-    const fd = new FormData(f);
-    save((d) => {
-      const D = d.dec; if (!D) return;
-      const pick = D.opts[clamp(Math.round(num(fd.get('pick')) || 0), 0, D.opts.length - 1)], rv = String(fd.get('review') || '');
-      d.decisions = (d.decisions || []).concat([{ id: uid(), q: D.q || 'A decision', pick, opts: D.opts, conf: clamp(Math.round(num(fd.get('conf')) || 70), 50, 99), d: dayKey(), review: /^\d{4}-\d{2}-\d{2}$/.test(rv) ? rv : dayKey(addDays(new Date(), 30)), note: String(fd.get('note') || '').trim().slice(0, 160), rev: D.rev, out: null }]).slice(-200);
-      delete d.dec;
-    });
-    OS.render(); OS.toast('Saved to your decision journal');
-  });
-  OS.act('cp-dec-reset', () => { if (!confirm('Clear this decision and start over?')) return; save((d) => { delete d.dec; }); OS.render(); });
-  OS.act('cp-dec-out', (el) => {
-    save((d) => { const x = (d.decisions || []).find((y) => y.id === el.dataset.id); if (!x) return; if (el.dataset.o === 'later') x.review = dayKey(addDays(new Date(), 30)); else x.out = el.dataset.o === '1' ? 1 : 0; });
-    OS.render();
-  });
-
-  OS.compass = {
-    read,
-    status(s) {
-      const G = goalsOf(read()); if (!G.length) return ['Set a goal in any part of life', 'muted'];
-      const p = G.reduce((t, g) => t + planned(g), 0), n = G.reduce((t, g) => t + doneWeek(g), 0);
-      return [`${G.length} goal${G.length > 1 ? 's' : ''}${p ? ` · ${n} of ${p} actions this week` : ''}`, p && n >= p * 0.6 ? 'good' : 'muted'];
-    },
-    // dated items for the Care calendar
-    calendar() {
-      const d = read(), out = [];
-      goalsOf(d).forEach((g) => { if (g.due) out.push({ d: g.due, title: `Goal date: ${g.title}`, cat: 'Goal' }); });
-      (d.decisions || []).forEach((x) => { if (x.out == null && x.review) out.push({ d: x.review, title: `Look back on a decision: ${x.q}`, cat: 'Decision' }); });
-      return out;
-    },
-    plan: makePlan
-  };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+/* Myo page scripts, bundle 4: 20 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[4] = [[4,"secretary.js"],[765,"unload.js"],[889,"worlddata.js"],[1188,"world.js"],[1327,"fatigue.js"],[1463,"careplan.js"],[1558,"careflow.js"],[1699,"bodyscan.js"],[2493,"bodycheck.js"],[3105,"neuromotor.js"],[4080,"symmetry.js"],[4668,"doctor.js"],[5113,"practice.js"],[5874,"beta.js"],[6032,"brainrec.js"],[6736,"moveanat.js"],[7213,"mindset.js"],[7557,"ephem.js"],[7681,"design.js"],[7875,"afterdeath.js"]];
 try {
 /* ═══ MYO — LIFE MANAGER: a personal secretary for tasks, life admin, money and habits ═══
    Today   · a briefing from across Myo (tasks due, overdue, bills and renewals this week, appointments and routines,
@@ -2198,6 +1321,378 @@ try {
   if (OS.on) OS.on('route', (n) => { if (n !== 'world') { U.big = null; U.tr.text = ''; U.tr.out = ''; U.tr.msg = ''; } });
 
   OS.world = { KEY, read, shape, LIST, region, ambulance, share, faith, days, next, lunar, easter, phr, state: U, status() { const d = read(); return d.home ? [W.c[d.home].n, 'good'] : [`${LIST.length} countries, ${PL.length} languages`, 'muted']; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — FATIGUE MANAGER: the whole day's load, and what it means for today's training ═══
+   Signals  · sleep, HRV, resting pulse, stress and energy check-ins, speed tests, work, care, drinks, food, illness, finished
+              tasks, training and anything the member logs (minutes × effort). Each adds points to one of two sides:
+              nervous system (sleep, stress, focus, speed) or body (physical work, soreness, fuel)
+   Plan     · fewer sets when the body is tired, lighter weights and an effort cap when the nervous system is. It can only
+              ease a session, never add to it. Ill or recovering from surgery means no plan at all
+   Automatic· when on, exercises with no finished set are eased as the day changes. One tap puts the plan back, and an eased day
+              never counts as a reason to go heavier or lighter next time
+   Week     · days easy or hard in a row, a lighter week when several are low, and a clinician if it doesn't lift
+   Honesty  · central nervous system fatigue can't be measured at home. This is an estimate from signs, its points are
+              starting values, and it hasn't been tested in a trial. The acute:chronic workload ratio isn't used
+   Privacy: this device only (localStorage "myo-fatigue"), in "Download my data", removed by "Delete my data". Never sent
+   to Myo AI. */
+(function () {
+  'use strict';
+  const { esc, dayKey, addDays, clamp, uid } = OS, KEY = 'myo-fatigue', today = () => dayKey(), back = (n, k = today()) => dayKey(addDays(new Date(`${k}T12:00`), -n));
+  const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : +v), txt = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n), isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')), n1 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, safe = (f, d) => { try { const v = f(); return v == null ? d : v; } catch { return d; } }, med = (a) => { const b = a.slice().sort((x, y) => x - y), h = b.length >> 1; return b.length ? (b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2) : null; };
+  // [key, name, side, effort the form starts at]
+  const KINDS = [['sport', 'Sport or cardio', 'b', 6], ['lift', 'Extra strength work', 'b', 7], ['labor', 'Physical work or chores', 'b', 4], ['feet', 'Walking or on my feet', 'b', 2], ['focus', 'Focused work, study or meetings', 'n', 5], ['drive', 'Driving or travel', 'n', 4], ['care', 'Looking after others', 'n', 5], ['tense', 'Conflict or a stressful event', 'n', 8], ['calm', 'A nap or real rest', 'r', 0]];
+  const kind = (k) => KINDS.find((x) => x[0] === k);
+  function shape(o) {
+    o = o && typeof o === 'object' ? o : {}; const N = (v, a, b) => { const x = num(v); return x == null ? null : clamp(x, a, b); };
+    return { v: 1, auto: o.auto !== false, off: isDay(o.off) ? o.off : null, light: isDay(o.light) ? o.light : null, hand: isDay(o.hand) ? o.hand : null, acts: (Array.isArray(o.acts) ? o.acts : []).filter((a) => a && isDay(a.d) && kind(a.k) && num(a.min) > 0).slice(-1200).map((a) => ({ id: String(a.id || uid()), d: a.d, t: /^\d\d:\d\d$/.test(a.t) ? a.t : '', k: a.k, min: clamp(+a.min, 1, 1440), eff: clamp(num(a.eff) || 0, 0, 10) })),
+      feel: Object.fromEntries(Object.entries(o.feel && typeof o.feel === 'object' && !Array.isArray(o.feel) ? o.feel : {}).filter(([d, f]) => isDay(d) && f && typeof f === 'object').slice(-120).map(([d, f]) => [d, { sore: N(f.sore, 0, 10), push: N(f.push, 0, 10), ill: !!f.ill }])),
+      days: Object.fromEntries(Object.entries(o.days && typeof o.days === 'object' && !Array.isArray(o.days) ? o.days : {}).filter(([d, x]) => isDay(d) && x && num(x.n) != null && num(x.b) != null).slice(-180).map(([d, x]) => [d, { n: clamp(+x.n, 0, 100), b: clamp(+x.b, 0, 100) }])) };
+  }
+  const read = () => { try { return shape(JSON.parse(localStorage.getItem(KEY))); } catch { return shape(); } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { OS.toast('This device is out of room, so that wasn’t saved.'); return false; } };
+
+  /* ── load: minutes × effort (0 to 10), the session-RPE method ── */
+  const doneSets = (S) => ((S && S.exercises) || []).flatMap((e) => (e.sets || []).filter((x) => x.done));
+  function loads(s, f, k) {
+    const b = {}, n = {}, put = (o, d, v) => { o[d] = (o[d] || 0) + v; };
+    f.acts.forEach((a) => { const K = kind(a.k); if (K[2] === 'b') put(b, a.d, a.min * a.eff); else if (K[2] === 'n') put(n, a.d, a.min * a.eff); });
+    const own = { ...b }; ((s.training && s.training.log) || []).forEach((l) => { if (l && isDay(l.date) && l.date < k) put(b, l.date, (num(l.min) || (num(l.sets) || 0) * 3) * 6); });
+    const usual = med(Array.from({ length: 28 }, (_, i) => b[back(i + 1, k)] || 0).filter((v) => v > 0)), hist = Array.from({ length: 28 }, (_, i) => b[back(i + 1, k)]).filter((v) => v > 0).length;
+    return { b, n, own, usual: hist >= 4 ? Math.max(150, usual) : 300, known: hist >= 4 };
+  }
+
+  /* ── every sign that counts today: { side, pts, t (words), go } ── */
+  function signs(s, f, k = today()) {
+    const out = [], seen = new Set(), add = (key, side, pts, t, go) => { seen.add(key); if (pts > 0) out.push({ k: key, side, pts: Math.round(pts), t, go }); }, V = s.vitals || {}, F = f.feel[k] || {}, L = loads(s, f, k);
+    const sl = num(V.sleepH); if (sl != null) add('sleep', 'n', sl >= 7 ? 0 : sl >= 6 ? 10 : sl >= 5 ? 20 : 35, `You slept ${sl.toFixed(1)} hours`, 'sleep');
+    const h = num(V.hrv), hb = num(V.hrvBase); if (h && hb) { const c = (h / hb - 1) * 100; add('hrv', 'n', c <= -15 ? 16 : c <= -5 ? 8 : 0, `Heart rate variability is ${Math.round(-c)}% under your usual`, 'wearables'); }
+    const r = num(V.rhr), rb = num(V.rhrBase); if (r && rb) add('rhr', 'n', r - rb >= 10 ? 15 : r - rb >= 5 ? 8 : 0, `Resting pulse is ${Math.round(r - rb)} above your usual`, 'wearables');
+    const m = (((s.life || {}).mood) || {})[k] || {}, st = num(m.stress), en = num(m.energy); if (st != null) add('stress', 'n', st >= 5 ? 15 : st >= 4 ? 8 : 0, 'You marked stress as high', 'mind'); if (en != null) add('energy', 'n', en <= 1 ? 18 : en <= 2 ? 10 : 0, 'You marked energy as low', 'mind');
+    if (F.push != null) add('push', 'n', F.push <= 3 ? 20 : F.push <= 5 ? 10 : 0, 'You don’t feel ready to push', ''); if (F.sore != null) add('sore', 'b', F.sore >= 4 ? Math.min(35, (F.sore - 3) * 5) : 0, `Soreness ${F.sore} out of 10`, '');
+    let tests = 0; safe(() => OS.neuromotor.readiness(s).rows, []).forEach((x) => { if (['tap', 'rt', 'jump', 'bar'].includes(x.k) && x.lv != null) { const p = Math.min(30 - tests, x.lv === 0 ? 16 : x.lv === 0.5 ? 8 : 0); tests += p; add(x.k, 'n', p, `${x.name}: ${String(x.label).toLowerCase()}`, 'neuromotor'); } });
+    let mind = L.n[k] || 0; const W = safe(() => OS.areas.logs('work'), []).slice(-1)[0], wd = new Date(`${k}T12:00`).getDay();
+    if (!mind && W && isDay(W.d) && W.d >= back(7, k) && num(W.hours) > 0 && wd > 0 && wd < 6) mind = (num(W.hours) / 5) * 60 * 4;   // a typical workday, only when nothing was logged today
+    const T = safe(() => OS.secretary.read().tasks, []).filter((x) => x && x.done === k).reduce((a, x) => a + (num(x.est) || 15), 0); mind += T * 3;
+    if (mind > 0) add('mind', 'n', clamp((mind - 600) / 75, 0, 20), 'A lot of focused or tense time today', '');
+    const dr = safe(() => OS.areas.logs('substances'), []).filter((e) => e && (e.d === back(1, k))).reduce((a, e) => a + (num(e.drinks) || 0), 0); if (dr) add('drink', 'n', dr >= 5 ? 15 : dr >= 2 ? 8 : 0, `${dr} drinks yesterday`, 'substances');
+    const own = L.own[k] || 0; if (own) add('work', 'b', clamp((own / L.usual) * 12, 0, 30), 'You’ve already done physical work today', ''); const res = (((L.b[back(1, k)] || 0) * 0.5 + (L.b[back(2, k)] || 0) * 0.25 + (L.b[back(3, k)] || 0) * 0.125) / (L.usual * 0.875)); if (L.known) add('recent', 'b', clamp((res - 1) * 20, 0, 25), 'The last three days were harder than usual', 'training');
+    const Y = safe(() => s.nutrition.meals[back(1, k)], []), kc = Y.reduce((a, x) => a + (num(x.kcal) || 0), 0), tk = safe(() => OS.targets(s.profile).kcal, 0); if (Y.length >= 2 && tk) add('fuel', 'b', kc < tk * 0.6 ? 8 : 0, 'You logged much less food than usual yesterday', 'fuel');
+    const rest = f.acts.filter((a) => a.d === k && a.k === 'calm').reduce((a, x) => a + x.min, 0); if (rest >= 15) out.push({ k: 'calm', side: 'n', pts: -Math.min(8, Math.round(rest / 5)), t: `${rest} minutes of real rest`, go: '' });
+    return { out, seen, ill: !!F.ill, load: L, mind, phys: own };
+  }
+
+  /* ── the plan ── */
+  const lvl = (v) => (v >= 75 ? 0 : v >= 60 ? 1 : v >= 40 ? 2 : 3), VOL = [1, 0.85, 0.67, 0.5], INT = [1, 1, 0.95, 0.9], CAP = [null, 8, 7, 6];
+  function plan(s, f = read(), k = today()) {
+    const G = signs(s, f, k), side = (q) => clamp(100 - G.out.filter((x) => x.side === q).reduce((a, x) => a + x.pts, 0), 0, 100), n = side('n'), b = side('b'), felt = ['sleep', 'push', 'sore', 'energy', 'stress'].some((x) => G.seen.has(x)), R = safe(() => OS.procedure.recovery(s), null), P = { n, b, signs: G.out.sort((x, y) => y.pts - x.pts), seen: G.seen.size, enough: G.seen.size >= 2 && felt, mind: G.mind, phys: G.phys, usual: G.load.usual, vol: 1, int: 1, cap: null, state: 'go' };
+    const off = OS.control && !OS.control.on('fatigue') ? OS.control.why('fatigue') : '';
+    if (R && R.phase === 'recovering') return { ...P, state: 'hold', head: 'Training is paused', say: 'You’re recovering from surgery. Your surgical team decides when you train again.' };
+    if (G.ill) return { ...P, state: 'hold', head: 'Rest today', say: 'You marked that you’re ill. Leave training until you feel well. With a fever, chest pain, trouble breathing or fainting, get medical help.' };
+    if (off) return { ...P, state: 'off', head: 'Stopped', say: `This model is stopped in the Control room. ${off}` };
+    if (!P.enough) return { ...P, state: 'none', head: 'Not enough to go on', say: 'Answer the two quick questions, or connect sleep, and Myo can adjust today.' };
+    const ln = lvl(n), lb = lvl(b), light = f.light && f.light >= k; P.vol = Math.min(VOL[lb], ln === 3 ? 0.67 : 1, light ? 0.6 : 1); P.int = INT[ln]; P.cap = CAP[Math.max(ln, lb === 3 ? 2 : lb === 2 ? 1 : 0)]; if (light && !P.cap) P.cap = 7;
+    P.state = ln === 3 && lb === 3 ? 'rest' : P.vol < 1 || P.int < 1 || P.cap ? 'ease' : 'go';
+    P.head = P.state === 'rest' ? 'A rest day would do more' : P.state === 'ease' ? 'Ease off today' : 'Train as planned'; const bits = [P.vol < 1 ? `about ${Math.round((1 - P.vol) * 100)}% fewer sets` : '', P.int < 1 ? `${Math.round((1 - P.int) * 100)}% lighter` : '', P.cap ? `stop at effort ${P.cap} of 10` : ''].filter(Boolean);
+    P.say = P.state === 'go' ? 'Nothing today says to hold back.' : `${bits.join(', ')}.`.replace(/^./, (c) => c.toUpperCase()) + (light ? ' You’re in a lighter week.' : ''); return P;
+  }
+
+  /* ── easing a session. Only exercises with no finished set change, and the original is kept beside them ── */
+  const fresh = (e) => !(e.sets || []).some((x) => x.done), xd = (e) => (OS.exlib ? (e.xd && OS.exlib.byId(e.xd)) || OS.exlib.find(e.name) : null);
+  function restore(S) { let n = 0; ((S && S.exercises) || []).forEach((e) => { if (e.eased && Array.isArray(e.eased.sets) && fresh(e)) { e.sets = e.eased.sets.map((x) => ({ ...x })); delete e.eased; n++; } }); return n; }
+  function ease(S, P, k = today()) {
+    let cut = 0, touched = 0; if (P.vol >= 1 && P.int >= 1) return { cut, touched };
+    ((S && S.exercises) || []).forEach((e) => {
+      if (!fresh(e) || e.eased || !(e.sets || []).length) return; const n = e.sets.length, hold = e.target && e.target.unit === 's', x = xd(e) || {}, keep = P.vol >= 1 ? n : n >= 3 ? Math.max(1, Math.min(n - 1, Math.round(n * P.vol))) : P.vol <= 0.5 ? Math.max(1, n - 1) : n, inc = hold ? 5 : e.target && e.target.unit === 'kg' ? 1.25 : 2.5;
+      const w = (v) => { const q = num(v); if (q == null || q <= 0 || P.int >= 1) return v; if (x.assist) return Math.max(q + inc, Math.round((q * (2 - P.int)) / inc) * inc); return Math.max(inc, Math.min(q - (q > inc ? inc : 0), Math.round((q * P.int) / inc) * inc)); }, sets = e.sets.slice(0, keep).map((q) => ({ ...q, w: w(q.w) }));
+      if (keep === n && sets.every((q, i) => q.w === e.sets[i].w)) return; e.eased = { d: k, sets: e.sets.map((q) => ({ ...q })) }; e.sets = sets; cut += n - keep; touched++;
+    });
+    return { cut, touched };
+  }
+  const saved = (S, k) => !!S && S.saved === k;
+  // brings today's session in line with today's plan; safe to call any time
+  function sync(render) {
+    const s = OS.state, f = read(), k = today(), S = s && s.training && s.training.session; if (!S || !Array.isArray(S.exercises)) return null; const P = plan(s, f, k), want = (f.auto || f.hand === k) && f.off !== k && ['ease', 'rest'].includes(P.state) && !saved(S, k);
+    const sig = (x) => JSON.stringify(x.exercises.map((e) => [e.eased ? 1 : 0, e.sets.map((q) => q.w)])), T = JSON.parse(JSON.stringify(S)); if (!saved(S, k)) restore(T); if (want) ease(T, P, k);
+    if (sig(T) !== sig(S)) OS.update((q) => { if (!saved(q.training.session, k)) restore(q.training.session); if (want) ease(q.training.session, P, k); }, { render: !!render, keepSample: true });
+    if (P.enough && !s.sample) { const d = f.days[k]; if (!d || d.n !== P.n || d.b !== P.b) { f.days[k] = { n: P.n, b: P.b }; write(f); } } return P;
+  }
+  function trend(f = read(), k = today()) { const L = Array.from({ length: 14 }, (_, i) => f.days[back(13 - i, k)] || null), low = (x) => x && Math.min(x.n, x.b) < 60, w = L.slice(7), n7 = w.filter(low).length, n14 = L.filter(low).length; return { L, n7, n14, light: n7 >= 4, care: n14 >= 10 }; }
+
+  /* ── drawing ── */
+  const btn = (a, l, x = '', c = 'btn ghost sm') => `<button type="button" class="${c}" data-act="ftg-${a}" ${x}>${l}</button>`, card = (h, b, s = '') => `<section class="card"><div class="card-h"><h2>${h}</h2>${s}</div>${b}</section>`;
+  const changed = (s) => { const S = s.training.session, E = S.exercises.filter((e) => e.eased && e.eased.d === today()); return { n: E.length, cut: E.reduce((a, e) => a + e.eased.sets.length - e.sets.length, 0) }; };
+  function banner(s) {   // on the Training page
+    const f = read(), P = plan(s, f), C = changed(s); if (P.state === 'off') return ''; const why = P.signs.filter((x) => x.pts > 0).slice(0, 2).map((x) => x.t.toLowerCase()).join(', ');
+    return `<section class="card ftg-b" role="status"><div><b>${esc(P.head)}</b><p class="small">${esc(P.say)}${why && P.state !== 'go' ? ` ${esc(why[0].toUpperCase() + why.slice(1))}.` : ''}${C.n ? ` Myo changed ${n1(C.n, 'exercise')}${C.cut ? ` and took out ${n1(C.cut, 'set')}` : ''}.` : ''}</p></div><div class="row">${C.n ? btn('undo', 'Use the full plan') : f.off === today() && ['ease', 'rest'].includes(P.state) ? btn('redo', 'Ease it again') : !f.auto && ['ease', 'rest'].includes(P.state) && !saved(s.training.session, today()) ? btn('apply', 'Ease this session') : ''}<a class="btn ghost sm" href="#fatigue">${P.state === 'none' ? 'Answer now' : 'Why'}</a></div></section>`;
+  }
+  const meter = (l, v, say) => `<div class="ftg-m"><div><span>${l}</span><b class="num">${v}</b></div><i role="img" aria-label="${l} ${v} out of 100"><em style="width:${v}%"></em></i><small>${say}</small></div>`, word = (v) => (v >= 75 ? 'Fresh' : v >= 60 ? 'A little tired' : v >= 40 ? 'Tired' : 'Very tired');
+  function view(s) {
+    const f = read(), k = today(), P = plan(s, f, k), F = f.feel[k] || {}, A = f.acts.filter((a) => a.d === k).sort((a, b) => a.t.localeCompare(b.t)), C = changed(s), T = trend(f, k), opt = (v, L) => L.map(([x, t]) => `<option value="${x}" ${v != null && +v === x ? 'selected' : ''}>${t}</option>`).join(''), now = new Date(), dl = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return `${OS.ui.head('Training', 'Fatigue manager', 'Everything your day asks of you, and what it means for today’s training.')}<div class="cel ptb ftg">
+      <section class="card"><div class="card-h"><h2>${esc(P.head)}</h2></div><p>${esc(P.say)}</p>${P.enough ? `<div class="ftg-ms">${meter('Nervous system', P.n, word(P.n))}${meter('Body', P.b, word(P.b))}</div>` : ''}${C.n ? `<p>Myo eased ${n1(C.n, 'exercise')}${C.cut ? ` and took out ${n1(C.cut, 'set')}` : ''}.</p>` : ''}<div class="row"><a class="btn sm" href="#training">Open today’s session</a>${C.n ? btn('undo', 'Use the full plan') : f.off === k && ['ease', 'rest'].includes(P.state) ? btn('redo', 'Ease it again') : !f.auto && ['ease', 'rest'].includes(P.state) && !saved(s.training.session, k) ? btn('apply', 'Ease this session') : ''}</div></section>
+      ${card('How do you feel now?', `<form data-submit="ftg-feel" class="ptb-form"><div class="ptb-two"><label class="field"><span>How ready are you to push?</span><select name="push"><option value="">Choose</option>${opt(F.push, [[9, 'Very ready'], [7, 'Ready'], [5, 'Not sure'], [3, 'Not really'], [1, 'Not at all']])}</select></label><label class="field"><span>How sore are you?</span><select name="sore"><option value="">Choose</option>${opt(F.sore, [[0, 'Not sore'], [3, 'A little'], [5, 'Fairly sore'], [7, 'Very sore'], [9, 'It hurts to move']])}</select></label></div><label class="ptb-ck"><input type="checkbox" name="ill" ${F.ill ? 'checked' : ''}> I’m ill today</label><button class="btn sm">Save</button></form>`)}
+      ${card('What your day has asked', `${P.signs.length ? `<ul class="ptb-todo">${P.signs.map((x) => `<li><span><b>${esc(x.t)}</b><small>${x.pts > 0 ? `${x.side === 'n' ? 'Nervous system' : 'Body'}, −${x.pts}` : `Nervous system, +${-x.pts}`}</small></span>${x.go && OS.views[x.go] ? `<a class="btn ghost sm" href="#${x.go}">Open</a>` : ''}</li>`).join('')}</ul>` : `<p>${P.seen ? 'Nothing is pulling you down right now.' : 'No signs yet today.'}</p>`}
+        ${A.length ? `<h3 class="ptb-day">Logged today</h3><ul class="ptb-todo">${A.map((a) => `<li><span><b>${kind(a.k)[1]}</b><small>${a.t ? `${a.t}, ` : ''}${a.min} minutes${a.k === 'calm' ? '' : `, effort ${a.eff} of 10`}</small></span>${btn('del', 'Remove', `data-id="${esc(a.id)}"`)}</li>`).join('')}</ul>` : ''}
+        <h3 class="ptb-day">Add something</h3><form data-submit="ftg-add" class="ptb-form"><div class="ptb-two"><label class="field"><span>What</span><select name="k" data-change="ftg-kind">${KINDS.map(([x, l]) => `<option value="${x}">${l}</option>`).join('')}</select></label><label class="field"><span>Minutes</span><input name="min" inputmode="numeric" required></label><label class="field"><span>How hard, 0 to 10</span><input name="eff" type="number" min="0" max="10" step="1" value="6"></label><label class="field"><span>When</span><input name="t" type="time" value="${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}"></label></div><button class="btn sm">Add</button></form><p class="small">Sleep, wearables, check-ins, tests, work hours, drinks, food, finished tasks and saved workouts count by themselves when Myo has them. Don’t add those twice.</p>`)}
+      ${card('Your last two weeks', `${T.L.some(Boolean) ? `<div class="ftg-w" role="img" aria-label="The lower of the two scores on each of the last 14 days">${T.L.map((x, i) => { const v = x ? Math.min(x.n, x.b) : null, d = new Date(`${back(13 - i, k)}T12:00`); return `<div title="${v == null ? 'No score' : `${v} out of 100`}"><i><em class="${v != null && v < 60 ? 'low' : ''}" style="height:${v == null ? 0 : Math.max(4, v)}%"></em></i><small>${dl[d.getDay()][0]}</small></div>`; }).join('')}</div><p class="small">The lower of your two scores each day. Striped bars are under 60.</p>` : '<p>Your days build up here once Myo has enough to score them.</p>'}
+        ${f.light && f.light >= k ? `<p><b>Lighter week</b> until ${esc(OS.fmtDate(f.light))}: about 40% fewer sets.</p>${btn('lightx', 'End it now')}` : T.light ? `<p><b>${T.n7} of the last 7 days were low.</b> A lighter week may help more than pushing on.</p>${btn('light', 'Make the next 7 days lighter', '', 'btn sm')}` : btn('light', 'Plan a lighter week')}${T.care ? `<p>You’ve been low on ${T.n14} of the last 14 days. If rest isn’t helping, see a clinician: tiredness that lasts has many causes.</p>${OS.views.careplan ? '<a class="btn ghost sm" href="#careplan">Find care</a>' : ''}` : ''}`)}
+      ${card('Automatic changes', `<label class="ptb-ck"><input type="checkbox" data-change="ftg-auto" ${f.auto ? 'checked' : ''}> Ease my session as my day changes</label><p class="small">Myo only eases. It never adds sets or weight, never touches an exercise you’ve started, and you can put the plan back in one tap.</p>`)}
+      <section class="card"><details><summary>How it works, and what it can’t know</summary><ul><li>Two scores start at 100. Each sign takes points off one of them. Under 75 trims, under 60 trims more, under 40 cuts about half the sets.</li><li>A tired body means fewer sets. A tired nervous system means lighter weights and a lower effort limit.</li><li>Nobody can measure central nervous system fatigue at home. This is an estimate from signs that often go with it.</li><li>The points are starting values. They haven’t been tested in a trial or checked against a lab.</li></ul><p class="small">Sources: ${[['how you feel tracks training stress better than most devices', 26423706], ['minutes times effort as a measure of load', 29163016], ['mental fatigue makes exercise feel harder', 19131473], ['and affects endurance more than strength', 28044281], ['short sleep lowers performance', 35708888], ['more weekly sets build more muscle, up to a point', 27433992], ['coaches’ agreement on lighter weeks', 37730925], ['overtraining, and when to see a doctor', 23247672], ['why Myo doesn’t use the acute to chronic ratio', 32502973]].map(([t, i]) => `<a href="https://pubmed.ncbi.nlm.nih.gov/${i}/" target="_blank" rel="noopener">${t}</a>`).join(', ')}.</p></details></section></div>`;
+  }
+  OS.register('fatigue', { title: 'Fatigue manager', icon: 'fatigue', render: view });
+
+  /* ── actions ── */
+  const act = (n, f) => OS.act(`ftg-${n}`, f), edit = (fn, msg) => { const d = read(); fn(d); if (write(shape(d)) && msg) OS.toast(msg); sync(false); OS.render(); };
+  act('feel', (f) => { const E = f.elements; edit((d) => { d.feel[today()] = { push: E.push.value === '' ? null : +E.push.value, sore: E.sore.value === '' ? null : +E.sore.value, ill: E.ill.checked }; }, 'Saved'); });
+  act('add', (f) => { const E = f.elements, m = num(String(E.min.value).replace(',', '.')), k = E.k.value; if (!(m > 0 && m <= 1440)) { OS.toast('Type the minutes as a number.'); E.min.focus(); return; } edit((d) => { d.acts.push({ id: uid(), d: today(), t: E.t.value, k, min: m, eff: k === 'calm' ? 0 : clamp(num(E.eff.value) || 0, 0, 10) }); }, 'Added'); });
+  OS.change('ftg-kind', (el) => { const e = el.form.elements.eff; e.value = kind(el.value)[3]; e.disabled = el.value === 'calm'; });
+  act('del', (el) => edit((d) => { d.acts = d.acts.filter((a) => a.id !== el.dataset.id); }, 'Removed'));
+  act('undo', () => edit((d) => { d.off = today(); d.hand = null; }, 'Your full plan is back for today')); act('redo', () => edit((d) => { d.off = null; if (!d.auto) d.hand = today(); }, 'Eased again')); OS.change('ftg-auto', (el) => edit((d) => { d.auto = el.checked; d.off = null; }, el.checked ? 'Automatic changes are on' : 'Automatic changes are off'));
+  act('apply', () => edit((d) => { d.hand = today(); d.off = null; }, 'Session eased'));
+  act('light', () => edit((d) => { d.light = back(-6); d.off = null; }, 'The next 7 days are lighter')); act('lightx', () => edit((d) => { d.light = null; }, 'Back to your normal plan'));
+  // the session follows the day: brought up to date whenever one of these pages opens, and after every entry here
+  const tick = () => sync(false);
+  if (OS.on) OS.on('route', (n) => { if (['today', 'training', 'fatigue', 'liftcoach'].includes(n)) setTimeout(() => { try { const b = JSON.stringify(OS.state.training.session.exercises.map((e) => !!e.eased)); tick(); if (b !== JSON.stringify(OS.state.training.session.exercises.map((e) => !!e.eased)) && OS.current === n) OS.render(); } catch (e) { if (OS.logError) OS.logError('fatigue', e && e.message, 'sync'); } }, 0); });
+
+  OS.fatigue = { KEY, KINDS, read, shape, loads, signs, plan, ease, restore, sync, trend, banner, today: (s) => { const P = plan(s); return P.state === 'rest' || P.state === 'hold' ? 'rest' : P.state === 'ease' ? 'steady' : P.state === 'go' ? 'go' : null; }, status(s) { const P = plan(s); return [P.state === 'none' ? 'Two quick questions' : P.head, P.state === 'go' ? 'good' : P.state === 'none' || P.state === 'off' ? 'muted' : 'warn']; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — CARE AND COVERAGE: which kind of care fits, how people pay for it, and what's still missing ═══
+   Find care  · the member says what they need; Myo shows the kinds of care that fit, urgent signs first
+   Coverage   · public, private and low-cost routes in the US, chosen from what the member ticks, and a few national systems
+   My care    · eight parts of a complete setup, from a clinician to an emergency card, with what's missing
+   To discuss · things Myo has noticed on this device, as questions for a clinician. Never used to pick insurance
+   Rules: Myo isn't an insurer, broker, agent or medical provider, sells no plan and is paid for no link. Options aren't ranked.
+   Named companies are examples with no partnership. Links carry no information about the member. Health data is never used
+   to suggest, price or rule out coverage. Prices and places are dated, because they change.
+   Privacy: this device only (localStorage "myo-careplan"), in "Download my data", removed by "Delete my data". Never sent to
+   Myo AI. Web only. */
+(function () {
+  'use strict';
+  const { esc, dayKey } = OS, KEY = 'myo-careplan', AS_OF = '30 December 2026', OE = '2027-01-31', safe = (f, d) => { try { const v = f(); return v == null ? d : v; } catch { return d; } }, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const ST = 'Alabama|AL,Alaska|AK,Arizona|AZ,Arkansas|AR,California|CA,Colorado|CO,Connecticut|CT,Delaware|DE,District of Columbia|DC,Florida|FL,Georgia|GA,Hawaii|HI,Idaho|ID,Illinois|IL,Indiana|IN,Iowa|IA,Kansas|KS,Kentucky|KY,Louisiana|LA,Maine|ME,Maryland|MD,Massachusetts|MA,Michigan|MI,Minnesota|MN,Mississippi|MS,Missouri|MO,Montana|MT,Nebraska|NE,Nevada|NV,New Hampshire|NH,New Jersey|NJ,New Mexico|NM,New York|NY,North Carolina|NC,North Dakota|ND,Ohio|OH,Oklahoma|OK,Oregon|OR,Pennsylvania|PA,Rhode Island|RI,South Carolina|SC,South Dakota|SD,Tennessee|TN,Texas|TX,Utah|UT,Vermont|VT,Virginia|VA,Washington|WA,West Virginia|WV,Wisconsin|WI,Wyoming|WY'.split(',').map((x) => x.split('|').reverse());
+  const NEED = [['soon', 'See someone soon'], ['long', 'Manage a long-term condition'], ['mind', 'Get mental health support'], ['guide', 'Get general guidance'], ['cover', 'Find health coverage'], ['cost', 'Get care I can afford']];
+  const FACTS = [['old', 'I’m 65 or older, or get disability benefits'], ['low', 'My household income is low, or just dropped'], ['kids', 'I’m pregnant or have children to cover'], ['job', 'My employer, or my partner’s, offers a plan'], ['lost', 'I lost coverage, moved, married or had a baby in the last 60 days'], ['vet', 'I served in the US military'], ['none', 'I have no coverage now']];
+  // [key, name, group, what it is, when it fits (facts), link, link words]
+  const COVER = [
+    ['medicaid', 'Medicaid and CHIP', 'Public', 'Free or low-cost coverage by income, for children, and in pregnancy. You can apply any day of the year. Rules differ by state.', ['low', 'kids', 'none'], 'https://www.healthcare.gov/medicaid-chip/getting-medicaid-chip/', 'How to apply'],
+    ['medicare', 'Medicare', 'Public', 'Federal coverage at 65, or earlier with some disabilities. Joining late can cost more, so check your dates.', ['old'], 'https://www.medicare.gov/', 'Medicare.gov'],
+    ['va', 'VA health care', 'Public', 'For many people who served. It can work beside other coverage.', ['vet'], 'https://www.va.gov/health-care/', 'VA.gov'],
+    ['market', 'Marketplace plans', 'Private', 'Private plans under the Affordable Care Act. They can’t refuse you or charge more for a health condition, and many people get help with the cost.', ['none', 'lost', 'low', 'kids'], 'https://www.healthcare.gov/see-plans/', 'Compare plans and prices'],
+    ['employer', 'A plan through work', 'Private', 'Often the cheapest private route, because the employer pays part. Ask when you can join and what your share is.', ['job'], '', ''],
+    ['cobra', 'Keep your old work plan (COBRA)', 'Private', 'Lets many people stay on a former employer’s plan for a time, usually at full price. You normally have 60 days to choose.', ['lost'], 'https://www.dol.gov/general/topic/health-plans/cobra', 'Department of Labor'],
+    ['center', 'Community health centers', 'Low cost', 'Clinics that see everyone and set fees by income, with or without insurance.', ['none', 'low'], 'https://findahealthcenter.hrsa.gov/', 'Find one near you']
+  ];
+  const NAT = [['GB', 'NHS', 'https://www.nhs.uk/nhs-services/'], ['IE', 'HSE', 'https://www.hse.ie/'], ['CA', 'your province or territory’s plan', 'https://www.canada.ca/en/health-canada/services/canada-health-care-system.html'], ['AU', 'Medicare', 'https://www.servicesaustralia.gov.au/medicare'], ['NZ', 'Health New Zealand', 'https://www.tewhatuora.govt.nz/'], ['FR', 'Assurance Maladie', 'https://www.ameli.fr/'], ['KR', 'National Health Insurance Service', 'https://www.nhis.or.kr/english/index.do'], ['BR', 'SUS', 'https://www.gov.br/saude/pt-br'], ['IN', 'Ayushman Bharat PM-JAY, for families who qualify', 'https://pmjay.gov.in/']];
+  const VIRT = { tele: ['AZ', 'FL', 'GA', 'NY', 'OH', 'TX'], plan: ['AZ', 'GA', 'OH', 'TX'] };
+  const SUITE = [['pcp', 'A regular clinician', 'Someone who knows your history'], ['virtual', 'A way to be seen quickly', 'Virtual or urgent care, for when it can’t wait but isn’t an emergency'], ['cover', 'Coverage', 'Public, private or a clinic with fees by income'], ['rx', 'Medicines sorted', 'A pharmacy you use, and an up-to-date list'], ['mind', 'Mental health support', 'Someone to call before it gets hard'], ['checks', 'Check-ups up to date', 'Dental, eyes, hearing and screening'], ['em', 'Emergency card', 'Allergies, conditions and who to call'], ['daily', 'Daily guidance', 'Myo: sleep, training, food and your record']];
+  const only = (v, L) => (Array.isArray(v) ? [...new Set(v.filter((x) => L.includes(x)))] : []);
+  function shape(o) { o = o && typeof o === 'object' ? o : {}; return { v: 1, need: only(o.need, NEED.map((x) => x[0])), facts: only(o.facts, FACTS.map((x) => x[0])), st: ST.some((x) => x[0] === o.st) || o.st === 'XX' ? o.st : '', have: only(o.have, SUITE.map((x) => x[0])) }; }
+  const read = () => { try { return shape(JSON.parse(localStorage.getItem(KEY))); } catch { return shape(); } }, U = { tab: 'find' };
+  const edit = (fn, msg) => { const d = read(); fn(d); try { localStorage.setItem(KEY, JSON.stringify(shape(d))); if (msg) OS.toast(msg); } catch { OS.toast('This device is out of room, so that wasn’t saved.'); } OS.render(); };
+  const country = () => safe(() => OS.world.read().home, ''), abroad = (d) => d.st === 'XX' || (!d.st && !!country() && country() !== 'US');
+
+  /* ── choosing. Only what the member ticks counts here, never their health data ── */
+  const covers = (d) => { const hit = COVER.filter((c) => c[4].some((x) => d.facts.includes(x))); return { fit: hit, rest: COVER.filter((c) => !hit.includes(c)) }; };
+  // things already on this device, as questions for a clinician
+  function discuss(s) {
+    const out = [], pz = safe(() => OS.scores(s).markers.filter((x) => x.e.tier === 'danger').map((x) => x.m.name), []), T = safe(() => OS.fatigue.trend(), null), due = safe(() => OS.areas.checkups(s).filter((x) => x.overdue).map((x) => x.label), []);
+    if (pz.length && !s.sample) out.push([`Results Myo has paused plans for: ${pz.slice(0, 4).join(', ')}`, 'What do these mean for me, and should they be repeated?', 'biology']); if (T && T.care) out.push([`Low energy on ${T.n14} of the last 14 days`, 'What could be causing this, and what should we check?', 'fatigue']); if (due.length) out.push([`Check-ups due: ${due.slice(0, 4).join(', ')}`, 'Which of these should I book first?', 'care']);
+    return out;
+  }
+  function suite(s, d) {
+    const auto = { pcp: safe(() => s.care.team.length > 0, false), em: safe(() => { const E = s.emergency || {}; return Object.values(E.id || {}).some((v) => String(v || '').trim()) || !!(E.contacts && E.contacts.length); }, false), daily: true, checks: safe(() => { const L = OS.areas.checkups(s); return L.every((x) => x.last && !x.overdue); }, false) };
+    return SUITE.map(([k, n, t]) => ({ k, n, t, ok: !!auto[k] || d.have.includes(k), auto: !!auto[k] }));
+  }
+
+  /* ── drawing ── */
+  const btn = (a, l, x = '', c = 'btn ghost sm') => `<button type="button" class="${c}" data-act="cov-${a}" ${x}>${l}</button>`, card = (h, b, s = '') => `<section class="card"><div class="card-h"><h2>${h}</h2>${s}</div>${b}</section>`, ext = (u, l, c = 'btn ghost sm') => `<a class="${c}" href="${u}" target="_blank" rel="noopener noreferrer">${l}</a>`, tick = (n, L, v) => L.map(([k, t]) => `<label class="ptb-ck"><input type="checkbox" name="${n}_${k}" ${v.includes(k) ? 'checked' : ''}> ${t}</label>`).join('');
+  const place = (d) => `<label class="field"><span>Where do you live?</span><select name="st"><option value="">Choose</option>${ST.map(([k, n]) => `<option value="${k}" ${d.st === k ? 'selected' : ''}>${n}</option>`).join('')}<option value="XX" ${d.st === 'XX' ? 'selected' : ''}>Outside the US</option></select></label>`;
+  const em = () => safe(() => OS.emergency.guessNumber(), '911');
+  const urgent = () => `<section class="card cov-em"><p><b>Call ${esc(em())} now for:</b> chest pain, trouble breathing, a drooping face or weak arm, heavy bleeding, fainting, a severe allergic reaction, or if you might hurt yourself or someone else.</p><div class="row"><a class="btn sm" href="tel:${esc(em())}">Call ${esc(em())}</a>${em() === '911' ? '<a class="btn ghost sm" href="tel:988">Call or text 988</a>' : ''}<a class="btn ghost sm" href="#emergency">Emergency page</a></div></section>`;
+  const row = (n, t, x = '') => `<li><span><b>${n}</b><small>${t}</small></span>${x}</li>`;
+  function antidote(d, what) {
+    const T = VIRT.tele.includes(d.st), P = VIRT.plan.includes(d.st); if (what === 'tele' ? !T : !P) return '';
+    return what === 'tele' ? row('Antidote Health, virtual visits', `One example in your state. Virtual primary, urgent and mental health care without insurance. It listed $49 a visit, or monthly plans from $49, on ${AS_OF}. Check the price first.`, ext('https://www.antidotehealth.com/telehealth/pricing', 'See prices')) : row('Antidote Health, insurance plans', `One example of a Marketplace insurer. For 2027 it lists plans in some counties of Arizona, Georgia, Ohio and Texas. Compare it with every other plan for your address on HealthCare.gov.`, ext('https://www.antidotehealth.com/insurance/insurance-plans-offered', 'See its plans'));
+  }
+  const plain = '<p class="small">Myo isn’t affiliated with any company named here, isn’t paid for links, and sends them nothing about you.</p>';
+  function findTab(s, d) {
+    const n = d.need, any = n.length, L = []; const add = (h, b) => L.push(card(h, b));
+    if (n.includes('soon')) add('See someone soon', `<ul class="ptb-todo">${row('Your own clinic', 'Call first. Many keep same-day slots, and they know your history.', OS.views.care ? '<a class="btn ghost sm" href="#care">Care team</a>' : '')}${row('A virtual visit', 'Good for colds, rashes, simple infections, refills and follow-ups. Not for anything that needs hands-on care or a scan. Your insurer may offer one free.')}${antidote(d, 'tele')}${row('Urgent care or a walk-in clinic', 'Good for sprains, small cuts, fevers and tests the same day.')}</ul>${plain}`);
+    if (n.includes('long')) add('Manage a long-term condition', `<ul class="ptb-todo">${row('One regular clinician', 'The same person over time, with a plan for checks and medicines.')}${row('Bring your own record', 'Myo can print your results, medicines and questions on one sheet.', OS.views.care ? '<a class="btn ghost sm" href="#care">Visit prep</a>' : '')}${n.includes('soon') ? '' : antidote(d, 'tele')}</ul>${plain}`);
+    if (n.includes('mind')) add('Mental health support', `<ul class="ptb-todo">${abroad(d) ? row('Your doctor or national health line', 'They can point you to local support.') : row('988 Suicide & Crisis Lifeline', 'Call or text 988, any time, free. You don’t have to be suicidal to call.', '<a class="btn ghost sm" href="tel:988">Call 988</a>') + row('SAMHSA treatment locator', 'Search for mental health and substance use care near you.', ext('https://www.samhsa.gov/find-help', 'Open'))}${row('Self-checks in Myo', 'Short questionnaires you can take to a clinician. They don’t diagnose.', OS.views.mind ? '<a class="btn ghost sm" href="#mind">Mind</a>' : '')}</ul>`);
+    if (n.includes('guide')) { const Q = discuss(s); add('General guidance', `<p>Myo can guide sleep, training, food and habits. It can’t examine you, diagnose or prescribe.</p>${Q.length ? `<h3 class="ptb-day">Worth raising with a clinician</h3><ul class="ptb-todo">${Q.map(([a, q, go]) => row(esc(a), `Ask: “${q}”`, OS.views[go] ? `<a class="btn ghost sm" href="#${go}">Open</a>` : '')).join('')}</ul><p class="small">From your own data on this device. Myo doesn’t use it to suggest coverage.</p>` : ''}`); }
+    if (n.includes('cost') && !abroad(d)) add('Care you can afford', `<ul class="ptb-todo">${row('Community health centers', 'They see everyone and set fees by income.', ext('https://findahealthcenter.hrsa.gov/', 'Find one'))}${row('Medicaid and CHIP', 'Apply any day of the year.', ext('https://www.healthcare.gov/medicaid-chip/getting-medicaid-chip/', 'How to apply'))}${row('Ask for a price first', 'If you’re uninsured or paying yourself, US providers must give you a good-faith estimate for scheduled care.', ext('https://www.cms.gov/medical-bill-rights', 'Your rights'))}</ul>`);
+    if (n.includes('cover') || (n.includes('cost') && abroad(d))) add('Coverage', `<p>Answer a few questions to see which routes could fit.</p>${btn('tab', 'Go to Coverage', 'data-t="cover"', 'btn sm')}`);
+    if (any && more().length) L.unshift(card('Get it moving', `<p>Myo can turn this into dated steps, with words for each call and a plan B.</p>${btn('tab', 'Make my plan', 'data-t="plan"', 'btn sm')}`));
+    return `${urgent()}${card('What do you need?', `<form data-submit="cov-need" class="ptb-form">${place(d)}${tick('n', NEED, d.need)}<button class="btn sm">Show my options</button></form>`)}${any ? L.join('') : ''}`;
+  }
+  function coverTab(d) {
+    if (abroad(d)) { const c = country(), N = NAT.find((x) => x[0] === c); return `${card('Coverage where you live', `${N ? `<ul class="ptb-todo">${row(esc(N[1]), 'The official site explains who is covered and how to register.', ext(N[2], 'Official site'))}</ul>` : '<p>Many countries run a public health system or national insurance. Your health ministry’s site says who qualifies and how to join. Private insurance usually adds to it.</p>'}<ul><li>Ask whether visitors, students and new residents are covered, and from when.</li><li>Keep proof of coverage with your ID.</li></ul>${N ? '' : `<p class="small">Myo has direct links for ${NAT.length} countries so far. ${OS.views.world ? 'Set yours in the <a href="#world">World library</a>.' : ''}</p>`}`)}${card('Not outside the US?', `<form data-submit="cov-place" class="ptb-form">${place(d)}<button class="btn sm">Save</button></form>`)}`; }
+    const C = covers(d), item = (c) => row(`${c[1]} <span class="chip">${c[2]}</span>`, c[3], c[5] ? ext(c[5], c[6]) : '');
+    return `${dayKey() <= OE ? `<p class="banner">Open enrollment for 2027 Marketplace plans ends January 31 on HealthCare.gov. Some states set their own dates${d.st === 'GA' ? ', and Georgia’s may be January 15' : ''}. Medicaid and CHIP are open all year.</p>` : '<p class="banner">Open enrollment for 2027 has ended in most states. After a life change you may still have 60 days to join. Medicaid and CHIP are open all year.</p>'}
+      ${card('What’s true for you?', `<form data-submit="cov-facts" class="ptb-form">${place(d)}${tick('f', FACTS, d.facts)}<button class="btn sm">Show routes</button></form><p class="small">Kept on this device. Please don’t enter health conditions: they don’t affect these routes.</p>`)}
+      ${d.facts.length ? card('Routes to check', `<ul class="ptb-todo">${C.fit.map(item).join('')}${C.fit.some((c) => c[0] === 'market') ? antidote(d, 'plan') : ''}</ul><p class="small">Not in order, and not a decision on whether you qualify. Only the program or insurer can tell you that.</p>${plain}`) : ''}
+      ${card(d.facts.length ? 'Other routes' : 'All routes in the US', `<ul class="ptb-todo">${(d.facts.length ? C.rest : COVER).map(item).join('')}</ul><p class="small">The US has no single universal plan, so people combine these.</p>`)}
+      ${card('Before you sign', `<ul><li><b>Total cost:</b> the monthly premium, the deductible, and the most you could pay in a year.</li><li><b>Your people:</b> are your clinicians, hospital and medicines covered?</li><li><b>The type:</b> short-term, fixed-payment and sharing plans can refuse conditions the Affordable Care Act covers.</li><li><b>Free help:</b> licensed local helpers can go through it with you. ${ext('https://localhelp.healthcare.gov/', 'Find local help', 'link small')}</li></ul>`)}`;
+  }
+  function suiteTab(s, d) {
+    const L = suite(s, d), n = L.filter((x) => x.ok).length, GO = { pcp: 'care', rx: 'meds', em: 'emergency', checks: 'care', mind: 'mind', daily: 'today' };
+    return card('Your care setup', `<p><b class="num">${n} of ${L.length}</b> in place.</p><ul class="ptb-todo cov-s">${L.map((x) => `<li><span><b>${x.ok ? '✓ ' : ''}${x.n}</b><small>${x.t}</small></span><span class="row">${x.auto ? '<span class="chip">In Myo</span>' : btn('have', x.ok ? 'Not any more' : 'I have this', `data-k="${x.k}"`)}${has(GO, x.k) && OS.views[GO[x.k]] ? `<a class="btn ghost sm" href="#${GO[x.k]}">Open</a>` : x.k === 'cover' ? btn('tab', 'Find', 'data-t="cover"') : x.k === 'virtual' ? btn('tab', 'Find', 'data-t="find"') : ''}</span></li>`).join('')}</ul><p class="small">Myo keeps this together. Licensed clinicians and insurers provide the care and the coverage.</p>`);
+  }
+  // js/careflow.js adds My plan, Claims and letters, and Paperwork
+  const BASE = [['find', 'Find care', (s, d) => findTab(s, d)], ['cover', 'Coverage', (s, d) => coverTab(d)], ['suite', 'My care setup', (s, d) => suiteTab(s, d)]], more = () => (OS.careplan && OS.careplan.more) || [], tabs = () => { const M = Object.fromEntries(more().map((x) => [x[0], [x[0], x[1], (s, d) => x[2](d)]])); return [BASE[0], M.plan, BASE[1], M.papers, M.claims, BASE[2]].filter(Boolean); };
+  OS.register('careplan', { title: 'Care and coverage', icon: 'careplan', render(s) { const d = read(); return `${OS.ui.head('Care', 'Care and coverage', 'Find the kind of care that fits, how to pay for it, and what’s still missing.')}<div class="cel ptb cov"><div class="seg kt-tabs" role="tablist" aria-label="Care and coverage">${tabs().map(([k, l]) => `<button role="tab" aria-selected="${U.tab === k}" class="${U.tab === k ? 'on' : ''}" data-act="cov-tab" data-t="${k}">${l}</button>`).join('')}</div>${(tabs().find((x) => x[0] === U.tab) || BASE[0])[2](s, d)}<p class="small">Myo isn’t an insurer, insurance agent or medical provider. This is general information, checked ${AS_OF}, not advice about a plan or a diagnosis.</p></div>`; } });
+
+  const act = (n, f) => OS.act(`cov-${n}`, f), got = (f, p, L) => L.map((x) => x[0]).filter((k) => f.elements[`${p}_${k}`] && f.elements[`${p}_${k}`].checked);
+  act('tab', (el) => { U.tab = tabs().some(([k]) => k === el.dataset.t) ? el.dataset.t : 'find'; OS.render(); window.scrollTo({ top: 0 }); });
+  act('need', (f) => edit((d) => { d.need = got(f, 'n', NEED); d.st = f.elements.st.value; })); act('facts', (f) => edit((d) => { d.facts = got(f, 'f', FACTS); d.st = f.elements.st.value; })); act('place', (f) => edit((d) => { d.st = f.elements.st.value; }, 'Saved'));
+  act('have', (el) => edit((d) => { const k = el.dataset.k; d.have = d.have.includes(k) ? d.have.filter((x) => x !== k) : d.have.concat(k); }));
+  OS.careplan = { KEY, read, shape, covers, discuss, suite, COVER, FACTS, NEED, VIRT, state: U, status(s) { const L = suite(s, read()); return [`${L.filter((x) => x.ok).length} of ${L.length} parts of your care in place`, 'muted']; } };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — CARE PLANS: the steps to being seen soon, with coverage paperwork running beside them ═══
+   My plan  · from what the member needs, how soon, their coverage and what gets in the way: dated steps, words for each call,
+              and a plan B when the first date offered is too late. Being seen never waits for insurance
+   Claims   · what was sent, what was decided, and the next legal date for private plans, with a letter for each stage.
+              Medicare, Medicaid and others use the date on the member's own notice
+   Paperwork· what to gather for a coverage application, and the last day to apply after a life change
+   These tabs sit inside Care and coverage (js/careplan.js). They cover how to get care, never what treatment to have. Emergency
+   words stop a plan before it starts. Myo drafts and tracks; the member sends. It never applies, files, enrolls, books or
+   contacts anyone, and it asks for no member, policy or Social Security number: letters leave blanks for those.
+   Dates: HealthCare.gov and CMS, read 30 December 2026. General information, not legal or medical advice.
+   Privacy: this device only (localStorage "myo-careflow"), in "Download my data", removed by "Delete my data". Never sent to
+   Myo AI. Web only. */
+(function () {
+  'use strict';
+  const { esc, dayKey, addDays, uid } = OS, KEY = 'myo-careflow', today = () => dayKey(), at = (k) => new Date(`${k}T12:00`), plus = (k, n) => dayKey(addDays(at(k), n)), gap = (a, b) => Math.round((at(b) - at(a)) / 864e5), isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(at(v).getTime());
+  const months = (k, n) => { const d = at(k), t = new Date(d.getFullYear(), d.getMonth() + n, 1, 12); t.setDate(Math.min(d.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); return dayKey(t); };
+  // long numbers are masked, so an ID typed by habit isn't kept
+  const txt = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\d[\d -]{6,}\d/g, '[number removed]').replace(/\s+/g, ' ').trim().slice(0, n), fd = (d) => OS.fmtDate(d), one = (v, L, d) => (L.some((x) => x[0] === v) ? v : d), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const KIND = [['symptom', 'Something new is wrong'], ['condition', 'A condition I already have'], ['refill', 'A medicine I’m running out of'], ['test', 'A test, specialist or procedure'], ['mind', 'My mental health'], ['check', 'A check-up or screening']];
+  const WHEN = [['now', 'Today'], ['days', 'Within a few days'], ['plan', 'In the next month or so']], TARGET = { now: 0, days: 3, plan: 30 };
+  const COV = [['private', 'Private insurance'], ['medicare', 'Medicare'], ['medicaid', 'Medicaid or CHIP'], ['va', 'VA'], ['other', 'A national system, or something else'], ['none', 'None right now']];
+  const BAR = [['lang', 'I’d like an interpreter'], ['ride', 'Getting there is hard'], ['cost', 'I’m worried about the cost'], ['time', 'I can’t get time off']];
+  const DOCS = [['who', 'Names and birth dates for everyone applying'], ['ssn', 'Social Security numbers, or immigration documents, for those who have them'], ['income', 'Proof of income: pay stubs, a W-2 or last year’s tax return'], ['job', 'Details of any health plan offered at work'], ['now', 'Papers for any coverage you have now'], ['event', 'Proof of a life change: a loss of coverage letter, lease, marriage or birth record'], ['meds', 'Your clinicians and medicines, to check each plan covers them']];
+  const EVENT = [['lost', 'I lost job or other coverage', 60], ['lostmed', 'I lost Medicaid or CHIP', 90], ['marry', 'I got married', 60], ['baby', 'I had or adopted a baby', 60], ['move', 'I moved to a new ZIP code or county', 60]];
+
+  /* ── the plan ── */
+  function build(o, start = today()) {
+    const S = [], T = TARGET[o.when], fast = o.when !== 'plan', day = (n) => plus(start, n), add = (k, side, by, t, d, x = {}) => S.push({ k, side, by: day(by), t, d, ...x }), it = o.what || { symptom: 'a new problem', condition: 'my condition', refill: 'my medicine', test: 'a test my clinician ordered', mind: 'my mental health', check: 'a check-up' }[o.kind], soon = o.when === 'now' ? 'today' : o.when === 'days' ? 'in the next few days' : 'this month', bar = o.bar || [], US = !o.abroad;
+    const lang = bar.includes('lang') ? ' I’d like an interpreter, please.' : '';
+    // being seen
+    if (o.kind === 'refill') {
+      add('rx', 'care', 0, 'Call your pharmacy', 'Ask what they can do today. Some can give a short emergency supply or contact your prescriber.', { say: `Hello, I’m running out of ${it}. Do I have refills left? If not, can you contact my prescriber today, or give me a short supply until they answer?${lang}` });
+      add('call', 'care', fast ? 0 : 2, o.clin ? 'Message or call your prescriber’s office' : 'Book the soonest virtual or in-person visit', 'Say how many days you have left. Don’t stop, skip or stretch a prescribed medicine on your own.', { say: `Hello, I have [number] days left of ${it}. Can you send a refill today, or tell me what you need from me first?${lang}` });
+    } else if (o.clin) add('call', 'care', 0, 'Call your clinician’s office', 'Ask for the soonest slot of any kind, and for a nurse to call back.', { say: `Hello, I’d like to be seen ${soon} about ${it}. What is your soonest visit, in person or by video, with anyone on the team? If that’s too late, can a nurse call me today? Please put me on the cancellation list.${lang}` });
+    else add('call', 'care', 0, 'Call two places and take the earliest', o.cover === 'none' && US ? 'Try a community health center, which sets fees by income, and one virtual visit service.' : 'Try one clinic that takes your coverage and one virtual visit service.', { say: `Hello, I’m a new patient and I’d like to be seen ${soon} about ${it}. What is your soonest visit, in person or by video? What would I pay?${o.cover === 'none' ? ' I don’t have insurance. Do you set fees by income?' : ' Do you take my coverage?'}${lang}`, link: o.cover === 'none' && US ? ['https://findahealthcenter.hrsa.gov/', 'Find a health center'] : null });
+    if (o.kind === 'test') { add('order', 'care', 1, 'Ask the office to send the order and any approval request', 'Ask who sends it, when, and for a copy. If waiting could harm you, ask your clinician whether it should be marked urgent.', { say: `Hello, I’m calling about ${it}. Has the order been sent? Does it need approval first, and when will you send that? Could my clinician say if it should be marked urgent?${lang}`, letter: 'approve' }); add('slot', 'care', 2, 'Book the date while approval is pending', 'Ask what happens if approval comes late, and join the cancellation list.'); }
+    if (o.kind === 'mind') add('mind', 'care', 0, 'Know who to call if it gets worse', US ? 'Call or text 988 any time. It’s free, and you don’t have to be suicidal.' : 'Find your national crisis line now, before you need it.', US ? { link: ['tel:988', 'Call 988'] } : {});
+    add('ready', 'care', Math.max(0, Math.min(T, 2)), 'Get your page ready', 'What changed and when, your medicines and allergies, and your top three questions.', { go: 'care' });
+    if (bar.includes('lang')) add('lang', 'care', Math.min(T, 1), 'Confirm the interpreter', 'Ask for a professional one, and who is providing them.', { go: 'world' }); if (bar.includes('ride')) add('ride', 'care', Math.min(T, 1), 'Sort out the journey', o.cover === 'medicaid' ? 'Medicaid covers rides to appointments for many people. Call the number on your card, often a few days ahead.' : 'Ask for a video visit first. If you have to go in, ask the clinic about ride help.'); if (bar.includes('time')) add('time', 'care', Math.min(T, 1), 'Ask for hours that work', 'Early, late, weekend or video. Ask for a note for work if you need one.');
+    // paying for it, alongside
+    if (o.cover === 'none' && US) { add('nowait', 'cover', 0, 'Don’t wait for insurance to be seen', 'Go ahead with the visit. Coverage can catch up.'); add('apply', 'cover', fast ? 1 : 3, 'Apply for coverage', 'One application checks Medicaid, CHIP and Marketplace plans. Medicaid and CHIP are open all year.', { link: ['https://www.healthcare.gov/get-coverage/', 'HealthCare.gov'], tab: 'papers' }); }
+    if (o.cover === 'private') add('plan', 'cover', fast ? 0 : 2, 'Call the number on your insurance card', 'Write down the name, time and reference number.', { say: `Hello, I need ${it}. Is the place I’m going in my network? Does this need approval first, and has it been requested? What will I pay? Please give me a reference number for this call.` }); if (['medicare', 'medicaid', 'va'].includes(o.cover)) add('plan', 'cover', fast ? 0 : 2, 'Check it’s covered', 'Call the number on your card. Ask if the place takes your coverage and if approval is needed.', { say: `Hello, I need ${it}. Does this place take my coverage? Is a referral or approval needed, and what will I pay? Please give me a reference number for this call.` });
+    if (o.cover === 'other') add('plan', 'cover', fast ? 0 : 2, 'Check you’re registered', 'Ask whether you’re registered with this service, whether you need a referral, and what you pay.', { say: `Hello, I need ${it}. Am I registered here? Do I need a referral first, and is there anything to pay?` });
+    if (o.cover === 'none' && !US) add('plan', 'cover', 0, 'Don’t wait for coverage to be seen', 'Ask what care costs without coverage, and whether you qualify for the public system.');
+    if (US && (bar.includes('cost') || o.cover === 'none') && o.when !== 'now') add('price', 'cover', 1, 'Ask for a written price', 'If you aren’t using insurance and book at least 3 business days ahead, US providers must give you a good faith estimate.', { letter: 'price' }); else if (bar.includes('cost')) add('price', 'cover', 0, 'Ask about cost before you go', 'Ask for the price, a payment plan, and any help with fees by income.');
+    // afterwards
+    const v = Math.max(T, 0); add('after', 'care', v + 1, 'Write down what happens next', 'The plan in your own words, who does what, by when, and what would mean calling sooner.'); if (o.kind === 'test' || o.kind === 'symptom') add('result', 'care', v + 7, 'Chase any results', 'Don’t assume no news is good news. Call and ask.', { say: `Hello, I’m calling for the results of ${it}. Are they back, what do they mean, and is there a next step?${lang}` });
+    return S.sort((a, b) => a.by.localeCompare(b.by));   // steps for the same day keep the order above
+  }
+  const target = (p) => plus(p.start, TARGET[p.when]);
+  // offered a date later than needed: what to try next
+  function planB(p) {
+    if (!isDay(p.offer) || p.offer <= target(p)) return null; const L = []; if (p.kind === 'mind') L.push('Ask your coverage for in-network video therapy, and your clinician for support until then.'); if (p.kind === 'refill') L.push('Ask the pharmacist to call the prescriber while you wait, or see an urgent care or virtual clinician for a short refill.');
+    if (['symptom', 'condition'].includes(p.kind)) L.push(p.when === 'now' ? 'Go to an urgent care or walk-in clinic today.' : 'Book a virtual visit now and keep the later date too.'); if (p.kind === 'test') L.push('Ask for other places that do it, further away if you can travel, and move the order there.', 'Ask your clinician whether waiting is safe. If it isn’t, they can ask for a faster decision.');
+    L.push('Call back when the office opens and ask about cancellations.'); if (p.cover === 'private') L.push('Ask your insurer to find you an in-network visit sooner. Many have a team for this.'); L.push('If you get worse, don’t wait for the date. Call back, or use the emergency number.'); return L;
+  }
+
+  /* ── claims: the next date, for private plans, from HealthCare.gov ── */
+  const STAGE = [['sent', 'Sent, waiting'], ['denied', 'Turned down'], ['appeal', 'Appeal sent'], ['final', 'Appeal turned down'], ['done', 'Approved or settled']];
+  function due(c) {
+    if (c.stage === 'done') return null; const d = c.date; if (c.cover !== 'private') return isDay(c.by) ? { on: c.by, t: 'The date on your notice', who: 'you' } : { on: null, t: 'Use the date on your notice. This coverage has its own rules.', who: 'you' };
+    if (c.stage === 'sent') return { on: plus(d, c.urgent ? 3 : c.type === 'pre' ? 15 : 30), t: 'Your plan should answer by', who: 'plan' }; if (c.stage === 'denied') return { on: plus(d, 180), t: 'Send your appeal by', who: 'you' }; if (c.stage === 'appeal') return { on: plus(d, c.urgent ? 3 : c.type === 'pre' ? 30 : 60), t: 'Your plan should decide by', who: 'plan' }; return { on: months(d, 4), t: 'Ask for an outside review by', who: 'you' };
+  }
+  const LET = {
+    approve: ['Ask the office to request approval', (x) => `To the office of [clinician]\n\nMy name is [name], date of birth [date].\n\nPlease send the order and any approval request for ${x.what || '[test or procedure]'} to my insurer, and send me a copy.\n\nPlease tell me:\n- the date it was sent, and to whom\n- the reference number\n- whether my clinician thinks it should be marked urgent, and why\n\nYou can reach me at [phone or email].\n\nThank you,\n[name]`],
+    status: ['Ask your insurer where it stands', (x) => `To [insurer]\n\nMember: [name], member ID [on your card]\nClaim or reference number: [number]\n\nI’m asking about ${x.what || '[service]'}, sent on ${x.date ? fd(x.date) : '[date]'}.\n\nPlease tell me in writing whether you have everything you need, what is missing, and the date you will decide.\n\nThank you,\n[name]\n[phone or email]`],
+    appeal: ['Appeal a refusal', (x) => `To [insurer], Appeals\n\nMember: [name], member ID [on your card]\nClaim number: [number]\nDate of your refusal: ${x.date ? fd(x.date) : '[date]'}\n\nI am appealing your decision not to cover ${x.what || '[service]'}.\n\nThe reason you gave was: [copy it from the letter]\n\nI believe it should be covered because: [your reasons]. A letter from my clinician is attached.\n\n${x.urgent ? 'This is urgent. My clinician says waiting could seriously harm my health. Please decide within 72 hours.\n\n' : ''}Please send me your decision in writing, and copies of the documents, rules and medical criteria you used.\n\nSincerely,\n[name]\n[address, phone or email]\n\nAttached: the refusal, my clinician’s letter, [other papers]`],
+    review: ['Ask for an outside review', (x) => `To [the reviewer named in your final refusal]\n\nMember: [name], member ID [on your card]\nInsurer: [name]\nClaim number: [number]\nDate of the final refusal: ${x.date ? fd(x.date) : '[date]'}\n\nI am asking for an external review of the decision not to cover ${x.what || '[service]'}.\n\n${x.urgent ? 'Please treat this as expedited. My clinician says waiting could seriously harm my health.\n\n' : ''}Attached: the refusal, the final appeal decision and my clinician’s letter.\n\nSincerely,\n[name]\n[address, phone or email]`],
+    price: ['Ask for a good faith estimate', (x) => `To [provider]\n\nI plan to pay for this care myself, without using insurance.\n\nPlease send me a written good faith estimate for ${x.what || '[service]'} on [date], with each item, its code and its price, and the names of anyone who will bill me separately.\n\nPlease also tell me about discounts, fees by income and payment plans.\n\nThank you,\n[name]\n[phone or email]`],
+    records: ['Ask for your records', (x) => `To [clinic or hospital], Medical Records\n\nPatient: [name], date of birth [date]\n\nUnder the HIPAA right of access, please send me an electronic copy of my records${x.what ? ` about ${x.what}` : ''} from [date] to [date], including notes, test results, images and bills.\n\nPlease send them to [email or portal].\n\nThank you,\n[name, signature and date]`]
+  };
+  const LK = Object.keys(LET).map((k) => [k, LET[k][0]]), letter = (k, x = {}) => (has(LET, k) ? LET[k][1](x) : ''), forStage = { sent: 'status', denied: 'appeal', appeal: 'status', final: 'review' };
+
+  function shape(o) {
+    o = o && typeof o === 'object' ? o : {}; const plans = (Array.isArray(o.plans) ? o.plans : []).filter((p) => p && isDay(p.start)).slice(-30).map((p) => ({ id: String(p.id || uid()), start: p.start, what: txt(p.what, 120), kind: one(p.kind, KIND, 'symptom'), when: one(p.when, WHEN, 'days'), cover: one(p.cover, COV, 'other'), clin: !!p.clin, abroad: !!p.abroad, bar: (Array.isArray(p.bar) ? p.bar : []).filter((x) => BAR.some((b) => b[0] === x)), done: (Array.isArray(p.done) ? p.done : []).filter((x) => typeof x === 'string').slice(0, 40), offer: isDay(p.offer) ? p.offer : null, seen: isDay(p.seen) ? p.seen : null }));
+    return { v: 1, plans, claims: (Array.isArray(o.claims) ? o.claims : []).filter((c) => c && isDay(c.date)).slice(-100).map((c) => ({ id: String(c.id || uid()), what: txt(c.what, 120), type: c.type === 'post' ? 'post' : 'pre', cover: c.cover === 'private' ? 'private' : 'other', urgent: !!c.urgent, stage: one(c.stage, STAGE, 'sent'), date: c.date, by: isDay(c.by) ? c.by : null })), docs: (Array.isArray(o.docs) ? o.docs : []).filter((x) => DOCS.some((d) => d[0] === x)), ev: EVENT.some((e) => e[0] === o.ev) ? o.ev : '', evd: isDay(o.evd) ? o.evd : null };
+  }
+  const read = () => { try { return shape(JSON.parse(localStorage.getItem(KEY))); } catch { return shape(); } }, U = { stop: '', open: '', let: null };
+  const edit = (fn, msg) => { const d = read(); fn(d); try { localStorage.setItem(KEY, JSON.stringify(shape(d))); if (msg) OS.toast(msg); } catch { OS.toast('This device is out of room, so that wasn’t saved.'); } OS.render(); };
+
+  /* ── drawing ── */
+  const btn = (a, l, x = '', c = 'btn ghost sm') => `<button type="button" class="${c}" data-act="cfl-${a}" ${x}>${l}</button>`, card = (h, b, s = '') => `<section class="card"><div class="card-h"><h2>${h}</h2>${s}</div>${b}</section>`, opts = (L, v, first) => (first ? `<option value="">${first}</option>` : '') + L.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join(''), dl = (k) => { const n = gap(today(), k); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? `was due ${fd(k)}` : `by ${fd(k)}`; };
+  const letterBox = () => { const L = U.let; if (!L) return ''; return `<section class="card" id="cfl-let"><div class="card-h"><h2>${LET[L.k][0]}</h2></div><label class="field"><span>Fill in the [brackets] before you send it</span><textarea id="cfl-text" rows="16">${esc(letter(L.k, L.x))}</textarea></label><div class="row">${btn('copy', 'Copy', '', 'btn sm')}${btn('save', 'Download')}${btn('letx', 'Close')}</div><p class="small">What you type here isn’t saved. Send copies, and keep the originals.</p></section>`; };
+  function stepRow(p, s) {
+    const on = p.done.includes(s.k), x = `data-id="${esc(p.id)}" data-k="${s.k}"`;
+    return `<li class="${on ? 'on' : ''}"><button type="button" class="sx-tick ${on ? 'on' : ''}" data-act="cfl-tick" ${x} aria-pressed="${on}" aria-label="${on ? 'Not done' : 'Done'}: ${esc(s.t)}">${OS.icon('check', 14)}</button><div class="unl-b"><b>${esc(s.t)}</b><small>${on ? 'Done' : esc(dl(s.by).replace(/^./, (c) => c.toUpperCase()))}</small>${on ? '' : `<p class="small">${esc(s.d)}</p>${s.say ? `<details><summary>What to say</summary><p class="cfl-say">${esc(s.say)}</p>${btn('say', 'Copy these words', x)}</details>` : ''}<div class="row">${s.link ? `<a class="btn ghost sm" href="${s.link[0]}" ${s.link[0].startsWith('https') ? 'target="_blank" rel="noopener noreferrer"' : ''}>${s.link[1]}</a>` : ''}${s.letter ? btn('let', 'Write the letter', `data-l="${s.letter}" data-w="${esc(p.what)}"`) : ''}${s.tab ? `<button type="button" class="btn ghost sm" data-act="cov-tab" data-t="${s.tab}">Get papers ready</button>` : ''}${s.go && OS.views[s.go] ? `<a class="btn ghost sm" href="#${s.go}">Open</a>` : ''}</div>`}</div></li>`;
+  }
+  function planView(p) {
+    const S = build(p, p.start), B = planB(p), left = S.filter((s) => !p.done.includes(s.k)), id = `data-id="${esc(p.id)}"`, sec = (side, h) => { const L = S.filter((s) => s.side === side); return L.length ? `<h3 class="ptb-day">${h}</h3><ul class="unl-l">${L.map((s) => stepRow(p, s)).join('')}</ul>` : ''; }, name = p.what || KIND.find((k) => k[0] === p.kind)[1];
+    if (p.seen) return card(esc(name), `<p><b>Seen ${gap(p.start, p.seen) <= 0 ? 'the same day' : `after ${gap(p.start, p.seen)} day${gap(p.start, p.seen) === 1 ? '' : 's'}`}.</b></p><ul class="unl-l">${S.filter((s) => ['after', 'result'].includes(s.k)).map((s) => stepRow(p, s)).join('')}</ul><div class="row">${btn('unseen', 'Not seen yet', id)}${btn('del', 'Remove', id)}</div>`);
+    return card(esc(name), `<p>Aim to be seen <b>${p.when === 'now' ? 'today' : `by ${fd(target(p))}`}</b>. ${left.length ? `Next: ${esc(left[0].t.toLowerCase())}.` : 'Every step is done.'}</p>${gap(target(p), today()) > 0 ? '<p class="banner">You’ve waited longer than you wanted. Call again today, and use plan B below.</p>' : ''}
+      ${sec('care', 'Being seen')}${sec('cover', 'Paying for it, at the same time')}
+      <h3 class="ptb-day">The soonest date I was offered</h3><form data-submit="cfl-offer" ${id} class="ptb-form row"><label class="field"><span>Date</span><input type="date" name="d" value="${p.offer || ''}"></label><button class="btn sm">Save</button></form>${B || gap(target(p), today()) > 0 ? `<h3 class="ptb-day">Plan B: ${B ? 'that’s later than you need' : 'be seen sooner'}</h3><ul>${(B || planB({ ...p, offer: plus(target(p), 1) })).map((x) => `<li>${x}</li>`).join('')}</ul>` : p.offer ? '<p>That works. Take it, and stay on the cancellation list.</p>' : ''}
+      <div class="row">${btn('seen', 'I’ve been seen', id, 'btn sm')}${OS.secretary && OS.secretary.edit ? btn('tasks', 'Add steps to my tasks', id) : ''}${btn('del', 'Remove', id)}</div>`);
+  }
+  function planTab(d) {
+    const D = read(), P = D.plans.slice().reverse(), open = P.filter((p) => !p.seen), abroad = d.st === 'XX';
+    return `${U.stop ? `<section class="card cov-em" role="alert"><p><b>${esc(U.stop)}</b></p><p class="small">Myo didn’t make a plan, because this shouldn’t wait for one.</p>${btn('stopx', 'Close')}</section>` : ''}${letterBox()}${open.map(planView).join('')}
+      ${open.length && U.open !== 'new' ? btn('new', 'Start another plan') : card('Make a plan to be seen', `<form data-submit="cfl-make" class="ptb-form"><label class="field"><span>What do you need care for?</span><input name="what" maxlength="120" placeholder="Knee pain since Monday"></label><div class="ptb-two"><label class="field"><span>Which fits best?</span><select name="kind">${opts(KIND)}</select></label><label class="field"><span>How soon do you need it?</span><select name="when">${opts(WHEN, 'days')}</select></label><label class="field"><span>Your coverage</span><select name="cover">${opts(COV, abroad ? 'other' : 'private')}</select></label></div><label class="ptb-ck"><input type="checkbox" name="clin"> I have a regular clinician</label>${BAR.map(([k, t]) => `<label class="ptb-ck"><input type="checkbox" name="b_${k}"> ${t}</label>`).join('')}<label class="ptb-ck"><input type="checkbox" name="safe" required> None of these is happening now: chest pain, trouble breathing, a drooping face or weak arm, heavy bleeding, fainting, a severe allergic reaction, or thoughts of hurting myself or someone else</label><button class="btn">Make my plan</button></form><p class="small">A plan covers how to get care, not what treatment to have. Not sure how soon? Call a nurse line or your clinic and ask.</p>`)}
+      ${P.some((p) => p.seen) ? card('Finished', P.filter((p) => p.seen).slice(0, 5).map((p) => `<details><summary>${esc(p.what || KIND.find((k) => k[0] === p.kind)[1])}</summary>${planView(p).replace(/^<section class="card">|<\/section>$/g, '')}</details>`).join('')) : ''}`;
+  }
+  function claimRow(c) {
+    const n = due(c), late = n && n.on && n.on < today(), id = `data-id="${esc(c.id)}"`; return `<li><div class="unl-b"><b>${esc(c.what || 'A claim')}</b><small>${STAGE.find((s) => s[0] === c.stage)[1]}, ${fd(c.date)}${c.urgent ? ', urgent' : ''}</small>${n ? `<p>${n.on ? `${n.t} <b>${fd(n.on)}</b>.${late ? n.who === 'plan' ? ' <b>That date has passed.</b> Call, quote the date, and ask for a supervisor. Your state’s insurance department can help.' : ' <b>That date has passed.</b> Call anyway: some plans and states allow more time.' : ''}` : n.t}</p>` : ''}
+      <form data-submit="cfl-move" ${id} class="ptb-form row"><label class="field"><span>What happened next</span><select name="stage">${opts(STAGE, c.stage)}</select></label><label class="field"><span>On</span><input type="date" name="d" value="${today()}" max="${today()}" required></label>${c.cover !== 'private' ? `<label class="field"><span>Deadline on your notice</span><input type="date" name="by" value="${c.by || ''}"></label>` : ''}<button class="btn sm">Update</button></form><div class="row">${has(forStage, c.stage) ? btn('claimlet', LET[forStage[c.stage]][0], id) : ''}${n && n.on && OS.secretary && OS.secretary.edit ? btn('remind', 'Remind me', id) : ''}${btn('cdel', 'Remove', id)}</div></div></li>`;
+  }
+  function claimTab(d) {
+    if (d.st === 'XX') return `${letterBox()}${card('Claims', '<p>These dates and letters follow US rules. Elsewhere, ask your insurer or health service for its complaints and appeals process, and keep every letter.</p>')}`;
+    const C = read().claims, key = (c) => (due(c) || {}).on || '9999', L = C.slice().sort((a, b) => key(a).localeCompare(key(b)));
+    return `${letterBox()}${L.length ? card('Your claims and approvals', `<ul class="unl-l">${L.map(claimRow).join('')}</ul>`) : ''}
+      ${card('Track a claim or approval', `<form data-submit="cfl-claim" class="ptb-form"><div class="ptb-two"><label class="field"><span>What for?</span><input name="what" maxlength="120" placeholder="Knee MRI" required></label><label class="field"><span>Have you had it yet?</span><select name="type"><option value="pre">No, asking for approval first</option><option value="post">Yes, asking them to pay</option></select></label><label class="field"><span>Coverage</span><select name="cover"><option value="private">Private insurance</option><option value="other">Medicare, Medicaid or other</option></select></label><label class="field"><span>Where is it now?</span><select name="stage">${opts(STAGE.slice(0, 4))}</select></label><label class="field"><span>Date of that</span><input type="date" name="d" value="${today()}" max="${today()}" required></label></div><label class="ptb-ck"><input type="checkbox" name="urgent"> My clinician says waiting could seriously harm me</label><button class="btn sm">Track it</button></form><p class="small">Don’t enter ID or claim numbers. Your papers have those.</p>`)}
+      ${card('Letters', `<ul class="ptb-todo">${LK.map(([k, n]) => `<li><span><b>${n}</b></span>${btn('let', 'Write it', `data-l="${k}" data-w=""`)}</li>`).join('')}</ul>`)}
+      ${card('Your rights on a private plan', `<ul><li>A refusal has to be in writing and say why: within 72 hours if urgent, 15 days for approval in advance, 30 days for care you’ve had.</li><li>You have 180 days to appeal. In an urgent case you can ask for an outside review at the same time.</li><li>After a final refusal you have 4 months to ask for an outside review, and your insurer must accept the result.</li><li>If a bill is at least $400 over your good faith estimate, you can dispute it within 120 days of the bill.</li></ul><p class="small">From <a href="https://www.healthcare.gov/appeal-insurance-company-decision/internal-appeals/" target="_blank" rel="noopener noreferrer">HealthCare.gov</a> and <a href="https://www.cms.gov/medical-bill-rights/help/dispute-a-bill" target="_blank" rel="noopener noreferrer">CMS</a>, read 30 December 2026. Some plans differ, so your notice comes first. <a href="https://www.medicare.gov/providers-services/claims-appeals-complaints/appeals" target="_blank" rel="noopener noreferrer">Medicare appeals</a> work differently. Your state’s insurance department and Consumer Assistance Program can help free.</p>`)}`;
+  }
+  function paperTab(d) {
+    if (d.st === 'XX') return card('Paperwork', '<p>This checklist is for US applications. Your national health service or insurer will list what it needs.</p>'); const D = read(), e = EVENT.find((x) => x[0] === D.ev), last = e && D.evd ? plus(D.evd, e[2]) : null, n = D.docs.length;
+    return `${card('When can you apply?', `<form data-submit="cfl-ev" class="ptb-form"><div class="ptb-two"><label class="field"><span>Has something changed?</span><select name="ev">${opts(EVENT.map((x) => [x[0], x[1]]), D.ev, 'No')}</select></label><label class="field"><span>On what date?</span><input type="date" name="d" value="${D.evd || ''}"></label></div><button class="btn sm">Work it out</button></form>${last ? `<p>${last >= today() ? `You can likely use a special enrollment period until <b>${fd(last)}</b>. Apply sooner: coverage usually starts the month after you pick a plan${D.ev === 'baby' ? ', but for a new child it can start from the day they arrived' : ''}.` : `That window looks closed since ${fd(last)}. Medicaid and CHIP are open all year, and it’s worth asking about other exceptions.`}</p><p class="small">HealthCare.gov decides, and may ask for proof. Work plans often give only 30 days, so ask right away.</p>` : ''}`)}
+      ${card('Have these ready', `<p><b class="num">${n} of ${DOCS.length}</b> ready.</p><form>${DOCS.map(([k, t]) => `<label class="ptb-ck"><input type="checkbox" data-change="cfl-doc" data-k="${k}" ${D.docs.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</form><p class="small">Tick what you have. Don’t type or photograph these into Myo.</p>`)}
+      ${card('Then apply', `<ol><li>Preview plans and prices. You don’t need an account for that.</li><li>Fill in one application. It also checks Medicaid and CHIP.</li><li>Check your clinicians and medicines on each plan.</li><li>Pick one, then <b>pay the first premium</b>. Coverage doesn’t start until you do.</li></ol><div class="row"><a class="btn sm" href="https://www.healthcare.gov/see-plans/" target="_blank" rel="noopener noreferrer">Preview plans</a><a class="btn ghost sm" href="https://localhelp.healthcare.gov/" target="_blank" rel="noopener noreferrer">Free local help</a></div><p class="small">Myo can’t apply for you, and nobody should ask you to pay for help with this application.</p>`)}`;
+  }
+  if (OS.careplan) OS.careplan.more = [['plan', 'My plan', planTab], ['claims', 'Claims and letters', claimTab], ['papers', 'Paperwork', paperTab]];
+
+  /* ── actions ── */
+  const act = (n, f) => OS.act(`cfl-${n}`, f), plan = (d, id) => d.plans.find((p) => p.id === id), claim = (d, id) => d.claims.find((c) => c.id === id), top = () => window.scrollTo({ top: 0 });
+  const danger = (t) => { const g = OS.twinsec && OS.twinsec.urgent ? OS.twinsec.urgent(t) : null; return g ? g.say : ''; }, copy = async (t) => { try { await navigator.clipboard.writeText(t); OS.toast('Copied'); } catch { OS.toast('Couldn’t copy here. Select the text instead.'); } };
+  act('make', (f) => { const E = f.elements, what = txt(E.what.value, 120), g = danger(what); if (g) { U.stop = g; OS.render(); top(); return; } if (!E.safe.checked) { OS.toast('Check the emergency signs first.'); return; } U.stop = ''; U.open = ''; edit((d) => { d.plans.push({ id: uid(), start: today(), what, kind: E.kind.value, when: E.when.value, cover: E.cover.value, clin: E.clin.checked, abroad: OS.careplan.read().st === 'XX', bar: BAR.map((b) => b[0]).filter((k) => E[`b_${k}`].checked), done: [] }); }, 'Your plan is ready'); top(); });
+  act('stopx', () => { U.stop = ''; OS.render(); }); act('new', () => { U.open = 'new'; OS.render(); }); act('tick', (el) => edit((d) => { const p = plan(d, el.dataset.id), k = el.dataset.k; if (p) p.done = p.done.includes(k) ? p.done.filter((x) => x !== k) : p.done.concat(k); }));
+  act('say', (el) => { const p = plan(read(), el.dataset.id), s = p && build(p, p.start).find((x) => x.k === el.dataset.k); if (s) copy(s.say); }); act('offer', (f) => edit((d) => { const p = plan(d, f.dataset.id); if (p) p.offer = f.elements.d.value || null; }, 'Saved')); act('seen', (el) => edit((d) => { const p = plan(d, el.dataset.id); if (p) p.seen = today(); }, 'Good. Now the follow-up')); act('unseen', (el) => edit((d) => { const p = plan(d, el.dataset.id); if (p) p.seen = null; })); act('del', (el) => { if (window.confirm('Remove this plan?')) edit((d) => { d.plans = d.plans.filter((p) => p.id !== el.dataset.id); }, 'Removed'); });
+  const task = (t, by, note) => OS.secretary.edit((d) => { const T = d.tasks = d.tasks || []; if (!T.some((x) => !x.done && x.t === t && x.due === by)) T.push(OS.secretary.mkTask({ t, due: by, area: 'prevent', imp: true, hard: true }, { note })); });
+  act('tasks', (el) => { const p = plan(read(), el.dataset.id); if (!p) return; const L = build(p, p.start).filter((s) => !p.done.includes(s.k)); L.forEach((s) => task(s.t, s.by < today() ? today() : s.by, 'From your care plan')); OS.toast(`${L.length} steps are in your tasks`); });
+  act('claim', (f) => { const E = f.elements; if (!isDay(E.d.value) || E.d.value > today()) { OS.toast('Pick a date that isn’t in the future.'); return; } edit((d) => { d.claims.push({ id: uid(), what: txt(E.what.value, 120), type: E.type.value, cover: E.cover.value, urgent: E.urgent.checked, stage: E.stage.value, date: E.d.value }); }, 'Tracking it'); });
+  act('move', (f) => { const E = f.elements; if (!isDay(E.d.value) || E.d.value > today()) { OS.toast('Pick a date that isn’t in the future.'); return; } edit((d) => { const c = claim(d, f.dataset.id); if (c) { if (c.stage !== E.stage.value || c.date !== E.d.value) { c.stage = E.stage.value; c.date = E.d.value; } if (E.by) c.by = E.by.value || null; } }, 'Updated'); }); act('cdel', (el) => { if (window.confirm('Remove this claim?')) edit((d) => { d.claims = d.claims.filter((c) => c.id !== el.dataset.id); }, 'Removed'); });
+  act('remind', (el) => { const c = claim(read(), el.dataset.id), n = c && due(c); if (!n || !n.on) return; const t = n.who === 'plan' ? `Call my insurer about ${c.what}` : `${n.t.replace(/ by$/, '')}: ${c.what}`, lead = n.who === 'plan' ? n.on : plus(n.on, -14), by = lead < today() ? (n.on < today() ? today() : n.on) : lead; task(t, by, `Deadline ${n.on}`); OS.toast(`Added to your tasks for ${fd(by)}`); });
+  const openLet = (k, x) => { if (!has(LET, k)) return; U.let = { k, x }; OS.render(); const e = document.getElementById('cfl-let'); if (e) e.scrollIntoView({ block: 'start' }); }; act('let', (el) => openLet(el.dataset.l, { what: txt(el.dataset.w, 120) })); act('claimlet', (el) => { const c = claim(read(), el.dataset.id); if (c) openLet(forStage[c.stage], c); }); act('letx', () => { U.let = null; OS.render(); });
+  const now = () => { const e = document.getElementById('cfl-text'); return e ? e.value : ''; }; act('copy', () => copy(now())); act('save', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([now().replace(/\n/g, '\r\n')], { type: 'text/plain' })); a.download = 'letter.txt'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); });
+  act('ev', (f) => edit((d) => { d.ev = f.elements.ev.value; d.evd = f.elements.d.value || null; })); OS.change('cfl-doc', (el) => edit((d) => { d.docs = el.checked ? d.docs.concat(el.dataset.k) : d.docs.filter((x) => x !== el.dataset.k); }));
+  if (OS.on) OS.on('route', (n) => { if (n !== 'careplan') { U.stop = ''; U.let = null; U.open = ''; } });
+
+  OS.careflow = { KEY, read, shape, build, planB, target, due, letter, months, KIND, WHEN, COV, BAR, EVENT, state: U };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
 try {
@@ -8058,4 +7553,472 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-4.83fdb4f238.js.map
+try {
+/* ═══ MYO — EPHEMERIS: where the Sun, Moon, lunar node and planets were, seen from Earth, at any moment ═══
+   Geocentric ecliptic longitudes for the equinox of date (tropical zodiac), from the low-precision orbital
+   elements and perturbation terms in Paul Schlyter's "How to compute planetary positions" (public method),
+   with the true lunar node from Meeus, Astronomical Algorithms (2nd ed.), chapter 47. Accuracy is about one to
+   two arcminutes for the Sun, Moon and planets between 1900 and 2100 (Pluto a few arcminutes), checked against
+   NASA JPL Horizons (tools/test.mjs). Runs on the device; used by the Design chart (js/design.js).
+   Usage: MyoEphem.positions(dateUTC) → { sun, earth, moon, node, snode, mercury, venus, mars, jupiter, saturn,
+   uranus, neptune, pluto } in degrees 0–360; MyoEphem.sunBefore(dateUTC, arc) → the moment the Sun stood
+   `arc` degrees earlier on the ecliptic. */
+(function (root) {
+  'use strict';
+  const RAD = Math.PI / 180;
+  const sin = (x) => Math.sin(x * RAD), cos = (x) => Math.cos(x * RAD);
+  const norm = (x) => ((x % 360) + 360) % 360;
+  const atan2 = (y, x) => norm(Math.atan2(y, x) / RAD);
+  // days from 2000 Jan 0.0 UT (Schlyter's day number)
+  const dayNo = (t) => t.getTime() / 86400000 + 2440587.5 - 2451543.5;
+
+  // eccentric anomaly by iteration; M and the result in degrees
+  function kepler(M, e) {
+    let E = M + (e / RAD) * sin(M) * (1 + e * cos(M));
+    for (let i = 0; i < 12; i++) { const dE = (E - (e / RAD) * sin(E) - M) / (1 - e * cos(E)); E -= dE; if (Math.abs(dE) < 1e-7) break; }
+    return E;
+  }
+  // heliocentric (or geocentric, for the Moon) ecliptic rectangular coordinates from orbital elements
+  function rect(el) {
+    const E = kepler(norm(el.M), el.e);
+    const xv = el.a * (cos(E) - el.e), yv = el.a * Math.sqrt(1 - el.e * el.e) * sin(E);
+    const v = atan2(yv, xv), r = Math.sqrt(xv * xv + yv * yv), u = v + el.w;
+    return { x: r * (cos(el.N) * cos(u) - sin(el.N) * sin(u) * cos(el.i)), y: r * (sin(el.N) * cos(u) + cos(el.N) * sin(u) * cos(el.i)), z: r * sin(u) * sin(el.i), r, v };
+  }
+  const ELEMENTS = {
+    mercury: (d) => ({ N: 48.3313 + 3.24587e-5 * d, i: 7.0047 + 5.0e-8 * d, w: 29.1241 + 1.01444e-5 * d, a: 0.387098, e: 0.205635 + 5.59e-10 * d, M: 168.6562 + 4.0923344368 * d }),
+    venus: (d) => ({ N: 76.6799 + 2.4659e-5 * d, i: 3.3946 + 2.75e-8 * d, w: 54.891 + 1.38374e-5 * d, a: 0.72333, e: 0.006773 - 1.302e-9 * d, M: 48.0052 + 1.6021302244 * d }),
+    mars: (d) => ({ N: 49.5574 + 2.11081e-5 * d, i: 1.8497 - 1.78e-8 * d, w: 286.5016 + 2.92961e-5 * d, a: 1.523688, e: 0.093405 + 2.516e-9 * d, M: 18.6021 + 0.5240207766 * d }),
+    jupiter: (d) => ({ N: 100.4542 + 2.76854e-5 * d, i: 1.303 - 1.557e-7 * d, w: 273.8777 + 1.64505e-5 * d, a: 5.20256, e: 0.048498 + 4.469e-9 * d, M: 19.895 + 0.0830853001 * d }),
+    saturn: (d) => ({ N: 113.6634 + 2.3898e-5 * d, i: 2.4886 - 1.081e-7 * d, w: 339.3939 + 2.97661e-5 * d, a: 9.55475, e: 0.055546 - 9.499e-9 * d, M: 316.967 + 0.0334442282 * d }),
+    uranus: (d) => ({ N: 74.0005 + 1.3978e-5 * d, i: 0.7733 + 1.9e-8 * d, w: 96.6612 + 3.0565e-5 * d, a: 19.18171 - 1.55e-8 * d, e: 0.047318 + 7.45e-9 * d, M: 142.5905 + 0.011725806 * d }),
+    neptune: (d) => ({ N: 131.7806 + 3.0173e-5 * d, i: 1.77 - 2.55e-7 * d, w: 272.8461 - 6.027e-6 * d, a: 30.05826 + 3.313e-8 * d, e: 0.008606 + 2.15e-9 * d, M: 260.2471 + 0.005995147 * d })
+  };
+
+  function sun(d) {
+    const w = 282.9404 + 4.70935e-5 * d, e = 0.016709 - 1.151e-9 * d, M = norm(356.047 + 0.9856002585 * d);
+    const E = kepler(M, e), xv = cos(E) - e, yv = Math.sqrt(1 - e * e) * sin(E);
+    const v = atan2(yv, xv), r = Math.sqrt(xv * xv + yv * yv), lon = norm(v + w);
+    return { lon, r, x: r * cos(lon), y: r * sin(lon), M, L: norm(M + w) };
+  }
+  function moon(d, S) {
+    const el = { N: 125.1228 - 0.0529538083 * d, i: 5.1454, w: 318.0634 + 0.1643573223 * d, a: 60.2666, e: 0.0549, M: 115.3654 + 13.0649929509 * d };
+    const p = rect(el);
+    let lon = atan2(p.y, p.x);
+    const Mm = norm(el.M), Ms = S.M, Lm = norm(el.M + el.w + el.N), D = norm(Lm - S.L), F = norm(Lm - el.N);
+    lon += -1.274 * sin(Mm - 2 * D) + 0.658 * sin(2 * D) - 0.186 * sin(Ms) - 0.059 * sin(2 * Mm - 2 * D) - 0.057 * sin(Mm - 2 * D + Ms)
+      + 0.053 * sin(Mm + 2 * D) + 0.046 * sin(2 * D - Ms) + 0.041 * sin(Mm - Ms) - 0.035 * sin(D) - 0.031 * sin(Mm + Ms)
+      - 0.015 * sin(2 * F - 2 * D) + 0.011 * sin(Mm - 4 * D);
+    return norm(lon);
+  }
+  // the Moon's true ascending node (Meeus 47.7 and the periodic terms that follow it)
+  function trueNode(t) {
+    const T = (t.getTime() / 86400000 + 2440587.5 - 2451545.0) / 36525;
+    const D = 297.8501921 + 445267.1114034 * T, M = 357.5291092 + 35999.0502909 * T, Mp = 134.9633964 + 477198.8675055 * T, F = 93.272095 + 483202.0175233 * T;
+    const mean = 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T;
+    return norm(mean - 1.4979 * sin(2 * (D - F)) - 0.15 * sin(M) - 0.1226 * sin(2 * D) + 0.1176 * sin(2 * F) - 0.0801 * sin(2 * (Mp - F)));
+  }
+  function pluto(d) {
+    const S = 50.03 + 0.033459652 * d, P = 238.95 + 0.003968789 * d;
+    const lon = 238.9508 + 0.00400703 * d - 19.799 * sin(P) + 19.848 * cos(P) + 0.897 * sin(2 * P) - 4.956 * cos(2 * P) + 0.61 * sin(3 * P) + 1.211 * cos(3 * P)
+      - 0.341 * sin(4 * P) - 0.19 * cos(4 * P) + 0.128 * sin(5 * P) - 0.034 * cos(5 * P) - 0.038 * sin(6 * P) + 0.031 * cos(6 * P) + 0.02 * sin(S - P) - 0.01 * cos(S - P);
+    const lat = -3.9082 - 5.453 * sin(P) - 14.975 * cos(P) + 3.527 * sin(2 * P) + 1.673 * cos(2 * P) - 1.051 * sin(3 * P) + 0.328 * cos(3 * P) + 0.179 * sin(4 * P)
+      - 0.292 * cos(4 * P) + 0.019 * sin(5 * P) + 0.1 * cos(5 * P) - 0.031 * sin(6 * P) - 0.026 * cos(6 * P) + 0.011 * cos(S - P);
+    const r = 40.72 + 6.68 * sin(P) + 6.9 * cos(P) - 1.18 * sin(2 * P) - 0.03 * cos(2 * P) + 0.15 * sin(3 * P) - 0.14 * cos(3 * P);
+    // the linear term already carries precession (checked against JPL Horizons, 1955–2026)
+    return { x: r * cos(lat) * cos(lon), y: r * cos(lat) * sin(lon), z: r * sin(lat) };
+  }
+  function planet(k, d) {
+    if (k === 'pluto') return pluto(d);
+    const p = rect(ELEMENTS[k](d));
+    if (k === 'jupiter' || k === 'saturn' || k === 'uranus') {
+      const Mj = norm(ELEMENTS.jupiter(d).M), Ms = norm(ELEMENTS.saturn(d).M), Mu = norm(ELEMENTS.uranus(d).M);
+      const lat = Math.asin(p.z / p.r) / RAD;
+      let lon = atan2(p.y, p.x);
+      if (k === 'jupiter') lon += -0.332 * sin(2 * Mj - 5 * Ms - 67.6) - 0.056 * sin(2 * Mj - 2 * Ms + 21) + 0.042 * sin(3 * Mj - 5 * Ms + 21) - 0.036 * sin(Mj - 2 * Ms) + 0.022 * cos(Mj - Ms) + 0.023 * sin(2 * Mj - 3 * Ms + 52) - 0.016 * sin(Mj - 5 * Ms - 69);
+      if (k === 'saturn') lon += 0.812 * sin(2 * Mj - 5 * Ms - 67.6) - 0.229 * cos(2 * Mj - 4 * Ms - 2) + 0.119 * sin(Mj - 2 * Ms - 3) + 0.046 * sin(2 * Mj - 6 * Ms - 69) + 0.014 * sin(Mj - 3 * Ms + 32);
+      if (k === 'uranus') lon += 0.04 * sin(Ms - 2 * Mu + 6) + 0.035 * sin(Ms - 3 * Mu + 33) - 0.015 * sin(Mj - Mu + 20);
+      return { x: p.r * cos(lat) * cos(lon), y: p.r * cos(lat) * sin(lon), z: p.r * sin(lat) };
+    }
+    return p;
+  }
+  const BODIES = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  function positions(t) {
+    const d = dayNo(t), S = sun(d), out = { sun: S.lon, earth: norm(S.lon + 180) };
+    out.moon = moon(d, S);
+    out.node = trueNode(t); out.snode = norm(out.node + 180);
+    BODIES.forEach((k) => { const p = planet(k, d); out[k] = atan2(p.y + S.y, p.x + S.x); });
+    return out;
+  }
+  const sunAt = (t) => sun(dayNo(t)).lon;
+  // the moment the Sun was `arc` degrees of longitude earlier (Human Design's design moment: 88°, about 88 days)
+  function sunBefore(t, arc = 88) {
+    const target = norm(sunAt(t) - arc);
+    let ms = t.getTime() - arc * 1.0146 * 86400000;
+    for (let i = 0; i < 40; i++) {
+      const diff = ((sunAt(new Date(ms)) - target + 540) % 360) - 180;   // degrees ahead of the target
+      if (Math.abs(diff) < 1e-6) break;
+      ms -= (diff / 0.9856) * 86400000;
+    }
+    return new Date(ms);
+  }
+  // local wall time in an IANA time zone → the UTC instant (the browser's own time-zone database, including past daylight time)
+  function zonedToUTC(y, mo, da, h, mi, tz) {
+    const guess = Date.UTC(y, mo - 1, da, h, mi);
+    const off = (ms) => {
+      const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms));
+      const g = (k) => +p.find((x) => x.type === k).value;
+      return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'), g('second')) - ms;
+    };
+    let ms = guess - off(guess);
+    ms = guess - off(ms);
+    return new Date(ms);
+  }
+  root.MyoEphem = { positions, sunBefore, zonedToUTC, norm, dayNo };
+})(typeof window !== 'undefined' ? window : globalThis);
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — DESIGN CHART: a Human Design–style chart from your birth date, time and place ═══
+   A self-discovery map, for reflection. Human Design is a modern system (1987) that blends astrology, the I Ching,
+   Kabbalah and the chakras; it has not been tested scientifically. Myo says so plainly, leaves out the system's
+   claims about organs and health, and never uses the chart in scores, plans or Myo AI.
+   How it is calculated
+   · Birth moment: the local date and time in the chosen IANA time zone (the browser's own time-zone database,
+     past daylight-saving time included) → UTC. Birthplace is kept as a label only; nothing is looked up online.
+   · Design moment: when the Sun stood 88° of longitude earlier (about 88 days before birth).
+   · At both moments: geocentric tropical longitudes of the Sun, Earth, true lunar nodes, Moon and planets
+     (js/ephem.js, within about 2.5 arcminutes of NASA JPL Horizons, 1955–2026).
+   · The wheel: 64 gates of 5.625° from gate 41 at 2°00′ Aquarius (302°), six lines of 0.9375° each.
+   · Nine centers and 36 channels: a channel is defined when both of its gates are active; a center is defined
+     when it is part of a defined channel. Type, authority, profile, definition and the incarnation cross follow
+     the system's published rules.
+   Birth details and the chart stay on this device (localStorage "myo-design"): never synced, never sent. */
+(function () {
+  'use strict';
+  const { esc, icon, pill } = OS;
+  const KEY = 'myo-design';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+  const write = (d) => { try { if (d) localStorage.setItem(KEY, JSON.stringify(d)); else localStorage.removeItem(KEY); } catch { /* memory only */ } };
+
+  /* ── the system's tables ── */
+  const WHEEL = [41, 19, 13, 49, 30, 55, 37, 63, 22, 36, 25, 17, 21, 51, 42, 3, 27, 24, 2, 23, 8, 20, 16, 35, 45, 12, 15, 52, 39, 53, 62, 56, 31, 33, 7, 4, 29, 59, 40, 64, 47, 6, 46, 18, 48, 57, 32, 50, 28, 44, 1, 43, 14, 34, 9, 5, 26, 11, 10, 58, 38, 54, 61, 60];
+  const HEX = ['', 'The Creative', 'The Receptive', 'Difficulty at the Beginning', 'Youthful Folly', 'Waiting', 'Conflict', 'The Army', 'Holding Together', 'Taming Power of the Small', 'Treading', 'Peace', 'Standstill', 'Fellowship', 'Possession in Great Measure', 'Modesty', 'Enthusiasm', 'Following', 'Work on What Has Been Spoiled', 'Approach', 'Contemplation', 'Biting Through', 'Grace', 'Splitting Apart', 'Return', 'Innocence', 'Taming Power of the Great', 'Nourishment', 'Preponderance of the Great', 'The Abysmal', 'The Clinging', 'Influence', 'Duration', 'Retreat', 'Power of the Great', 'Progress', 'Darkening of the Light', 'The Family', 'Opposition', 'Obstruction', 'Deliverance', 'Decrease', 'Increase', 'Breakthrough', 'Coming to Meet', 'Gathering Together', 'Pushing Upward', 'Oppression', 'The Well', 'Revolution', 'The Cauldron', 'The Arousing', 'Keeping Still', 'Development', 'The Marrying Maiden', 'Abundance', 'The Wanderer', 'The Gentle', 'The Joyous', 'Dispersion', 'Limitation', 'Inner Truth', 'Preponderance of the Small', 'After Completion', 'Before Completion'];
+  const CENTERS = {
+    head: ['Head', [64, 61, 63], 'Inspiration, questions and mental pressure'],
+    ajna: ['Ajna', [47, 24, 4, 17, 43, 11], 'Thinking, concepts and making sense of things'],
+    throat: ['Throat', [62, 23, 56, 35, 12, 45, 33, 8, 31, 20, 16], 'Speaking, expressing and acting'],
+    g: ['G', [1, 13, 25, 46, 2, 15, 10, 7], 'Identity, direction and love'],
+    heart: ['Heart (Ego)', [21, 40, 26, 51], 'Willpower, promises and self-worth'],
+    spleen: ['Spleen', [48, 57, 44, 50, 32, 28, 18], 'Instinct and body awareness in the moment'],
+    sp: ['Solar plexus', [6, 37, 22, 36, 30, 55, 49], 'Emotions, moods and the emotional wave'],
+    sacral: ['Sacral', [5, 14, 29, 59, 9, 3, 42, 27, 34], 'Life force, work energy and gut response'],
+    root: ['Root', [53, 60, 52, 19, 39, 41, 58, 38, 54], 'Drive and pressure to get things moving']
+  };
+  const CENTER_OF = {}; Object.entries(CENTERS).forEach(([k, [, gs]]) => gs.forEach((g) => { CENTER_OF[g] = k; }));
+  const CHANNELS = [[1, 8, 'Inspiration'], [2, 14, 'The Beat'], [3, 60, 'Mutation'], [4, 63, 'Logic'], [5, 15, 'Rhythm'], [6, 59, 'Intimacy'], [7, 31, 'The Alpha'], [9, 52, 'Concentration'], [10, 20, 'Awakening'], [10, 34, 'Exploration'], [10, 57, 'Perfected Form'], [11, 56, 'Curiosity'], [12, 22, 'Openness'], [13, 33, 'The Prodigal'], [16, 48, 'The Wavelength'], [17, 62, 'Acceptance'], [18, 58, 'Judgment'], [19, 49, 'Synthesis'], [20, 34, 'Charisma'], [20, 57, 'The Brainwave'], [21, 45, 'Money'], [23, 43, 'Structuring'], [24, 61, 'Awareness'], [25, 51, 'Initiation'], [26, 44, 'Surrender'], [27, 50, 'Preservation'], [28, 38, 'Struggle'], [29, 46, 'Discovery'], [30, 41, 'Recognition'], [32, 54, 'Transformation'], [34, 57, 'Power'], [35, 36, 'Transitoriness'], [37, 40, 'Community'], [39, 55, 'Emoting'], [42, 53, 'Maturation'], [47, 64, 'Abstraction']];
+  const BODIES = [['sun', 'Sun'], ['earth', 'Earth'], ['node', 'North node'], ['snode', 'South node'], ['moon', 'Moon'], ['mercury', 'Mercury'], ['venus', 'Venus'], ['mars', 'Mars'], ['jupiter', 'Jupiter'], ['saturn', 'Saturn'], ['uranus', 'Uranus'], ['neptune', 'Neptune'], ['pluto', 'Pluto']];
+  const MOTORS = ['sacral', 'heart', 'sp', 'root'];
+  const TYPES = {
+    Generator: ['To respond', 'Satisfaction', 'Frustration', 'Steady, renewable energy for work you love. In the system, life goes best when you wait for something to respond to, and let a gut yes or no decide.'],
+    'Manifesting Generator': ['To respond, then inform', 'Satisfaction and peace', 'Frustration and anger', 'Fast, multi-track energy. In the system, you respond first, then tell the people affected before you move, and skipping steps is part of how you work.'],
+    Manifestor: ['To inform', 'Peace', 'Anger', 'Energy to start things on your own. In the system, telling people before you act removes resistance.'],
+    Projector: ['Wait for the invitation', 'Success', 'Bitterness', 'A gift for seeing and guiding others and systems. In the system, your insight lands best when you are recognised and invited, and rest matters.'],
+    Reflector: ['Wait a lunar cycle', 'Surprise', 'Disappointment', 'Open to everything around you, mirroring the health of your community. In the system, big decisions wait about 28 days, and where you live matters most.']
+  };
+  const AUTH = {
+    Emotional: 'Ride your emotional wave: clarity comes over time, not in the moment. Sleep on big decisions.',
+    Sacral: 'Your gut response in the moment, the "uh-huh" or "un-un", before your mind weighs in.',
+    Splenic: 'A quiet, one-time instinct in the moment. It speaks once and does not repeat.',
+    'Ego manifested': 'What you truly want and will commit to, said out loud.',
+    'Ego projected': 'What you want, heard in your own words when you talk it through with someone you trust.',
+    'Self-projected': 'Hear yourself talk it through: your direction shows in what you say.',
+    'Mental (none inside)': 'No inner authority: talk decisions through with trusted people and notice how the places feel.',
+    Lunar: 'Take a full moon cycle, about 28 days, and talk it through before deciding.'
+  };
+  const LINES = ['', 'Investigator', 'Hermit', 'Martyr', 'Opportunist', 'Heretic', 'Role model'];
+
+  /* ── calculation ── */
+  const gateOf = (lon) => {
+    const x = ((lon - 302) % 360 + 360) % 360, i = Math.floor(x / 5.625), into = x - i * 5.625, line = Math.floor(into / 0.9375) + 1;
+    const edge = Math.min(into % 0.9375, 0.9375 - (into % 0.9375)) * 60;   // arcminutes to the nearest line boundary
+    return { gate: WHEEL[i], line, edge };
+  };
+  function activations(t) {
+    const P = window.MyoEphem.positions(t);
+    return BODIES.map(([k, n]) => ({ k, n, lon: P[k], ...gateOf(P[k]) }));
+  }
+  function chart(d) {
+    const E = window.MyoEphem;
+    const [y, mo, da] = d.date.split('-').map(Number), [h, mi] = (d.time || '12:00').split(':').map(Number);
+    const birth = E.zonedToUTC(y, mo, da, h, mi, d.tz || 'UTC'), design = E.sunBefore(birth, 88);
+    const pers = activations(birth), des = activations(design);
+    const active = {}; pers.forEach((a) => { active[a.gate] = (active[a.gate] || '') + 'p'; }); des.forEach((a) => { active[a.gate] = (active[a.gate] || '') + 'd'; });
+    const defined = CHANNELS.filter(([a, b]) => active[a] && active[b]);
+    const centers = new Set(defined.flatMap(([a, b]) => [CENTER_OF[a], CENTER_OF[b]]));
+    // connected groups of defined centers
+    const adj = {}; defined.forEach(([a, b]) => { const x = CENTER_OF[a], z = CENTER_OF[b]; (adj[x] = adj[x] || new Set()).add(z); (adj[z] = adj[z] || new Set()).add(x); });
+    const seen = new Set(), groups = [];
+    centers.forEach((c) => { if (seen.has(c)) return; const g = [], st = [c]; seen.add(c); while (st.length) { const x = st.pop(); g.push(x); (adj[x] || []).forEach((z) => { if (!seen.has(z)) { seen.add(z); st.push(z); } }); } groups.push(g); });
+    const groupOf = (c) => groups.find((g) => g.includes(c)) || [];
+    const motorToThroat = centers.has('throat') && groupOf('throat').some((c) => MOTORS.includes(c));
+    const type = !centers.size ? 'Reflector' : centers.has('sacral') ? (motorToThroat ? 'Manifesting Generator' : 'Generator') : motorToThroat ? 'Manifestor' : 'Projector';
+    const linked = (a, b) => defined.some(([x, z]) => (CENTER_OF[x] === a && CENTER_OF[z] === b) || (CENTER_OF[x] === b && CENTER_OF[z] === a));
+    const authority = centers.has('sp') ? 'Emotional' : centers.has('sacral') ? 'Sacral' : centers.has('spleen') ? 'Splenic'
+      : centers.has('heart') ? (linked('heart', 'throat') ? 'Ego manifested' : 'Ego projected')
+      : centers.has('g') && linked('g', 'throat') ? 'Self-projected' : type === 'Reflector' ? 'Lunar' : 'Mental (none inside)';
+    const pSun = pers[0], dSun = des[0], profile = `${pSun.line}/${dSun.line}`;
+    const angle = profile === '4/1' ? 'Juxtaposition' : ['5/1', '5/2', '6/2', '6/3'].includes(profile) ? 'Left angle' : 'Right angle';
+    const def = ['No definition', 'Single definition', 'Split definition', 'Triple split', 'Quadruple split'][groups.length] || `${groups.length} groups`;
+    const cusp = [...pers, ...des].filter((a) => a.edge < (a.k === 'node' || a.k === 'snode' ? 8 : a.k === 'moon' ? 4 : 3));
+    return { birth, design, pers, des, active, defined, centers, type, authority, profile, angle, def, cross: [pers[0].gate, pers[1].gate, des[0].gate, des[1].gate], cusp };
+  }
+
+  /* ── the drawing ── */
+  const POS = { head: [160, 40], ajna: [160, 108], throat: [160, 178], g: [160, 250], heart: [222, 274], spleen: [58, 322], sp: [262, 322], sacral: [160, 332], root: [160, 404] };
+  function shape(k, on) {
+    const [x, y] = POS[k], cls = `dc-c ${on ? 'on' : ''}`;
+    const tri = (pts) => `<polygon class="${cls}" points="${pts.map((p) => p.join(',')).join(' ')}"/>`;
+    if (k === 'head') return tri([[x, y - 24], [x + 26, y + 20], [x - 26, y + 20]]);
+    if (k === 'ajna') return tri([[x - 26, y - 20], [x + 26, y - 20], [x, y + 24]]);
+    if (k === 'g') return `<polygon class="${cls}" points="${x},${y - 28} ${x + 28},${y} ${x},${y + 28} ${x - 28},${y}"/>`;
+    if (k === 'heart') return tri([[x - 14, y + 12], [x + 16, y - 16], [x + 16, y + 14]]);
+    if (k === 'spleen') return tri([[x - 22, y - 28], [x + 26, y], [x - 22, y + 28]]);
+    if (k === 'sp') return tri([[x + 22, y - 28], [x - 26, y], [x + 22, y + 28]]);
+    const s = k === 'throat' ? 22 : 24;
+    return `<rect class="${cls}" x="${x - s}" y="${y - s}" width="${s * 2}" height="${s * 2}" rx="5"/>`;
+  }
+  function svg(c) {
+    const pairs = {};
+    CHANNELS.forEach((ch) => { const k = [CENTER_OF[ch[0]], CENTER_OF[ch[1]]].sort().join('-'); (pairs[k] = pairs[k] || []).push(ch); });
+    const col = (g) => { const a = c.active[g] || ''; return a.includes('p') && a.includes('d') ? 'both' : a.includes('p') ? 'p' : a.includes('d') ? 'd' : ''; };
+    let lines = '', labels = '';
+    Object.values(pairs).forEach((list) => list.forEach((ch, i) => {
+      const [ga, gb] = ch, [x1, y1] = POS[CENTER_OF[ga]], [x2, y2] = POS[CENTER_OF[gb]];
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len, off = (i - (list.length - 1) / 2) * 7;
+      const ax = x1 + nx * off, ay = y1 + ny * off, bx = x2 + nx * off, by = y2 + ny * off, mx = (ax + bx) / 2, my = (ay + by) / 2;
+      const seg = (sx, sy, ex, ey, g) => { const k = col(g); if (k === 'both') return `<line class="dc-l p" x1="${sx + nx * 1.4}" y1="${sy + ny * 1.4}" x2="${ex + nx * 1.4}" y2="${ey + ny * 1.4}"/><line class="dc-l d" x1="${sx - nx * 1.4}" y1="${sy - ny * 1.4}" x2="${ex - nx * 1.4}" y2="${ey - ny * 1.4}"/>`; return `<line class="dc-l ${k || 'off'}" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}"><title>Gate ${g}</title></line>`; };
+      lines += seg(ax, ay, mx, my, ga) + seg(mx, my, bx, by, gb);
+      [[ga, ax, ay, bx, by], [gb, bx, by, ax, ay]].forEach(([g, sx, sy, ex, ey]) => { if (!c.active[g]) return; const f = 34 / len; labels += `<text class="dc-g" x="${sx + (ex - sx) * f}" y="${sy + (ey - sy) * f + 3}">${g}</text>`; });
+    }));
+    const shapes = Object.keys(POS).map((k) => shape(k, c.centers.has(k))).join('');
+    return `<svg class="dc-svg" viewBox="0 0 320 440" role="img" aria-label="Chart: ${c.centers.size} of 9 centers defined, ${c.defined.length} channels">${lines}${shapes}${labels}</svg>`;
+  }
+
+  /* ── page ── */
+  const D = { edit: false };
+  const zones = () => { try { return Intl.supportedValuesOf('timeZone'); } catch { return ['UTC']; } };
+  const hereTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
+  const fmtWhen = (t, tz) => { try { return t.toLocaleString(undefined, { timeZone: tz, dateStyle: 'medium', timeStyle: 'short' }); } catch { return t.toISOString(); } };
+  function form(d) {
+    const tz = (d && d.tz) || hereTz();
+    return `<section class="card"><div class="card-h"><h2>${d ? 'Change your birth details' : 'Your birth details'}</h2><span class="muted small">Kept on this device only</span></div>
+      <form data-submit="dc-save" class="form-grid">
+        <label class="field" for="dc-name"><span>Chart name (optional)</span><input id="dc-name" name="name" maxlength="40" value="${esc((d && d.name) || '')}" placeholder="Me"></label>
+        <label class="field" for="dc-date"><span>Date of birth</span><input id="dc-date" name="date" type="date" required min="1900-01-01" max="2099-12-31" value="${esc((d && d.date) || '')}"></label>
+        <label class="field" for="dc-time"><span>Time of birth, as on your birth record</span><input id="dc-time" name="time" type="time" value="${esc((d && d.time) || '')}"></label>
+        <label class="field" for="dc-tz"><span>Time zone where you were born</span><select id="dc-tz" name="tz">${zones().map((z) => `<option ${z === tz ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select><small class="su-why">Pick the nearest city in the same zone. Past daylight-saving time is applied automatically.</small></label>
+        <label class="field" for="dc-place"><span>Birthplace (optional)</span><input id="dc-place" name="place" maxlength="60" value="${esc((d && d.place) || '')}" placeholder="City, country"><small class="su-why">A label for you. Myo doesn’t look it up.</small></label>
+        <label class="dc-unk"><input type="checkbox" name="unk" ${d && d.unknown ? 'checked' : ''}> I don’t know my birth time</label>
+        <div class="form-end"><button class="btn">${d ? 'Update chart' : 'Draw my chart'}</button>${d ? '<button type="button" class="btn ghost" data-act="dc-cancel">Cancel</button>' : ''}</div></form>
+      <p class="fine">The exact time matters: the Moon moves through a gate in about ten hours, and the line can change in under two. Without a time, Myo uses noon and marks what could differ.</p></section>`;
+  }
+  function honest() {
+    return `<section class="card dc-honest" role="note"><div class="card-h"><h2>What this is, honestly</h2>${pill('muted', 'Reflection, not science')}</div>
+      <p class="small">Human Design was created in 1987. It combines astrology (where the Sun, Moon and planets were at your birth and about 88 days before), the I Ching’s 64 hexagrams, the Kabbalah tree of life and the chakra system. It has not been tested in scientific studies, and there is no evidence it predicts personality, health or success.</p>
+      <ul class="small"><li>Use it as a prompt to reflect on how you make decisions and use your energy, the way people use a personality quiz.</li><li>Myo leaves out the system’s claims about organs and health, and never uses your chart in scores, plans, insights or Myo AI.</li><li>Don’t use it for medical, money, relationship or work decisions on its own.</li></ul>
+      <p class="fine">The positions are real astronomy: the Sun, Moon, lunar nodes and planets at your birth, within about 2.5 arcminutes of NASA JPL’s ephemeris. The meanings layered on top are the system’s, summarised in Myo’s own words.</p></section>`;
+  }
+  function table(c, which) {
+    const A = which === 'p' ? c.pers : c.des;
+    return `<table class="tbl dc-tbl"><thead><tr><th>Body</th><th class="num">Gate.line</th><th>Hexagram</th><th>Center</th></tr></thead><tbody>${A.map((a) => `<tr><td>${esc(a.n)}</td><td class="num"><b>${a.gate}.${a.line}</b>${c.cusp.includes(a) ? ' <span class="chip" title="Within a few arcminutes of the next line">near a line edge</span>' : ''}</td><td>${esc(HEX[a.gate])}</td><td>${esc(CENTERS[CENTER_OF[a.gate]][0])}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function result(d) {
+    let c; try { c = chart(d); } catch (e) { return `<section class="card"><p class="acct-err">Couldn’t draw the chart: ${esc(e.message || e)}</p></section>`; }
+    const T = TYPES[c.type], open = Object.keys(CENTERS).filter((k) => !c.centers.has(k));
+    const timeNote = d.unknown ? '<div class="banner warn" role="note"><strong>No birth time.</strong> Noon was used. Your Moon, and any position marked “near a line edge”, could differ; type and authority may differ too if a channel depends on the Moon.</div>' : '';
+    return `${timeNote}<section class="card dc-sum"><div class="card-h"><h2>${esc(d.name || 'Your chart')}</h2><span class="muted small">${esc(fmtWhen(c.birth, d.tz))}${d.place ? ` · ${esc(d.place)}` : ''}</span></div>
+        <dl class="dc-dl"><div><dt>Type</dt><dd>${esc(c.type)}</dd></div><div><dt>Strategy</dt><dd>${esc(T[0])}</dd></div><div><dt>Authority</dt><dd>${esc(c.authority)}</dd></div><div><dt>Profile</dt><dd>${esc(c.profile)} <span class="muted small">${esc(LINES[c.pers[0].line])} / ${esc(LINES[c.des[0].line])}</span></dd></div><div><dt>Definition</dt><dd>${esc(c.def)}</dd></div><div><dt>Incarnation cross</dt><dd>${esc(c.angle)} · ${c.cross[0]}/${c.cross[1]} | ${c.cross[2]}/${c.cross[3]}</dd></div></dl>
+        <p class="small">${esc(T[3])}</p>
+        <p class="small"><b>Decide by:</b> ${esc(AUTH[c.authority])} <b>Signs you’re on track:</b> ${esc(T[1])}. <b>Signs you’re not:</b> ${esc(T[2])}.</p></section>
+      <div class="grid g-2 dc-grid"><section class="card"><div class="card-h"><h2>Your chart</h2><span class="dc-key small"><i class="p"></i>Birth (personality) <i class="d"></i>Design, 88° before</span></div>${svg(c)}
+          <p class="fine">Filled shapes are defined centers; lines are channels, drawn where a gate is active. Design moment: ${esc(fmtWhen(c.design, d.tz))}.</p></section>
+        <section class="card"><div class="card-h"><h2>Centers</h2><span class="muted small">${c.centers.size} defined, ${open.length} open</span></div>
+          <ul class="dc-centers">${Object.entries(CENTERS).map(([k, [n, , m]]) => `<li class="${c.centers.has(k) ? 'on' : ''}"><b>${esc(n)}</b> ${pill(c.centers.has(k) ? 'good' : 'muted', c.centers.has(k) ? 'Defined' : 'Open')}<span class="small muted block">${esc(m)}. ${c.centers.has(k) ? 'In the system, a consistent way you work.' : 'In the system, where you take in and amplify others.'}</span></li>`).join('')}</ul>
+          ${c.defined.length ? `<h3 class="dc-h3">Channels</h3><ul class="dc-ch">${c.defined.map(([a, b, n]) => `<li><b class="num">${a}–${b}</b> ${esc(n)}</li>`).join('')}</ul>` : '<p class="small muted">No defined channels.</p>'}</section></div>
+      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Birth (personality)</h2><span class="muted small">Conscious, in the system</span></div>${table(c, 'p')}</section>
+        <section class="card"><div class="card-h"><h2>Design</h2><span class="muted small">Unconscious, in the system</span></div>${table(c, 'd')}</section></div>
+      <div class="row"><button class="btn ghost sm" data-act="dc-edit">Change birth details</button><button class="link small" data-act="dc-del">Delete my chart from this device</button></div>`;
+  }
+  OS.register('design', {
+    title: 'Design chart', icon: 'model',
+    render() {
+      const d = read();
+      return `${OS.ui.head('Self-discovery', 'Design chart', 'A Human Design–style chart from your birth date, time and place: your type, strategy, authority and profile. For reflection, not health.')}
+        ${!d || D.edit ? form(d) : result(d)}${honest()}`;
+    }
+  });
+  OS.act('dc-save', (f) => {
+    const E = f.elements, date = E.date.value, unk = E.unk.checked, time = unk ? '12:00' : E.time.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { OS.toast('Enter your date of birth'); return; }
+    if (!unk && !time) { OS.toast('Enter your birth time, or tick “I don’t know my birth time”'); return; }
+    const y = +date.slice(0, 4); if (y < 1900 || y > 2099) { OS.toast('Myo draws charts for births from 1900 to 2099'); return; }
+    write({ name: E.name.value.trim().slice(0, 40), date, time, tz: E.tz.value, place: E.place.value.trim().slice(0, 60), unknown: unk, at: new Date().toISOString() });
+    D.edit = false; OS.render(); OS.toast('Chart drawn. It stays on this device.');
+  });
+  OS.act('dc-edit', () => { D.edit = true; OS.render(); });
+  OS.act('dc-cancel', () => { D.edit = false; OS.render(); });
+  OS.act('dc-del', () => { write(null); D.edit = false; OS.render(); OS.toast('Your chart and birth details were deleted from this device'); });
+  OS.design = { read, chart, gateOf, WHEEL, CENTERS, CHANNELS };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — AFTER DEATH: caring for the body, the first hours, the choices, faith traditions and your wishes ═══
+   First hours  · expected and unexpected deaths, who confirms a death, what not to disturb, the legal steps in
+                  general terms, and the time-critical choices (tissue and organ donation)
+   Caring       · what happens to the body in the first days (Doctor mode has the biology), gentle care, keeping the
+                  body cool, the real infection risks and the myths, embalming and home funerals
+   Options      · burial, natural burial, cremation, water cremation, human composting, body donation, at sea
+   Faiths       · how twelve traditions care for the dead: timing, washing and preparing, burial or cremation, embalming
+                  and autopsy, organ donation. Summaries of widely described practice; families and communities differ
+   My wishes    · what you want, kept on this device only (localStorage "myo-afterdeath"), printable
+   Practical guidance and education, not legal or religious advice: rules differ by country, state and faith. */
+(function () {
+  'use strict';
+  const { esc, icon, pill } = OS;
+  const KEY = 'myo-afterdeath';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+  const write = (d) => { try { if (d) localStorage.setItem(KEY, JSON.stringify(d)); else localStorage.removeItem(KEY); } catch { /* memory only */ } };
+  const A = { tab: 'hours', faith: 'islam' };
+  const TABS = [['hours', 'The first hours'], ['care', 'Caring for the body'], ['options', 'Options for the body'], ['faith', 'Faith traditions'], ['wishes', 'My wishes'], ['sources', 'Sources']];
+  const li = (xs) => `<ul class="aft-list">${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+
+  /* ── the first hours ── */
+  function hours() {
+    return `<div class="grid g-2">
+      <section class="card"><div class="card-h"><h2>If the death was expected</h2>${pill('muted', 'At home, with hospice or palliative care')}</div>
+        ${li(['There is no emergency. Unless your care plan says otherwise, you don’t need to call emergency services.', 'Call the hospice team or the doctor. A nurse or doctor confirms the death and tells you what happens next.', 'Take your time. Many families sit with the person for hours, pray, or invite others to say goodbye.', 'Tell the team straight away about religious needs, such as who may touch the body, washing, or a burial within a day.'])}</section>
+      <section class="card"><div class="card-h"><h2>If it was sudden or you’re not sure</h2>${pill('warn', 'Call your emergency number')}</div>
+        ${li(['Call your local emergency number. If the person could still be alive, start CPR: <a href="#emergency">Emergency</a> has a CPR coach.', 'If the death was sudden, unexplained, violent or after an injury, don’t move, wash or tidy the body. The police, coroner or medical examiner may need to see things as they were.', 'Keep the medicines, notes and anything else that may explain what happened.'])}</section></div>
+      <section class="card"><div class="card-h"><h2>The legal steps, in general</h2><span class="muted small">Rules and deadlines differ by country, state and county</span></div>
+        <ol class="aft-steps"><li><b>Confirming the death.</b> A doctor, nurse or other authorised professional confirms it.</li><li><b>The cause of death.</b> A doctor completes a medical certificate. Sudden, unexplained, violent and some other deaths are reported to a coroner or medical examiner, who may order a post-mortem.</li><li><b>Registering the death.</b> It is registered with the authorities within a set time (in England and Wales, five days; in the US, the funeral director usually files the death certificate).</li><li><b>Permission for burial or cremation</b> follows registration. Then the funeral can go ahead.</li><li><b>Copies of the death certificate</b> are needed for banks, insurers, pensions and the will.</li></ol></section>
+      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Time-critical choices</h2></div>
+        ${li(['<b>Organ donation</b> happens only in hospital, usually in intensive care, within minutes to hours. The hospital team raises it.', '<b>Tissue donation</b> (corneas, skin, bone, heart valves) is often possible within about a day of death, even after a death at home. Call your donation service quickly.', '<b>Whole-body donation</b> to a medical school usually has to be arranged in advance, and the school decides at the time whether it can accept.'])}</section>
+      <section class="card"><div class="card-h"><h2>Find these early</h2></div>
+        ${li(['The will, and who the executor is', 'An advance directive, funeral plan or written wishes (<button class="link" data-act="aft-tab" data-t="wishes">My wishes</button> in Myo)', 'Donor registration', 'The faith leader or community to call', 'Who must be told first'])}</section></div>`;
+  }
+
+  /* ── caring for the body ── */
+  function care() {
+    return `<section class="card"><div class="card-h"><h2>What happens in the first days</h2><a class="link small" href="#doctor">The biology in Doctor mode</a></div>
+        ${li(['The body cools by roughly 1 °C an hour at first, depending on the room and clothing.', 'Blood settles to the lowest parts within hours, leaving purple-red patches. This is normal.', 'Muscles stiffen from about 2 to 6 hours, most by 12 hours, and relax again over the next one to two days.', 'At room temperature, changes from decomposition start within a day or two, faster in heat. Cooling slows them.'])}
+        <p class="fine">Typical timings; they vary a lot with temperature, illness and body size.</p></section>
+      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Gentle care at home</h2><span class="muted small">Only if your tradition allows it, and only if the death isn’t being investigated</span></div>
+        <ol class="aft-steps"><li>Wear disposable gloves and wash your hands afterwards.</li><li>Close the eyes with light pressure for a moment. A small damp cotton pad on each eyelid helps them stay closed.</li><li>Close the mouth. A rolled towel under the chin holds it until the jaw sets.</li><li>Lay the person flat on their back, with one pillow under the head. Straighten the legs and lay the arms by the sides before stiffness sets in.</li><li>Clean any soiling with a damp cloth. An incontinence pad underneath helps.</li><li>Remove jewellery only if the family wishes, and write down what was removed.</li><li>Cover with a sheet to the shoulders, or as your custom asks.</li></ol></section>
+      <section class="card"><div class="card-h"><h2>Keeping the body cool</h2></div>
+        ${li(['Turn the heating off, close curtains in sun, and open a window or use air conditioning.', 'A funeral home keeps the body refrigerated.', 'For a vigil at home, families use cooling pads or dry ice wrapped in cloth, never touching the skin. Dry ice gives off carbon dioxide: keep the room ventilated, handle it with gloves, and keep children and pets away.'])}
+        <h3 class="aft-h3">Embalming and home funerals</h3>
+        ${li(['Embalming is not required by law in most places for an ordinary death; it may be required for some transport across borders or long delays. Several faiths avoid it.', 'In the US, the FTC Funeral Rule says a funeral provider must give you an itemised price list and must not say embalming is required by law when it isn’t.', 'In many places families may keep the body at home for a few days and arrange the funeral themselves. Some places require a licensed funeral director for some steps.'])}</section></div>
+      <section class="card aft-myth"><div class="card-h"><h2>Infection: the real risks and the myths</h2></div>
+        <div class="grid g-2"><div>${li(['Most bodies carry no special infection risk to the people caring for them. The germs that cause most illnesses don’t survive long after death.', 'The main risk is contact with blood and body fluids (hepatitis B and C, HIV, gut infections): wear gloves, cover cuts, wash hands, and wash soiled linen on a hot cycle.', 'A few infections need trained teams and public-health rules for the body, such as Ebola and other viral haemorrhagic fevers, and cholera. Follow the instructions you are given.'])}</div>
+          <div>${li(['<b>Myth:</b> dead bodies after a disaster cause epidemics. They don’t (WHO, ICRC). Rushed mass graves aren’t needed for health and make identifying people harder.', '<b>Myth:</b> you must not touch someone who has died. In ordinary deaths, holding a hand or kissing goodbye is safe; washing your hands afterwards is enough.'])}</div></div></section>`;
+  }
+
+  /* ── options for the body ── */
+  const OPTIONS = [
+    ['Burial', 'A coffin or casket in a cemetery, often with a vault or liner. Embalming is optional in most places.', 'Uses land; embalming fluids and vaults add materials.', 'Everywhere'],
+    ['Natural (green) burial', 'No embalming, a shroud or biodegradable coffin, no vault; sometimes in protected woodland or meadow.', 'The body returns to the soil; some sites protect land.', 'Many countries; dedicated sites'],
+    ['Cremation', 'About 1 to 3 hours at roughly 760–980 °C; bone fragments are processed into the ashes returned to the family.', 'Uses fuel and releases carbon dioxide.', 'Everywhere'],
+    ['Water cremation', 'Alkaline hydrolysis: warm water and an alkali over several hours; the bones are returned like ashes.', 'Much less energy than flame cremation.', 'Some countries and a growing number of US states'],
+    ['Human composting', 'Natural organic reduction: the body becomes soil over about one to two months in a vessel with plant material.', 'Low energy; the soil can be returned to the family.', 'A growing number of US states (Washington was first, in 2019)'],
+    ['Body donation', 'Given to a medical school for teaching or research; remains are usually cremated and returned later.', 'Helps train doctors.', 'Usually arranged in advance'],
+    ['Burial at sea', 'A body or ashes committed to the sea under rules on distance and depth.', 'Varies.', 'Allowed under national rules (in the US, set by the EPA)']
+  ];
+  function options() {
+    return `<section class="card"><div class="card-h"><h2>Ways the body can be laid to rest</h2><span class="muted small">Check what’s legal where the person died</span></div>
+      <div class="tbl-wrap"><table class="tbl aft-tbl"><thead><tr><th>Option</th><th>What happens</th><th>Environment</th><th>Where</th></tr></thead><tbody>${OPTIONS.map(([n, w, e, x]) => `<tr><th scope="row">${esc(n)}</th><td>${esc(w)}</td><td>${esc(e)}</td><td>${esc(x)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="fine">Organ and tissue donation can come before any of these. Some faiths allow only some options: see <button class="link" data-act="aft-tab" data-t="faith">Faith traditions</button>.</p></section>`;
+  }
+
+  /* ── faith traditions: [key, name, timing, preparing, burial or cremation, embalming and autopsy, organ donation] ── */
+  const FAITHS = [
+    ['islam', 'Islam', 'Burial as soon as possible, usually within 24 hours.', 'The body is washed (ghusl) by Muslims of the same sex (a spouse may wash a spouse), wrapped in plain white cloth (kafan), and the funeral prayer (salat al-janazah) is said.', 'Burial; cremation is not permitted. The body is laid on its right side facing the qibla, and where the law allows, in a shroud without a coffin.', 'Usually avoided unless the law requires them; ask for a prompt release.', 'Many scholars and Islamic councils permit it to save a life; views differ.'],
+    ['judaism', 'Judaism', 'Burial quickly, traditionally within a day, but not on the Sabbath or major holy days.', 'The burial society (chevra kadisha) performs a ritual washing (tahara), by people of the same sex, and dresses the body in plain white shrouds. Someone stays with the body until burial (shmira).', 'Burial, traditionally in a plain wooden coffin. Orthodox and Conservative Judaism don’t permit cremation; Reform Judaism allows it.', 'Traditionally avoided unless the law requires them.', 'Widely supported across movements to save a life, often with a rabbi’s guidance.'],
+    ['catholic', 'Catholic Christianity', 'No fixed time; a vigil, funeral Mass and committal are usual.', 'Anointing of the sick and prayers before death where possible; the family may wash and dress the body or leave it to the funeral director.', 'Burial is preferred; cremation is permitted if not chosen against the faith. Ashes should rest in a sacred place such as a cemetery, not be scattered or kept at home (Vatican, 2016).', 'Allowed; embalming is a family choice.', 'Supported; the Church calls it an act of love.'],
+    ['orthodox', 'Orthodox Christianity', 'Usually within a few days, after prayers and a vigil.', 'The body is washed and dressed by family or the funeral director; prayers are read beside it.', 'Burial; cremation is generally not permitted.', 'Embalming varies by country and church.', 'Generally accepted as a gift; ask your priest.'],
+    ['protestant', 'Protestant Christianity', 'No fixed time.', 'Usually left to the funeral director; practice varies by church.', 'Burial or cremation, both widely accepted. Latter-day Saints generally prefer burial.', 'A family choice.', 'Supported by most churches.'],
+    ['hindu', 'Hinduism', 'Cremation usually within a day.', 'The family washes the body and dresses it, often in new white clothes, and lays it with the head to the south; a lamp is lit and prayers are said.', 'Cremation; young children and some holy people may be buried. The chief mourner, traditionally the eldest son, today often any close relative, begins the cremation. Ashes are later placed in a river, for many the Ganges.', 'Usually avoided unless the law requires them.', 'Generally accepted; giving is seen as a virtue. Views vary.'],
+    ['buddhist', 'Buddhism', 'Varies widely by tradition and country.', 'Many prefer the body be left undisturbed for some hours while prayers or chanting continue; some Tibetan traditions ask for up to three days where possible.', 'Cremation is common; burial is also practised.', 'Varies; ask the family’s teacher.', 'Often seen as generosity; some traditions worry about disturbing the body soon after death.'],
+    ['sikh', 'Sikhism', 'Cremation as soon as practical.', 'The family washes and dresses the body and keeps the five articles of faith (kakaars) on it, with uncut hair covered by a turban for men. Kirtan Sohila and Ardas are recited.', 'Cremation; burial or other means are acceptable where cremation isn’t possible. Ashes go into flowing water; no monuments.', 'Avoided unless the law requires them.', 'Supported by Sikh bodies as selfless service (seva).'],
+    ['bahai', 'Bahá’í Faith', 'Burial without undue delay.', 'The body is washed and wrapped in a shroud of silk or cotton; a burial ring is placed on the finger of those over 15, and the Prayer for the Dead is said.', 'Burial, not cremation, within an hour’s journey of the place of death.', 'Embalming avoided unless the law requires it.', 'Permitted.'],
+    ['jain', 'Jainism', 'Cremation, usually quickly.', 'Simple washing and dressing by the family, with prayers.', 'Cremation; ashes are placed in water.', 'Usually avoided.', 'Views vary; ask your community.'],
+    ['zoro', 'Zoroastrianism', 'Prompt, with prayers over several days.', 'The body is tended by trained bearers, with prayers and traditional rites.', 'Traditionally placed in a tower of silence (dakhma) so as not to defile earth or fire; today many communities use burial or cremation where towers aren’t available.', 'Varies.', 'Views vary; ask your priest.'],
+    ['secular', 'Humanist and secular', 'No fixed time.', 'As the family wishes.', 'Any option; often a celebrant-led ceremony about the person’s life.', 'A personal choice.', 'A personal choice; many support it.']
+  ];
+  function faith() {
+    const F = FAITHS.find((x) => x[0] === A.faith) || FAITHS[0];
+    const row = (h, t) => `<div class="aft-f"><dt>${h}</dt><dd>${esc(t)}</dd></div>`;
+    return `<div class="seg sm aft-faiths" role="tablist" aria-label="Traditions">${FAITHS.map(([k, n]) => `<button role="tab" class="${A.faith === k ? 'on' : ''}" aria-selected="${A.faith === k}" data-act="aft-faith" data-k="${k}">${esc(n)}</button>`).join('')}</div>
+      <section class="card"><div class="card-h"><h2>${esc(F[1])}</h2></div>
+        <dl class="aft-dl">${row('Timing', F[2])}${row('Preparing the body', F[3])}${row('Burial or cremation', F[4])}${row('Embalming and post-mortem', F[5])}${row('Organ donation', F[6])}</dl>
+        <p class="fine">A summary of widely described practice. Communities, countries and families differ: ask your faith leader or community. If a coroner or medical examiner must examine the body, tell them about religious needs early; many work to release the body quickly.</p></section>
+      <section class="card"><p class="small">Japan: almost everyone is cremated, and most funerals are Buddhist; family members pass the bones into the urn with chopsticks. Indigenous peoples: practices differ by nation and community, and some return remains to ancestral land; follow the family and the elders.</p></section>`;
+  }
+
+  /* ── my wishes ── */
+  const BODY = [['', 'Choose…'], ['burial', 'Burial'], ['natural', 'Natural (green) burial'], ['cremation', 'Cremation'], ['water', 'Water cremation'], ['compost', 'Human composting'], ['donate', 'Body donation to a medical school'], ['sea', 'Burial at sea'], ['undecided', 'Not decided yet']];
+  function wishes() {
+    const W = read() || {};
+    const f = (id, label, input) => `<label class="field" for="${id}"><span>${label}</span>${input}</label>`;
+    const t = (k, ph = '') => `<input id="aft-${k}" name="${k}" maxlength="200" value="${esc(W[k] || '')}" placeholder="${esc(ph)}">`;
+    return `<section class="card"><div class="card-h"><h2>My wishes</h2><span class="muted small">Kept on this device only${W.at ? ` · saved ${esc(new Date(W.at).toLocaleDateString())}` : ''}</span></div>
+      <p class="small">Writing your wishes down spares the people you love from guessing. Fill in only what you want; nothing here is legally binding. Tell someone where to find it, or print it and keep it with your will.</p>
+      <form data-submit="aft-save" class="form-grid">
+        ${f('aft-body', 'What should happen to my body', `<select id="aft-body" name="body">${BODY.map(([v, l]) => `<option value="${v}" ${W.body === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+        ${f('aft-faith', 'Faith or tradition to follow', t('faith', 'e.g. Muslim, Catholic, humanist'))}
+        ${f('aft-rites', 'Rites, and who should prepare my body', t('rites', 'e.g. washing by my community'))}
+        ${f('aft-organ', 'Organ and tissue donation', `<select id="aft-organ" name="organ">${[['', 'Choose…'], ['yes', 'Yes'], ['some', 'Only some organs or tissues'], ['no', 'No'], ['undecided', 'Not decided']].map(([v, l]) => `<option value="${v}" ${W.organ === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+        <label class="dc-unk"><input type="checkbox" name="registered" ${W.registered ? 'checked' : ''}> I’m on my country’s donor register</label>
+        ${f('aft-first', 'Who should be told first', t('first', 'Name and how to reach them'))}
+        ${f('aft-docs', 'Where my will and papers are', t('docs', 'e.g. with my solicitor, top drawer'))}
+        ${f('aft-ceremony', 'The ceremony I’d like', t('ceremony', 'Place, music, readings, who leads it'))}
+        ${f('aft-rest', 'Where my remains or ashes should go', t('rest', ''))}
+        ${f('aft-other', 'Anything else', t('other', ''))}
+        <div class="form-end"><button class="btn">Save my wishes</button>${read() ? '<button type="button" class="btn ghost" data-act="aft-print">Print</button>' : ''}</div></form>
+      ${read() ? '<p class="fine"><button class="link small" data-act="aft-del">Delete my wishes from this device</button></p>' : ''}
+      <p class="fine">An advance directive covers the care you want before death; ask your doctor or local health service how to make one where you live.</p></section>`;
+  }
+
+  /* ── sources ── */
+  function sources() {
+    return `<section class="card"><div class="card-h"><h2>Sources</h2></div><ol class="small aft-src">
+      <li>ICRC, PAHO, WHO and IFRC. <i>Management of Dead Bodies after Disasters: A Field Manual for First Responders</i>, 2nd edition, 2016.</li>
+      <li>World Health Organization. <i>Infection prevention and control for the safe management of a dead body in the context of COVID-19</i>, interim guidance, 2020.</li>
+      <li>US Federal Trade Commission. <i>The FTC Funeral Rule</i> (16 CFR Part 453).</li>
+      <li>Congregation for the Doctrine of the Faith. <i>Ad resurgendum cum Christo</i>, on burial and the conservation of ashes, 2016.</li>
+      <li>Washington State Senate Bill 5001 (2019): natural organic reduction and alkaline hydrolysis.</li>
+      <li>The timings of changes after death follow Doctor mode’s <a href="#doctor">Cell to corpse</a> tab and its sources.</li></ol>
+      <p class="fine">Faith summaries describe widely published practice in each tradition and aren’t religious rulings. This page is general guidance, not legal advice: rules differ by country, state and county.</p></section>`;
+  }
+
+  OS.register('afterdeath', {
+    title: 'After death', icon: 'family',
+    render() {
+      const body = { hours, care, options, faith, wishes, sources }[A.tab]();
+      return `${OS.ui.head('Care and dignity', 'After death', 'What to do in the first hours, how to care for the body, the choices for laying someone to rest, how faiths honour the dead, and your own wishes.')}
+        <div class="seg kt-tabs" role="tablist" aria-label="After death">${TABS.map(([k, l]) => `<button role="tab" class="${A.tab === k ? 'on' : ''}" aria-selected="${A.tab === k}" data-act="aft-tab" data-t="${k}">${l}</button>`).join('')}</div>
+        <div class="aft">${body}</div>`;
+    }
+  });
+  OS.act('aft-tab', (el) => { A.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'hours'; OS.render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; });
+  OS.act('aft-faith', (el) => { A.faith = el.dataset.k; OS.render(); });
+  OS.act('aft-save', (f) => {
+    const E = f.elements, W = { at: new Date().toISOString(), registered: E.registered.checked };
+    ['body', 'faith', 'rites', 'organ', 'first', 'docs', 'ceremony', 'rest', 'other'].forEach((k) => { const v = String(E[k].value || '').trim().slice(0, 200); if (v) W[k] = v; });
+    write(W); OS.render(); OS.toast('Your wishes are saved on this device');
+  });
+  OS.act('aft-print', () => { try { window.print(); } catch { /* not available */ } });
+  OS.act('aft-del', () => { write(null); OS.render(); OS.toast('Your wishes were deleted from this device'); });
+  OS.afterdeath = { read };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+//# sourceMappingURL=myo-4.aa83678ab7.js.map

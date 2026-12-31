@@ -1,330 +1,5 @@
-/* Myo page scripts, bundle 3: 28 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
-(self.__myoParts = self.__myoParts || {})[3] = [[4,"chip.js"],[329,"organoid.js"],[737,"biocompute.js"],[1126,"spikebrain.js"],[1591,"brainai.js"],[2196,"insights.js"],[2390,"proof.js"],[2682,"cycle.js"],[2824,"env.js"],[2967,"care.js"],[3179,"cases.js"],[3442,"academy.js"],[3594,"face.js"],[3899,"cancer.js"],[4152,"learn.js"],[4540,"explorer.js"],[4734,"lifedash.js"],[4941,"aibio.js"],[5160,"record.js"],[5629,"scorecard.js"],[5852,"meds.js"],[6012,"journal.js"],[6224,"graph.js"],[6505,"optimize.js"],[6836,"learning.js"],[7041,"areas.js"],[7731,"whole.js"],[7879,"neuro.js"]];
-try {
-/* ═══ MYO — MYO CHIP: a needle-free Myo sensor, from skin to app to server ═══
-   Design       · one sealed core that moves between four skin docks (chest, ear, limb, belly); what each senses, what
-                  no skin sensor can, and how it compares with other kinds of device (no company named)
-   Architecture · body signals → chip (front end, microcontroller, secure element, radio, power) → relay (phone or
-                  Myo band) → Myo app → Myo cloud, with what crosses each link
-   Hardware     · block choices and a live power budget (average current → days per charge)
-   Protocol     · the frame format, and a working end-to-end simulator in this browser's Web Crypto: NFC-tap pairing
-                  by ECDH P-256, AES-GCM frames with the header as associated data, replay and tamper rejection,
-                  firmware manifests signed with ECDSA P-256 and checked before install
-   Server       · the device API and data model planned on Myo's Supabase project
-   Safety       · threat model, fail-safe states, standards and the regulatory path
-   A concept for engineers and partners. It is not a medical device and isn't available. No needle, insertion or
-   injection, ever (Merakinetics rule, 2026-12-12): it sits on the skin and comes off any time. */
-(function () {
-  'use strict';
-  const { esc, icon, pill, clamp } = OS;
-  const TABS = [['design', 'Design'], ['arch', 'Architecture'], ['hw', 'Hardware and power'], ['neuro', 'Neuromorphic sensing'], ['proto', 'Protocol simulator'], ['server', 'Server'], ['safety', 'Safety and regulation']];
-  const CH = { tab: 'design', sim: null, pw: { cap: 40, usable: 80, sync: 15, kb: 30, neuro: false }, nm: { delta: 0.05, keep: true, flat: false } };
-
-  /* ── power budget: [block, average µA, note] ── */
-  function budget(pw) {
-    const air = pw.kb / 50 + 0.4, ble = (5000 * air) / (pw.sync * 60);   // 5 mA while the radio is on, ~50 kB/s effective
-    const rows = [...(pw.neuro ? [['ECG front end, event-driven', 3, 'Level-crossing: samples only on change'], ['Event processor', 2, 'Small spiking network: beats and motion'], ['Microcontroller, wakes on events', 6, 'Summaries and sync only']] : [['ECG front end, continuous', 15, '250 samples/s, one lead'], ['Microcontroller, duty-cycled', 20, 'Beat detection, HRV, summaries']]), ['Accelerometer', 3, 'Low-power mode, 12.5 Hz'],
-      ['Flash logging', 2, '14 days of summaries'], ['Bio-impedance, hourly burst', 1, 'Fluid and tissue trend'], ['Temperature, every minute', 0.5, 'Thermistor'], ['Bluetooth sync', ble, `${pw.kb} kB every ${pw.sync} min`], ['Sleep and leakage', 1, 'Regulators, real-time clock']];
-    const tot = rows.reduce((a, r) => a + r[1], 0), days = (pw.cap * 1000 * (pw.usable / 100)) / tot / 24;
-    return { rows, tot, days };
-  }
-
-  /* ── crypto helpers ── */
-  const S = () => window.crypto && window.crypto.subtle;
-  const hex = (b, n) => Array.from(new Uint8Array(b).slice(0, n || undefined)).map((x) => x.toString(16).padStart(2, '0')).join('');
-  async function fp(key) { const raw = await S().exportKey('raw', key); return hex(await S().digest('SHA-256', raw), 6).match(/../g).join(':'); }
-  const HDR = 18;
-  function header(type, dev, seq, ts) { const h = new Uint8Array(HDR), v = new DataView(h.buffer); h[0] = 1; h[1] = type; h.set(dev, 2); v.setUint32(10, seq); v.setUint32(14, ts); return h; }
-  const ivOf = (dev, seq) => { const iv = new Uint8Array(12); iv.set(dev, 0); new DataView(iv.buffer).setUint32(8, seq); return iv; };
-  function encodeVitals(x) { const b = new Uint8Array(10), v = new DataView(b.buffer); b[0] = x.hr; b[1] = x.hrv; v.setUint16(2, Math.round(x.temp * 100)); v.setUint16(4, x.act); v.setUint16(6, x.imp); b[8] = x.bat; b[9] = x.q; return b; }
-  function decodeVitals(b) { const v = new DataView(b.buffer, b.byteOffset); return { hr: b[0], hrv: b[1], temp: v.getUint16(2) / 100, act: v.getUint16(4), imp: v.getUint16(6), bat: b[8], q: b[9] }; }
-
-  /* ── the simulator ── */
-  async function simStart(s) {
-    if (!S()) { CH.simErr = 'Web Crypto needs a secure (https) page.'; OS.render(); return; }
-    simStop(); CH.simErr = '';
-    const M = { log: [], sent: 0, ok: 0, bad: 0, bytes: 0, seq: 0, last: 0, prev: null, frame: null, vit: null, dev: crypto.getRandomValues(new Uint8Array(8)), bat: 86, t: 0, iv: null, ota: null };
-    const L = (who, txt, st) => { M.log.unshift({ at: new Date().toLocaleTimeString(), who, txt, st }); M.log = M.log.slice(0, 14); };
-    CH.sim = M; OS.render();
-    // 1 · pairing: each side makes a P-256 key pair; public keys cross over NFC; both derive the same AES-GCM key
-    const ecdh = { name: 'ECDH', namedCurve: 'P-256' }, chip = await S().generateKey(ecdh, false, ['deriveKey']), app = await S().generateKey(ecdh, false, ['deriveKey']);
-    const aes = { name: 'AES-GCM', length: 128 };
-    M.kChip = await S().deriveKey({ name: 'ECDH', public: app.publicKey }, chip.privateKey, aes, true, ['encrypt', 'decrypt']);
-    M.kApp = await S().deriveKey({ name: 'ECDH', public: chip.publicKey }, app.privateKey, aes, true, ['encrypt', 'decrypt']);
-    const a = await fp(M.kChip), b = await fp(M.kApp);
-    L('Pairing', `NFC tap: public keys exchanged, both sides derived key ${a}${a === b ? ' (match)' : ` vs ${b}`}`, a === b ? 'good' : 'bad');
-    // the server's firmware-signing key; the chip holds only the public half, fixed at manufacture
-    M.sign = await S().generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
-    L('Server', 'Firmware signing key ready; chip trusts its public key only', 'muted');
-    const base = (s.vitals && s.vitals.rhr) || 62, hrvB = (s.vitals && s.vitals.hrv) || 55;
-    M.iv = setInterval(async () => {
-      if (CH.sim !== M) return;
-      M.t++; M.bat = Math.max(1, M.bat - 0.01);
-      const x = { hr: Math.round(base + 4 * Math.sin(M.t / 9) + (Math.random() - 0.5) * 3), hrv: Math.round(hrvB + 6 * Math.sin(M.t / 13) + (Math.random() - 0.5) * 4), temp: 36.6 + 0.15 * Math.sin(M.t / 30), act: Math.round(40 + 30 * Math.abs(Math.sin(M.t / 7))), imp: Math.round(520 + 6 * Math.sin(M.t / 20)), bat: Math.round(M.bat), q: 96 };
-      await sendFrame(M, 1, encodeVitals(x));
-    }, 1000);
-  }
-  async function sendFrame(M, type, payload, opts = {}) {
-    const L = (who, txt, st) => { M.log.unshift({ at: new Date().toLocaleTimeString(), who, txt, st }); M.log = M.log.slice(0, 14); };
-    const t0 = performance.now(); let frame;
-    if (opts.replay && M.prev) frame = M.prev.slice();
-    else {
-      M.seq++; const h = header(type, M.dev, M.seq, Math.floor(Date.now() / 1000));
-      const ct = new Uint8Array(await S().encrypt({ name: 'AES-GCM', iv: ivOf(M.dev, M.seq), additionalData: h }, M.kChip, payload));
-      frame = new Uint8Array(HDR + ct.length); frame.set(h); frame.set(ct, HDR); M.prev = frame.slice();
-    }
-    if (opts.tamper) frame[HDR + 2] ^= 0x5a;
-    M.sent++; M.bytes += frame.length; M.frame = frame;
-    // relay: forwards bytes it cannot read; app: header checks, replay window, then authenticated decryption
-    const v = new DataView(frame.buffer), seq = v.getUint32(10), h = frame.slice(0, HDR);
-    if (frame[0] !== 1) { M.bad++; L('App', 'Rejected: unknown version', 'bad'); return paint(); }
-    if (seq <= M.last) { M.bad++; L('App', `Rejected replay: sequence ${seq} already seen`, 'bad'); return paint(); }
-    try {
-      const pt = new Uint8Array(await S().decrypt({ name: 'AES-GCM', iv: ivOf(frame.slice(2, 10), seq), additionalData: h }, M.kApp, frame.slice(HDR)));
-      M.last = seq; M.ok++; M.vit = decodeVitals(pt); M.lat = performance.now() - t0;
-      if (opts.tamper || opts.replay || M.ok % 10 === 1) L('App', `Frame ${seq} verified and decoded, ${frame.length} bytes`, 'good');
-    } catch { M.bad++; L('App', `Rejected frame ${seq}: authentication tag failed (tampered)`, 'bad'); }
-    paint();
-  }
-  async function ota(tampered) {
-    const M = CH.sim; if (!M) return;
-    const L = (who, txt, st) => { M.log.unshift({ at: new Date().toLocaleTimeString(), who, txt, st }); M.log = M.log.slice(0, 14); };
-    const img = crypto.getRandomValues(new Uint8Array(65536)), ver = '0.2.1', hash = hex(await S().digest('SHA-256', img));
-    const manifest = new TextEncoder().encode(JSON.stringify({ model: 'myo-chip-c0', ver, size: img.length, sha256: hash }));
-    const sig = await S().sign({ name: 'ECDSA', hash: 'SHA-256' }, M.sign.privateKey, manifest);
-    L('Server', `Signed firmware ${ver} manifest (${img.length / 1024} KB image)`, 'muted');
-    if (tampered) img[1234] ^= 0xff;
-    const okSig = await S().verify({ name: 'ECDSA', hash: 'SHA-256' }, M.sign.publicKey, sig, manifest), okHash = hex(await S().digest('SHA-256', img)) === hash;
-    if (okSig && okHash) { L('Chip', `Signature and image hash verified; written to slot B, rebooted, self-test passed, committed ${ver}`, 'good'); M.fw = ver; }
-    else L('Chip', `Refused update: ${okSig ? 'image hash does not match the signed manifest' : 'bad signature'}; still running the old firmware`, 'bad');
-    paint();
-  }
-  function simStop() { if (CH.sim && CH.sim.iv) clearInterval(CH.sim.iv); CH.sim = null; }
-  function paint() {
-    const M = CH.sim, el = (id) => document.getElementById(id); if (!M || !el('ch-sim')) return;
-    const V = M.vit, set = (id, t) => { const e = el(id); if (e && e.textContent !== String(t)) e.textContent = t; };
-    if (V) { set('ch-hr', V.hr); set('ch-hrv', V.hrv); set('ch-temp', V.temp.toFixed(2)); set('ch-act', V.act); set('ch-imp', V.imp); set('ch-bat', V.bat); }
-    set('ch-sent', M.sent); set('ch-ok', M.ok); set('ch-bad', M.bad); set('ch-bytes', M.bytes); set('ch-lat', M.lat ? M.lat.toFixed(1) : '—'); set('ch-fw', M.fw || '0.2.0');
-    const f = M.frame; if (f && el('ch-hex')) el('ch-hex').innerHTML = `<span class="ch-h">${hex(f.slice(0, HDR)).match(/../g).join(' ')}</span> <span class="ch-c">${hex(f.slice(HDR, f.length - 16)).match(/../g).join(' ')}</span> <span class="ch-t">${hex(f.slice(f.length - 16)).match(/../g).join(' ')}</span>`;
-    if (el('ch-log')) el('ch-log').innerHTML = M.log.map((r) => `<li class="st-${r.st}"><time>${esc(r.at)}</time> <b>${esc(r.who)}</b> ${esc(r.txt)}</li>`).join('');
-  }
-
-  /* ── neuromorphic sensing: an event-driven (level-crossing) front end, simulated on a synthetic ECG ── */
-  function nmSim(o) {
-    const fs = 1000, dur = o.dur || 6, beat = 60 / (o.hr || 62), tR = 0.25, d = o.delta, n = Math.round(dur * fs);
-    let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
-    const g = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
-    const ecg = (t) => { const b = t % beat; return 0.12 * g(b, tR - 0.16, 0.025) - 0.12 * g(b, tR - 0.03, 0.008) + 1.0 * g(b, tR, 0.01) - 0.25 * g(b, tR + 0.03, 0.01) + 0.3 * g(b, tR + 0.25, 0.045) + 0.05 * Math.sin((2 * Math.PI * t) / 4) + 0.004 * rnd(); };
-    const x = new Float64Array(n), rec = new Float64Array(n), ev = [], refs = [], det = [];
-    for (let i = 0; i < n; i++) x[i] = o.flat ? 0.2 : ecg(i / fs);
-    let L = x[0], last = 0, prevL = L; refs.push(0);
-    for (let i = 0; i < n; i++) {
-      const t = i / fs;
-      while (x[i] - L >= d) { L += d; ev.push([t, 1]); last = t; }
-      while (L - x[i] >= d) { L -= d; ev.push([t, -1]); last = t; }
-      if (o.keep && t - last >= 0.25) { L = x[i]; refs.push(t); last = t; }
-      if (!o.flat && prevL < 0.55 && L >= 0.55 && (!det.length || t - det[det.length - 1] > 0.25)) det.push(t);
-      prevL = L; rec[i] = L;
-    }
-    let se = 0; for (let i = 0; i < n; i++) se += (x[i] - rec[i]) ** 2;
-    const trueR = []; for (let k = 0; k * beat + tR < dur; k++) trueR.push(k * beat + tR);
-    const lat = det.map((t) => { const r = trueR.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), trueR[0]); return (t - r) * 1000; });
-    const rr = det.slice(1).map((t, i) => t - det[i]), hrDet = rr.length ? 60 / (rr.reduce((a, b) => a + b, 0) / rr.length) : null;
-    const bitsConv = 250 * 12 * dur, bitsEv = ev.length * 9 + refs.length * 20;
-    return { fs, dur, x, rec, ev, refs, det, rms: Math.sqrt(se / n), lat: lat.length ? lat.reduce((a, b) => a + b, 0) / lat.length : null, hrDet, hr: 60 / beat, bitsConv, bitsEv, evRate: ev.length / dur };
-  }
-  function nmSvg(R, W = 640) {
-    const H = 210, L = 34, Rr = 8, T = 10, B = 40, t0 = R.dur - 3, i0 = Math.round(t0 * R.fs), v0 = -0.4, v1 = 1.1, X = (t) => L + ((t - t0) / 3) * (W - L - Rr), Y = (v) => T + (1 - (v - v0) / (v1 - v0)) * (H - T - B);
-    let p1 = '', p2 = ''; for (let i = i0; i < R.x.length; i += 2) { p1 += `${i === i0 ? 'M' : 'L'}${X(i / R.fs).toFixed(1)} ${Y(R.x[i]).toFixed(1)}`; }
-    let prev = null; for (let i = i0; i < R.rec.length; i++) { const x = X(i / R.fs).toFixed(1), y = Y(R.rec[i]).toFixed(1); if (prev == null) p2 += `M${x} ${y}`; else if (R.rec[i] !== R.rec[i - 1]) p2 += `L${x} ${Y(R.rec[i - 1]).toFixed(1)}L${x} ${y}`; prev = y; }
-    p2 += `L${X(R.dur).toFixed(1)} ${prev}`;
-    const ticks = R.ev.filter((e) => e[0] >= t0).map((e) => `<line class="${e[1] > 0 ? 'nm-up' : 'nm-dn'}" x1="${X(e[0]).toFixed(1)}" x2="${X(e[0]).toFixed(1)}" y1="${H - B + 8}" y2="${H - B + (e[1] > 0 ? 18 : 24)}"/>`).join('');
-    const refs = R.refs.filter((t) => t >= t0).map((t) => `<rect class="nm-ref" x="${(X(t) - 3).toFixed(1)}" y="${H - B + 26}" width="6" height="6" transform="rotate(45 ${X(t).toFixed(1)} ${H - B + 29})"/>`).join('');
-    const det = R.det.filter((t) => t >= t0).map((t) => `<line class="nm-det" x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${T}" y2="${H - B + 4}"/>`).join('');
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Last 3 seconds: the ECG, the signal rebuilt from events, event marks and keep-alive references">
-      ${[0, 0.5, 1].map((v) => `<line class="bc-grid" x1="${L}" x2="${W - Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="bc-ax" x="${L - 4}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}
-      <text class="bc-ax" x="${L}" y="${H - 2}">mV · 3 s</text>${det}<path class="nm-x" d="${p1}"/><path class="nm-rec" d="${p2}"/>${ticks}${refs}</svg>`;
-  }
-  function neuroTab(s) {
-    const N = CH.nm, R = nmSim({ hr: (s.vitals && s.vitals.rhr) || 62, delta: N.delta, keep: N.keep, flat: N.flat }), ratio = R.bitsConv / Math.max(1, R.bitsEv);
-    const CMP = [['What is reported', 'Every sample, 250 times a second', 'Only changes larger than a set step, the moment they happen'], ['Data', '3,000 bits a second, flat line or not', 'Scales with activity: almost nothing between beats'], ['Timing of a beat', 'Rounded to the 4 ms sample grid', 'Time-stamped by a fast clock, sub-millisecond'],
-      ['Front-end power', 'Converter and processor run continuously', 'Circuits sleep until the signal moves'], ['Weak spot', 'Wastes power on unchanging signal', '"Static blindness": a still signal sends nothing, so it looks the same as a dead sensor']];
-    return `<section class="card"><div class="card-h"><h2>Sense changes, not time</h2></div>
-        <p class="small">Neuromorphic sensors copy the retina: each element reports only when what it sees changes, as a sparse stream of events, instead of sending complete frames on a clock. In vision this gives microsecond latency, very wide dynamic range and milliwatt power. The same idea suits a small skin chip, where energy is the hardest limit and most of a heartbeat is a flat line.</p>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Conventional and event-driven front ends</caption><thead><tr><th scope="col"></th><th scope="col">Conventional (fixed-rate)</th><th scope="col">Neuromorphic (event-driven)</th></tr></thead><tbody>${CMP.map((r) => `<tr><th scope="row" class="small">${esc(r[0])}</th><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card"><div class="card-h"><h2>Try it: an event-driven ECG front end</h2></div>
-        <div class="st-go"><label class="small">Step size <select data-change="ch-nm-delta">${[0.02, 0.05, 0.1, 0.2].map((v) => `<option value="${v}" ${N.delta === v ? 'selected' : ''}>${v} mV</option>`).join('')}</select></label>
-          <label class="ped-use tested"><input type="checkbox" data-change="ch-nm-keep" ${N.keep ? 'checked' : ''}> Keep-alive reference every 250 ms</label>
-          <label class="ped-use tested"><input type="checkbox" data-change="ch-nm-flat" ${N.flat ? 'checked' : ''}> Still signal (lead lost contact)</label></div>
-        <div class="nm-plot">${nmSvg(R)}</div>
-        <ul class="bc-leg"><li><i class="bc-sw nm-sw-x"></i>ECG at the electrodes</li><li><i class="bc-sw nm-sw-rec"></i>Rebuilt from events</li><li><i class="bc-sw nm-sw-up"></i>Rising event</li><li><i class="bc-sw nm-sw-dn"></i>Falling event</li><li><i class="bc-sw nm-sw-ref"></i>Keep-alive reference</li><li><i class="bc-sw nm-sw-det"></i>Beat detected</li></ul>
-        <div class="lb-tiles">${[['Events', Math.round(R.evRate), 'a second, against 250 fixed samples'], ['Data', R.bitsEv ? `${ratio.toFixed(ratio < 10 ? 1 : 0)}×` : '—', 'less than fixed-rate 12-bit samples'], ['Rebuild error', N.flat ? '—' : `${((R.rms / 1) * 100).toFixed(1)}%`, 'RMS, of a 1 mV R wave'],
-          ['Beat timing', R.lat != null ? `${R.lat > 0 ? '+' : ''}${R.lat.toFixed(1)}` : '—', R.lat != null ? 'ms from the true R peak (upstroke trigger)' : 'no beats'], ['Heart rate', R.hrDet ? Math.round(R.hrDet) : '—', `from events · true ${Math.round(R.hr)}`]].map(([l, v, u]) => `<div><span>${l}</span><b>${esc(String(v))}</b><em>${esc(u)}</em></div>`).join('')}</div>
-        <p class="small">${N.flat ? (N.keep ? 'A still signal produces no events, but the keep-alive references show the chip is working and report the level: Myo can tell a lost lead from a dead sensor.' : '<b>Static blindness:</b> a still signal produces no events at all, so the chip cannot tell a flat line from a broken sensor. Turn on the keep-alive reference.') : 'Smaller steps follow the waveform more closely but send more events. The beat is detected on the upstroke, a few milliseconds before the peak, with a timestamp from the fast clock rather than a 4 ms sample grid.'}</p></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>In the Myo chip</h2></div><ul class="small bc-ref">
-          <li><b>Event front end:</b> a level-crossing (send-on-delta) converter on the ECG and bio-impedance channels, so data and power scale with activity.</li>
-          <li><b>Event processor:</b> a small spiking network classifies beats and motion as events arrive; the main microcontroller wakes only for summaries and sync.</li>
-          <li><b>Fusion:</b> slow conventional channels (temperature, hourly impedance, accelerometer context) are fused with the fast event channel, the way event cameras are paired with thermal sensors.</li>
-          <li><b>Against static blindness:</b> a keep-alive reference sample and a tiny injected test signal, the electronic version of the eye's micro-saccades, prove every channel is alive.</li>
-          <li><b>Better HRV:</b> beat times stamped by a fast clock avoid the 4 ms rounding of 250 Hz sampling, which matters for short-term HRV.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Trade-offs</h2></div><ul class="small bc-ref">
-          <li>Event circuits need more transistors per channel, so channel count is limited; each dock needs only a few channels.</li>
-          <li>Noise near the step size makes spurious events: the step must sit above the noise floor, with hysteresis.</li>
-          <li>Event streams need new algorithms and new validation; regulators will expect them tested against conventional recordings.</li></ul>
-          <p class="fine">Principles from event-based vision as summarised in <a href="https://aquamarine-perigee-50d.notion.site/Neuromorphic-Sensors-422c69da363380a7afedfeeea69effde" target="_blank" rel="noopener">Neuromorphic Sensors</a> (vedantswadia.com), applied here to biosignals. The simulation uses a synthetic ECG at your resting heart rate.</p></section></div>`;
-  }
-
-  /* ── tabs ── */
-  const NODES = [
-    ['Body, through the skin', 'biology', ['Heart: ECG and heart sounds (chest dock)', 'Brain: ear EEG (ear dock)', 'Muscles: surface EMG (limb dock)', 'Gut: gut sounds (belly dock)', 'Skin: temperature, bio-impedance, skin conductance, sweat', 'Never: anything under the skin']],
-    ['Myo chip', 'chip', ['One sealed core that moves between four skin docks', 'Analogue front end and microcontroller', 'Neuromorphic option: an event-driven front end that reports only changes', 'Secure element with the device identity key', 'Bluetooth LE 5.3 and NFC', 'Rechargeable cell, wireless charging', '14 days of on-chip storage']],
-    ['Relay', 'phone', ['Phone or Myo band', 'Forwards encrypted frames it cannot read', 'Store and forward when offline']],
-    ['Myo app', 'myo', ['Pairs by NFC tap and holds the data key', 'Decrypts, checks and decodes frames', 'Feeds Live sensors, the Neuromotor lab, the digital twin and red flags']],
-    ['Myo cloud', 'stream', ['Device registry and pairing records', 'Signed firmware and staged rollouts', 'Daily summaries the member chooses to sync', 'Audit log of every access']]
-  ];
-  const LINKS = ['Dry electrodes and sensors on the skin: nothing enters the body', 'BLE LE Secure Connections + app-layer AES-GCM', 'Same frames, still encrypted', 'HTTPS with the member\'s sign-in; row-level security'];
-  function archTab() {
-    return `<section class="card"><div class="card-h"><h2>From body to cloud</h2></div>
-        <ol class="ch-flow">${NODES.map((n, i) => `<li class="ch-node"><h3>${icon(n[1], 16)} ${esc(n[0])}</h3><ul class="small">${n[2].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></li>${i < LINKS.length ? `<li class="ch-link" aria-label="Link: ${esc(LINKS[i])}"><span>${esc(LINKS[i])}</span></li>` : ''}`).join('')}</ol>
-        <p class="fine">Data is encrypted on the chip and opened only in the member's own app. The relay and the network see sealed frames; the cloud stores what the member chooses to sync.</p></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Design principles</h2></div><ul class="small bc-ref">
-          <li><b>Needle-free.</b> No needle, insertion or injection: skin contact only, removable any time.</li>
-          <li><b>Sensing only.</b> Version 0 measures; it never stimulates or delivers anything. A fault can only stop data, never harm.</li>
-          <li><b>Member owns the key.</b> Pairing happens by a deliberate NFC tap; unpairing destroys the key.</li>
-          <li><b>Works offline.</b> The chip keeps 14 days of summaries; the app keeps working without the cloud.</li>
-          <li><b>Every update signed.</b> The chip runs only firmware signed by Myo's key, installed to a spare slot with automatic rollback.</li>
-          <li><b>Minimum data.</b> Summaries by default; raw ECG strips only when the member asks.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>How it fits Myo today</h2></div><ul class="small bc-ref">
-          <li><a href="#stream">Live sensors</a> already runs the beat, HRV and breathing pipeline the chip's summaries feed.</li>
-          <li><a href="#twin">Digital twin</a> takes the chip's daily summaries as a live data source.</li>
-          <li><a href="#twinsec">Twin secretary</a> marks the four docks on your twin's dashboard.</li>
-          <li><a href="#bci">BCI lab</a> covers neural interfaces, including implanted ones, for comparison.</li>
-          <li><a href="#connect">Integrations</a> lists the chip as a planned device.</li></ul></section></div>
-      <div class="banner" role="note"><b>Concept only.</b> The Myo chip is a design for engineers and partners. It is not a medical device and isn't available. It needs no needle, insertion or injection: it sits on the skin and comes off any time.</div>`;
-  }
-  function hwTab() {
-    const pw = CH.pw, B = budget(pw), mx = Math.max(...B.rows.map((r) => r[1]));
-    const BLOCKS = [['Core', 'About 22 × 22 × 4 mm and 4 g, sealed', 'The same core clicks into any of the four skin docks'], ['Enclosure and docks', 'Medical-grade polymer, sealed against sweat and water; soft silicone docks with a skin-safe adhesive or band', 'Skin-contact materials tested to ISO 10993 for irritation and sensitisation'], ['Front end', 'ECG, EEG and EMG amplifier, bio-impedance, contact microphone, optical pulse, temperature and heat flux, 6-axis motion, skin conductance', 'Each dock uses the channels that suit its place'],
-      ['Microcontroller', 'Low-power Arm Cortex-M class with DSP', 'Beat detection and summaries on the chip, so the radio sleeps'], ['Security', 'Secure element: device key, monotonic counter, secure boot', 'Keys never leave the chip'], ['Radio', 'Bluetooth LE 5.3; NFC for pairing and wake-up', 'Works with any phone; NFC needs touch range, which makes pairing deliberate'],
-      ['Power', 'Rechargeable cell, charged off the body on a pad', 'No heat at the skin while charging; nothing to replace inside the body, because nothing goes inside it'], ['Neuromorphic option', 'Level-crossing (send-on-delta) front end and a small spiking event processor', 'Data and power scale with how much the signal changes, not with time'], ['Storage', '4 MB flash', '14 days of summaries plus flagged ECG strips']];
-    return `<section class="card"><div class="card-h"><h2>Blocks</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Hardware blocks</caption><thead><tr><th scope="col">Block</th><th scope="col">Choice</th><th scope="col">Why</th></tr></thead><tbody>${BLOCKS.map((b) => `<tr><th scope="row">${esc(b[0])}</th><td class="small">${esc(b[1])}</td><td class="small">${esc(b[2])}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="card"><div class="card-h"><h2>Power budget</h2><span class="muted small">Average current</span></div>
-        <form class="lb-grid" data-submit="ch-pw"><label>Cell capacity (mAh)<input name="cap" type="number" min="1" max="500" step="1" value="${pw.cap}"></label><label>Usable share (%)<input name="usable" type="number" min="30" max="100" value="${pw.usable}"></label>
-          <label>Sync every (minutes)<input name="sync" type="number" min="1" max="240" value="${pw.sync}"></label><label>Data per sync (kB)<input name="kb" type="number" min="1" max="2000" value="${pw.kb}"></label><label class="ped-use tested fd-chk"><input type="checkbox" name="neuro" ${pw.neuro ? 'checked' : ''}> Neuromorphic front end</label><div class="lb-wide"><button class="btn sm">Recalculate</button></div></form>
-        <ul class="fl-bars" aria-label="Average current by block">${B.rows.map((r) => `<li><span>${esc(r[0])}</span><i class="fl-track"><i style="width:${((r[1] / mx) * 100).toFixed(1)}%"></i></i><b class="num">${r[1] < 10 ? r[1].toFixed(1) : Math.round(r[1])}</b></li>`).join('')}</ul>
-        <div class="lb-tiles"><div><span>Total</span><b>${B.tot.toFixed(1)}</b><em>µA average</em></div><div><span>Between charges</span><b>${B.days.toFixed(0)}</b><em>days${pw.neuro ? ' with the neuromorphic front end' : ''}</em></div><div><span>${pw.neuro ? 'Conventional front end' : 'With a neuromorphic front end'}</span><b>${budget({ ...pw, neuro: !pw.neuro }).days.toFixed(0)}</b><em>days</em></div><div><span>Charging</span><b>${Math.ceil(pw.cap / 5)}</b><em>h at a 5 mA pad rate</em></div></div>
-        <p class="fine">Estimates for design trade-offs, in µA: the radio is assumed to draw 5 mA while on at about 50 kB/s with 0.4 s of connection overhead. Bench measurements replace these numbers.</p></section>`;
-  }
-  function protoTab() {
-    const M = CH.sim, FIELDS = [['Version', 1, 'Frame format version'], ['Type', 1, '1 vitals summary · 2 ECG strip · 3 out-of-range event · 16 status · 32 command reply'], ['Device ID', 8, 'From the secure element'], ['Sequence', 4, 'Strictly increasing; the app rejects anything not newer'], ['Time', 4, 'Seconds since 1970'], ['Payload', 'n', 'AES-GCM ciphertext; the 18 header bytes are authenticated too'], ['Tag', 16, 'Authentication tag']];
-    return `<section class="card"><div class="card-h"><h2>Frame format</h2><span class="muted small">Little frames, sealed end to end</span></div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Frame fields</caption><thead><tr><th scope="col">Field</th><th scope="col">Bytes</th><th scope="col">Notes</th></tr></thead><tbody>${FIELDS.map((f) => `<tr><th scope="row">${f[0]}</th><td class="num">${f[1]}</td><td class="small">${esc(f[2])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">The nonce is the device ID plus the sequence number, so it never repeats under one key. A vitals frame is 44 bytes: heart rate, HRV, temperature, activity, impedance, battery and signal quality.</p></section>
-      <section class="card" id="ch-sim"><div class="card-h"><h2>End-to-end simulator</h2>${M ? pill('good', 'Running') : ''}</div>
-        <p class="small">Runs the real protocol in this browser with Web Crypto: pairing, encrypted frames once a second, the app's checks, and signed firmware updates. Try to break it.</p>
-        <div class="st-go">${M ? `<button class="btn" data-act="ch-stop">${icon('pause', 16)} Stop</button><button class="btn ghost sm" data-act="ch-replay">Replay an old frame</button><button class="btn ghost sm" data-act="ch-tamper">Tamper with a frame</button><button class="btn ghost sm" data-act="ch-ota">Push signed firmware</button><button class="btn ghost sm" data-act="ch-ota-bad">Push a modified image</button>` : `<button class="btn" data-act="ch-go">${icon('play', 16)} Pair and start</button>`}</div>
-        ${CH.simErr ? `<p class="small" role="alert">${esc(CH.simErr)}</p>` : ''}
-        ${M ? `<div class="st-read">${[['Heart rate', 'ch-hr', 'bpm'], ['HRV', 'ch-hrv', 'ms'], ['Temperature', 'ch-temp', '°C'], ['Activity', 'ch-act', 'counts'], ['Impedance', 'ch-imp', 'Ω'], ['Battery', 'ch-bat', '%']].map(([l, id, u]) => `<div><span>${l}</span><b class="num" id="${id}">—</b><em>${u}</em></div>`).join('')}</div>
-          <div class="lb-tiles ch-stats">${[['Frames sent', 'ch-sent'], ['Accepted', 'ch-ok'], ['Rejected', 'ch-bad'], ['Bytes', 'ch-bytes'], ['Check and decrypt, ms', 'ch-lat'], ['Firmware', 'ch-fw']].map(([l, id]) => `<div><span>${l}</span><b id="${id}">—</b></div>`).join('')}</div>
-          <p class="small">Last frame: <code id="ch-hex" class="ch-hex"></code></p><ul class="bc-leg"><li><i class="bc-sw ch-sw-h"></i>Header, authenticated</li><li><i class="bc-sw ch-sw-c"></i>Encrypted payload</li><li><i class="bc-sw ch-sw-t"></i>Tag</li></ul>
-          <ol id="ch-log" class="ch-log" aria-live="polite"></ol>` : ''}
-        <p class="fine">Simulated values follow your resting heart rate and HRV. Nothing here talks to real hardware or leaves this page.</p></section>`;
-  }
-  function serverTab() {
-    const API = [['POST', '/v1/devices/pair', 'App, signed-in member', 'Register a chip: device ID, public key, maker certificate'], ['GET', '/v1/devices', 'App', 'The member\'s chips and their status'], ['POST', '/v1/devices/{id}/summaries', 'App', 'Daily summaries the member chooses to sync'],
-      ['GET', '/v1/devices/{id}/firmware', 'App, for the chip', 'Latest signed manifest for this model and rollout group'], ['POST', '/v1/devices/{id}/config', 'App, member re-confirms', 'Sampling settings, signed by the server and checked by the chip'], ['DELETE', '/v1/devices/{id}', 'App', 'Unpair: revoke keys, stop sync, keep or delete history as the member chooses']];
-    const TABLES = [['devices', 'id, member_id, model, hardware_rev, firmware, public_key, paired_at, status'], ['device_summaries', 'member_id, device_id, day, hr_mean, hrv, temp, activity, impedance, quality'], ['firmware', 'model, version, sha256, signature, notes, rollout_percent, released_at'], ['device_audit', 'actor, device_id, action, at, detail']];
-    return `<section class="card"><div class="card-h"><h2>Device API</h2>${pill('muted', 'Planned')}</div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Planned device API</caption><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">Caller</th><th scope="col">Does</th></tr></thead><tbody>${API.map((r) => `<tr><td><code>${r[0]}</code></td><th scope="row"><code>${esc(r[1])}</code></th><td class="small">${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">Runs as a Supabase Edge Function beside the wearables and ingest functions, with the member's sign-in on every call. There are no remote commands that change how the body is treated: version 0 senses only.</p></section>
-      <section class="card"><div class="card-h"><h2>Data model</h2><span class="muted small">Private schema, row-level security</span></div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Planned tables</caption><thead><tr><th scope="col">Table</th><th scope="col">Columns</th></tr></thead><tbody>${TABLES.map((t) => `<tr><th scope="row"><code>${t[0]}</code></th><td class="small">${esc(t[1])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">Raw signals stay on the chip and in the app. The server holds summaries only, and members can download or delete everything from Your data rights.</p></section>`;
-  }
-  function safetyTab() {
-    const THREATS = [['A fake chip pairs with the app', 'Maker certificate checked at pairing; NFC touch range'], ['Someone listens to the radio', 'AES-GCM inside Bluetooth\'s own encryption'], ['Old frames are replayed', 'Strictly increasing sequence numbers'], ['Frames are altered', 'Authentication tag over header and payload'],
-      ['Malicious firmware', 'Signed manifests, secure boot, rollback on failed self-test'], ['Lost or stolen phone', 'Phone lock plus app sign-in; unpair from another device'], ['Server breach', 'Summaries only; no keys on the server; audit log'], ['Radio jamming', 'Chip keeps recording and syncs later; sensing never depends on the link']];
-    const STD = [['IEC 62368-1', 'Consumer electronics safety, for a wellness version'], ['IEC 60601-1, -1-2, -1-11', 'Medical electrical equipment, its EMC and use at home, if it carries health claims; includes temperature limits for parts touching skin'], ['ISO 10993-1, -5, -10, -23', 'Biocompatibility for skin contact: cytotoxicity, sensitisation and irritation'], ['IEC 62133-2', 'Safety of the lithium cell'], ['ISO 14971', 'Risk management'], ['IEC 62304', 'Medical device software life cycle'], ['IEC 62366-1', 'Usability engineering'], ['ISO 13485', 'Quality management system'],
-      ['FD&C Act §524B', 'US cybersecurity duties for connected devices: software bill of materials, patching, vulnerability handling'], ['FCC Part 15', 'The Bluetooth radio']];
-    const ROAD = [['Now', 'Concept, design, architecture and protocol simulator'], ['Bench', 'Prototype core and docks, power and radio tests, security review'], ['Wear tests', 'Comfort, adhesion and skin tolerance with volunteers under an ethics-approved protocol'], ['Accuracy studies', 'Each signal compared with a reference: chest-strap ECG, lab sleep studies for ear EEG, lab EMG'],
-      ['Regulatory path', 'Wellness claims only (sleep, fitness, recovery, stress) can fall under FDA’s general wellness policy. Rhythm detection, oxygen saturation or blood pressure for medical use needs FDA clearance, often through 510(k) or De Novo; a pre-submission agrees the studies. In the EU, a medical purpose makes it a device under the MDR.'], ['Launch', 'A wellness version first; medical claims only after clearance']];
-    return `<section class="card"><div class="card-h"><h2>Threat model</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Threats and mitigations</caption><thead><tr><th scope="col">Threat</th><th scope="col">Mitigation</th></tr></thead><tbody>${THREATS.map((t) => `<tr><th scope="row" class="small">${esc(t[0])}</th><td class="small">${esc(t[1])}</td></tr>`).join('')}</tbody></table></div></section>
-      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Fail-safe behaviour</h2></div><ul class="small bc-ref">
-          <li>Any fault drops the chip into a safe mode: sensing paused, status advertised, nothing else.</li><li>It charges only off the body, on its pad.</li><li>A failed firmware self-test rolls back to the previous image automatically.</li><li>The docks release with a gentle peel; no tool is needed.</li><li>No function of the body depends on the chip working.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>Road to people</h2></div><ol class="small bc-ref">${ROAD.map((r) => `<li><b>${esc(r[0])}:</b> ${esc(r[1])}</li>`).join('')}</ol></section></div>
-      <section class="card"><div class="card-h"><h2>Standards</h2></div><div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Standards</caption><tbody>${STD.map((t) => `<tr><th scope="row" class="small">${esc(t[0])}</th><td class="small">${esc(t[1])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">A planning list for regulatory and quality advisers to confirm; requirements depend on the final design and claims.</p></section>
-      <div class="banner" role="note"><b>No needles, ever.</b> The Myo Chip sits on the skin and comes off any time. Myo will not describe implanting, inserting or injecting any device.</div>`;
-  }
-
-  /* ── the needle-free design: one sealed core that moves between four skin docks ── */
-  const DOCK = [
-    ['chest', 'Chest dock', 'A thin patch over the breastbone', [['Single-lead ECG', 'Heart rate, beat-to-beat HRV, rhythm strips you can save', 'Established'], ['Contact microphone', 'Breathing rate, cough count, heart-sound timing', 'Research'], ['Chest bio-impedance', 'Breathing depth and a fluid trend', 'Trend only'], ['Skin temperature and heat flux', 'Skin temperature and a core-temperature estimate', 'Trend only'], ['6-axis motion', 'Posture, steps, sleep position, breathing movement', 'Established'], ['Sweat channel, workouts only', 'Sweat rate, and sodium and chloride lost', 'Trend only']], ['vessel', 'lung']],
-    ['ear', 'Ear dock', 'A soft hook behind the ear', [['Ear EEG', 'Sleep stages and drowsiness; a focus trend. Recorded at 200 samples a second or more, so it fits the input open brain models expect', 'Studied for sleep'], ['Ear temperature', 'Body-temperature trend', 'Established'], ['Optical pulse (PPG)', 'Pulse and an oxygen-saturation estimate', 'Trend only']], ['nerve']],
-    ['limb', 'Limb dock', 'A sleeve on the forearm, upper arm or thigh', [['Surface EMG', 'Muscle activation, left-right balance and fatigue', 'Studied in sport science'], ['Optical pulse (PPG)', 'Pulse during exercise', 'Established'], ['Motion', 'Reps, tempo and range of motion', 'Established'], ['Skin conductance (EDA)', 'Stress arousal', 'Trend only']], ['muscle']],
-    ['belly', 'Belly dock', 'A patch just below the navel', [['Contact microphone', 'Gut-sound activity before and after meals', 'Research'], ['Motion and temperature', 'Context for meals and sleep', 'Established']], ['digest']]
-  ];
-  const NEEDS = [['Blood fats, ApoB, HbA1c, hormones, vitamins, inflammation', 'A blood test, read on Biology', 'biology'], ['Glucose', 'Needle-free glucose hasn’t been shown accurate enough. A CGM uses a fine filament under the skin; Myo reads one through your phone if you wear one.', 'wearables'],
-    ['Blood pressure you can act on', 'A cuff. Cuffless readings drift and need a cuff to calibrate, so the chip would show trends only.', 'heart'], ['Your genes', 'A raw DNA file, read on DNA plan', 'dna'], ['Organs and bone density', 'Imaging and body scans', 'wbscan']];
-  const KINDS = [['Implanted brain interface', 'Brain surgery', 'Signals from brain cells', 'Surgery'], ['Insertable heart monitor', 'A small cut in the chest skin', 'ECG', 'A procedure'], ['Filament or microneedle glucose sensor', 'A filament under the skin', 'Glucose in tissue fluid', 'Every 10 to 15 days'],
-    ['Smart ring or watch', 'None', 'Pulse, HRV, temperature, motion, an oxygen estimate', 'Any time'], ['EEG headband or earbuds', 'None', 'Brain waves', 'Any time'], ['Gut-sound patch', 'None', 'Gut sounds', 'Any time'],
-    ['Myo Chip (concept)', 'None', 'Heart, breathing, temperature, brain waves, muscle, gut sounds and sweat, from one core in four places', 'Any time']];
-  function designTab() {
-    const sig = DOCK.reduce((a, d) => a + d[3].length, 0), lay = [...new Set(DOCK.flatMap((d) => d[4]))], days = budget({ ...CH.pw, neuro: true }).days;
-    const TS = OS.twinsec, fig = TS && TS.figure ? TS.figure(lay) : '', mark = TS && TS.mark ? TS.mark() : '';
-    const EV = { Established: 'good', Research: 'muted' };
-    return `<section class="card ch-hero"><div class="ch-hero-in">
-        <div class="ch-mark">${mark}</div>
-        <div class="ch-hero-t"><span class="ch-k">Myo Chip · needle-free concept</span><h2>One chip. Four places on the skin. No needles.</h2>
-          <p>A sealed core about the size of a coin that clicks into soft docks on the chest, behind the ear, on a limb and on the belly. It senses; it never stimulates or delivers anything, and it comes off in a second.</p>
-          <div class="lb-tiles ch-tiles"><div><span>Needles</span><b>0</b><em>no insertion or injection</em></div><div><span>Docks</span><b>4</b><em>one core moves between them</em></div><div><span>Signals</span><b>${sig}</b><em>across the four docks</em></div>
-            <div><span>Between charges</span><b>${days.toFixed(0)}</b><em>days, estimated, event-driven front end</em></div><div><span>Twin layers</span><b>${lay.length} of 9</b><em>the rest still need a lab</em></div></div></div></div></section>
-      <div class="ch-design">
-        <section class="card ch-figcard"><div class="card-h"><h2>Where it sits</h2></div>${fig}<p class="fine">Squares mark the four docks on a gender-neutral twin. The lit layers are the body systems the chip would read.${OS.views.twinsec ? ' <a href="#twinsec">See them on your twin’s dashboard</a>.' : ''}</p></section>
-        <div class="ch-docks">${DOCK.map(([k, n, where, rows]) => `<section class="card ch-dock"><div class="card-h"><h3>${esc(n)}</h3><span class="muted small">${esc(where)}</span></div>
-          <ul class="ch-sig">${rows.map(([a, b, ev]) => `<li><div><b>${esc(a)}</b><small>${esc(b)}</small></div>${pill(EV[ev] || 'warn', ev)}</li>`).join('')}</ul></section>`).join('')}</div>
-      </div>
-      <div class="grid g-2">
-        <section class="card"><div class="card-h"><h2>Why it can lead without a needle</h2></div><ul class="small bc-ref">
-          <li><b>No needles, insertion or injection.</b> Skin contact only, with a medical-grade adhesive or a soft band.</li>
-          <li><b>One core, four docks.</b> The same chip covers what usually takes a ring, a chest strap, an EEG band and a gut patch.</li>
-          <li><b>Built for your twin.</b> Every signal lands in a body-system layer of your digital twin and on its dashboard.</li>
-          <li><b>Weeks per charge.</b> An event-driven front end sends data only when a signal changes (see Neuromorphic sensing).</li>
-          <li><b>You hold the key.</b> Paired by an NFC tap, encrypted on the chip, opened only in your app.</li>
-          <li><b>Claims follow evidence.</b> Until it’s built and tested against reference devices, Myo claims nothing about its accuracy.</li></ul></section>
-        <section class="card"><div class="card-h"><h2>What it can’t sense</h2><span class="muted small">Myo gets these elsewhere</span></div>
-          <ul class="ch-sig">${NEEDS.map(([a, b, go]) => `<li><div><b>${esc(a)}</b><small>${esc(b)}</small></div>${OS.views[go] ? `<a class="small" href="#${go}">Open</a>` : ''}</li>`).join('')}</ul></section>
-      </div>
-      <section class="card"><div class="card-h"><h2>How it compares, by kind of device</h2></div>
-        <div class="tbl-wrap"><table class="tbl compact"><caption class="sr">Kinds of body sensor compared</caption><thead><tr><th scope="col">Kind</th><th scope="col">Needle or surgery</th><th scope="col">What it senses</th><th scope="col">Comes off</th></tr></thead>
-          <tbody>${KINDS.map((r, i) => `<tr${i === KINDS.length - 1 ? ' class="ch-us"' : ''}><th scope="row" class="small">${esc(r[0])}</th><td class="small">${esc(r[1])}</td><td class="small">${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
-        <p class="fine">The Myo Chip row is a design target, not tested performance. No company or product is named, and Myo claims no partnership with any.</p></section>
-      <div class="banner" role="note"><b>Concept only.</b> The Myo Chip is a design for engineers and partners. It is not a medical device and isn’t available. It needs no needle, insertion or injection: it sits on the skin and comes off any time.</div>`;
-  }
-
-  OS.register('chip', {
-    title: 'Myo chip', icon: 'chip',
-    render(s) {
-      const body = { design: designTab, arch: archTab, hw: hwTab, neuro: neuroTab, proto: protoTab, server: serverTab, safety: safetyTab }[CH.tab](s);
-      return `${OS.ui.head('Concept · engineering', 'Myo chip', 'A needle-free Myo sensor, planned as a core Myo product: one sealed chip that sits on the skin in four places and feeds your digital twin, and how it connects to the Myo app and Myo\'s servers. A design for engineers and partners: in design, not a product yet.')}
-        <div class="ch bc fl"><div class="seg kt-tabs" role="tablist" aria-label="Myo chip">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${CH.tab === k}" data-act="ch-tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
-    },
-    mount() { paint(); return () => { if (location.hash.slice(1) !== 'chip') simStop(); }; }
-  });
-  OS.act('ch-tab', (el) => { CH.tab = TABS.some(([k]) => k === el.dataset.t) ? el.dataset.t : 'design'; OS.render(); });
-  OS.act('ch-pw', (f) => { const g = (k, a, b, d) => clamp(+f.elements[k].value || d, a, b); CH.pw = { cap: g('cap', 1, 500, 20), usable: g('usable', 30, 100, 80), sync: g('sync', 1, 240, 15), kb: g('kb', 1, 2000, 30), neuro: f.elements.neuro.checked }; OS.render(); });
-  OS.act('ch-go', () => simStart(OS.state));
-  OS.act('ch-stop', () => { simStop(); OS.render(); });
-  OS.act('ch-replay', () => { const M = CH.sim; if (M && M.prev) sendFrame(M, 1, null, { replay: true }); });
-  OS.act('ch-tamper', () => { const M = CH.sim; if (M) sendFrame(M, 1, new Uint8Array(10), { tamper: true }); });
-  OS.act('ch-ota', () => ota(false));
-  OS.act('ch-ota-bad', () => ota(true));
-  OS.change('ch-nm-delta', (el) => { CH.nm.delta = +el.value || 0.05; OS.render(); });
-  OS.change('ch-nm-keep', (el) => { CH.nm.keep = el.checked; OS.render(); });
-  OS.change('ch-nm-flat', (el) => { CH.nm.flat = el.checked; OS.render(); });
-  OS.chip = { DOCK, nmSim, budget, encodeVitals, decodeVitals, header, ivOf, state: CH, sendFrame, ota, simStart, simStop };
-})();
-} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+/* Myo page scripts, bundle 3: 29 files of js/ joined in index.html order by tools/bundle-scripts.mjs. Each runs in its own try block, as if loaded by its own script tag. */
+(self.__myoParts = self.__myoParts || {})[3] = [[4,"organoid.js"],[412,"biocompute.js"],[801,"spikebrain.js"],[1266,"brainai.js"],[1871,"insights.js"],[2065,"proof.js"],[2357,"cycle.js"],[2499,"env.js"],[2642,"care.js"],[2854,"cases.js"],[3117,"academy.js"],[3269,"face.js"],[3574,"cancer.js"],[3827,"learn.js"],[4215,"explorer.js"],[4409,"lifedash.js"],[4616,"aibio.js"],[4835,"record.js"],[5304,"scorecard.js"],[5527,"meds.js"],[5687,"journal.js"],[5899,"graph.js"],[6180,"optimize.js"],[6511,"learning.js"],[6716,"areas.js"],[7406,"whole.js"],[7554,"neuro.js"],[7955,"market.js"],[8151,"compass.js"]];
 try {
 /* ═══ MYO — ORGANOID ENGINE + BIOCOMPUTE API (OS.biocompute) ═══
    Engine  · a simulated brain organoid on an 8-electrode array: 160 Izhikevich neurons (80% excitatory), placed in a
@@ -8276,4 +7951,881 @@ try {
   };
 })();
 } catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
-//# sourceMappingURL=myo-3.db63e6d3e8.js.map
+try {
+/* ═══ MYO — MARKETPLACE: tests, supplements, devices and people, matched to your data and graded by evidence ═══
+   Four shelves plus "For you", which matches listings to what Myo already knows (labs and their age, lab values
+   under the supplement gates on the Stack page, training, wearables, age, blood pressure readings, Mind and
+   Substances check-ins) and says why. Every listing carries an evidence grade, a rough price band and honest ways
+   to get it today. Inspired by membership health-testing services (a full-body blood panel, add-on tests, a
+   protocol and a store); Myo isn't affiliated with any of them.
+   Myo sells nothing yet and has no store partners: listings describe what to buy and where, and partner offers will
+   appear only after review against the standards on the Sell on Myo tab. No paid placement: matches come from
+   your data and the evidence. Never sold here: prescription medicines, peptides, hormones, SARMs, or anything that
+   claims to diagnose, treat, cure or prevent disease. Myo never suggests a medicine or an interaction.
+   Ahmed's rule (2026-12-23): Myo gives guidance and access to marketplaces and never sells a medicine or drug. The
+   online clinic and pharmacy listing helps a member check one; it names no company and no medicine, is never picked
+   from a member's data, and earns nothing.
+   Privacy: saved items stay on this device (localStorage "myo-market"). */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey } = OS;
+  const KEY = 'myo-market';
+  const CONTACT = 'hahmed035@gmail.com'; // the business contact the website and start page already publish
+  const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode */ } };
+  const TABS = [['you', 'For you'], ['tests', 'Tests'], ['supps', 'Supplements'], ['devices', 'Devices'], ['people', 'People'], ['sell', 'Sell on Myo']];
+  const K = { tab: 'you' };
+  const GRADE = { A: ['good', 'Strong evidence'], B: ['good', 'Good evidence'], C: ['warn', 'Limited evidence'], D: ['bad', 'Weak or unproven'], own: ['muted', 'Made by Merakinetics'] };
+  const PRICE = { $: 'Under $100', $$: '$100 to $500', $$$: '$500 to $1,000', $$$$: 'Over $1,000' };
+
+  // [id, shelf, name, what it is, grade, price band, ways to get it, Myo page, caution, link]
+  const L = (id, shelf, name, what, grade, price, get, route, caution, link) => ({ id, shelf, name, what, grade, price, get, route, caution, link });
+  const LIST = [
+    L('panel', 'tests', 'Full-body blood panel', 'About 100 markers from one blood draw: heart, blood sugar, inflammation, hormones, thyroid, nutrients, liver, kidneys and blood count. Every result lands in your Health record and scorecard.', 'A', '$$',
+      ['Ask your doctor: much of it may be covered by insurance', 'A direct-to-consumer lab-testing service: one visit to a lab, results in about a week', 'Already tested? Upload the PDF to your Health record'], 'record'),
+    L('apob', 'tests', 'ApoB and Lp(a)', 'The two strongest blood markers of heart risk alongside LDL. Lp(a) is set by your genes, so one test in your life is usually enough.', 'A', '$',
+      ['Ask your doctor to add them to your next blood test', 'Most lab-testing services offer both'], 'record'),
+    L('cgm', 'tests', '14-day glucose sensor (CGM)', 'See how meals, sleep, stress and training move your blood sugar. In the US, some sensors are sold without a prescription.', 'C', '$$',
+      ['Over the counter in the US, or through your doctor'], 'fuel', 'In people without diabetes the health benefit is still being studied. Use it to learn, not to chase a flat line.'),
+    L('dexa', 'tests', 'DEXA body composition scan', 'Fat, lean mass and bone density by body region: the reference Myo checks your smart scale against.', 'B', '$$',
+      ['Imaging centres, sports-science labs and some gyms; a doctor can order one for bone density'], 'bodycomp', 'Uses a very small dose of X-rays.'),
+    L('vo2', 'tests', 'VO₂ max test', 'Your aerobic ceiling, one of the strongest predictors of a long life. Done on a treadmill or bike with a mask.', 'B', '$$',
+      ['Sports-medicine clinics, university labs and performance centres'], 'training'),
+    L('cac', 'tests', 'Coronary calcium scan (CAC)', 'A low-dose CT that shows calcified plaque in the heart’s arteries. Helps decide on prevention from about age 40.', 'B', '$',
+      ['Ask your doctor; many imaging centres offer it for a set price'], 'heart', 'Uses a small dose of radiation. Not useful if you already know you have heart disease.'),
+    L('sleeptest', 'tests', 'Home sleep apnea test', 'For loud snoring, gasping at night or heavy daytime sleepiness. Untreated sleep apnea strains the heart and brain.', 'A', '$$',
+      ['Needs a doctor’s order in the US; a sleep specialist can arrange it'], 'sleep'),
+    L('dna', 'tests', 'Genome or DNA test', 'Worth it for a few medical genes (such as BRCA1/2 and Lynch syndrome), ideally with a genetic counsellor. Diet and fitness reports from DNA are weak.', 'C', '$$',
+      ['Through a doctor or genetic counsellor for medical genes', 'Consumer DNA services for ancestry and general reports'], 'record', 'Results can affect your relatives and some kinds of insurance. Read who can see your data before you test.'),
+    L('gut', 'tests', 'Gut microbiome stool test', 'Interesting to see, but results don’t yet guide treatment for most people.', 'D', '$$',
+      ['Consumer testing services'], 'gut'),
+    L('mced', 'tests', 'Multi-cancer blood test', 'Looks for signals of many cancers in one blood draw. Not yet shown to save lives; it misses many early cancers and can raise false alarms.', 'D', '$$$',
+      ['Some doctors and testing services offer it'], 'cancer', 'It doesn’t replace the screening on your Cancer screening plan.'),
+    L('ring', 'devices', 'Sleep and recovery ring', 'Sleep, HRV, resting heart rate and skin temperature every night, with no screen to distract you. Myo syncs the rings listed on Wearables.', 'B', '$$$',
+      ['Online or from electronics shops; check Wearables for the ones Myo syncs'], 'wearables', 'Many charge a monthly fee for full data.'),
+    L('strap', 'devices', 'Recovery strap or smartwatch', 'All-day heart rate, sleep and training load from the wrist.', 'B', '$$',
+      ['Online or from electronics shops'], 'wearables'),
+    L('chest', 'devices', 'Chest-strap heart rate monitor', 'The most accurate heart rate during hard training. Pairs over Bluetooth with Myo’s live sensors.', 'A', '$',
+      ['Sports and electronics shops'], 'stream'),
+    L('bp', 'devices', 'Validated blood pressure cuff', 'An upper-arm cuff that has passed accuracy testing. Home readings spot high blood pressure better than one clinic reading.', 'A', '$',
+      ['Pharmacies and online; check the model is on the US validated device list first'], 'record', null, ['US validated device list', 'https://www.validatebp.org']),
+    L('scale', 'devices', 'Smart scale', 'Your weight trend every morning. Body-fat numbers are rough, so Myo offsets them against a DEXA.', 'B', '$',
+      ['Online or from electronics shops'], 'bodycomp'),
+    L('lightbox', 'devices', 'Light therapy box (10,000 lux)', 'Bright morning light for winter low mood and for shifting your body clock.', 'B', '$',
+      ['Online or pharmacies'], 'sleep', 'Ask a doctor first if you have bipolar disorder or an eye condition.'),
+    L('oxi', 'devices', 'Pulse oximeter', 'Your oxygen level at home when you’re ill.', 'B', '$',
+      ['Pharmacies'], 'lungs', 'Readings can be less accurate on darker skin. Trust symptoms like breathlessness over the number.'),
+    L('mk', 'devices', 'Merakinetics machines', 'APS Machine, ISO Flow and Dumbbell Hangers send every rep, force and range of motion to Myo.', 'own', 'Preorder',
+      ['Preorder from Merakinetics'], 'machines', null, ['Merakinetics website', 'https://merakinetics-inc.github.io/MERAKINETICS/']),
+    L('coach', 'people', 'Myo-certified coach', 'Coaches who have passed Myo Academy can read your plan and adjust it with you.', null, null,
+      ['Certified coaches will be listed here once the first cohort finishes'], 'care'),
+    L('rd', 'people', 'Registered dietitian', 'Food plans for weight, gut problems, diabetes, sport or eating difficulties. Look for RD or RDN after the name.', null, null,
+      ['Find one by location and speciality'], 'fuel', null, ['Find a nutrition expert (eatright.org)', 'https://www.eatright.org/find-a-nutrition-expert']),
+    L('therapist', 'people', 'Licensed therapist', 'CBT and similar talking therapies for anxiety, low mood, stress and habits. Look for a licence: psychologist (PhD or PsyD), LCSW, LPC or LMFT.', null, null,
+      ['Search by state and speciality'], 'mind', null, ['Psychologist locator (APA)', 'https://locator.apa.org/']),
+    L('treat', 'people', 'Substance use treatment', 'Counselling and, for alcohol or opioids, medicines prescribed by doctors that make recovery more likely.', null, null,
+      ['SAMHSA helpline 1-800-662-4357, free and confidential', 'Search licensed providers near you'], 'neuro', null, ['findtreatment.gov', 'https://findtreatment.gov']),
+    L('pt', 'people', 'Physical therapist', 'Pain, injuries, surgery recovery and movement problems. Look for DPT after the name.', null, null,
+      ['Search by location'], 'pt', null, ['Find a PT (ChoosePT)', 'https://www.choosept.com/find-a-pt']),
+    L('sleepdoc', 'people', 'Sleep specialist', 'Insomnia that lasts, snoring with tiredness, or a body clock that won’t shift.', null, null,
+      ['Accredited sleep centres'], 'sleep', null, ['Find a sleep centre (AASM)', 'https://sleepeducation.org/sleep-center/']),
+    L('doctor', 'people', 'Primary care doctor', 'Brings your labs, scans and prescriptions together. Myo’s visit sheet helps you make the most of the visit.', null, null,
+      ['Your insurer’s directory, or a direct primary care or concierge practice'], 'care'),
+    L('onlinerx', 'people', 'Online clinic or pharmacy: how to check one', 'If you and a licensed prescriber decide on a medicine, you may use an online clinic or pharmacy. Myo doesn’t sell medicines, recommend one or take a fee. It helps you check who you’re dealing with.', null, null,
+      ['It asks for a prescription from your doctor, or a licensed clinician reviews you properly first', 'The pharmacy is licensed where you live: look it up with your state board of pharmacy', 'It gives a physical address and phone number in the US, and a licensed pharmacist can answer questions'], 'meds', 'Leave any site that skips the prescription, or sells medicines, peptides or SARMs “for research”: what’s in them isn’t checked for people.', ['Check an online pharmacy (FDA BeSafeRx)', 'https://www.fda.gov/drugs/buying-using-medicine-safely/besaferx-your-source-online-pharmacy-information'])
+  ];
+  const byId = Object.fromEntries(LIST.map((x) => [x.id, x]));
+
+  /* ── matching ── */
+  const mk = (s, id) => (s.markers || []).find((m) => m.id === id && m.value != null && m.value !== '');
+  function medsCount(s) { return ((s.record && s.record.hist && s.record.hist.meds) || []).length; }
+  function matches(s) {
+    const out = [], add = (id, why, kind) => { if (!out.some((x) => x.id === id)) out.push({ id, why, kind: kind || 'list' }); };
+    const age = s.labsDate ? Math.round((Date.now() - Date.parse(s.labsDate + 'T12:00:00')) / 864e5) : null, every = s.retestDays || 90;
+    if (age == null) add('panel', 'Myo has no lab results for you yet. One panel fills most of your Health record.');
+    else if (age > every) add('panel', `Your last labs were ${age} days ago; you retest every ${every} days.`);
+    if (!mk(s, 'apob') || !mk(s, 'lpa')) add('apob', `Your record has no ${!mk(s, 'apob') && !mk(s, 'lpa') ? 'ApoB or Lp(a)' : !mk(s, 'apob') ? 'ApoB' : 'Lp(a)'} result.`);
+    const S = (OS.stack && OS.stack.SUPPS) || [];
+    S.filter((x) => x.lab && x.lab[1] === 'lt').forEach((x) => { const m = mk(s, x.lab[0]); if (m && +m.value < x.lab[2]) add('s:' + x.id, `Your ${m.name} is ${m.value}${m.unit === '%' ? '%' : m.unit ? ' ' + m.unit : ''}, under ${x.lab[2]}. Retest in about 3 months.`, 'supp'); });
+    const T = s.training || {}, per = (T.program && T.program.perWeek) || 0;
+    if ((T.log || []).length && per) add('s:creatine', `You train about ${per} times a week. Creatine is the best-supported strength supplement.`, 'supp');
+    const W = s.wearables || {};
+    if (!Object.values(W).some(Boolean)) add('ring', 'No wearable is connected, so Myo can’t see your sleep or recovery.');
+    if (!((s.record && s.record.vitals) || []).some((v) => v && v.sbp)) add('bp', 'There are no blood pressure readings in your record.');
+    const yrs = s.profile && +s.profile.age;
+    if (yrs >= 40) { add('cac', `At ${yrs}, a calcium score can help you and your doctor decide on heart prevention.`); add('vo2', `At ${yrs}, aerobic fitness is one of the strongest levers on a long life.`); }
+    if (s.profile && ['cut', 'recomp'].includes(s.profile.goal)) add('dexa', 'Your goal is to change body composition. A DEXA gives a true starting point.');
+    try { const M = OS.mind && OS.mind.latest(); if (M && M.status !== 'good') add('therapist', `Your latest ${M.label} was ${M.band.toLowerCase()}.`); } catch { /* no Mind */ }
+    try { const st = OS.neuro && OS.neuro.read(), U = (st && st.urges) || [], w = U.filter((u) => Date.parse(u.at) >= Date.now() - 7 * 864e5); if (w.length >= 4 && w.filter((u) => u.acted).length / w.length >= 0.5) add('treat', 'You acted on most of the urges you logged this week.'); } catch { /* no Brain chemistry */ }
+    return out;
+  }
+
+  /* ── cards ── */
+  const saved = () => read().saved || {};
+  function card(x, why) {
+    const g = x.grade && GRADE[x.grade], sv = !!saved()[x.id];
+    return `<article class="card mk-card">
+      <div class="card-h"><h3>${esc(x.name)}</h3><button class="btn ghost sm" data-act="mk-save" data-id="${x.id}" aria-pressed="${sv}">${sv ? 'Saved' : 'Save'}</button></div>
+      ${why ? `<p class="mk-why">${icon('target', 14)} ${esc(why)}</p>` : ''}
+      <p class="small">${esc(x.what)}</p>
+      <div class="row">${g ? pill(g[0], x.grade === 'own' ? g[1] : `${x.grade} · ${g[1]}`) : ''}${x.price ? `<span class="pill pill-muted">${esc(PRICE[x.price] || x.price)}</span>` : ''}</div>
+      <details class="mk-get"><summary>How to get it</summary><ul>${x.get.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        ${x.caution ? `<p class="small mk-caution">${esc(x.caution)}</p>` : ''}
+        <div class="row">${x.link ? `<a class="btn ghost sm" href="${esc(x.link[1])}" target="_blank" rel="noopener">${esc(x.link[0])}</a>` : ''}${x.route && OS.views[x.route] ? `<a class="btn ghost sm" href="#${x.route}">Open ${esc(OS.views[x.route].title)}</a>` : ''}</div></details></article>`;
+  }
+  function suppCard(x, why) {
+    const g = GRADE[x.grade] || GRADE.C, sv = !!saved()['s:' + x.id];
+    return `<article class="card mk-card">
+      <div class="card-h"><h3>${esc(x.name)}</h3><button class="btn ghost sm" data-act="mk-save" data-id="s:${x.id}" aria-pressed="${sv}">${sv ? 'Saved' : 'Save'}</button></div>
+      ${why ? `<p class="mk-why">${icon('target', 14)} ${esc(why)}</p>` : ''}
+      <p class="small">${esc(x.does)}</p>
+      <div class="row">${pill(g[0], `${x.grade} · ${g[1]}`)}<span class="pill pill-muted">Under $100</span></div>
+      <details class="mk-get"><summary>How to get it</summary><ul><li>Choose a product certified by NSF Certified for Sport, Informed Sport or USP Verified: independent labs check what’s in it.</li><li>Dose and timing are on the Stack page.</li></ul>
+        ${x.id === 'iron' ? '<p class="small mk-caution">Only take iron if a blood test shows you’re low. Too much iron is harmful.</p>' : ''}
+        <div class="row"><a class="btn ghost sm" href="#enhance">Open Stack</a></div></details></article>`;
+  }
+  const medsNote = (s) => { const n = medsCount(s); return `<div class="banner mk-meds">${n ? `<strong>You have ${n} medicine${n > 1 ? 's' : ''} in your Health record.</strong> ` : ''}Ask a pharmacist before starting any supplement: some change how medicines work. Myo doesn’t check interactions or suggest medicines.</div>`; };
+
+  function you(s) {
+    const M = matches(s), sv = Object.keys(saved()), S = (OS.stack && OS.stack.SUPPS) || [];
+    const show = (m) => m.kind === 'supp' ? (() => { const x = S.find((y) => 's:' + y.id === m.id); return x ? suppCard(x, m.why) : ''; })() : byId[m.id] ? card(byId[m.id], m.why) : '';
+    const savedCards = sv.map((id) => id.startsWith('s:') ? (() => { const x = S.find((y) => 's:' + y.id === id); return x ? suppCard(x) : ''; })() : byId[id] ? card(byId[id]) : '').join('');
+    return `${M.length ? `<h2 class="mk-h">Picked for you <span class="muted small">${M.length} from your data</span></h2><div class="mk-grid">${M.map(show).join('')}</div>` : '<section class="card"><p class="small">Nothing stands out from your data right now. Browse the shelves, or add labs and a wearable so Myo can match more.</p></section>'}
+      ${M.some((m) => m.kind === 'supp') ? medsNote(s) : ''}
+      <h2 class="mk-h">Saved <span class="muted small">${sv.length ? `${sv.length} on this device` : 'nothing yet'}</span></h2>
+      ${sv.length ? `<div class="mk-grid">${savedCards}</div>` : '<p class="small muted">Tap Save on anything you want to come back to.</p>'}`;
+  }
+  const shelf = (name) => () => `<div class="mk-grid">${LIST.filter((x) => x.shelf === name).map((x) => card(x)).join('')}</div>`;
+  function supps(s) {
+    const S = ((OS.stack && OS.stack.SUPPS) || []).filter((x) => ['A', 'B'].includes(x.grade));
+    return `${medsNote(s)}<div class="mk-grid">${S.map((x) => suppCard(x)).join('')}</div>
+      <p class="fine">Only supplements with strong or good evidence are listed. The rest, and what each grade means, are on the Stack page.</p>`;
+  }
+  function sell() {
+    const body = encodeURIComponent('Company:\nWebsite:\nWhat you would list:\nEvidence or third-party testing:\nPrices and shipping regions:\n');
+    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Listing standards</h2></div>
+        <ul class="nr-list">
+          <li>Every listing shows its evidence grade, set by Myo, not the seller.</li>
+          <li>Supplements must be third-party tested (NSF Certified for Sport, Informed Sport or USP Verified).</li>
+          <li>Devices must say what they measure and how accurate they are. Blood pressure cuffs must be on the validated device list.</li>
+          <li>Tests must be run by a CLIA-certified lab (US) with results a member can upload to Myo.</li>
+          <li>People must hold a current licence or certificate, which Myo checks.</li>
+          <li>Clear prices, shipping and refund terms. HSA or FSA eligibility only where it’s true.</li>
+          <li>Any referral fee is shown on the listing. No paid placement: matches come from the member’s data and the evidence.</li>
+          <li>Sellers never receive a member’s data. A member chooses what to share with each order.</li></ul></section>
+      <section class="card"><div class="card-h"><h2>Never sold or advertised on Myo</h2></div>
+        <ul class="nr-list"><li>Prescription medicines, peptides, hormones (including testosterone and growth hormone) and SARMs</li>
+          <li>Anything that claims to diagnose, treat, cure or prevent a disease</li>
+          <li>Food-sensitivity (IgG) tests, and “toxin” panels without a known exposure</li>
+          <li>IV drips and “detox” products</li>
+          <li>Anything that stimulates the brain or body</li></ul>
+        <p class="fine">Myo never starts, stops or doses medicines, so it doesn’t sell them either.</p>
+        <div class="card-h"><h2>Apply</h2></div>
+        <p class="small">Myo reviews every seller and every listing by hand. Tell us what you’d list and how it’s tested.</p>
+        <a class="btn sm" href="mailto:${CONTACT}?subject=${encodeURIComponent('Sell on Myo')}&body=${body}">Email us to apply</a></section></div>`;
+  }
+
+  OS.register('market', {
+    title: 'Marketplace', icon: 'bag',
+    render(s) {
+      const body = { you, tests: shelf('tests'), supps, devices: shelf('devices'), people: shelf('people'), sell }[K.tab](s);
+      return `${OS.ui.head('Tests · supplements · devices · people', 'Marketplace', 'What’s worth buying for your health, matched to your data and graded by evidence, with honest ways to get it.')}
+        <div class="banner mk-honest"><strong>Myo guides you and points you to marketplaces. It never sells medicines or drugs.</strong> Nothing is sold here yet: each listing says what to look for and how to get it today. Partner offers will appear here only after they pass Myo’s review. Nothing is paid placement.</div>
+        <div class="seg kt-tabs" role="tablist" aria-label="Marketplace">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${K.tab === k}" data-act="mk-tab" data-t="${k}">${l}</button>`).join('')}</div>
+        ${body}`;
+    }
+  });
+  OS.act('mk-tab', (el) => { K.tab = el.dataset.t; OS.render(); });
+  OS.act('mk-save', (el) => {
+    const d = read(), S = d.saved || {}, id = el.dataset.id;
+    if (S[id]) delete S[id]; else S[id] = dayKey();
+    d.saved = S; write(d); OS.render(); OS.toast(S[id] ? 'Saved on this device' : 'Removed');
+  });
+  OS.market = {
+    read, LIST, matches,
+    status(s) { try { const n = matches(s).length; return n ? [`${n} picked for you`, 'good'] : ['Tests, devices, people', 'muted']; } catch { return null; } }
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+try {
+/* ═══ MYO — GOALS AND DECISIONS: a life compass built from everything Myo knows ═══
+   Compass · all 16 parts of life with what Myo sees in each (from Whole you and every page behind it), where a goal
+             would help most, whether today is a good day for big decisions (sleep, HRV, stress, mood, alcohol and,
+             where the page exists, brain-chemistry strain), goals at a glance, today's plan and a note from future you.
+   Goals   · goals in any part of life, set with WOOP (wish, outcome, obstacle, plan: mental contrasting with
+             implementation intentions), a motive check (self-concordance), approach wording, a measure Myo reads by
+             itself (Optimize's measures) or a number you update, weekly actions, goal-gradient progress and a habit clock.
+   Week    · places every weekly action in the next seven days: the free time you set, your energy curve (chronotype
+             from the Health record or your sleep times), readiness from HRV and sleep, spacing, balance across life,
+             and the hours Brain chemistry flags for urges. The search is simulated quantum annealing (path-integral
+             Monte Carlo): a classical algorithm that imitates how a quantum annealer searches, run on this device next
+             to classical simulated annealing and a greedy pass; Myo keeps the best plan any of them finds. No quantum
+             computer is involved, and nothing about your brain or your goals is quantum.
+   Decide  · options against criteria from your own values, weighted scores, a robustness check over 5,000 plausible
+             weightings, the smallest change that flips the answer, bias checks, 10/10/10, a pre-mortem and a body-state
+             check, then a decision journal whose confidence is scored when you record how it went (Brier score).
+   Privacy: everything here stays on this device (localStorage "myo-compass"): never synced, never sent to Myo AI.
+   It is in "Download my data" and removed by "Delete my data". Myo gives no financial, legal or medical advice. */
+(function () {
+  'use strict';
+  const { esc, icon, pill, dayKey, addDays, clamp, uid } = OS;
+  const KEY = 'myo-compass';
+  const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
+  const write = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode: lasts for this visit */ } };
+  const save = (fn) => { const d = read(); fn(d); write(d); };
+  const num = (v) => (v == null || v === '' ? null : Number.isFinite(+v) ? +v : null);
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const TABS = [['compass', 'Compass'], ['goals', 'Goals'], ['week', 'Plan my week'], ['decide', 'Decide'], ['how', 'How it works']];
+  const C = { tab: 'compass', area: null, draft: null, busy: false };
+
+  const VALUES = ['Health', 'Family', 'Freedom', 'Being present', 'Strength', 'A clear mind', 'Faith', 'Money', 'Self-respect', 'Adventure', 'A craft or skill', 'Helping others'];
+  const MOTIVE = [['enjoy', 'I enjoy it or find it interesting', true], ['value', 'It matters to me and fits my values', true], ['guilt', 'I’d feel guilty or anxious if I didn’t', false], ['others', 'Someone else wants it, or there’s a reward', false]];
+  const PRIO = { high: ['Top priority', 1.6], mid: ['Normal', 1], low: ['When there’s room', 0.6] };
+  const EN = { high: ['Hard: needs focus or effort', 0.75], med: ['Medium effort', 0.5], low: ['Easy', 0.25] };
+  // [key, name, from hour, to hour, default start time]
+  const PARTS = [['m', 'Morning', 6, 12, '07:30'], ['md', 'Midday', 12, 14, '12:30'], ['a', 'Afternoon', 14, 18, '15:30'], ['e', 'Evening', 18, 22, '19:00']];
+  const AVAIL = { wd: [30, 15, 0, 45], we: [60, 30, 45, 45] };
+  const CURVE = { lark: [0.9, 0.75, 0.6, 0.4], mid: [0.75, 0.7, 0.72, 0.55], owl: [0.5, 0.65, 0.8, 0.8] };
+  const CHRONO = { lark: 'Morning type', mid: 'In between', owl: 'Evening type' };
+  const AVOID = /^\s*(stop|quit|no|not|never|don[’']?t|avoid)\b/i;
+
+  // example goals per part of life: [title, measure kind, key or unit, target, actions [name, minutes, times a week, effort, best time]]
+  const EX = {
+    sleep: [['Sleep 7.5 hours on most nights', 'myo', 'sleepH', 7.5, [['Lights out on time', 5, 5, 'low', 'e'], ['Daylight walk after waking', 15, 5, 'low', 'm']]]],
+    move: [['Walk 8,000 steps a day', 'myo', 'steps', 8000, [['Brisk 20-minute walk', 20, 5, 'med', 'any']]], ['Train three times a week', 'myo', 'sessions', 3, [['Strength session', 50, 3, 'high', 'any']]]],
+    food: [['Eat 120 g of protein a day', 'myo', 'protein', 120, [['Cook a protein-first dinner', 40, 3, 'med', 'e']]]],
+    mind: [['Lift my mood to 4 out of 5', 'myo', 'mood', 4, [['Ten minutes of journaling', 10, 4, 'low', 'e'], ['Walk outside at lunch', 20, 3, 'low', 'md']]]],
+    people: [['An unhurried catch-up every week', 'acts', null, null, [['Call or see a friend', 45, 1, 'low', 'e']]]],
+    purpose: [['Volunteer twice a month', 'acts', null, null, [['Volunteer shift', 120, 1, 'med', 'any']]]],
+    work: [['Finish a course in my field', 'own', 'lessons', 12, [['Study block, phone away', 45, 3, 'high', 'any']]]],
+    money: [['Build a $2,000 emergency fund', 'own', '$', 2000, [['Weekly money check-in', 20, 1, 'med', 'any']]]],
+    home: [['A calm, clear bedroom', 'acts', null, null, [['Clear one area', 30, 2, 'med', 'any']]]],
+    subst: [['Two alcohol-free days every week', 'acts', null, null, [['Plan an alcohol-free evening', 5, 2, 'low', 'e']]]],
+    sex: [['Book my next sexual health check', 'acts', null, null, [['Book the appointment', 10, 1, 'low', 'any']]]],
+    family: [['Write down our family health history', 'acts', null, null, [['Ask one relative about family health', 30, 1, 'low', 'e']]]],
+    play: [['Two hours in nature every week', 'acts', null, null, [['Walk somewhere green', 60, 2, 'low', 'any']]]],
+    safety: [['Set up my medical ID and emergency contacts', 'acts', null, null, [['Fill in my medical ID', 15, 1, 'low', 'any']]]],
+    prevent: [['Get my check-up and due screenings booked', 'acts', null, null, [['Book one appointment', 15, 1, 'low', 'any']]]],
+    ahead: [['Lower my Myo age by one year', 'myo', 'myoAge', null, [['Zone 2 cardio', 40, 2, 'med', 'any']]]]
+  };
+
+  /* ── what Myo already knows ── */
+  const LIFE = () => (OS.whole && OS.whole.LIFE) || [];
+  const AREA = () => Object.fromEntries(LIFE().map(([k, n]) => [k, n]));
+  const KPI = () => (OS.optimize && OS.optimize.KPI) || {};
+  function kpiNow(s, key) { const K = KPI()[key]; if (!K) return null; try { const v = K[2](s); return v == null || !Number.isFinite(+v) ? null : r1(+v); } catch { return null; } }
+  const goalsOf = (d) => (d.goals || []).filter((g) => !g.done);
+  const lastDays = (n) => Array.from({ length: n }, (_, i) => dayKey(addDays(new Date(), -i)));
+  const doneWeek = (g) => lastDays(7).reduce((t, k) => t + ((g.log || {})[k] || []).length, 0);
+  const planned = (g) => (g.acts || []).reduce((t, a) => t + (a.per || 0), 0);
+  const unitOf = (g) => (g.m && g.m.kind === 'myo' ? (KPI()[g.m.key] || [])[1] || '' : (g.m && g.m.unit) || '');
+  const fmtV = (v, u) => (v == null ? '–' : u === '$' ? `$${Number(v).toLocaleString()}` : u === '%' ? `${v}%` : `${Number(v).toLocaleString()}${u ? ` ${u}` : ''}`);
+  // measures where lower is better; weight follows the target you set
+  const LOWER = new Set(['bf', 'waist', 'rhr', 'apob', 'a1c', 'crp', 'sbp', 'stress', 'alcohol', 'myoAge']);
+  const dirOf = (m) => (m.kind === 'myo' ? (LOWER.has(m.key) ? 'down' : m.key === 'weight' && num(m.start) != null && num(m.target) != null && m.target < m.start ? 'down' : 'up') : num(m.start) != null && num(m.target) != null && m.target < m.start ? 'down' : 'up');
+  function prog(s, g) {
+    const m = g.m || {};
+    if (m.kind === 'myo' || m.kind === 'own') {
+      const now = m.kind === 'myo' ? kpiNow(s, m.key) : num(m.now), a = num(m.start), b = num(m.target);
+      if (now == null || b == null) return { now, pct: null };
+      const up = (m.dir || dirOf(m)) === 'up', met = up ? now >= b : now <= b;
+      // already at the target when the goal was set: the goal is to keep it there
+      if (a == null || (up ? a >= b : a <= b)) return { now, met, keep: true, pct: met ? 1 : clamp(up ? now / b : b / now, 0, 1) };
+      return { now, met, pct: clamp((now - a) / (b - a), 0, 1) };
+    }
+    const p = planned(g), n = doneWeek(g);
+    return { now: n, pct: p ? clamp(n / p, 0, 1) : null, weekly: true };
+  }
+  // goal gradient: early on, count what's done; past halfway, count what's left (Koo and Fishbach 2008)
+  const gradient = (p) => { if (p.pct == null) return ''; if (p.keep) return p.met ? 'On target: keep it there.' : 'Off target right now.'; const x = Math.round(p.pct * 100); return x >= 100 ? (p.weekly ? 'Every action done this week.' : 'Target reached.') : x === 0 ? 'Just starting.' : x < 50 ? `${x}% done already.` : `Only ${100 - x}% to go.`; };
+  const habitDays = (g) => Object.keys(g.log || {}).filter((k) => (g.log[k] || []).length).length;
+  const milestone = (a, b) => { if (a == null || b == null || b <= a) return null; const m = [1, 0.75, 0.5, 0.25].find((x) => a < x && b >= x); return m === 1 ? 'All the way there. Well done.' : m ? `Milestone: ${m * 100}% of the way.` : null; };
+
+  const toMin = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ''); if (!m) return null; const t = +m[1] * 60 + +m[2]; return t < 720 ? t + 1440 : t; };
+  function chrono(s) {
+    const I = (s.record && s.record.intr) || {};
+    if (CURVE[I.chrono]) return { k: I.chrono, src: 'your Health record' };
+    const M = ((s.sleep && s.sleep.diary) || []).slice(-14).map((n) => { const b = toMin(n.bed), w = toMin(n.wake); return b != null && w != null && w > b ? (b + w) / 2 : null; }).filter((x) => x != null);
+    if (M.length >= 3) { const m = M.reduce((a, b) => a + b, 0) / M.length; return { k: m < 1620 ? 'lark' : m > 1710 ? 'owl' : 'mid', src: `the middle of your sleep (about ${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')})` }; }
+    return { k: 'mid', src: 'a default until you add sleep times or set it in your Health record' };
+  }
+  function readiness(s) {
+    const V = s.vitals || {}, out = { f: 1, dip: 0, why: [] };
+    if (num(V.hrv) != null && num(V.hrvBase) && V.hrv < V.hrvBase * 0.85) { out.f = 0.75; out.dip = 0.15; out.why.push(`HRV ${V.hrv} ms, below your ${V.hrvBase} ms baseline`); }
+    if (num(V.sleepH) != null && V.sleepH < 6) { out.f = Math.min(out.f, 0.8); out.dip = Math.max(out.dip, 0.15); out.why.push(`${V.sleepH} h of sleep`); }
+    return out;
+  }
+  // urge-risk hours from Brain chemistry (web only): a risky window is a good place for an easy action that serves a goal
+  function riskByPart(s) {
+    const R = [0, 0, 0, 0];
+    if (!OS.neuro) return R;
+    try {
+      if (!(OS.neuro.read().targets || []).length) return R;
+      OS.neuro.forecast(s).blocks.forEach((b) => { const h = b.b * 3, p = h >= 6 && h < 12 ? 0 : h >= 12 && h < 15 ? 1 : h >= 15 && h < 18 ? 2 : h >= 18 ? 3 : -1; if (p >= 0) R[p] = Math.max(R[p], b.r); });
+    } catch { /* the plan never depends on another page */ }
+    return R;
+  }
+  function stateCheck(s) {
+    const V = s.vitals || {}, M = ((s.life && s.life.mood) || {})[dayKey()] || {}, F = [];
+    let known = 0;
+    if (num(V.sleepH) != null) { known++; if (V.sleepH < 6) F.push([`Slept ${V.sleepH} h`, 'After short sleep, people expect bigger gains and feel losses less, so risky options look better than they are.']); }
+    if (num(V.hrv) != null && num(V.hrvBase)) { known++; if (V.hrv < V.hrvBase * 0.85) F.push(['HRV below your baseline', 'Your body is carrying more load than usual today.']); }
+    if (num(M.stress) != null) { known++; if (M.stress >= 4) F.push(['High stress today', 'Stress shifts choices toward habit and quick relief.']); }
+    if (num(M.mood) != null) { known++; if (M.mood <= 2) F.push(['Low mood today', 'Low mood makes the future look worse than it usually turns out.']); }
+    try { const L = ((OS.areas && OS.areas.read().logs) || {}).substances || [], t = L.filter((e) => e.d === dayKey()).reduce((a, e) => a + (num(e.drinks) || 0), 0); if (L.length) known++; if (t > 0) F.push([`${t} drink${t > 1 ? 's' : ''} today`, 'Alcohol blunts how risk and consequences are weighed.']); } catch { /* optional */ }
+    if (OS.neuro) { try { const N = OS.neuro.model(s); if (N.used) { known++; const n = N.sys.filter((x) => x.band[0] === 'warn').length; if (n >= 2) F.push([`${n} brain systems under strain (Brain chemistry model)`, 'A model, not a measurement, but it points the same way.']); } } catch { /* optional */ } }
+    const h = new Date().getHours(); if (h >= 23 || h < 5) F.push(['It’s late at night', 'Big choices made late often look different in the morning.']);
+    return { F, known };
+  }
+
+  /* ── the week as an optimisation problem ── */
+  function problem(s, d) {
+    const av = d.avail || AVAIL, ch = chrono(s), cv = CURVE[ch.k], R = readiness(s), now = new Date(), H = now.getHours() + now.getMinutes() / 60, risk = riskByPart(s);
+    const slots = [];
+    for (let day = 0; day < 7; day++) {
+      const dt = addDays(now, day), we = [0, 6].includes(dt.getDay());
+      PARTS.forEach(([, , h0, h1], p) => {
+        let cap = Math.max(0, +((we ? av.we : av.wd)[p]) || 0), en = cv[p];
+        if (day === 0) { cap = H >= h1 ? 0 : H > h0 ? Math.floor((cap * (h1 - H)) / (h1 - h0) / 5) * 5 : cap; cap = Math.floor((cap * R.f) / 5) * 5; en = Math.max(0.1, en - R.dip); }
+        slots.push({ day, p, d: dayKey(dt), cap, en, risk: risk[p] });
+      });
+    }
+    const acts = [], areas = [], items = [];
+    goalsOf(d).forEach((g) => (g.acts || []).forEach((a) => {
+      const ai = acts.push({ g, a }) - 1; let ar = areas.indexOf(g.area); if (ar < 0) ar = areas.push(g.area) - 1;
+      for (let i = 0; i < clamp(+a.per || 0, 0, 14); i++) items.push({ ai, ar, mins: clamp(+a.mins || 15, 5, 240), need: (EN[a.en] || EN.med)[1], when: PARTS.findIndex((x) => x[0] === a.when), w: (PRIO[g.prio] || PRIO.mid)[1] });
+    }));
+    items.splice(60);
+    items.forEach((it) => { it.miss = 10 * it.w * (1 + it.mins / 60); });
+    return { slots, items, acts, areas, ch, R, risk, sig: `${items.map((x) => `${acts[x.ai].a.id}:${x.mins}:${x.need}:${x.when}`).join(',')}|${JSON.stringify(av)}` };
+  }
+  // the plan's cost: lower is better. Missing an action costs most; then overfull time, effort at a low-energy time,
+  // the wrong time of day, the same action twice in a day, one part of life crowding a day, and very long days.
+  function energy(x, P) {
+    const { items, slots } = P, K = slots.length, used = new Float64Array(K), dayMin = new Float64Array(7), ad = new Int16Array(P.acts.length * 7), rd = new Int16Array(Math.max(1, P.areas.length) * 7), rk = new Uint8Array(K);
+    let E = 0;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i], k = x[i];
+      if (k >= K) { E += it.miss; continue; }
+      const sl = slots[k];
+      used[k] += it.mins; dayMin[sl.day] += it.mins;
+      if (sl.en < it.need) E += (it.need - sl.en) * 12;
+      if (it.when >= 0 && it.when !== sl.p) E += 2;
+      if (sl.risk >= 1 && it.need < 0.7 && !rk[k]) { rk[k] = 1; E -= Math.min(sl.risk, 2); }
+      if (++ad[it.ai * 7 + sl.day] > 1) E += 8;
+      if (++rd[it.ar * 7 + sl.day] > 2) E += 2;
+    }
+    for (let k = 0; k < K; k++) { const o = used[k] - slots[k].cap; if (o > 0) E += o * 0.6; }
+    for (let d = 0; d < 7; d++) if (dayMin[d] > 120) E += (dayMin[d] - 120) * 0.05;
+    return E;
+  }
+  const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  // Simulated quantum annealing (path-integral Monte Carlo): R copies ("Trotter slices") of the week, each coupled to
+  // its neighbours by J, which grows as the transverse field G falls. Early on the copies explore almost freely, as
+  // if tunnelling between arrangements; by the end they are forced to agree on one plan.
+  const SQ = { R: 8, S: 120, T: 0.05, G0: 3, G1: 0.01 };
+  function sqa(P, rnd) {
+    const N = P.items.length, K = P.slots.length + 1, { R, S, T } = SQ;
+    const X = Array.from({ length: R }, () => Int16Array.from({ length: N }, () => Math.floor(rnd() * K)));
+    const E = X.map((x) => energy(x, P));
+    let best = Math.min(...E), bx = Int16Array.from(X[E.indexOf(best)]);
+    const hist = [];
+    for (let sw = 0; sw < S; sw++) {
+      const G = SQ.G0 * Math.pow(SQ.G1 / SQ.G0, sw / (S - 1)), J = -((R * T) / 2) * Math.log(Math.tanh(G / (R * T)));
+      for (let k = 0; k < R; k++) {
+        const x = X[k], up = X[(k + 1) % R], dn = X[(k + R - 1) % R];
+        for (let n = 0; n < N; n++) {
+          const i = Math.floor(rnd() * N), o = x[i];
+          let v = Math.floor(rnd() * (K - 1)); if (v >= o) v++;
+          const dc = 2 * J * ((v !== up[i]) + (v !== dn[i]) - (o !== up[i]) - (o !== dn[i]));
+          x[i] = v;
+          const e = energy(x, P), dH = (e - E[k]) / R + dc;
+          if (dH <= 0 || rnd() < Math.exp(-dH / T)) { E[k] = e; if (e < best) { best = e; bx = Int16Array.from(x); } } else x[i] = o;
+        }
+      }
+      // global moves: the same change in every copy at once, so the search can still move once the copies agree
+      for (let n = 0; n < N; n++) {
+        const i = Math.floor(rnd() * N), v = Math.floor(rnd() * K), o = X.map((x) => x[i]);
+        let dc = 0; for (let k = 0; k < R; k++) dc += 2 * J * ((o[k] !== o[(k + 1) % R]) ? -1 : 0);
+        const e2 = X.map((x) => { x[i] = v; return energy(x, P); }), dH = e2.reduce((t, e, k) => t + (e - E[k]), 0) / R + dc;
+        if (dH <= 0 || rnd() < Math.exp(-dH / T)) { e2.forEach((e, k) => { E[k] = e; if (e < best) { best = e; bx = Int16Array.from(X[k]); } }); } else X.forEach((x, k) => { x[i] = o[k]; });
+      }
+      hist.push(best);
+    }
+    return { E: best, x: bx, hist };
+  }
+  // classical simulated annealing, given the same number of plan evaluations
+  function sa(P, rnd) {
+    const N = P.items.length, K = P.slots.length + 1, x = Int16Array.from({ length: N }, () => Math.floor(rnd() * K));
+    let e = energy(x, P), best = e, bx = Int16Array.from(x);
+    const hist = [];
+    for (let sw = 0; sw < SQ.S; sw++) {
+      const T = 20 * Math.pow(0.05 / 20, sw / (SQ.S - 1));
+      for (let n = 0; n < 2 * N * SQ.R; n++) {
+        const i = Math.floor(rnd() * N), o = x[i];
+        let v = Math.floor(rnd() * (K - 1)); if (v >= o) v++;
+        x[i] = v;
+        const e2 = energy(x, P);
+        if (e2 <= e || rnd() < Math.exp((e - e2) / T)) { e = e2; if (e < best) { best = e; bx = Int16Array.from(x); } } else x[i] = o;
+      }
+      hist.push(best);
+    }
+    return { E: best, x: bx, hist };
+  }
+  // greedy: most valuable actions first, each into the slot that costs least right now
+  function greedy(P) {
+    const N = P.items.length, K = P.slots.length, x = new Int16Array(N).fill(K), order = [...Array(N).keys()].sort((a, b) => P.items[b].miss - P.items[a].miss);
+    let e = energy(x, P);
+    order.forEach((i) => { let bk = K, be = e; for (let k = 0; k < K; k++) { x[i] = k; const e2 = energy(x, P); if (e2 < be) { be = e2; bk = k; } } x[i] = bk; e = be; });
+    return { E: e, x };
+  }
+  const thin = (h) => h.filter((_, i) => i % 4 === 3 || i === h.length - 1);
+  const qual = (E, empty) => clamp(Math.round(100 * (1 - E / empty)), 0, 100);
+  function makePlan(s, d, seed) {
+    const P = problem(s, d);
+    if (!P.items.length) return null;
+    const empty = energy(new Int16Array(P.items.length).fill(P.slots.length), P), t0 = performance.now();
+    const q = sqa(P, rng(seed)), c = sa(P, rng(seed + 7919)), g = greedy(P);
+    const ms = Math.round(performance.now() - t0), win = [['sqa', q], ['sa', c], ['greedy', g]].sort((a, b) => a[1].E - b[1].E)[0];
+    return { at: new Date().toISOString(), start: dayKey(), seed, sig: P.sig, ms, n: P.items.length, x: Array.from(win[1].x), win: win[0], Q: { sqa: qual(q.E, empty), sa: qual(c.E, empty), greedy: qual(g.E, empty) }, hist: { sqa: thin(q.hist).map((e) => qual(e, empty)), sa: thin(c.hist).map((e) => qual(e, empty)) } };
+  }
+
+  /* ── Compass ── */
+  function compass(s, sc) {
+    const d = read(), G = goalsOf(d), S = OS.whole ? OS.whole.summary(s, sc) : null, st = stateCheck(s), by = {};
+    G.forEach((g) => { by[g.area] = (by[g.area] || 0) + 1; });
+    const L = S ? S.l : [], rated = L.filter((x) => x.rate != null);
+    const focus = (rated.length ? rated.filter((x) => !by[x.k]).sort((a, b) => a.rate - b.rate) : L.filter((x) => x.st === 'none' && !by[x.k])).slice(0, 3);
+    const opt = OS.optimize ? OS.optimize.status(s) : null, T = todayItems(s, d);
+    return `<div class="banner cp-intro"><strong>One compass for your whole life.</strong> Myo reads what you already track across its pages (sleep, training, food, mood, labs, money and work, people, substances and more) to show where you stand, where a goal would help, and whether today is a good day for a big choice. What you write here stays on this device.</div>
+      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Big decisions today?</h2><span class="muted small">From your body and mind today</span></div>${stateCard(st)}</section>
+      <section class="card"><div class="card-h"><h2>Where a goal would help most</h2><span class="muted small">${rated.length ? 'From your life ratings' : 'Parts of life with no data yet'}</span></div>
+        ${focus.length ? `<ul class="nr-list">${focus.map((x) => `<li><b>${esc(x.n)}</b>${x.rate != null ? `<span class="small">rated ${x.rate} of 10</span>` : ''}<button class="btn ghost sm" data-act="cp-set" data-k="${esc(x.k)}">Set a goal</button></li>`).join('')}</ul>` : '<p class="small">Every part of life you rated low already has a goal.</p>'}
+        ${rated.length ? '' : '<p class="fine"><a href="#whole">Rate your parts of life</a> on Whole you and Myo will point to the ones that need it most.</p>'}
+        ${opt ? `<p class="small">Body goals: <a href="#optimize">${esc(opt[0])}</a> on Optimize, Myo’s 12-week health process.</p>` : ''}</section></div>
+      <div class="grid g-2"><section class="card"><div class="card-h"><h2>Your goals</h2><button class="btn ghost sm" data-act="cp-tab" data-t="goals">${icon('plus', 14)} New goal</button></div>
+        ${G.length ? `<ul class="cp-mini">${G.map((g) => { const p = prog(s, g); return `<li><span>${esc(g.title)}</span><span class="cp-bar" role="img" aria-label="${p.pct == null ? 'no reading yet' : `${Math.round(p.pct * 100)}%`}"><i style="width:${p.pct == null ? 0 : Math.round(p.pct * 100)}%"></i></span><span class="small muted">${p.pct == null ? '–' : `${Math.round(p.pct * 100)}%`}</span></li>`; }).join('')}</ul>` : '<p class="small">No goals yet. Pick a part of life below, or start from an example on the Goals tab.</p>'}
+        ${T.length ? `<h3 class="cp-sub">Today from your week plan</h3><ul class="cp-today">${T.map((t) => `<li><span class="small muted">${esc(t.part)}</span><span>${esc(t.name)} <small class="muted">${t.mins} min</small></span>${tickBtn(t.g, t.a)}</li>`).join('')}</ul>` : G.length ? '<p class="fine"><button class="linklike" data-act="cp-tab" data-t="week">Plan your week</button> to see today’s actions here.</p>' : ''}</section>
+      <section class="card"><div class="card-h"><h2>A note from future you</h2><span class="muted small">Five years from now</span></div>
+        <p class="small">People who feel closer to their future self make more choices that help it. Write a few lines as you, five years on: what are you glad you started?</p>
+        <form data-submit="cp-future" class="stack-sm"><label class="field" for="cp-fut"><span class="sr">Note from future you</span><textarea id="cp-fut" name="t" rows="4" maxlength="800" placeholder="I’m glad I started…">${esc((d.future && d.future.t) || '')}</textarea></label>
+          <div class="row"><button class="btn sm">Save</button>${d.future && d.future.d ? `<span class="fine">Saved ${esc(OS.fmtDate ? OS.fmtDate(d.future.d) : d.future.d)}</span>` : ''}</div></form></section></div>
+      <section class="card"><div class="card-h"><h2>Myo across your life</h2><span class="muted small">${S ? `${S.lifeOn} of 16 parts of life tracked` : '16 parts of life'}</span></div>
+        ${L.length ? `<ul class="cp-life">${L.map((x) => `<li><span>${x.pages[0] ? `<a href="#${x.pages[0]}">${esc(x.n)}</a>` : esc(x.n)}</span>
+          <span class="cp-rate">${x.rate != null ? `<span class="cp-bar" role="img" aria-label="Rated ${x.rate} of 10"><i style="width:${x.rate * 10}%"></i></span><span class="small num">${x.rate}</span>` : '<span class="small muted">Not rated</span>'}</span>
+          <span class="cp-sig small">${x.v ? esc(x.v) : `<span class="muted">${esc(x.act || 'No data yet')}</span>`}</span>
+          <span class="cp-act">${by[x.k] ? `<span class="pill pill-good">${by[x.k]} goal${by[x.k] > 1 ? 's' : ''}</span>` : `<button class="btn ghost sm" data-act="cp-set" data-k="${esc(x.k)}">Set a goal</button>`}</span></li>`).join('')}</ul>` : '<p class="small muted">The Whole you page isn’t in this build.</p>'}</section>`;
+  }
+  function stateCard(st) {
+    if (!st.known && !st.F.length) return '<p>' + pill('muted', 'Not enough data today') + '</p><p class="small">Add last night’s sleep, a Mind check-in or a wearable, and Myo can tell you whether today is a good day for a choice you can’t undo.</p>';
+    if (!st.F.length) return `<p>${pill('good', 'A good day for big decisions')}</p><p class="small">Nothing Myo sees today (sleep, HRV, stress, mood, alcohol${OS.neuro ? ', brain chemistry' : ''}) argues for waiting.</p>`;
+    return `<p>${pill('warn', 'Sleep on the big ones')}</p><ul class="nr-list">${st.F.map(([t, w]) => `<li><b>${esc(t)}</b><span class="small block">${esc(w)}</span></li>`).join('')}</ul>
+      <p class="small">For choices you can’t easily undo, wait for a rested, calmer day if you can. Small choices you can reverse are fine.</p>`;
+  }
+  function tickBtn(gid, aid) {
+    const g = goalsOf(read()).find((x) => x.id === gid), on = !!(g && ((g.log || {})[dayKey()] || []).includes(aid));
+    return `<button class="btn ${on ? '' : 'ghost '}sm" data-act="cp-tick" data-g="${esc(gid)}" data-a="${esc(aid)}" aria-pressed="${on}">${on ? `${icon('check', 14)} Done` : 'Done today'}</button>`;
+  }
+  function todayItems(s, d) {
+    const W = d.week; if (!W || W.start !== dayKey()) return [];
+    const P = problem(s, d); if (W.sig !== P.sig || W.x.length !== P.items.length) return [];
+    return W.x.map((k, i) => ({ k, it: P.items[i] })).filter(({ k }) => k < P.slots.length && P.slots[k].day === 0).sort((a, b) => a.k - b.k)
+      .map(({ k, it }) => { const A = P.acts[it.ai]; return { part: PARTS[P.slots[k].p][1], name: A.a.n, mins: it.mins, g: A.g.id, a: A.a.id }; })
+      .filter((t, i, arr) => arr.findIndex((y) => y.a === t.a) === i);
+  }
+
+  /* ── Goals ── */
+  function goalsTab(s) {
+    const d = read(), G = goalsOf(d), done = (d.goals || []).filter((g) => g.done);
+    return `${G.length ? `<div class="cp-goals">${G.map((g) => goalCard(s, g)).join('')}</div>` : ''}
+      ${goalForm(s)}
+      ${done.length ? `<section class="card"><div class="card-h"><h2>Achieved</h2><span class="muted small">${done.length}</span></div><ul class="nr-list">${done.slice().reverse().map((g) => `<li>${pill('good', 'Done')} <b>${esc(g.title)}</b><span class="muted small">${esc(OS.fmtDate ? OS.fmtDate(g.done) : g.done)}</span></li>`).join('')}</ul></section>` : ''}`;
+  }
+  function goalCard(s, g) {
+    const p = prog(s, g), u = unitOf(g), A = AREA(), K = KPI(), m = g.m || {};
+    const days = Array.from({ length: 7 }, (_, i) => dayKey(addDays(new Date(), i - 6)));
+    const left = g.due ? Math.ceil((Date.parse(`${g.due}T12:00:00`) - Date.now()) / 864e5) : null, mot = MOTIVE.find((x) => x[0] === g.mot), hd = habitDays(g);
+    const measure = p.keep ? `${m.kind === 'myo' ? `${esc((K[m.key] || [m.key])[0])}: ` : ''}<b>${esc(fmtV(p.now, u))}</b> now; target ${(m.dir || dirOf(m)) === 'up' ? 'at least' : 'at most'} ${esc(fmtV(m.target, u))}, already met when you set it.`
+      : m.kind === 'myo' ? `${esc((K[m.key] || [m.key])[0])}: <b>${esc(fmtV(p.now, u))}</b> now, from ${esc(fmtV(m.start, u))}, target ${esc(fmtV(m.target, u))}.`
+      : m.kind === 'own' ? `<b>${esc(fmtV(p.now, u))}</b> now, from ${esc(fmtV(m.start, u))}, target ${esc(fmtV(m.target, u))}.`
+      : `<b>${p.now}</b> of ${planned(g)} actions done in the last 7 days.`;
+    return `<article class="card cp-goal"><div class="card-h"><div><span class="cp-area">${esc(A[g.area] || 'Life')}</span><h3>${esc(g.title)}</h3></div>${g.prio === 'high' ? pill('good', PRIO.high[0]) : ''}</div>
+      ${p.pct != null ? `<div class="cp-prog" role="img" aria-label="${Math.round(p.pct * 100)}% of the way"><i style="width:${Math.round(p.pct * 100)}%"></i><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span></div>
+        <p class="small"><b>${esc(gradient(p))}</b> ${measure}</p>` : `<p class="small">${measure}${m.kind === 'myo' && p.now == null ? ' Myo has no reading for this yet.' : ''}</p>`}
+      ${left != null ? `<p class="fine">${left > 0 ? `${left} day${left > 1 ? 's' : ''} left` : left === 0 ? 'Due today' : 'Past its date: keep going, or set a new date'}.</p>` : ''}
+      ${(g.acts || []).length ? `<ul class="cp-acts">${g.acts.map((a) => `<li><span><b>${esc(a.n)}</b> <span class="small muted">${a.mins} min · ${a.per}× a week</span></span>
+        <span class="cp-dots" role="img" aria-label="${days.filter((k) => ((g.log || {})[k] || []).includes(a.id)).length} of the last 7 days">${days.map((k) => `<i class="${((g.log || {})[k] || []).includes(a.id) ? 'on' : ''}"></i>`).join('')}</span>${tickBtn(g.id, a.id)}</li>`).join('')}</ul>` : ''}
+      ${m.kind === 'own' ? `<form data-submit="cp-own" data-g="${esc(g.id)}" class="row cp-own"><label class="sr" for="cp-own-${esc(g.id)}">New value</label><input id="cp-own-${esc(g.id)}" name="v" type="number" step="any" inputmode="decimal" placeholder="New value${u ? ` (${esc(u)})` : ''}" required><button class="btn ghost sm">Update</button></form>` : ''}
+      ${AVOID.test(g.title) ? '<p class="fine">Tip: try wording it as what you’ll do instead (“walk after dinner” rather than “stop snacking at night”). Goals you move toward are easier to keep than goals you move away from.</p>' : ''}
+      <details class="cp-woop"><summary>Your plan</summary><dl>
+        <dt>Wish</dt><dd>${esc(g.title)}</dd>${g.out ? `<dt>Best outcome</dt><dd>${esc(g.out)}</dd>` : ''}${g.obs ? `<dt>Obstacle</dt><dd>${esc(g.obs)}</dd>` : ''}
+        ${g.if && g.then ? `<dt>Plan</dt><dd>If ${esc(g.if)}, then I will ${esc(g.then)}.</dd>` : ''}${mot ? `<dt>Why</dt><dd>${esc(mot[1])}</dd>` : ''}${(g.vals || []).length ? `<dt>Values</dt><dd>${esc(g.vals.join(', '))}</dd>` : ''}</dl>
+        ${mot && !mot[2] ? '<p class="fine">Goals held for guilt or for someone else are harder to keep. Is there a reason of your own in it? If so, write it into your plan.</p>' : ''}
+        <p class="fine">${hd ? `${hd} day${hd > 1 ? 's' : ''} with a tick so far. ` : ''}New habits took 18 to 254 days to feel automatic in one study, 66 on average: keep going after it stops feeling new.</p></details>
+      <div class="row"><button class="btn ghost sm" data-act="cp-goal-done" data-g="${esc(g.id)}">${icon('check', 14)} Achieved</button><button class="btn ghost sm" data-act="cp-goal-x" data-g="${esc(g.id)}">Remove</button></div></article>`;
+  }
+  function goalForm(s) {
+    const L = LIFE(), a = C.area || (L[0] && L[0][0]) || 'sleep', X = C.draft || {}, K = KPI(), ex = EX[a] || [];
+    const v = (k, dflt = '') => esc(String(X[k] != null ? X[k] : dflt));
+    const due = X.due || dayKey(addDays(new Date(), 84)), acts = X.acts || [];
+    const mt = X.mt || 'acts', kpis = Object.keys(K);
+    const arow = (i) => { const r = acts[i] || []; return `<div class="cp-arow">
+        <label class="field" for="cp-an${i}"><span>Action ${i + 1}</span><input id="cp-an${i}" name="an${i}" maxlength="60" value="${esc(r[0] || '')}" placeholder="${i ? 'Optional' : 'e.g. 20-minute walk'}"></label>
+        <label class="field" for="cp-am${i}"><span>Minutes</span><input id="cp-am${i}" name="am${i}" type="number" min="5" max="240" step="5" value="${esc(String(r[1] || 20))}"></label>
+        <label class="field" for="cp-ap${i}"><span>Times a week</span><input id="cp-ap${i}" name="ap${i}" type="number" min="1" max="14" value="${esc(String(r[2] || 3))}"></label>
+        <label class="field" for="cp-ae${i}"><span>Effort</span><select id="cp-ae${i}" name="ae${i}">${Object.entries(EN).map(([k, [l]]) => `<option value="${k}" ${(r[3] || 'med') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <label class="field" for="cp-aw${i}"><span>Best time</span><select id="cp-aw${i}" name="aw${i}"><option value="any">Any time</option>${PARTS.map(([k, l]) => `<option value="${k}" ${r[4] === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`; };
+    return `<section class="card cp-form" id="cp-new"><div class="card-h"><h2>Set a goal</h2><span class="muted small">Wish, outcome, obstacle, plan</span></div>
+      <label class="field" for="cp-area"><span>Part of life</span><select id="cp-area" data-change="cp-area">${L.map(([k, n]) => `<option value="${k}" ${k === a ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      ${ex.length ? `<p class="small">Start from an example: ${ex.map((e, i) => `<button type="button" class="chip-btn" data-act="cp-ex" data-i="${i}">${esc(e[0])}</button>`).join(' ')}</p>` : ''}
+      <form data-submit="cp-goal-add" class="stack-sm"><input type="hidden" name="area" value="${esc(a)}">
+        <fieldset><legend>Wish</legend><label class="field" for="cp-title"><span>What do you want? Say what you’ll move toward.</span><input id="cp-title" name="title" maxlength="90" required value="${v('title')}"></label></fieldset>
+        <fieldset><legend>Outcome and obstacle</legend><div class="form-grid">
+          <label class="field" for="cp-out"><span>Picture the best outcome. What will it look and feel like?</span><textarea id="cp-out" name="out" rows="2" maxlength="300">${v('out')}</textarea></label>
+          <label class="field" for="cp-obs"><span>What in you is most likely to get in the way?</span><textarea id="cp-obs" name="obs" rows="2" maxlength="300">${v('obs')}</textarea></label></div></fieldset>
+        <fieldset><legend>Plan</legend><div class="form-grid"><label class="field" for="cp-if"><span>If…</span><input id="cp-if" name="if" maxlength="90" value="${v('if')}" placeholder="I’m tired after work"></label>
+          <label class="field" for="cp-then"><span>then I will…</span><input id="cp-then" name="then" maxlength="90" value="${v('then')}" placeholder="do 10 minutes and stop"></label></div></fieldset>
+        <fieldset class="nr-checks"><legend>Why does it matter? Pick the closest</legend>${MOTIVE.map(([k, l], i) => `<label class="nr-check"><input type="radio" name="mot" value="${k}" ${i === 1 ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</fieldset>
+        <fieldset class="nr-checks"><legend>Values it serves (up to three)</legend>${VALUES.map((x, i) => `<label class="nr-check"><input type="checkbox" name="v${i}"> ${esc(x)}</label>`).join('')}</fieldset>
+        <fieldset><legend>Measure and date</legend><div class="form-grid">
+          <label class="field" for="cp-mt"><span>How will you know?</span><select id="cp-mt" name="mt"><option value="acts" ${mt === 'acts' ? 'selected' : ''}>Tick off my actions each week</option>${kpis.map((k) => `<option value="myo:${k}" ${mt === `myo:${k}` ? 'selected' : ''}>Myo reads it: ${esc(K[k][0])}${K[k][1] ? ` (${esc(K[k][1])})` : ''}${kpiNow(s, k) != null ? `, now ${kpiNow(s, k)}` : ''}</option>`).join('')}<option value="own" ${mt === 'own' ? 'selected' : ''}>A number I update</option></select></label>
+          <label class="field" for="cp-tg"><span>Target</span><input id="cp-tg" name="target" type="number" step="any" inputmode="decimal" value="${v('target')}"></label>
+          <label class="field" for="cp-st"><span>Starting value (your own number)</span><input id="cp-st" name="start" type="number" step="any" inputmode="decimal" value="${v('start')}"></label>
+          <label class="field" for="cp-un"><span>Unit (your own number)</span><input id="cp-un" name="unit" maxlength="12" value="${v('unit')}" placeholder="$, pages, km"></label>
+          <label class="field" for="cp-due"><span>By</span><input id="cp-due" name="due" type="date" value="${esc(due)}"></label>
+          <label class="field" for="cp-pr"><span>Priority</span><select id="cp-pr" name="prio">${Object.entries(PRIO).map(([k, [l]]) => `<option value="${k}" ${k === 'mid' ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+          <p class="fine">Myo reads its own measures from the pages you already use, and takes today’s value as your starting point.</p></fieldset>
+        <fieldset><legend>Weekly actions</legend>${arow(0)}${arow(1)}${arow(2)}<p class="fine">Plan my week fits these into your free time.</p></fieldset>
+        <div class="row"><button class="btn">Save goal</button>${C.draft ? '<button type="button" class="btn ghost" data-act="cp-ex-x">Clear</button>' : ''}</div></form></section>`;
+  }
+
+  /* ── Plan my week ── */
+  function weekTab(s) {
+    const d = read(), av = d.avail || AVAIL, P = problem(s, d), W = d.week, fresh = W && W.start === dayKey() && W.sig === P.sig && W.x.length === P.items.length;
+    const inp = (k, i) => `<input name="${k}${i}" type="number" min="0" max="480" step="5" value="${esc(String(av[k][i] ?? 0))}" aria-label="${k === 'wd' ? 'Weekdays' : 'Weekends'}, ${PARTS[i][1]}, free minutes">`;
+    const ways = P.items.length ? Math.round(P.items.length * Math.log10(P.slots.length + 1)) : 0;
+    return `<div class="grid g-2"><section class="card"><div class="card-h"><h2>Your free time</h2><span class="muted small">Minutes for your goals</span></div>
+        <form data-submit="cp-avail" class="stack-sm"><div class="cp-avail"><span></span>${PARTS.map(([, l]) => `<span class="small muted">${l}</span>`).join('')}
+          <span class="small">Weekdays</span>${[0, 1, 2, 3].map((i) => inp('wd', i)).join('')}<span class="small">Weekends</span>${[0, 1, 2, 3].map((i) => inp('we', i)).join('')}</div>
+          <div class="row"><button class="btn ghost sm">Save free time</button></div></form></section>
+      <section class="card"><div class="card-h"><h2>What Myo takes into account</h2></div><ul class="nr-auto">
+        <li><span>Your energy through the day</span><b>${esc(CHRONO[P.ch.k])}</b></li><li class="fine">From ${esc(P.ch.src)}.</li>
+        <li><span>Readiness today</span><b>${P.R.why.length ? 'Lighter day' : 'Normal'}</b></li>${P.R.why.length ? `<li class="fine">${esc(P.R.why.join(' and '))}: today gets less and easier work.</li>` : ''}
+        <li><span>Urge-risk hours</span><b>${P.risk.some((r) => r >= 1) ? PARTS.filter((_, i) => P.risk[i] >= 1).map((x) => x[1]).join(', ') : OS.neuro ? 'None flagged' : 'On the website'}</b></li>${P.risk.some((r) => r >= 1) ? '<li class="fine">From Brain chemistry: an easy goal action in a risky window gives the habit loop something better to do.</li>' : ''}
+        <li><span>Actions to place</span><b>${P.items.length}</b></li></ul></section></div>
+      ${!P.items.length ? `<section class="card"><p class="small">Add weekly actions to a goal and Myo will plan your week. <button class="linklike" data-act="cp-tab" data-t="goals">Set a goal</button></p></section>`
+        : `<section class="card"><div class="card-h"><h2>Plan the next 7 days</h2><span class="muted small">About 10<sup>${ways}</sup> possible arrangements</span></div>
+          <div class="row"><button class="btn" data-act="cp-plan" ${C.busy ? 'disabled' : ''}>${C.busy ? 'Searching…' : fresh ? 'Find another plan' : 'Find my best week'}</button>${fresh && OS.care ? `<button class="btn ghost" data-act="cp-ics">${icon('calendar', 16)} Add to my calendar</button>` : ''}</div>
+          ${W && !fresh ? '<p class="fine">Your goals, free time or the day changed since the last plan. Plan again to update it.</p>' : ''}</section>
+          ${fresh ? weekGrid(s, P, W) + algoCard(W) : ''}`}`;
+  }
+  function weekGrid(s, P, W) {
+    const K = P.slots.length, by = P.slots.map(() => []), miss = {};
+    W.x.forEach((k, i) => { if (k < K) by[k].push(i); else miss[P.items[i].ai] = (miss[P.items[i].ai] || 0) + 1; });
+    const label = (dd, i) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : new Date(`${dd}T12:00:00`).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }));
+    const days = Array.from({ length: 7 }, (_, day) => P.slots.map((sl, k) => [sl, k]).filter(([sl]) => sl.day === day));
+    return `<div class="cp-week">${days.map((sl, day) => `<section class="card cp-day${day === 0 ? ' today' : ''}"><h3>${esc(label(sl[0][0].d, day))}</h3>
+        ${sl.filter(([x, k]) => x.cap > 0 || by[k].length).map(([x, k]) => { const used = by[k].reduce((t, i) => t + P.items[i].mins, 0); return `<div class="cp-part"><span>${PARTS[x.p][1]} · ${used} of ${x.cap} min</span>
+          ${by[k].map((i) => { const A = P.acts[P.items[i].ai]; return `<div class="cp-item"><span>${esc(A.a.n)}<small>${esc(A.g.title)} · ${P.items[i].mins} min</small></span>${day === 0 ? tickBtn(A.g.id, A.a.id) : ''}</div>`; }).join('') || '<span class="fine">Free</span>'}</div>`; }).join('') || `<p class="fine">${day === 0 ? 'No free time left today.' : 'No free time set.'}</p>`}</section>`).join('')}</div>
+      ${Object.keys(miss).length ? `<section class="card"><div class="card-h"><h2>Didn’t fit</h2></div><ul class="nr-list">${Object.entries(miss).map(([ai, n]) => { const A = P.acts[ai]; return `<li><b>${esc(A.a.n)}</b><span class="small">${n} of ${A.a.per} times (${A.a.mins} min each), for “${esc(A.g.title)}”</span></li>`; }).join('')}</ul><p class="fine">Add free time above, shorten the action, or lower how often. A plan you can keep beats a full one.</p></section>` : ''}`;
+  }
+  function algoCard(W) {
+    const rows = [['sqa', 'Quantum-inspired search', 'simulated quantum annealing'], ['sa', 'Classical annealing', 'simulated annealing'], ['greedy', 'Greedy', 'most valuable first']];
+    return `<section class="card cp-chart-wrap"><div class="card-h"><h2>How the plan was found</h2><span class="muted small">${W.n} actions · ${W.ms} ms on this device</span></div>
+      <ul class="cp-algos">${rows.map(([k, l, h]) => `<li><span>${esc(l)} <span class="muted small">${esc(h)}</span></span><b class="num">${W.Q[k]}</b>${k === W.win ? pill('good', 'Kept') : '<span class="cp-pillgap"></span>'}</li>`).join('')}</ul>
+      <p class="fine">Plan score out of 100: 0 is an empty week, 100 fits every action at a good time with nothing overfull. Myo keeps the best plan any method finds. Neither annealing method always wins; on small weeks they often tie.</p>
+      ${chart(W.hist.sqa, W.hist.sa)}</section>`;
+  }
+  // two lines, one axis: plan score as each search runs
+  function chart(A, B) {
+    if (!A || !A.length || !B || !B.length) return '';
+    const w = 560, h = 200, l = 34, r = 96, t = 12, b = 26, all = A.concat(B), lo = Math.max(0, Math.floor((Math.min(...all) - 5) / 10) * 10), hi = 100;
+    const X = (i, n) => l + (i / Math.max(1, n - 1)) * (w - l - r), Y = (v) => t + (1 - (v - lo) / (hi - lo)) * (h - t - b);
+    const path = (S) => S.map((v, i) => `${i ? 'L' : 'M'}${X(i, S.length).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+    const ticks = []; for (let v = lo; v <= hi; v += (hi - lo) / 4) ticks.push(Math.round(v));
+    let ya = Y(A[A.length - 1]), yb = Y(B[B.length - 1]); if (Math.abs(ya - yb) < 14) { const m = (ya + yb) / 2; if (ya <= yb) { ya = m - 7; yb = m + 7; } else { ya = m + 7; yb = m - 7; } }
+    const pick = (S) => [0, 0.25, 0.5, 0.75, 1].map((f) => S[Math.round(f * (S.length - 1))]);
+    return `<div class="cp-legend" aria-hidden="true"><span><i class="c1"></i>Quantum-inspired</span><span><i class="c2"></i>Classical annealing</span></div>
+      <svg class="cp-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Best plan score as each search ran: quantum-inspired reached ${A[A.length - 1]}, classical annealing reached ${B[B.length - 1]}" data-a="${esc(JSON.stringify(A))}" data-b="${esc(JSON.stringify(B))}" data-geo="${esc(JSON.stringify({ w, l, r }))}">
+        <g class="cp-grid">${ticks.map((v) => `<line x1="${l}" x2="${w - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${l - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}</g>
+        <text x="${l}" y="${h - 6}">Start</text><text x="${w - r}" y="${h - 6}" text-anchor="end">End of search</text>
+        <path class="c2" d="${path(B)}"/><path class="c1" d="${path(A)}"/>
+        <text class="cp-end" x="${w - r + 6}" y="${(ya + 4).toFixed(1)}">Quantum ${A[A.length - 1]}</text><text class="cp-end" x="${w - r + 6}" y="${(yb + 4).toFixed(1)}">Classical ${B[B.length - 1]}</text>
+        <line class="cp-x" x1="0" x2="0" y1="${t}" y2="${h - b}"/></svg>
+      <p class="cp-tip small" aria-live="polite"></p>
+      <details class="small"><summary>Show as a table</summary><table class="cp-tbl"><thead><tr><th>Search</th><th>Quantum-inspired</th><th>Classical</th></tr></thead><tbody>${['Start', '25%', '50%', '75%', 'End'].map((x, i) => `<tr><td>${x}</td><td class="num">${pick(A)[i]}</td><td class="num">${pick(B)[i]}</td></tr>`).join('')}</tbody></table></details>`;
+  }
+
+  /* ── Decide ── */
+  const DEF_CRIT = ['Health and energy', 'Money', 'Time and stress', 'People I care about', 'Growth and meaning', 'Moves my goals'];
+  const BIAS = [
+    ['Sunk cost', 'Would you still choose this if you hadn’t already put time or money into it?'],
+    ['Status quo', 'Is “no change” getting a free pass? Score it like any other option.'],
+    ['Loss aversion', 'Losses feel about twice as big as equal gains. Are you over-weighting what you might lose?'],
+    ['Present bias', 'Is something close in time pulling harder than it deserves?'],
+    ['Confirmation', 'Have you looked for the best case against your favourite?'],
+    ['Outside view', 'How do decisions like this usually turn out for other people?']
+  ];
+  const REV = { yes: 'Easy to undo', partly: 'Partly', no: 'Hard to undo' };
+  const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const gauss = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  function critDefaults() {
+    let V = []; try { V = OS.neuro ? (OS.neuro.read().plan || {}).values || [] : []; } catch { V = []; }
+    return [...V, ...DEF_CRIT].filter((x, i, a) => a.indexOf(x) === i).slice(0, 6).map((n, i) => ({ n, w: i < 2 ? 5 : 3 }));
+  }
+  function analyse(D) {
+    const O = D.opts.length, W = D.crit.map((c) => c.w), S = D.sc, Cn = W.length;
+    const val = (w, j) => { const tw = w.reduce((a, b) => a + b, 0) || 1; return S.map((row, o) => (row.reduce((t, v, c) => t + w[c] * clamp(v + (j ? j[o * Cn + c] : 0), 1, 5), 0) / (tw * 5)) * 100); };
+    const top = (v) => v.reduce((bi, x, i) => (x > v[bi] ? i : bi), 0);
+    const b = val(W), win = top(b), rnd = rng(hash(JSON.stringify([D.opts, D.crit, D.sc]))), wins = new Array(O).fill(0), M = 5000;
+    for (let m = 0; m < M; m++) { const w = W.map((x) => x * Math.exp(0.5 * gauss(rnd))), j = Array.from({ length: O * Cn }, () => rnd() - 0.5); wins[top(val(w, j))]++; }
+    let flip = null;
+    W.forEach((_, ci) => [0.5, 2, 0, 3].forEach((f) => { const w = W.slice(); w[ci] = W[ci] * f; const o = top(val(w)); if (o !== win) { const cost = Math.abs(Math.log(f || 0.2)); if (!flip || cost < flip.cost) flip = { ci, f, o, cost }; } }));
+    return { b, win, share: wins.map((x) => x / M), flip };
+  }
+  function decide(s) {
+    const d = read(), D = d.dec || null, st = stateCheck(s), crit = (D && D.crit && D.crit.length ? D.crit : critDefaults()), opts = D && D.opts ? D.opts : [];
+    const scored = D && D.sc && D.sc.length === opts.length && opts.length >= 2 && D.sc.every((r) => r.length === crit.length), R = scored ? analyse({ ...D, crit }) : null;
+    const FL = { 0: 'didn’t matter at all', 0.5: 'mattered half as much', 2: 'mattered twice as much', 3: 'mattered three times as much' };
+    return `${D && D.rev === 'no' && st.F.length ? `<div class="banner cp-intro">${pill('warn', 'Sleep on it')} This one is hard to undo, and today ${esc(st.F.map((x) => x[0].toLowerCase()).join(', '))}. If it can wait a day, let it.</div>` : ''}
+      <section class="card cp-form"><div class="card-h"><h2>1. The choice</h2>${D ? '<button class="btn ghost sm" data-act="cp-dec-reset">Start over</button>' : ''}</div>
+        <form data-submit="cp-dec-1" class="stack-sm"><div class="form-grid">
+          <label class="field" for="cp-q"><span>What are you deciding?</span><input id="cp-q" name="q" maxlength="120" required value="${esc((D && D.q) || '')}" placeholder="Take the new job or stay"></label>
+          <label class="field" for="cp-rev"><span>Can you undo it?</span><select id="cp-rev" name="rev">${Object.entries(REV).map(([k, l]) => `<option value="${k}" ${(D && D.rev) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+          <fieldset><legend>Options (two to four; include doing nothing if it’s real)</legend><div class="form-grid">${[0, 1, 2, 3].map((i) => `<label class="field" for="cp-o${i}"><span class="sr">Option ${i + 1}</span><input id="cp-o${i}" name="o${i}" maxlength="50" value="${esc(opts[i] || '')}" placeholder="Option ${i + 1}${i > 1 ? ' (optional)' : ''}" ${i < 2 ? 'required' : ''}></label>`).join('')}</div></fieldset>
+          <fieldset><legend>What matters, and how much (0 to 5)</legend><div class="cp-crit">${[0, 1, 2, 3, 4, 5].map((i) => { const c = crit[i] || { n: '', w: 3 }; return `<label class="field" for="cp-c${i}"><span class="sr">Criterion ${i + 1}</span><input id="cp-c${i}" name="c${i}" maxlength="40" value="${esc(c.n)}" placeholder="Criterion"></label>
+            <label class="field" for="cp-w${i}"><span class="sr">Weight for criterion ${i + 1}</span><select id="cp-w${i}" name="w${i}">${[0, 1, 2, 3, 4, 5].map((x) => `<option value="${x}" ${x === c.w ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`; }).join('')}</div>
+            <p class="fine">${OS.neuro ? 'Prefilled from the values you picked on Brain chemistry, where you have, plus common ones.' : 'Common ones to start with.'} Change them freely.</p></fieldset>
+          <div class="row"><button class="btn sm">${D ? 'Update' : 'Next'}</button></div></form></section>
+      ${D && opts.length >= 2 ? `<section class="card cp-form"><div class="card-h"><h2>2. Score each option</h2><span class="muted small">1 poor · 5 great</span></div>
+        <form data-submit="cp-dec-2" class="stack-sm"><div class="cp-score">${opts.map((o, oi) => `<fieldset><legend>${esc(o)}</legend>${crit.map((c, ci) => { const cur = D.sc && D.sc[oi] && D.sc[oi][ci] != null ? D.sc[oi][ci] : 3; return `<label class="field cp-sc" for="cp-s${oi}-${ci}"><span>${esc(c.n)}</span><select id="cp-s${oi}-${ci}" name="s${oi}_${ci}">${[1, 2, 3, 4, 5].map((x) => `<option value="${x}" ${x === cur ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`; }).join('')}</fieldset>`).join('')}</div>
+          <div class="row"><button class="btn sm">See the result</button></div></form></section>` : ''}
+      ${R ? `<section class="card"><div class="card-h"><h2>3. What your own weights say</h2><span class="muted small">Robustness over 5,000 weightings</span></div>
+        <ul class="cp-rank">${R.b.map((v, o) => [o, v]).sort((x, y) => y[1] - x[1]).map(([o, v]) => `<li><b>${esc(opts[o])}</b><span class="cp-bar" role="img" aria-label="Score ${Math.round(v)} of 100"><i style="width:${Math.round(v)}%"></i></span><span class="small num">${Math.round(v)}</span><span class="small">comes out on top in ${Math.round(R.share[o] * 100)}% of plausible weightings</span></li>`).join('')}</ul>
+        <p class="small">${R.flip ? `Closest call: if <b>${esc(crit[R.flip.ci].n)}</b> ${FL[R.flip.f]}, <b>${esc(opts[R.flip.o])}</b> would come out ahead. Ask yourself honestly how much it matters.` : 'No single thing you care about changes the answer, even at zero or three times its weight.'}</p>
+        <p class="fine">Myo varies your weights (and nudges each score by up to half a point) 5,000 times to see how solid the answer is. It only knows what you told it: this is your own reasoning, laid out, not a prediction.</p></section>
+      <section class="card cp-form"><div class="card-h"><h2>4. Check your thinking</h2></div>
+        <form data-submit="cp-dec-3" class="stack-sm"><ul class="nr-env">${BIAS.map(([t, q], i) => `<li><label class="nr-check"><input type="checkbox" name="b${i}" ${D.chk && D.chk.b && D.chk.b[i] ? 'checked' : ''}> <span><b>${esc(t)}.</b> ${esc(q)}</span></label></li>`).join('')}</ul>
+          <fieldset><legend>10 / 10 / 10: how will you feel about it in…</legend><div class="form-grid">${[['m', '10 minutes'], ['mo', '10 months'], ['y', '10 years']].map(([k, l]) => `<label class="field" for="cp-t${k}"><span>${l}</span><input id="cp-t${k}" name="t${k}" maxlength="120" value="${esc((D.chk && D.chk[`t${k}`]) || '')}"></label>`).join('')}</div></fieldset>
+          <label class="field" for="cp-pre"><span>Pre-mortem: it’s a year from now and it went badly. What most likely happened?</span><textarea id="cp-pre" name="pre" rows="2" maxlength="300">${esc((D.chk && D.chk.pre) || '')}</textarea></label>
+          <label class="field" for="cp-reg"><span>Looking back in old age, which would you regret more not having chosen?</span><select id="cp-reg" name="reg"><option value="">Not sure</option>${opts.map((o, i) => `<option value="${i}" ${D.chk && D.chk.reg === String(i) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
+          <div class="row"><button class="btn ghost sm">Save notes</button></div></form>
+        ${D.chk && D.chk.reg !== '' && D.chk.reg != null && +D.chk.reg !== R.win ? `<p class="small">${pill('warn', 'Worth a pause')} Your scores favour <b>${esc(opts[R.win])}</b>, but you’d regret not choosing <b>${esc(opts[+D.chk.reg])}</b> more. Something you care about may be missing from your criteria.</p>` : ''}</section>
+      <section class="card cp-form"><div class="card-h"><h2>5. Decide and write it down</h2><span class="muted small">${esc(REV[D.rev] || '')}</span></div>
+        <div class="cp-state">${stateCard(st)}</div>
+        <form data-submit="cp-dec-4" class="stack-sm"><div class="form-grid">
+          <label class="field" for="cp-pick"><span>Your choice</span><select id="cp-pick" name="pick">${opts.map((o, i) => `<option value="${i}" ${i === R.win ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
+          <label class="field" for="cp-conf"><span>How sure are you it will work out? (50 to 99%)</span><input id="cp-conf" name="conf" type="number" min="50" max="99" value="70" required></label>
+          <label class="field" for="cp-revd"><span>Look back on</span><input id="cp-revd" name="review" type="date" value="${dayKey(addDays(new Date(), D.rev === 'no' ? 90 : 30))}"></label></div>
+          <label class="field" for="cp-note"><span>One line on why</span><input id="cp-note" name="note" maxlength="160"></label>
+          <div class="row"><button class="btn sm">Save to my decision journal</button></div></form></section>` : ''}
+      ${journal(d)}`;
+  }
+  function journal(d) {
+    const J = d.decisions || [], today = dayKey(), res = J.filter((x) => x.out != null);
+    let cal = '';
+    if (res.length >= 3) {
+      const br = res.reduce((t, x) => t + Math.pow(x.conf / 100 - x.out, 2), 0) / res.length, conf = Math.round(res.reduce((t, x) => t + x.conf, 0) / res.length), hit = Math.round((res.filter((x) => x.out).length / res.length) * 100);
+      cal = `<p class="small">Across ${res.length} decisions you were on average <b>${conf}%</b> sure, and <b>${hit}%</b> worked out: ${hit < conf - 10 ? 'you tend to be <b>overconfident</b>' : hit > conf + 10 ? 'you tend to be <b>underconfident</b>' : 'well calibrated'}. Brier score <b class="num">${br.toFixed(2)}</b> (0 is perfect; always saying 50% scores 0.25).</p>`;
+    }
+    return `<section class="card"><div class="card-h"><h2>Decision journal</h2><span class="muted small">${J.length ? `${J.length} saved` : 'Stays on this device'}</span></div>
+      ${J.length ? `${cal || '<p class="fine">After three decisions have played out, Myo shows how well your confidence matches what happens.</p>'}<ul class="cp-jr">${J.slice().reverse().map((x) => `<li><div><b>${esc(x.q)}</b><span class="small block">Chose ${esc(x.pick)} · ${x.conf}% sure · ${esc(OS.fmtDate ? OS.fmtDate(x.d) : x.d)}${x.note ? ` · ${esc(x.note)}` : ''}</span></div>
+        ${x.out != null ? pill(x.out ? 'good' : 'warn', x.out ? 'Worked out' : 'Didn’t work out') : x.review <= today ? `<span class="row"><button class="btn ghost sm" data-act="cp-dec-out" data-id="${esc(x.id)}" data-o="1">It worked out</button><button class="btn ghost sm" data-act="cp-dec-out" data-id="${esc(x.id)}" data-o="0">It didn’t</button><button class="btn ghost sm" data-act="cp-dec-out" data-id="${esc(x.id)}" data-o="later">Too early</button></span>` : `<span class="small muted">Look back ${esc(OS.fmtDate ? OS.fmtDate(x.review) : x.review)}</span>`}</li>`).join('')}</ul>` : '<p class="small">Decisions you save appear here with a date to look back. Writing down how sure you were, then checking, is how forecasters get better.</p>'}
+      <p class="fine">Myo gives no financial, legal or medical advice. For those, talk to a qualified professional.</p></section>`;
+  }
+
+  /* ── How it works ── */
+  const SOURCES = [
+    ['Wang, Wang and Gai 2021: mental contrasting with implementation intentions, a meta-analysis (Front Psychol)', 'A Meta-Analysis of the Effects of Mental Contrasting With Implementation Intentions on Goal Attainment', 'pm'],
+    ['Gollwitzer and Sheeran 2006: if-then plans, a meta-analysis (Adv Exp Soc Psychol)', 'Implementation intentions and goal achievement: a meta-analysis of effects and processes', 'gs'],
+    ['Locke and Latham 2002: specific, hard goals (Am Psychol)', 'Building a practically useful theory of goal setting and task motivation. A 35-year odyssey', 'pm'],
+    ['Sheldon and Elliot 1999: goals that fit your own reasons (J Pers Soc Psychol)', 'Goal striving, need satisfaction, and longitudinal well-being: the self-concordance model', 'pm'],
+    ['Elliot and Sheldon 1997: avoidance goals (J Pers Soc Psychol)', 'Avoidance achievement motivation: a personal goals analysis', 'pm'],
+    ['Koo and Fishbach 2008: done so far versus still to do (J Pers Soc Psychol)', 'Dynamics of self-regulation: how (un)accomplished goal actions affect motivation', 'pm'],
+    ['Kivetz, Urminsky and Zheng 2006: the goal-gradient effect (J Mark Res)', 'The goal-gradient hypothesis resurrected: purchase acceleration, illusionary goal progress, and customer retention', 'gs'],
+    ['Schultz, Dayan and Montague 1997: dopamine and reward prediction (Science)', 'A neural substrate of prediction and reward', 'pm'],
+    ['Lally et al. 2010: how long habits take to form (Eur J Soc Psychol)', 'How are habits formed: Modelling habit formation in the real world', 'gs'],
+    ['Schmidt et al. 2007: time of day, chronotype and thinking (Cogn Neuropsychol)', 'A time to think: circadian rhythms in human cognition', 'pm'],
+    ['Hershfield et al. 2011: closeness to your future self (J Mark Res)', 'Increasing saving behavior through age-progressed renderings of the future self', 'pm'],
+    ['McClure et al. 2004: now versus later in the brain (Science)', 'Separate neural systems value immediate and delayed monetary rewards', 'pm'],
+    ['Venkatraman et al. 2007: sleep loss and risky choices (Sleep)', 'Sleep deprivation elevates expectation of gains and attenuates response to losses following risky decisions', 'pm'],
+    ['Schwabe and Wolf 2009: stress shifts behaviour to habit (J Neurosci)', 'Stress prompts habit behavior in humans', 'pm'],
+    ['Kahneman and Tversky 1979: prospect theory and loss aversion (Econometrica)', 'Prospect theory: an analysis of decision under risk', 'gs'],
+    ['Gilovich and Medvec 1995: what people regret (Psychol Rev)', 'The experience of regret: what, when, and why', 'pm'],
+    ['Klein 2007: the pre-mortem (Harv Bus Rev)', 'Performing a project premortem', 'gs'],
+    ['Mellers et al. 2014: how forecasters improve (Psychol Sci)', 'Psychological strategies for winning a geopolitical forecasting tournament', 'pm'],
+    ['Brier 1950: scoring probability forecasts (Mon Weather Rev)', 'Verification of forecasts expressed in terms of probability', 'gs'],
+    ['Kirkpatrick, Gelatt and Vecchi 1983: simulated annealing (Science)', 'Optimization by simulated annealing', 'pm'],
+    ['Kadowaki and Nishimori 1998: quantum annealing (Phys Rev E)', 'Quantum annealing in the transverse Ising model', 'gs'],
+    ['Santoro et al. 2002: simulated quantum annealing by path-integral Monte Carlo (Science)', 'Theory of quantum annealing of an Ising spin glass', 'pm']
+  ];
+  const link = ([l, t, w]) => `<li><a href="${w === 'pm' ? 'https://pubmed.ncbi.nlm.nih.gov/?term=' : 'https://scholar.google.com/scholar?q='}${encodeURIComponent(t)}" target="_blank" rel="noopener">${esc(l)}</a> <span class="muted small">${w === 'pm' ? 'PubMed' : 'Google Scholar'}</span></li>`;
+  const how = () => `<div class="grid g-2"><section class="card"><div class="card-h"><h2>The brain science, in use</h2></div><ul class="nr-list">
+        <li><span><b>Wish, outcome, obstacle, plan.</b> Picturing the outcome and then the obstacle in your way, followed by an if-then plan, beats positive thinking alone.</span></li>
+        <li><span><b>If-then plans</b> hand the decision to a cue, so in the moment you don’t need willpower to choose.</span></li>
+        <li><span><b>Your own reasons.</b> Goals you hold because you enjoy them or because they fit your values last longer than goals held from guilt or for others.</span></li>
+        <li><span><b>Toward, not away.</b> Goals worded as something to move toward are easier to keep.</span></li>
+        <li><span><b>Progress you can see.</b> The brain’s reward system responds to progress signals, and effort rises as a goal gets close. Early on Myo shows what you’ve done; past halfway, what’s left.</span></li>
+        <li><span><b>Habits take time.</b> 66 days on average to feel automatic, with a wide range, so Myo counts days rather than streaks.</span></li>
+        <li><span><b>Right task, right hour.</b> Thinking is sharper at your body clock’s peak, so hard actions go where your energy is.</span></li>
+        <li><span><b>Your state shapes your choices.</b> Short sleep, stress, low mood and alcohol all shift how risk and reward are weighed, so Myo checks them before a big decision.</span></li></ul></section>
+      <section class="card"><div class="card-h"><h2>The quantum part, honestly</h2></div>
+        <p class="small">Fitting a week of actions into your free time is a puzzle with a huge number of possible arrangements. <b>Quantum annealing</b> is a physics method for puzzles like this: a quantum system can pass through the barriers between arrangements instead of climbing over them.</p>
+        <p class="small">Myo runs a classical simulation of that process, called <b>simulated quantum annealing</b> (path-integral Monte Carlo). Eight copies of your week search together, linked the way the time slices of a quantum particle are linked; the link tightens as the search goes on until the copies agree on one plan. It runs on this device in a fraction of a second.</p>
+        <p class="small">To keep it honest, Myo also runs ordinary simulated annealing and a simple greedy pass, shows all three scores and keeps whichever plan is best. There’s no quantum computer here, and nothing about your brain, your goals or your future is quantum.</p></section></div>
+    <div class="grid g-2"><section class="card"><div class="card-h"><h2>How Decide works</h2></div><ul class="nr-list">
+        <li><span><b>Your weights, your scores.</b> Each option gets a score from what matters to you and how much.</span></li>
+        <li><span><b>How solid is it?</b> Myo re-runs the sum 5,000 times with your weights shifted and your scores nudged, and counts how often each option comes out on top. It also finds the single change that would flip the answer.</span></li>
+        <li><span><b>Thinking traps.</b> Six questions for the biases that most often tilt real decisions, plus 10/10/10, a pre-mortem and a regret check.</span></li>
+        <li><span><b>Your journal scores you.</b> Write down how sure you are, then record what happened. Over time Myo shows whether your confidence matches reality.</span></li></ul></section>
+      <section class="card"><div class="card-h"><h2>What it can’t do</h2></div><ul class="nr-list">
+        <li>It can’t predict your future or tell you what’s right for you. It lays out your own reasoning.</li>
+        <li>It gives no financial, legal or medical advice.</li>
+        <li>Its energy curve and readiness are estimates from your data, not measurements of your brain.</li>
+        <li>Everything you write here stays on this device and is never sent to Myo AI.</li></ul></section></div>
+    <section class="card"><div class="card-h"><h2>Sources</h2><span class="muted small">Each opens a search for the paper</span></div><ul class="nr-src">${SOURCES.map(link).join('')}</ul></section>`;
+
+  OS.register('compass', {
+    title: 'Goals and decisions', icon: 'compass',
+    render(s, sc) {
+      const body = { compass, goals: goalsTab, week: weekTab, decide, how }[C.tab](s, sc);
+      return `${OS.ui.head('Goals · life · decisions', 'Goals and decisions', 'Set goals in any part of life, let Myo fit them into your week, and think big choices through with your own values. Built on brain science and everything Myo already knows about you. It stays on this device.')}
+        <div class="seg kt-tabs" role="tablist" aria-label="Goals and decisions">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${C.tab === k}" data-act="cp-tab" data-t="${k}">${l}</button>`).join('')}</div>
+        ${body}`;
+    },
+    mount(root) {
+      const svg = root.querySelector('.cp-chart'); if (!svg) return undefined;
+      const A = JSON.parse(svg.dataset.a || '[]'), B = JSON.parse(svg.dataset.b || '[]'), g = JSON.parse(svg.dataset.geo || '{}'), line = svg.querySelector('.cp-x'), tip = root.querySelector('.cp-tip');
+      const n = Math.max(A.length, B.length);
+      const move = (e) => {
+        const r = svg.getBoundingClientRect(), vx = ((e.clientX - r.left) / r.width) * g.w, i = clamp(Math.round(((vx - g.l) / (g.w - g.l - g.r)) * (n - 1)), 0, n - 1), x = g.l + (i / Math.max(1, n - 1)) * (g.w - g.l - g.r);
+        line.setAttribute('x1', x.toFixed(1)); line.setAttribute('x2', x.toFixed(1)); line.style.opacity = 1;
+        if (tip) tip.textContent = `${Math.round((i / Math.max(1, n - 1)) * 100)}% through the search: quantum-inspired ${A[i] ?? '–'}, classical ${B[i] ?? '–'}`;
+      };
+      const out = () => { line.style.opacity = 0; if (tip) tip.textContent = ''; };
+      svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', out);
+      return () => { svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerdown', move); svg.removeEventListener('pointerleave', out); };
+    }
+  });
+
+  /* ── actions ── */
+  OS.act('cp-tab', (el, e) => { if (e) e.preventDefault(); C.tab = el.dataset.t; OS.render(); });
+  OS.act('cp-set', (el) => { C.tab = 'goals'; C.area = el.dataset.k; C.draft = null; OS.render(); const f = document.getElementById('cp-new'); if (f) f.scrollIntoView({ block: 'start' }); });
+  OS.change('cp-area', (el) => { C.area = el.value; C.draft = null; OS.render(); const f = document.getElementById('cp-area'); if (f) f.focus(); });
+  OS.act('cp-ex', (el) => {
+    const L = LIFE(), a = C.area || (L[0] && L[0][0]), e = (EX[a] || [])[+el.dataset.i]; if (!e) return;
+    const [title, kind, key, target, acts] = e;
+    C.draft = { title, mt: kind === 'myo' ? `myo:${key}` : kind, target: target ?? '', unit: kind === 'own' ? key : '', start: kind === 'own' ? 0 : '', acts };
+    OS.render(); const f = document.getElementById('cp-title'); if (f) f.focus();
+  });
+  OS.act('cp-ex-x', () => { C.draft = null; OS.render(); });
+  OS.act('cp-goal-add', (f) => {
+    const fd = new FormData(f), s = OS.state, title = String(fd.get('title') || '').trim().slice(0, 90); if (!title) return;
+    const mt = String(fd.get('mt') || 'acts'), m = { kind: mt.startsWith('myo:') ? 'myo' : mt === 'own' ? 'own' : 'acts' };
+    if (m.kind === 'myo') { m.key = mt.slice(4); m.start = kpiNow(s, m.key); m.target = num(fd.get('target')); if (m.target == null && m.key === 'myoAge' && m.start != null) m.target = r1(m.start - 1); }
+    if (m.kind === 'own') { m.unit = String(fd.get('unit') || '').trim().slice(0, 12); m.start = num(fd.get('start')) ?? 0; m.now = m.start; m.target = num(fd.get('target')); m.hist = [{ d: dayKey(), v: m.now }]; }
+    if (m.kind !== 'acts') m.dir = dirOf(m);
+    const acts = [0, 1, 2].map((i) => ({ id: uid(), n: String(fd.get(`an${i}`) || '').trim().slice(0, 60), mins: clamp(Math.round(num(fd.get(`am${i}`)) || 20), 5, 240), per: clamp(Math.round(num(fd.get(`ap${i}`)) || 1), 1, 14), en: EN[fd.get(`ae${i}`)] ? String(fd.get(`ae${i}`)) : 'med', when: PARTS.some((p) => p[0] === fd.get(`aw${i}`)) ? String(fd.get(`aw${i}`)) : 'any' })).filter((a) => a.n);
+    const txt = (k, n) => String(fd.get(k) || '').trim().slice(0, n);
+    const g = { id: uid(), area: txt('area', 20) || 'purpose', title, out: txt('out', 300), obs: txt('obs', 300), if: txt('if', 90), then: txt('then', 90), mot: txt('mot', 10), vals: VALUES.filter((_, i) => fd.get(`v${i}`)).slice(0, 3), prio: PRIO[fd.get('prio')] ? String(fd.get('prio')) : 'mid', m, due: /^\d{4}-\d{2}-\d{2}$/.test(txt('due', 10)) ? txt('due', 10) : '', acts, log: {}, at: new Date().toISOString(), done: null };
+    save((d) => { d.goals = (d.goals || []).concat([g]).slice(-40); });
+    C.draft = null; OS.render(); OS.toast('Goal saved on this device');
+  });
+  const tick = (gid, aid) => {
+    const s = OS.state; let msg = null;
+    save((d) => { const g = (d.goals || []).find((x) => x.id === gid); if (!g) return; const before = prog(s, g).pct, k = dayKey(), L = (g.log = g.log || {}), T = new Set(L[k] || []); if (T.has(aid)) T.delete(aid); else T.add(aid); if (T.size) L[k] = [...T]; else delete L[k]; msg = milestone(before, prog(s, g).pct); });
+    OS.render(); if (msg) OS.toast(msg);
+  };
+  OS.act('cp-tick', (el) => tick(el.dataset.g, el.dataset.a));
+  OS.act('cp-own', (f) => {
+    const v = num(new FormData(f).get('v')), s = OS.state; if (v == null) return; let msg = null;
+    save((d) => { const g = (d.goals || []).find((x) => x.id === f.dataset.g); if (!g || !g.m) return; const before = prog(s, g).pct; g.m.now = v; g.m.hist = (g.m.hist || []).concat([{ d: dayKey(), v }]).slice(-200); msg = milestone(before, prog(s, g).pct); });
+    OS.render(); OS.toast(msg || 'Updated');
+  });
+  OS.act('cp-goal-done', (el) => { save((d) => { const g = (d.goals || []).find((x) => x.id === el.dataset.g); if (g) g.done = dayKey(); }); OS.render(); OS.toast('Achieved. Take a moment with that.'); });
+  OS.act('cp-goal-x', (el) => { if (!confirm('Remove this goal and its ticks from this device?')) return; save((d) => { d.goals = (d.goals || []).filter((x) => x.id !== el.dataset.g); }); OS.render(); });
+  OS.act('cp-future', (f) => { const t = String(new FormData(f).get('t') || '').trim().slice(0, 800); save((d) => { d.future = t ? { t, d: dayKey() } : null; }); OS.render(); OS.toast('Saved on this device'); });
+  OS.act('cp-avail', (f) => {
+    const fd = new FormData(f), g = (k) => [0, 1, 2, 3].map((i) => clamp(Math.round((num(fd.get(`${k}${i}`)) || 0) / 5) * 5, 0, 480));
+    save((d) => { d.avail = { wd: g('wd'), we: g('we') }; }); OS.render(); OS.toast('Free time saved');
+  });
+  OS.act('cp-plan', () => {
+    if (C.busy) return;
+    C.busy = true; OS.render();
+    setTimeout(() => {
+      try { const d = read(), seed = ((d.week && d.week.seed) || 0) + 1, W = makePlan(OS.state, d, seed); save((x) => { x.week = W; }); }
+      catch (e) { console.error('[Myo] week plan failed', e); OS.toast('Couldn’t plan the week. Try again.'); }
+      C.busy = false; OS.render();
+    }, 30);
+  });
+  OS.act('cp-ics', () => {
+    const s = OS.state, d = read(), W = d.week; if (!W || !OS.care) return;
+    const P = problem(s, d), off = {}, evs = [], nowM = new Date().getHours() * 60 + new Date().getMinutes();
+    W.x.forEach((k, i) => {
+      if (k >= P.slots.length) return;
+      const sl = P.slots[k], it = P.items[i], A = P.acts[it.ai], [h, m] = PARTS[sl.p][4].split(':').map(Number);
+      let t = h * 60 + m; if (sl.day === 0) t = Math.max(t, Math.ceil((nowM + 5) / 15) * 15);
+      t += off[k] || 0; off[k] = (off[k] || 0) + it.mins;
+      evs.push({ d: sl.d, time: `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, dur: it.mins, title: `${A.a.n} · ${A.g.title}`, alarm: 10 });
+    });
+    const text = OS.care.ics(evs), dl = OS.caps && OS.caps.downloads;
+    if (dl) { dl.save({ filename: 'myo-week-plan.ics', data: text }).then(() => OS.toast('Calendar file saved'), () => {}); return; }
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), a = document.createElement('a'); a.href = url; a.download = 'myo-week-plan.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    OS.toast('Calendar file downloaded: open it to add the week');
+  });
+  OS.act('cp-dec-1', (f) => {
+    const fd = new FormData(f), opts = [0, 1, 2, 3].map((i) => String(fd.get(`o${i}`) || '').trim().slice(0, 50)).filter(Boolean);
+    const crit = [0, 1, 2, 3, 4, 5].map((i) => ({ n: String(fd.get(`c${i}`) || '').trim().slice(0, 40), w: clamp(Math.round(num(fd.get(`w${i}`)) || 0), 0, 5) })).filter((c) => c.n && c.w > 0);
+    if (opts.length < 2) { OS.toast('Add at least two options'); return; }
+    if (!crit.length) { OS.toast('Give at least one thing that matters a weight above 0'); return; }
+    save((d) => {
+      const old = d.dec || {}, sc = opts.map((o) => crit.map((c) => { const oi = (old.opts || []).indexOf(o), ci = (old.crit || []).findIndex((x) => x.n === c.n); return oi >= 0 && ci >= 0 && old.sc && old.sc[oi] && old.sc[oi][ci] != null ? old.sc[oi][ci] : null; }));
+      d.dec = { q: String(fd.get('q') || '').trim().slice(0, 120), rev: REV[fd.get('rev')] ? String(fd.get('rev')) : 'partly', opts, crit, sc: sc.every((r) => r.every((v) => v != null)) ? sc : null, chk: old.chk || null, at: old.at || new Date().toISOString() };
+    });
+    OS.render();
+  });
+  OS.act('cp-dec-2', (f) => {
+    const fd = new FormData(f);
+    save((d) => { const D = d.dec; if (!D) return; D.sc = D.opts.map((_, oi) => D.crit.map((_, ci) => clamp(Math.round(num(fd.get(`s${oi}_${ci}`)) || 3), 1, 5))); });
+    OS.render();
+  });
+  OS.act('cp-dec-3', (f) => {
+    const fd = new FormData(f);
+    save((d) => { const D = d.dec; if (!D) return; D.chk = { b: BIAS.map((_, i) => !!fd.get(`b${i}`)), tm: String(fd.get('tm') || '').slice(0, 120), tmo: String(fd.get('tmo') || '').slice(0, 120), ty: String(fd.get('ty') || '').slice(0, 120), pre: String(fd.get('pre') || '').slice(0, 300), reg: String(fd.get('reg') || '') }; });
+    OS.render(); OS.toast('Saved on this device');
+  });
+  OS.act('cp-dec-4', (f) => {
+    const fd = new FormData(f);
+    save((d) => {
+      const D = d.dec; if (!D) return;
+      const pick = D.opts[clamp(Math.round(num(fd.get('pick')) || 0), 0, D.opts.length - 1)], rv = String(fd.get('review') || '');
+      d.decisions = (d.decisions || []).concat([{ id: uid(), q: D.q || 'A decision', pick, opts: D.opts, conf: clamp(Math.round(num(fd.get('conf')) || 70), 50, 99), d: dayKey(), review: /^\d{4}-\d{2}-\d{2}$/.test(rv) ? rv : dayKey(addDays(new Date(), 30)), note: String(fd.get('note') || '').trim().slice(0, 160), rev: D.rev, out: null }]).slice(-200);
+      delete d.dec;
+    });
+    OS.render(); OS.toast('Saved to your decision journal');
+  });
+  OS.act('cp-dec-reset', () => { if (!confirm('Clear this decision and start over?')) return; save((d) => { delete d.dec; }); OS.render(); });
+  OS.act('cp-dec-out', (el) => {
+    save((d) => { const x = (d.decisions || []).find((y) => y.id === el.dataset.id); if (!x) return; if (el.dataset.o === 'later') x.review = dayKey(addDays(new Date(), 30)); else x.out = el.dataset.o === '1' ? 1 : 0; });
+    OS.render();
+  });
+
+  OS.compass = {
+    read,
+    status(s) {
+      const G = goalsOf(read()); if (!G.length) return ['Set a goal in any part of life', 'muted'];
+      const p = G.reduce((t, g) => t + planned(g), 0), n = G.reduce((t, g) => t + doneWeek(g), 0);
+      return [`${G.length} goal${G.length > 1 ? 's' : ''}${p ? ` · ${n} of ${p} actions this week` : ''}`, p && n >= p * 0.6 ? 'good' : 'muted'];
+    },
+    // dated items for the Care calendar
+    calendar() {
+      const d = read(), out = [];
+      goalsOf(d).forEach((g) => { if (g.due) out.push({ d: g.due, title: `Goal date: ${g.title}`, cat: 'Goal' }); });
+      (d.decisions || []).forEach((x) => { if (x.out == null && x.review) out.push({ d: x.review, title: `Look back on a decision: ${x.q}`, cat: 'Decision' }); });
+      return out;
+    },
+    plan: makePlan
+  };
+})();
+} catch (e) { if (self.reportError) self.reportError(e); else setTimeout(function () { throw e; }); }
+//# sourceMappingURL=myo-3.4274e90e6a.js.map

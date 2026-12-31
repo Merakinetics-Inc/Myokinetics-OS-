@@ -18,12 +18,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WdlbY9zq3MNssYCq+yUfoJcYFNJoV9eV9l6xnEU6+Fg=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://storage.googleapis.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" href="js/myo-1.d8db5c83cf.js" as="script">
-<link rel="preload" href="js/myo-2.9d5cc10ec6.js" as="script">
-<link rel="preload" href="js/myo-3.db63e6d3e8.js" as="script">
-<link rel="preload" href="js/myo-4.83fdb4f238.js" as="script">
-<link rel="preload" href="js/myo-5.02eb411310.js" as="script">
-<link rel="preload" href="js/myo-6.5e4b2a8262.js" as="script">
+<link rel="preload" href="js/myo-1.85ace73734.js" as="script">
+<link rel="preload" href="js/myo-2.7856adf8c1.js" as="script">
+<link rel="preload" href="js/myo-3.4274e90e6a.js" as="script">
+<link rel="preload" href="js/myo-4.aa83678ab7.js" as="script">
+<link rel="preload" href="js/myo-5.a5ea89b8d8.js" as="script">
+<link rel="preload" href="js/myo-6.f35fdbaf78.js" as="script">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2471,6 +2471,11 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in s
 /* ── Backup (js/backup.js) ── */
 .card.bk2 { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; } .bk2 p { margin: 2px 0 0; } .bk2 > div:first-child { flex: 1 1 240px; } .bk2-set { margin: 16px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); } .bk2-set h3 { margin: 0 0 4px; font-size: 15px; } .bk2-set p { margin: 0 0 10px; } .bk2-set .fine { margin: 10px 0 0; }
 
+/* ── Fatigue manager (js/fatigue.js), Care and coverage (js/careplan.js) ── */
+.ftg-b { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; } .ftg-b > div:first-child { flex: 1 1 260px; min-width: 0; } .ftg-b p { margin: 2px 0 0; }
+.ftg-ms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px 32px; margin: 14px 0; } .ftg-m > div { display: flex; justify-content: space-between; align-items: baseline; } .ftg-m b { font-size: 26px; } .ftg-m > i { display: block; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin: 6px 0; } .ftg-m em { display: block; height: 100%; background: var(--accent); } .ftg-m small { color: var(--muted); }
+.ftg-w { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; max-width: 520px; margin: 6px 0; } .ftg-w > div { text-align: center; } .ftg-w i { display: flex; align-items: flex-end; height: 90px; border-bottom: 1px solid var(--line); } .ftg-w em { display: block; width: 100%; max-width: 22px; margin: 0 auto; background: var(--accent); border-radius: 4px 4px 0 0; } .ftg-w em.low { background: repeating-linear-gradient(45deg, var(--accent) 0 4px, transparent 4px 8px); border: 1px solid var(--accent); } .ftg-w small { color: var(--muted); font-size: 12px; }
+.ftg details ul, .cov .card > ul:not(.ptb-todo):not(.unl-l) { padding-left: 20px; } .cov-em { border: 2px solid var(--bad); } .cfl-say { padding: 12px 14px; border-left: 3px solid var(--accent); margin: 8px 0; } .cov details > summary { cursor: pointer; font-weight: 600; min-height: 28px; } #cfl-text { width: 100%; font: inherit; } .cov .card > ol { padding-left: 20px; } .cov .banner { margin: 0; } .ftg .card > .btn, .cov .card > .btn, .cov > .btn { align-self: flex-start; justify-self: start; }
 /* ── World library (js/world.js) ── */
 .wld-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 2px 18px; } .wld-l button { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 52px; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .wld-l button:hover b { color: var(--accent); } .wld-l small, .wld-b small, .wld-p small { display: block; color: var(--muted); font-size: 13px; }
 .wld-b { list-style: none; margin: 6px 0 14px; padding: 0; } .wld-b li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) 78px; gap: 12px; align-items: center; padding: 7px 0; } .wld-b small { display: inline; } .wld-b i { height: 8px; } .wld-b em { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--accent); } .wld-b .num { text-align: right; }
@@ -5055,9 +5060,9 @@ i.bc-l1 { background: var(--bc-c1); } i.bc-l2 { background: var(--bc-c2); } i.bc
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" role="status" hidden></div>
 
-<script src="js/myo-1.d8db5c83cf.js"></script>
-<script src="js/myo-2.9d5cc10ec6.js"></script>
-<script src="js/myo-3.db63e6d3e8.js"></script>
-<script src="js/myo-4.83fdb4f238.js"></script>
-<script src="js/myo-5.02eb411310.js"></script>
-<script src="js/myo-6.5e4b2a8262.js"></script>
+<script src="js/myo-1.85ace73734.js"></script>
+<script src="js/myo-2.7856adf8c1.js"></script>
+<script src="js/myo-3.4274e90e6a.js"></script>
+<script src="js/myo-4.aa83678ab7.js"></script>
+<script src="js/myo-5.a5ea89b8d8.js"></script>
+<script src="js/myo-6.f35fdbaf78.js"></script>
